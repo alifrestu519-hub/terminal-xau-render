@@ -435,7 +435,7 @@ body.chart-expanded{overflow:hidden}
 </style>
 </head>
 <body>
-<canvas id="stars"></canvas>
+<canvas id="stars" aria-hidden="true"></canvas>
 <div class="app">
  <div class="page active" id="pageBeranda">
   <header class="topbar">
@@ -1245,7 +1245,37 @@ es.onerror = function () {
   box.className = 'status gagal';
 };
 
-(function(){var c=document.getElementById('stars'),x=c.getContext('2d'),st=[];function rs(){c.width=innerWidth;c.height=innerHeight;st=[];for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02})}rs();addEventListener('resize',rs);(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,235,180,.8)';st.forEach(function(p){p.y+=p.s;if(p.y>c.height)p.y=0;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(loop)})()})();
+/* Bintang latar dekoratif: hormati prefers-reduced-motion (gambar statis, tanpa loop). */
+(function(){
+  var c=document.getElementById('stars'),x=c.getContext('2d'),st=[],raf=null;
+  var mq=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
+  function draw(move){
+    x.clearRect(0,0,c.width,c.height);
+    x.fillStyle='rgba(255,235,180,.8)';
+    st.forEach(function(p){
+      if(move){p.y+=p.s;if(p.y>c.height)p.y=0;}
+      x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();
+    });
+  }
+  function rs(){
+    c.width=innerWidth;c.height=innerHeight;st=[];
+    for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02});
+    draw(false);
+  }
+  function loop(){draw(true);raf=requestAnimationFrame(loop);}
+  function apply(){
+    if(mq&&mq.matches){
+      if(raf!==null)cancelAnimationFrame(raf);
+      raf=null;draw(false);
+    }else if(raf===null){loop();}
+  }
+  rs();addEventListener('resize',rs);
+  if(mq){
+    if(mq.addEventListener)mq.addEventListener('change',apply);
+    else if(mq.addListener)mq.addListener(apply);
+  }
+  apply();
+})();
 renderZones(); drawChart(); renderJournal();
 
 
