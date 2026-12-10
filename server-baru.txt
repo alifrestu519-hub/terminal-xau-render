@@ -1,0 +1,236 @@
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const ioClient = require('socket.io-client');
+
+const PORT = Number(process.env.PORT || 10000);
+const METAAPI_TOKEN = process.env.METAAPI_TOKEN || '';
+const METAAPI_ACCOUNT_ID = process.env.METAAPI_ACCOUNT_ID || '';
+const METAAPI_HOST = process.env.METAAPI_HOST || 'https://mt-client-api-v1.london.agiliumtrade.ai';
+const SYMBOL = process.env.SYMBOL || 'XAUUSD';
+
+const configured = Boolean(METAAPI_TOKEN && METAAPI_ACCOUNT_ID);
+
+const state = {
+  configured,
+  status: configured ? 'menyambung' : 'belum-ada-token',
+  message: configured
+    ? 'Menyambung ke MetaApi…'
+    : 'Belum ada token — isi METAAPI_TOKEN dan METAAPI_ACCOUNT_ID di pengaturan Render.',
+  connectedAt: null,
+  lastError: null,
+  diag: [],
+  reconnectAttempt: 0,
+  tick: null, // {symbol,bid,ask,spread,mid,brokerTime,receivedAt}
+};
+
+const sseClients = new Set();
+let socket = null;
+let reconnectTimer = null;
+let connecting = false;
+
+function snapshot() {
+  const now = Date.now();
+  const tick = state.tick;
+  return {
+    ok: Boolean(tick),
+    configured: state.configured,
+    status: state.status,
+    message: state.message,
+    source: 'MT5 PrimeXBT via MetaApi',
+    symbol: SYMBOL,
+    bid: tick ? tick.bid : null,
+    ask: tick ? tick.ask : null,
+    mid: tick ? tick.mid : null,
+    spread: tick ? tick.spread : null,
+    brokerTime: tick ? tick.brokerTime : null,
+    receivedAt: tick ? tick.receivedAt : null,
+    ageMs: tick ? now - Date.parse(tick.receivedAt) : null,
+    stale: tick ? now - Date.parse(tick.receivedAt) > 5000 : true,
+    connectedAt: state.connectedAt,
+    reconnectAttempt: state.reconnectAttempt,
+    lastError: state.lastError,
+    diag: state.diag,
+    serverTime: new Date(now).toISOString(),
+  };
+}
+
+function broadcast() {
+  const payload = `data: ${JSON.stringify(snapshot())}\n\n`;
+  for (const res of sseClients) {
+    try { res.write(payload); } catch (_) { sseClients.delete(res); }
+  }
+}
+
+function setStatus(status, message, lastError) {
+  state.status = status;
+  if (message) state.message = message;
+  if (lastError !== undefined) state.lastError = lastError;
+  broadcast();
+}
+
+function validTick(price) {
+  if (!price || price.symbol !== SYMBOL) return false;
+  const bid = Number(price.bid);
+  const ask = Number(price.ask);
+  if (!Number.isFinite(bid) || !Number.isFinite(ask)) return false;
+  if (bid <= 0 || ask <= 0 || ask < bid) return false;
+  if (ask - bid > 10) return false;
+  // Rentang wajar XAUUSD; buang nilai sampah seperti bid=1.
+  if (bid < 500 || bid > 20000) return false;
+  return true;
+}
+
+function acceptPrice(price) {
+  if (!validTick(price)) return;
+  const bid = Number(price.bid);
+  const ask = Number(price.ask);
+  state.tick = {
+    symbol: SYMBOL,
+    bid,
+    ask,
+    spread: Number((ask - bid).toFixed(5)),
+    mid: Number(((bid + ask) / 2).toFixed(5)),
+    brokerTime: price.brokerTime || price.time || null,
+    receivedAt: new Date().toISOString(),
+  };
+  state.status = 'hidup';
+  state.message = 'Tick MT5 PrimeXBT via MetaApi diterima.';
+  state.lastError = null;
+  broadcast();
+}
+
+function scheduleReconnect(reason) {
+  if (!configured || reconnectTimer) return; // single-flight
+  state.reconnectAttempt += 1;
+  const delay = Math.min(30000, 1000 * 2 ** Math.min(state.reconnectAttempt - 1, 5));
+  setStatus('menyambung-ulang',
+    `Sambungan MetaApi terputus (${reason}). Mencoba lagi dalam ${Math.round(delay / 1000)} detik…`,
+    reason);
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    connectMetaApi();
+  }, delay);
+  if (reconnectTimer.unref) reconnectTimer.unref();
+}
+
+function connectMetaApi() {
+  if (!configured || connecting || socket) return; // single-flight
+  connecting = true;
+  setStatus('menyambung', 'Menyambung ke MetaApi…', null);
+
+  const clientId = `terminal-xau-render-${crypto.randomUUID()}`;
+  const s = ioClient(METAAPI_HOST, {
+    path: '/ws',
+    reconnection: false, // reconnect diatur sendiri dengan backoff
+    timeout: 20000,
+    transports: ['websocket', 'polling'],
+    query: {
+      'auth-token': METAAPI_TOKEN,
+      clientId,
+      protocol: 3,
+    },
+    // TANPA header kustom: header kustom memicu CORS preflight yang ditolak MetaApi.
+  });
+  socket = s;
+
+  const diag = (x) => { state.diag.push(new Date().toISOString()+' '+x); if (state.diag.length>20) state.diag.shift(); broadcast(); };
+  let subscribed = false;
+  const subscribe = (instanceIndex) => {
+    if (subscribed) return; subscribed = true;
+    diag('subscribe instanceIndex='+instanceIndex);
+    s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'synchronize', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex });
+    s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'subscribeToMarketData', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex, symbol: SYMBOL, subscriptions: [{ type: 'quotes', intervalInMilliseconds: 0 }] });
+  };
+  s.on('connect', () => {
+    connecting = false;
+    state.connectedAt = new Date().toISOString();
+    state.reconnectAttempt = 0;
+    setStatus('tersambung', 'Tersambung ke MetaApi, berlangganan XAUUSD…', null);
+    diag('connect');
+    setTimeout(() => subscribe(0), 3000);
+  });
+  s.on('response', (d) => diag('response ' + JSON.stringify(d).slice(0,200)));
+  s.on('synchronization', (raw) => {
+    if (!raw) return;
+    let data = raw;
+    if (typeof raw === 'string') { try { data = JSON.parse(raw); } catch (_) { return; } }
+    diag('sync ' + data.type + ' instance=' + data.instanceIndex + ' prices=' + (Array.isArray(data.prices)?data.prices.length:'-'));
+    if (data.type === 'authenticated') subscribe(data.instanceIndex || 0);
+    if (data.type !== 'prices' || !Array.isArray(data.prices)) return;
+    for (const price of data.prices) acceptPrice(price);
+  });
+
+  s.on('processingError', (err) => {
+    const msg = (err && (err.message || err.error)) || 'processingError';
+    state.diag.push('processingError '+JSON.stringify(err).slice(0,300)); setStatus('gagal', `MetaApi menolak permintaan: ${msg}`, String(msg));
+  });
+
+  const onDown = (reason) => {
+    if (socket === s) socket = null;
+    connecting = false;
+    try { s.close(); } catch (_) {}
+    scheduleReconnect(String(reason || 'terputus'));
+  };
+  s.on('disconnect', onDown);
+  s.on('connect_error', (err) => onDown((err && err.message) || 'connect_error'));
+  s.on('error', (err) => onDown((err && err.message) || 'error'));
+}
+
+const indexHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+
+  if (url.pathname === '/healthz') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, status: state.status, configured }));
+    return;
+  }
+
+  if (url.pathname === '/api/live') {
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(JSON.stringify(snapshot()));
+    return;
+  }
+
+  if (url.pathname === '/events') {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.write(`data: ${JSON.stringify(snapshot())}\n\n`);
+    sseClients.add(res);
+    const heartbeat = setInterval(() => {
+      try { res.write(': ping\n\n'); } catch (_) {}
+    }, 25000);
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      sseClients.delete(res);
+    });
+    return;
+  }
+
+  if (url.pathname === '/' || url.pathname === '/index.html') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(indexHtml);
+    return;
+  }
+
+  res.writeHead(404, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ ok: false, error: 'tidak ditemukan' }));
+});
+
+server.listen(PORT, () => {
+  console.log(`Terminal XAU Render jalan di port ${PORT} (configured=${configured})`);
+  connectMetaApi();
+});
