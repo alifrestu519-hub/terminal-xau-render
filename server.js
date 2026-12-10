@@ -41,7 +41,7 @@ function snapshot() {
     configured: state.configured,
     status: state.status,
     message: state.message,
-    source: 'MT5 PrimeXBT via MetaApi',
+    source: tick && tick.source ? tick.source : 'MT5 PrimeXBT via MetaApi',
     symbol: SYMBOL,
     bid: tick ? tick.bid : null,
     ask: tick ? tick.ask : null,
@@ -96,11 +96,12 @@ function acceptPrice(price) {
     ask,
     spread: Number((ask - bid).toFixed(5)),
     mid: Number(((bid + ask) / 2).toFixed(5)),
-    brokerTime: price.brokerTime || price.time || null,
+    brokerTime: price.brokerTime || price.time || price.timestamp || null,
+    source: price.source || 'MT5 PrimeXBT via MetaApi',
     receivedAt: new Date().toISOString(),
   };
   state.status = 'hidup';
-  state.message = 'Tick MT5 PrimeXBT via MetaApi diterima.';
+  state.message = 'Tick diterima dari ' + state.tick.source + '.';
   state.lastError = null;
   broadcast();
 }
@@ -146,6 +147,22 @@ async function connectMetaApiSdk() {
     state.diag.push(new Date().toISOString() + ' ' + state.sdkError);
     sdkStarted = false;
     connectMetaApiSocket();
+  }
+}
+
+
+async function connectBiquote() {
+  try {
+    const signalR = require('@microsoft/signalr');
+    const connection = new signalR.HubConnectionBuilder().withUrl('https://biquote.io/hubs/tick').withAutomaticReconnect().build();
+    connection.on('ReceiveTick', tick => acceptPrice({symbol:tick.symbol,bid:tick.bid,ask:tick.ask,timestamp:tick.timestamp,source:'biquote MT5'}));
+    connection.onreconnected(async () => { await connection.invoke('Subscribe',[SYMBOL]); });
+    await connection.start();
+    await connection.invoke('Subscribe',[SYMBOL]);
+    state.diag.push(new Date().toISOString() + ' biquote subscribed');
+  } catch(err) {
+    state.diag.push(new Date().toISOString() + ' biquote gagal ' + String(err && err.message || err).slice(0,200));
+    setTimeout(connectBiquote,5000);
   }
 }
 
@@ -286,5 +303,6 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, () => {
   console.log(`Terminal XAU Render jalan di port ${PORT} (configured=${configured})`);
-  connectMetaApi();
+  connectBiquote();
+connectMetaApi();
 });
