@@ -171,10 +171,11 @@ h1{font-size:17px}
           <button type="button" id="toolEma" class="active" title="Tampil/sembunyi EMA9 dan EMA21">EMA</button>
           <button type="button" id="toolZoomIn" title="Perbesar grafik">+</button>
           <button type="button" id="toolZoomOut" title="Perkecil grafik">−</button>
+          <button type="button" id="toolReset" title="Reset pandangan grafik">⟲</button>
         </nav>
         <div class="chart-main">
           <canvas id="chart" width="640" height="260"></canvas>
-          <div class="note" id="chartNote">Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini. Cubit dua jari / scroll untuk zoom.</div>
+          <div class="note" id="chartNote">Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini. Seret untuk geser, cubit dua jari / scroll untuk zoom.</div>
         </div>
       </div>
     </section>
@@ -509,14 +510,22 @@ function drawChart() {
     return;
   }
   note.textContent = candles.length + ' candle ' + (typeof TF !== 'undefined' && TF ? TF.toUpperCase() : 'M1') + ' dari data asli. Garis: EMA9 (emas), EMA21 (biru), zona (ungu putus-putus).';
-  var view = candles.slice(-window.__zoom||-60);
-  var e9 = emaSeries(9).slice(-window.__zoom||-60), e21 = emaSeries(21).slice(-window.__zoom||-60);
+  var zoomN = Math.max(10, Math.min(300, window.__zoom || 60));
+  var maxPan = Math.max(0, candles.length - 10);
+  window.__panX = Math.max(0, Math.min(maxPan, window.__panX || 0));
+  var endIdx = candles.length - Math.round(window.__panX);
+  var startIdx = Math.max(0, endIdx - zoomN);
+  var view = candles.slice(startIdx, endIdx);
+  var e9 = emaSeries(9).slice(startIdx, endIdx), e21 = emaSeries(21).slice(startIdx, endIdx);
   var hi = -Infinity, lo = Infinity, i;
   for (i = 0; i < view.length; i++) { hi = Math.max(hi, view[i].h); lo = Math.min(lo, view[i].l); }
   zones.forEach(function (z) { hi = Math.max(hi, z.price); lo = Math.min(lo, z.price); });
   if (hi === lo) { hi += 1; lo -= 1; }
   var pad = (hi - lo) * 0.08; hi += pad; lo -= pad;
   var plotW = w - 64, plotH = h - 24;
+  window.__panY = Math.max(-3 * (hi - lo), Math.min(3 * (hi - lo), window.__panY || 0));
+  hi += window.__panY; lo += window.__panY;
+  window.__chartScale = { plotW: plotW, plotH: plotH, range: hi - lo, viewLen: Math.max(view.length, 1) };
   function X(idx) { return 8 + (idx + 0.5) * (plotW / Math.max(view.length, 1)); }
   function Y(p) { return 8 + (hi - p) / (hi - lo) * plotH; }
   ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.fillStyle = '#8b98c9';
@@ -662,7 +671,7 @@ renderZones(); drawChart(); renderJournal();
 
 
 var TF='1m';
-function loadTF(tf){TF=tf;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan();}).catch(()=>{});}
+function loadTF(tf){TF=tf;window.__panX=0;window.__panY=0;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan();}).catch(()=>{});}
 ['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.dataset.tf=tf;b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
 loadTF('1m');
 
@@ -673,10 +682,18 @@ document.getElementById('toolZoomIn').onclick=function(){window.__zoom=Math.max(
 document.getElementById('toolZoomOut').onclick=function(){window.__zoom=Math.min(300,(window.__zoom||60)+10);drawChart();};
 renderPlan();
 
-window.__zoom=60;var chartEl=document.getElementById('chart'),lastDist=0;
+window.__zoom=60;window.__panX=0;window.__panY=0;var chartEl=document.getElementById('chart'),lastDist=0;
+chartEl.style.cursor='grab';
+document.getElementById('toolReset').onclick=function(){window.__zoom=60;window.__panX=0;window.__panY=0;drawChart();};
 chartEl.addEventListener('wheel',e=>{e.preventDefault();window.__zoom=Math.max(10,Math.min(300,window.__zoom+(e.deltaY>0?10:-10)));drawChart();},{passive:false});
 chartEl.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(lastDist)window.__zoom=Math.max(10,Math.min(300,window.__zoom+(d>lastDist?-5:5)));lastDist=d;drawChart();}},{passive:false});
 chartEl.addEventListener('touchend',()=>lastDist=0);
+var dragPtr=null,dragX=0,dragY=0,activePtrs={};
+chartEl.addEventListener('pointerdown',e=>{activePtrs[e.pointerId]=1;if(Object.keys(activePtrs).length===1){dragPtr=e.pointerId;dragX=e.clientX;dragY=e.clientY;chartEl.style.cursor='grabbing';try{chartEl.setPointerCapture(e.pointerId);}catch(err){}}else{dragPtr=null;}});
+chartEl.addEventListener('pointermove',e=>{if(dragPtr!==e.pointerId)return;e.preventDefault();var sc=window.__chartScale;if(!sc)return;var dx=e.clientX-dragX,dy=e.clientY-dragY;dragX=e.clientX;dragY=e.clientY;window.__panX=(window.__panX||0)+dx/(sc.plotW/sc.viewLen);window.__panY=(window.__panY||0)+dy*sc.range/Math.max(sc.plotH,1);drawChart();});
+function endDrag(e){delete activePtrs[e.pointerId];if(dragPtr===e.pointerId){dragPtr=null;chartEl.style.cursor='grab';}}
+chartEl.addEventListener('pointerup',endDrag);
+chartEl.addEventListener('pointercancel',endDrag);
 
 
 fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').then(r=>r.json()).then(a=>{var now=Date.now();var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+e.currency+' · '+e.importance+'</span><b>'+e.name+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
