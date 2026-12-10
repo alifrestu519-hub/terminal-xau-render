@@ -1283,8 +1283,21 @@ renderZones(); drawChart(); renderJournal();
 
 
 
+/* Fetch biquote wajib berbatas waktu 10 dtk: fetch() tanpa timeout bisa
+   menggantung selamanya di jaringan HP — tombol timeframe tampak mati,
+   berita stuck "Memuat…", matriks tidak pernah terisi. Pola sama seperti
+   futFetchJson di skrip kedua; bila gagal, jalur catch lama yang berlaku
+   (candle lama dipertahankan, berita tampil gagal, matriks tampil —). */
+function bqFetchJson(url) {
+  var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 10000) : null;
+  return fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (j) { if (timer) clearTimeout(timer); return j; })
+    .catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+}
 var TF='1m';
-function loadTF(tf){TF=tf;window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan(true);}).catch(()=>{});}
+function loadTF(tf){TF=tf;window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});bqFetchJson('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan(true);}).catch(()=>{});}
 ['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.dataset.tf=tf;b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
 loadTF('1m');
 
@@ -1310,7 +1323,7 @@ chartEl.addEventListener('pointercancel',endDrag);
 chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window.__cross=null;drawChart();}});
 
 
-fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').then(r=>r.json()).then(a=>{var now=Date.now();window.__nextNews=(a||[]).filter(e=>Date.parse(e.time)>now).sort((x,y)=>Date.parse(x.time)-Date.parse(y.time))[0]||null;var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+e.currency+' · '+e.importance+'</span><b>'+e.name+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
+bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').then(a=>{var now=Date.now();window.__nextNews=(a||[]).filter(e=>Date.parse(e.time)>now).sort((x,y)=>Date.parse(x.time)-Date.parse(y.time))[0]||null;var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+e.currency+' · '+e.importance+'</span><b>'+e.name+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
 
 /* ===== menu panel, matriks, sesi, hitung mundur, kalkulator risiko ===== */
 (function () {
@@ -1372,8 +1385,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
   var mtfList = [['1m','M1'],['5m','M5'],['15m','M15'],['30m','M30'],['1h','H1'],['1d','D1']];
   function loadMatrix() {
     var jobs = mtfList.map(function (cfg) {
-      return fetch('https://biquote.io/api/XAUUSD/ohlc?interval=' + cfg[0] + '&limit=80')
-        .then(function (r) { return r.json(); })
+      return bqFetchJson('https://biquote.io/api/XAUUSD/ohlc?interval=' + cfg[0] + '&limit=80')
         .then(function (d) {
           var bars = (d.bars || []).filter(function (b) { return !b.isOpen; }).slice().reverse()
             .map(function (b) { return { t: Date.parse(b.openTime), o: b.open, h: b.high, l: b.low, c: b.close }; })
