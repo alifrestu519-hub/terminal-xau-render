@@ -87,7 +87,7 @@
 
   <div class="card">
     <h2>Grafik candle M1 <span class="gold">· EMA9 / EMA21</span></h2>
-    <canvas id="chart" width="640" height="260"></canvas>
+    <div id="tfBtns" style="display:flex;gap:6px;margin-bottom:8px"></div><canvas id="chart" width="640" height="260"></canvas>
     <div class="note" id="chartNote">Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini.</div>
   </div>
 
@@ -249,7 +249,11 @@ function renderZones() {
       
 (function(){var c=document.getElementById('stars'),x=c.getContext('2d'),st=[];function rs(){c.width=innerWidth;c.height=innerHeight;st=[];for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02})}rs();addEventListener('resize',rs);(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,235,180,.8)';st.forEach(function(p){p.y+=p.s;if(p.y>c.height)p.y=0;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(loop)})()})();
 
-fetch('https://biquote.io/api/XAUUSD/ohlc?interval=1m&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();}).catch(()=>{});
+
+var TF='1m';
+function loadTF(tf){TF=tf;fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();}).catch(()=>{});}
+['1m','5m','15m','30m','1h'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
+loadTF('1m');
 renderZones(); drawChart();
     };
     div.appendChild(left); div.appendChild(btn); el.appendChild(div);
