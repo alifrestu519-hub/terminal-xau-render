@@ -247,19 +247,7 @@ function renderZones() {
       zones.splice(idx, 1);
       localStorage.setItem('xau-zones-v1', JSON.stringify(zones));
       
-(function(){var c=document.getElementById('stars'),x=c.getContext('2d'),st=[];function rs(){c.width=innerWidth;c.height=innerHeight;st=[];for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02})}rs();addEventListener('resize',rs);(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,235,180,.8)';st.forEach(function(p){p.y+=p.s;if(p.y>c.height)p.y=0;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(loop)})()})();
-
-
-var TF='1m';
-function loadTF(tf){TF=tf;fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();}).catch(()=>{});}
-['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
-loadTF('1m');
-
-window.__zoom=60;var chartEl=document.getElementById('chart'),lastDist=0;
-chartEl.addEventListener('wheel',e=>{e.preventDefault();window.__zoom=Math.max(10,Math.min(300,window.__zoom+(e.deltaY>0?10:-10)));drawChart();},{passive:false});
-chartEl.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(lastDist)window.__zoom=Math.max(10,Math.min(300,window.__zoom+(d>lastDist?-5:5)));lastDist=d;drawChart();}},{passive:false});
-chartEl.addEventListener('touchend',()=>lastDist=0);
-renderZones(); drawChart();
+      renderZones(); drawChart();
     };
     div.appendChild(left); div.appendChild(btn); el.appendChild(div);
   });
@@ -346,6 +334,20 @@ es.onerror = function () {
 
 (function(){var c=document.getElementById('stars'),x=c.getContext('2d'),st=[];function rs(){c.width=innerWidth;c.height=innerHeight;st=[];for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02})}rs();addEventListener('resize',rs);(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,235,180,.8)';st.forEach(function(p){p.y+=p.s;if(p.y>c.height)p.y=0;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(loop)})()})();
 renderZones(); drawChart();
+
+(function(){var c=document.getElementById('stars'),x=c.getContext('2d'),st=[];function rs(){c.width=innerWidth;c.height=innerHeight;st=[];for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02})}rs();addEventListener('resize',rs);(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,235,180,.8)';st.forEach(function(p){p.y+=p.s;if(p.y>c.height)p.y=0;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(loop)})()})();
+
+
+var TF='1m';
+function loadTF(tf){TF=tf;fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();}).catch(()=>{});}
+['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
+loadTF('1m');
+
+window.__zoom=60;var chartEl=document.getElementById('chart'),lastDist=0;
+chartEl.addEventListener('wheel',e=>{e.preventDefault();window.__zoom=Math.max(10,Math.min(300,window.__zoom+(e.deltaY>0?10:-10)));drawChart();},{passive:false});
+chartEl.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(lastDist)window.__zoom=Math.max(10,Math.min(300,window.__zoom+(d>lastDist?-5:5)));lastDist=d;drawChart();}},{passive:false});
+chartEl.addEventListener('touchend',()=>lastDist=0);
+
 </script>
 </body>
 </html>
