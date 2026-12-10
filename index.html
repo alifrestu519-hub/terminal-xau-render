@@ -189,6 +189,95 @@ padding:8px 2px 7px;font-size:11px;min-width:0;font-weight:800;letter-spacing:.0
 .analysis-grid,.journal-grid{grid-template-columns:1fr 1fr}
 .future-last{font-size:40px}
 }
+
+/* ===== poles profesional: tema gelap premium, aksen emas hemat ===== */
+:root{--bg:#04060d;--panel:rgba(12,17,30,.86);--line:rgba(212,175,55,.16);
+--line-soft:rgba(255,255,255,.075);--muted:#93a1bd;--radius:18px;
+--shadow:0 18px 48px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.045)}
+body{background:
+radial-gradient(920px 480px at 12% -160px,rgba(212,175,55,.13),transparent 62%),
+radial-gradient(760px 520px at 108% 8%,rgba(37,64,175,.13),transparent 62%),
+linear-gradient(180deg,#070b16 0%,var(--bg) 46%,#03050a 100%)}
+.app{gap:12px;padding:12px 12px calc(104px + env(safe-area-inset-bottom))}
+.topbar,.card,.page-head,.panel-menu,.stat{border-color:var(--line);box-shadow:var(--shadow)}
+.topbar,.page-head{border-radius:var(--radius);padding:14px 16px}
+.card{border-radius:var(--radius);padding:16px}
+.logo{box-shadow:0 8px 24px rgba(212,175,55,.28),inset 0 1px 0 rgba(255,255,255,.55)}
+h1{font-size:20px;font-weight:850;letter-spacing:.015em}
+h2{font-size:15px;font-weight:820;letter-spacing:.015em;line-height:1.35}
+.source,.note{color:var(--muted)}
+.tickbox{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(0,0,0,.24));
+border-color:var(--line-soft);border-radius:14px;padding:7px 16px}
+.price{letter-spacing:-.015em}
+.mid{font-weight:750}
+.badge{box-shadow:0 6px 18px rgba(212,175,55,.22)}
+.status{border-radius:14px;padding:10px 14px}
+.layout,.side,.page.active,.futures-grid,.analysis-grid,.calendar-grid,.journal-grid{gap:12px}
+.chart-head{margin-bottom:10px}
+#tfBtns{gap:6px}
+#tfBtns button,.panel-menu button{transition:background-color .16s ease,color .16s ease,border-color .16s ease}
+#tfBtns button:hover,.panel-menu button:hover{color:var(--text);border-color:rgba(212,175,55,.35)}
+.toolbar{background:rgba(4,7,14,.52);border-color:var(--line-soft);border-radius:14px}
+.toolbar button{border-radius:10px;transition:background-color .16s ease,color .16s ease}
+.chart-main{min-width:0}
+.verdict{border-left-width:3px}
+.verdict .big{font-size:34px;letter-spacing:.045em}
+.stat{border-radius:16px;padding:13px 14px}
+.stat .v{font-size:18px}
+.row{padding:9px 2px;border-bottom-color:var(--line-soft);line-height:1.45}
+.row>span{min-width:0;overflow-wrap:anywhere}
+.row>b{flex:0 0 auto}
+.panel-menu{border-radius:16px;padding:6px}
+.panel-menu button{border-radius:11px}
+.mtf-wrap{border:1px solid var(--line-soft);border-radius:13px;background:rgba(0,0,0,.18)}
+.mtf th{background:rgba(255,255,255,.035);padding:8px 7px}
+.mtf td{padding:8px 7px;border-bottom-color:var(--line-soft)}
+.mtf tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+.zone-form input,.risk-grid input{background:rgba(4,7,14,.72);border-color:rgba(212,175,55,.24);
+border-radius:12px;min-width:0}
+.zone-form input:focus,.risk-grid input:focus{box-shadow:0 0 0 3px rgba(212,175,55,.14)}
+button:focus-visible,input:focus-visible{outline:2px solid rgba(245,214,123,.85);outline-offset:2px}
+.journal-summary span,.journal-item{border-color:var(--line-soft)}
+.journal-summary span{border-radius:14px;background:rgba(0,0,0,.22)}
+.page-head h2{font-size:20px;font-weight:850}
+.page-head .note{font-size:12.5px;line-height:1.65;max-width:920px}
+.future-card{position:relative;overflow:hidden;padding:18px}
+.future-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;
+background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.85}
+.future-card h2{font-size:18px}
+.future-last{font-size:38px;letter-spacing:-.025em;margin-top:10px}
+.future-chg{margin-bottom:8px}
+.future-status{border-top:1px solid var(--line-soft);padding-top:9px}
+.bottom-nav{width:min(680px,calc(100% - 16px));gap:4px;padding:6px;
+background:rgba(8,12,23,.88);border-color:rgba(212,175,55,.24);border-radius:20px;
+box-shadow:0 20px 52px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.06)}
+.bottom-nav button{border-radius:15px;padding:9px 2px 8px;transition:background-color .16s ease,color .16s ease}
+.bottom-nav button:hover{color:var(--text);background:rgba(255,255,255,.055)}
+.bottom-nav button.active{background:linear-gradient(180deg,rgba(245,214,123,.20),rgba(212,175,55,.13));
+color:var(--gold2);border-color:rgba(212,175,55,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.bottom-nav button.active svg{filter:drop-shadow(0 3px 8px rgba(212,175,55,.28))}
+.side{scrollbar-color:rgba(212,175,55,.38) transparent}
+.side::-webkit-scrollbar{width:6px}
+.side::-webkit-scrollbar-thumb{background:rgba(212,175,55,.32);border-radius:999px}
+@media(max-width:640px){
+.app{padding:9px 9px calc(100px + env(safe-area-inset-bottom));gap:10px}
+.topbar,.page-head{padding:12px;border-radius:16px}
+.card{padding:14px;border-radius:16px}
+.logo{width:38px;height:38px;flex-basis:38px;font-size:15px}
+h1{font-size:17px}.price{font-size:23px}
+.tickbox{padding:6px 8px}
+.midbox{width:100%;flex-direction:row;justify-content:space-between;gap:10px;padding:1px 2px}
+.future-card{padding:16px}.future-last{font-size:34px}
+.bottom-nav button{font-size:10.5px}
+.risk-grid{grid-template-columns:1fr}
+}
+@media(min-width:1024px){
+.app{padding:14px 14px calc(104px + env(safe-area-inset-bottom))}
+.future-last{font-size:44px}
+}
+@media(prefers-reduced-motion:reduce){
+*,*:before,*:after{transition:none!important}
+}
 </style>
 </head>
 <body>
