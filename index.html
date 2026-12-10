@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal XAU — MT5 PrimeXBT via MetaApi</title>
+<style>
+  :root{--bg:#060913;--panel:rgba(255,255,255,.045);--line:rgba(212,175,55,.18);
+    --gold:#d4af37;--gold2:#f5d67b;--text:#f4f1e6;--muted:#a8b0c8;--green:#35d99a;--red:#ff7a7a}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+    min-height:100vh;padding:18px 12px 44px;
+    background:radial-gradient(900px 480px at 50% -120px,rgba(212,175,55,.16),transparent 60%),
+               radial-gradient(700px 500px at 110% 30%,rgba(43,75,255,.12),transparent 60%),var(--bg)}
+  .wrap{max-width:640px;margin:0 auto}
+  .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:2px}
+  h1{font-size:22px;margin:0;letter-spacing:.02em}
+  h1 .gold{color:var(--gold2)}
+  .badge{font-size:11px;font-weight:800;letter-spacing:.14em;color:#141005;
+    background:linear-gradient(135deg,var(--gold2),var(--gold));border-radius:999px;padding:5px 10px;white-space:nowrap}
+  .source{color:var(--muted);font-size:12px;margin-bottom:14px;line-height:1.5}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.06),var(--panel));
+    border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .pair{display:flex;gap:12px}
+  .side{flex:1;text-align:center;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07);
+    border-radius:14px;padding:12px 6px}
+  .label{font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;font-weight:700}
+  .price{font-size:clamp(30px,9vw,44px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+  .bid{color:var(--red)}.ask{color:var(--green)}
+  .mid{text-align:center;color:#e8dfc2;margin-top:12px;font-variant-numeric:tabular-nums;font-size:15px}
+  .verdict{text-align:center;padding:18px 16px;border-color:rgba(212,175,55,.35)}
+  .verdict .big{font-size:clamp(28px,8.5vw,40px);font-weight:900;letter-spacing:.05em;margin-top:4px}
+  .verdict .why{color:#d8dcea;font-size:14px;margin-top:7px;line-height:1.55}
+  .wait{color:#ffc94d}.buy{color:var(--green)}.sell{color:var(--red)}
+  canvas{width:100%;height:260px;display:block}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .stat{background:linear-gradient(180deg,rgba(255,255,255,.06),var(--panel));
+    border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+  .stat .v{font-size:20px;font-weight:750;margin-top:4px;font-variant-numeric:tabular-nums}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;
+    border-bottom:1px solid rgba(255,255,255,.07);font-size:14px;color:#d8dcea}
+  .row:last-child{border-bottom:none}
+  .row b{font-variant-numeric:tabular-nums;text-align:right;color:var(--text)}
+  .status{padding:12px 14px;border-radius:14px;font-size:14px;margin-bottom:12px;line-height:1.45;
+    background:rgba(255,201,77,.12);border:1px solid rgba(255,201,77,.4)}
+  .status.hidup{background:rgba(53,217,154,.12);border-color:rgba(53,217,154,.45)}
+  .status.gagal{background:rgba(255,107,107,.13);border-color:rgba(255,107,107,.5)}
+  .stale{color:#ffc94d;font-weight:800}.fresh{color:var(--green);font-weight:800}
+  .zone-form{display:flex;gap:8px;flex-wrap:wrap}
+  .zone-form input{flex:1;min-width:110px;background:#0a0f22;color:var(--text);
+    border:1px solid rgba(212,175,55,.3);border-radius:11px;padding:12px;font-size:15px;outline:none}
+  .zone-form input:focus{border-color:var(--gold)}
+  button{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#141005;border:none;
+    border-radius:11px;padding:12px 18px;font-size:15px;font-weight:800;cursor:pointer}
+  button:active{transform:scale(.98)}
+  button.del{background:rgba(255,107,107,.16);color:#ff9a9a;padding:6px 11px;font-size:13px}
+  .zone{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+  .zone:last-child{border-bottom:none}
+  .note{color:#8b98c9;font-size:12px;line-height:1.65}
+  h2{font-size:15px;margin:0 0 10px;letter-spacing:.01em}
+  h2 .gold{color:var(--gold2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><h1>XAU/USD <span class="gold">Terminal</span></h1><span class="badge">LIVE MT5</span></div>
+  <div class="source">MT5 PrimeXBT via MetaApi · harga akun MT5 Restu, baca-saja · semua panel dari tick asli</div>
+
+  <div class="status" id="statusBox">Menyambung ke server terminal…</div>
+
+  <div class="card">
+    <div class="pair">
+      <div class="side"><div class="label">Bid</div><div class="price bid" id="bid">—</div></div>
+      <div class="side"><div class="label">Ask</div><div class="price ask" id="ask">—</div></div>
+    </div>
+    <div class="mid" id="mid">Menunggu tick…</div>
+  </div>
+
+  <div class="card verdict">
+    <div class="label">Vonis sederhana</div>
+    <div class="big wait" id="verdict">WAIT</div>
+    <div class="why" id="verdictWhy">Menunggu tick asli untuk menilai.</div>
+  </div>
+
+  <div class="card">
+    <h2>Grafik candle M1 <span class="gold">· EMA9 / EMA21</span></h2>
+    <canvas id="chart" width="640" height="260"></canvas>
+    <div class="note" id="chartNote">Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini.</div>
+  </div>
+
+  <div class="grid" style="margin-bottom:14px">
+    <div class="stat"><div class="k">EMA9</div><div class="v" id="ema9">—</div></div>
+    <div class="stat"><div class="k">EMA21</div><div class="v" id="ema21">—</div></div>
+    <div class="stat"><div class="k">RSI14 (M1)</div><div class="v" id="rsi">—</div></div>
+    <div class="stat"><div class="k">Spread</div><div class="v" id="spread">—</div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><span>Umur data</span><b id="age">—</b></div>
+    <div class="row"><span>Waktu broker</span><b id="brokerTime">—</b></div>
+    <div class="row"><span>Diterima server</span><b id="receivedAt">—</b></div>
+    <div class="row"><span>Status sambungan</span><b id="conn">—</b></div>
+    <div class="row"><span>Candle M1 terkumpul</span><b id="candleCount">0</b></div>
+  </div>
+
+  <div class="card">
+    <h2>Zona harga <span class="gold">· tersimpan di HP ini</span></h2>
+    <div class="zone-form">
+      <input id="zoneLabel" placeholder="Nama zona, mis. Support">
+      <input id="zonePrice" placeholder="Harga, mis. 3780.50" inputmode="decimal">
+      <button id="zoneAdd">Tambah</button>
+    </div>
+    <div id="zoneList"></div>
+    <div class="note">Zona digambar sebagai garis di grafik dan jaraknya dari harga tengah ditampilkan. Tersimpan hanya di HP ini.</div>
+  </div>
+
+  <p class="note">Vonis di atas hanya bacaan sederhana posisi harga terhadap EMA9/EMA21 dari candle M1
+  yang terbentuk sejak halaman dibuka — bukan saran investasi, harap lakukan riset sendiri.
+  Bila umur data melewati 5 detik harga ditandai BASI: jangan entry dari harga basi.
+  Server gratis Render tidur sesudah ±15 menit tanpa kunjungan; buka halaman ini untuk membangunkannya.</p>
+</div>
+
+<script>
+'use strict';
+var last = null;
+var candles = []; // {t, o,h,l,c} per menit dari tick asli (harga tengah)
+var zones = [];
+try { zones = JSON.parse(localStorage.getItem('xau-zones-v1') || '[]'); } catch (e) { zones = []; }
+
+function fmt(n, d) { return n == null || !isFinite(n) ? '—'
+  : Number(n).toLocaleString('id-ID', { minimumFractionDigits: d == null ? 2 : d,
+    maximumFractionDigits: d == null ? 2 : d }); }
+
+function onTick(d) {
+  if (d.mid == null || !d.receivedAt) return;
+  var t = Date.parse(d.receivedAt);
+  var minute = Math.floor(t / 60000) * 60000;
+  var lastC = candles[candles.length - 1];
+  if (!lastC || lastC.t !== minute) {
+    candles.push({ t: minute, o: d.mid, h: d.mid, l: d.mid, c: d.mid });
+    if (candles.length > 240) candles.shift();
+  } else {
+    lastC.h = Math.max(lastC.h, d.mid);
+    lastC.l = Math.min(lastC.l, d.mid);
+    lastC.c = d.mid;
+  }
+}
+
+function emaSeries(period) {
+  var out = [], k = 2 / (period + 1), prev = null;
+  for (var i = 0; i < candles.length; i++) {
+    prev = prev == null ? candles[i].c : candles[i].c * k + prev * (1 - k);
+    out.push(i + 1 >= period ? prev : null);
+  }
+  return out;
+}
+
+function rsi14() {
+  if (candles.length < 15) return null;
+  var gains = 0, losses = 0;
+  for (var i = candles.length - 14; i < candles.length; i++) {
+    var diff = candles[i].c - candles[i - 1].c;
+    if (diff > 0) gains += diff; else losses -= diff;
+  }
+  if (losses === 0) return 100;
+  var rs = (gains / 14) / (losses / 14);
+  return 100 - 100 / (1 + rs);
+}
+
+function drawChart() {
+  var cv = document.getElementById('chart');
+  var dpr = window.devicePixelRatio || 1;
+  var w = cv.clientWidth, h = 260;
+  if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  var note = document.getElementById('chartNote');
+  if (!candles.length) {
+    ctx.fillStyle = '#8b98c9'; ctx.font = '14px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('Menunggu tick asli…', w / 2, h / 2);
+    note.textContent = 'Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini.';
+    return;
+  }
+  note.textContent = candles.length + ' candle M1 dari tick asli sejak halaman dibuka. Garis: EMA9 (emas), EMA21 (biru), zona (ungu putus-putus).';
+  var view = candles.slice(-60);
+  var e9 = emaSeries(9).slice(-60), e21 = emaSeries(21).slice(-60);
+  var hi = -Infinity, lo = Infinity, i;
+  for (i = 0; i < view.length; i++) { hi = Math.max(hi, view[i].h); lo = Math.min(lo, view[i].l); }
+  zones.forEach(function (z) { hi = Math.max(hi, z.price); lo = Math.min(lo, z.price); });
+  if (hi === lo) { hi += 1; lo -= 1; }
+  var pad = (hi - lo) * 0.08; hi += pad; lo -= pad;
+  var plotW = w - 64, plotH = h - 24;
+  function X(idx) { return 8 + (idx + 0.5) * (plotW / Math.max(view.length, 1)); }
+  function Y(p) { return 8 + (hi - p) / (hi - lo) * plotH; }
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.fillStyle = '#8b98c9';
+  ctx.font = '11px system-ui'; ctx.textAlign = 'left';
+  for (i = 0; i <= 4; i++) {
+    var p = lo + (hi - lo) * i / 4, y = Y(p);
+    ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(8 + plotW, y); ctx.stroke();
+    ctx.fillText(fmt(p), 12 + plotW, y + 4);
+  }
+  var bw = Math.max(2, plotW / Math.max(view.length, 1) * 0.6);
+  view.forEach(function (c, idx) {
+    var up = c.c >= c.o, col = up ? '#2ecc71' : '#ff6b6b', x = X(idx);
+    ctx.strokeStyle = col; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
+    var y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c));
+    ctx.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1));
+  });
+  function line(series, col) {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+    var started = false;
+    series.forEach(function (v, idx) {
+      if (v == null) return;
+      if (!started) { ctx.moveTo(X(idx), Y(v)); started = true; }
+      else ctx.lineTo(X(idx), Y(v));
+    });
+    ctx.stroke(); ctx.lineWidth = 1;
+  }
+  line(e9, '#f5c542'); line(e21, '#5b8cff');
+  ctx.strokeStyle = '#c792ff'; ctx.setLineDash([5, 4]);
+  zones.forEach(function (z) {
+    ctx.beginPath(); ctx.moveTo(8, Y(z.price)); ctx.lineTo(8 + plotW, Y(z.price)); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+}
+
+function renderZones() {
+  var el = document.getElementById('zoneList');
+  el.innerHTML = '';
+  if (!zones.length) {
+    el.innerHTML = '<div class="zone"><span>Belum ada zona.</span></div>';
+    return;
+  }
+  zones.forEach(function (z, idx) {
+    var dist = last && last.mid != null ? (z.price - last.mid) : null;
+    var div = document.createElement('div'); div.className = 'zone';
+    var left = document.createElement('span');
+    left.textContent = z.label + ' · ' + fmt(z.price)
+      + (dist == null ? '' : ' · jarak ' + (dist >= 0 ? '+' : '') + fmt(dist));
+    var btn = document.createElement('button'); btn.className = 'del'; btn.textContent = 'Hapus';
+    btn.onclick = function () {
+      zones.splice(idx, 1);
+      localStorage.setItem('xau-zones-v1', JSON.stringify(zones));
+      renderZones(); drawChart();
+    };
+    div.appendChild(left); div.appendChild(btn); el.appendChild(div);
+  });
+}
+
+document.getElementById('zoneAdd').onclick = function () {
+  var label = document.getElementById('zoneLabel').value.trim() || 'Zona';
+  var price = parseFloat(document.getElementById('zonePrice').value.replace(',', '.'));
+  if (!isFinite(price) || price <= 0) return;
+  zones.push({ label: label, price: price });
+  localStorage.setItem('xau-zones-v1', JSON.stringify(zones));
+  document.getElementById('zoneLabel').value = '';
+  document.getElementById('zonePrice').value = '';
+  renderZones(); drawChart();
+};
+
+function verdict(e9v, e21v, rsi) {
+  var big = document.getElementById('verdict'), why = document.getElementById('verdictWhy');
+  var age = last && last.receivedAt ? (Date.now() - Date.parse(last.receivedAt)) / 1000 : null;
+  function set(cls, text, reason) { big.className = 'big ' + cls; big.textContent = text; why.textContent = reason; }
+  if (!last || last.mid == null) return set('wait', 'WAIT', 'Menunggu tick asli untuk menilai.');
+  if (age != null && age > 5) return set('wait', 'WAIT', 'Harga basi (' + fmt(age, 1) + ' detik). Jangan entry dari harga basi.');
+  if (e9v == null || e21v == null)
+    return set('wait', 'WAIT', 'Candle M1 belum cukup untuk EMA21 (' + candles.length + '/21). Menunggu data asli terkumpul.');
+  var overbought = rsi != null && rsi >= 70, oversold = rsi != null && rsi <= 30;
+  if (last.mid > e9v && e9v > e21v) {
+    if (overbought) return set('wait', 'WAIT', 'Harga di atas EMA9 dan EMA9 di atas EMA21, tetapi RSI14 ' + fmt(rsi, 1) + ' jenuh beli. Tunggu koreksi, jangan kejar.');
+    return set('buy', 'SIAP BUY', 'Harga tengah ' + fmt(last.mid) + ' di atas EMA9 ' + fmt(e9v) + ' dan EMA9 di atas EMA21 ' + fmt(e21v) + (rsi == null ? '.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
+  }
+  if (last.mid < e9v && e9v < e21v) {
+    if (oversold) return set('wait', 'WAIT', 'Harga di bawah EMA9 dan EMA9 di bawah EMA21, tetapi RSI14 ' + fmt(rsi, 1) + ' jenuh jual. Tunggu pantulan, jangan kejar.');
+    return set('sell', 'SIAP SELL', 'Harga tengah ' + fmt(last.mid) + ' di bawah EMA9 ' + fmt(e9v) + ' dan EMA9 di bawah EMA21 ' + fmt(e21v) + (rsi == null ? '.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
+  }
+  return set('wait', 'WAIT', 'Harga dan EMA belum searah (harga ' + fmt(last.mid) + ', EMA9 ' + fmt(e9v) + ', EMA21 ' + fmt(e21v) + '). Belum ada keunggulan jelas.');
+}
+
+function render(d) {
+  last = d;
+  onTick(d);
+  document.getElementById('bid').textContent = fmt(d.bid);
+  document.getElementById('ask').textContent = fmt(d.ask);
+  document.getElementById('mid').textContent = d.mid == null ? 'Menunggu tick…' : 'Harga tengah ' + fmt(d.mid);
+  document.getElementById('spread').textContent = fmt(d.spread);
+  document.getElementById('brokerTime').textContent = d.brokerTime || '—';
+  document.getElementById('receivedAt').textContent = d.receivedAt
+    ? new Date(d.receivedAt).toLocaleTimeString('id-ID') + ' WIB' : '—';
+  document.getElementById('conn').textContent = d.status;
+  document.getElementById('candleCount').textContent = candles.length;
+  var e9 = emaSeries(9), e21 = emaSeries(21);
+  var e9v = e9.length ? e9[e9.length - 1] : null;
+  var e21v = e21.length ? e21[e21.length - 1] : null;
+  var rsi = rsi14();
+  document.getElementById('ema9').textContent = e9v == null ? 'menunggu ' + candles.length + '/9' : fmt(e9v);
+  document.getElementById('ema21').textContent = e21v == null ? 'menunggu ' + candles.length + '/21' : fmt(e21v);
+  document.getElementById('rsi').textContent = rsi == null ? 'menunggu ' + candles.length + '/15' : fmt(rsi, 1);
+  var box = document.getElementById('statusBox');
+  box.textContent = d.message || d.status;
+  box.className = 'status' + (d.status === 'hidup' ? ' hidup'
+    : (d.status === 'gagal' || d.status === 'belum-ada-token') ? ' gagal' : '');
+  verdict(e9v, e21v, rsi);
+  drawChart(); renderZones(); tickAge();
+}
+
+function tickAge() {
+  var el = document.getElementById('age');
+  if (!last || !last.receivedAt) { el.textContent = '—'; return; }
+  var age = Math.max(0, (Date.now() - Date.parse(last.receivedAt)) / 1000);
+  el.textContent = fmt(age, 1) + ' detik' + (age > 5 ? ' — BASI' : '');
+  el.className = age > 5 ? 'stale' : 'fresh';
+}
+setInterval(function () { tickAge(); if (last) verdict(
+  (emaSeries(9).slice(-1)[0] || null), (emaSeries(21).slice(-1)[0] || null), rsi14()); }, 1000);
+window.addEventListener('resize', drawChart);
+
+var es = new EventSource('/events');
+es.onmessage = function (ev) { try { render(JSON.parse(ev.data)); } catch (e) {} };
+es.onerror = function () {
+  var box = document.getElementById('statusBox');
+  box.textContent = 'Sambungan ke server terminal terputus, menyambung ulang…';
+  box.className = 'status gagal';
+};
+renderZones(); drawChart();
+</script>
+</body>
+</html>

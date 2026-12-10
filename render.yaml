@@ -1,0 +1,20 @@
+# Blueprint Render — Terminal XAU gratis.
+# Deploy: Render Dashboard > New > Blueprint > pilih repo ini.
+# Token TIDAK ditulis di berkas ini; isi lewat Dashboard > Environment.
+services:
+  - type: web
+    name: terminal-xau
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: METAAPI_TOKEN
+        sync: false # diisi manual di Dashboard Render, jangan pernah commit token
+      - key: METAAPI_ACCOUNT_ID
+        sync: false # diisi manual di Dashboard Render
+      - key: METAAPI_HOST
+        value: https://mt-client-api-v1.london.agiliumtrade.ai
+      - key: SYMBOL
+        value: XAUUSD
