@@ -81,6 +81,8 @@ button{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#141005
 border-radius:999px;padding:10px 17px;font-size:14px;font-weight:800;cursor:pointer}
 button:active{transform:scale(.98)}
 button.del{background:rgba(255,107,107,.16);color:#ff9a9a;padding:5px 11px;font-size:12.5px}
+.plan .row b{font-size:14px}
+.plan .dir{font-size:16px;letter-spacing:.06em}
 .zone{display:flex;justify-content:space-between;align-items:center;gap:10px;
 padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px}
 .zone:last-child{border-bottom:none}
@@ -141,6 +143,19 @@ h1{font-size:17px}
         <div class="stat"><div class="k">EMA9</div><div class="v" id="ema9">—</div></div>
         <div class="stat"><div class="k">EMA21</div><div class="v" id="ema21">—</div></div>
         <div class="stat"><div class="k">RSI14</div><div class="v" id="rsi">—</div></div>
+      </div>
+
+      <div class="card plan">
+        <h2>Rencana Entry <span class="gold">· dari candle tampil</span></h2>
+        <div class="row"><span>Arah rencana</span><b class="dir wait" id="planDir">MENUNGGU</b></div>
+        <div class="row"><span>Entry (harga tengah)</span><b id="planEntry">—</b></div>
+        <div class="row"><span>Stop Loss</span><b id="planSL">—</b></div>
+        <div class="row"><span>Take Profit</span><b id="planTP">—</b></div>
+        <div class="row"><span>Risk : Reward</span><b id="planRR">—</b></div>
+        <div class="row"><span>Support (swing low)</span><b id="planSupport">—</b></div>
+        <div class="row"><span>Resisten (swing high)</span><b id="planResist">—</b></div>
+        <div class="row"><span>ATR14 timeframe tampil</span><b id="planAtr">—</b></div>
+        <div class="note" id="planWhy">Menunggu candle dan tick asli untuk menghitung rencana.</div>
       </div>
 
       <div class="card">
@@ -218,6 +233,107 @@ function rsi14() {
   if (losses === 0) return 100;
   var rs = (gains / 14) / (losses / 14);
   return 100 - 100 / (1 + rs);
+}
+
+function atr14() {
+  if (candles.length < 15) return null;
+  var sum = 0;
+  for (var i = candles.length - 14; i < candles.length; i++) {
+    var c = candles[i], pc = candles[i - 1].c;
+    sum += Math.max(c.h - c.l, Math.abs(c.h - pc), Math.abs(c.l - pc));
+  }
+  return sum / 14;
+}
+
+function swingLevels(price) {
+  // Swing = titik tertinggi/terendah terhadap 2 candle di kiri dan 2 di kanan,
+  // dicari pada 120 candle terakhir timeframe yang tampil.
+  var support = null, resist = null;
+  var start = Math.max(2, candles.length - 120);
+  for (var i = start; i < candles.length - 2; i++) {
+    var c = candles[i];
+    var isHigh = c.h >= candles[i-1].h && c.h >= candles[i-2].h && c.h > candles[i+1].h && c.h > candles[i+2].h;
+    var isLow = c.l <= candles[i-1].l && c.l <= candles[i-2].l && c.l < candles[i+1].l && c.l < candles[i+2].l;
+    if (isLow && c.l < price && (support == null || c.l > support)) support = c.l;
+    if (isHigh && c.h > price && (resist == null || c.h < resist)) resist = c.h;
+  }
+  return { support: support, resist: resist };
+}
+
+function computePlan() {
+  var tf = (typeof TF !== 'undefined' && TF) ? TF.toUpperCase() : 'M1';
+  var out = { dir: 'MENUNGGU', cls: 'wait', entry: null, sl: null, tp: null, rr: null,
+    support: null, resist: null, atr: atr14(), why: '' };
+  if (candles.length < 22) {
+    out.why = 'Candle ' + tf + ' belum cukup untuk EMA21 + ATR14 (' + candles.length + '/22). Menunggu data asli.';
+    return out;
+  }
+  var price = last && last.mid != null ? last.mid : candles[candles.length - 1].c;
+  var lv = swingLevels(price);
+  out.support = lv.support; out.resist = lv.resist;
+  if (!last || last.mid == null) { out.why = 'Menunggu tick asli; support/resisten dan ATR dari candle ' + tf + '.'; return out; }
+  var age = last.receivedAt ? (Date.now() - Date.parse(last.receivedAt)) / 1000 : null;
+  if (age != null && age > 5) { out.why = 'Harga basi (' + fmt(age, 1) + ' detik). Rencana tidak dihitung dari harga basi.'; return out; }
+  if (out.atr == null || out.atr <= 0) { out.why = 'ATR14 ' + tf + ' belum bisa dihitung. Menunggu candle asli.'; return out; }
+  var e9 = emaSeries(9), e21 = emaSeries(21);
+  var e9v = e9[e9.length - 1], e21v = e21[e21.length - 1], rsi = rsi14();
+  if (e9v == null || e21v == null) { out.why = 'EMA ' + tf + ' belum cukup. Menunggu candle asli.'; return out; }
+  var buy = price > e9v && e9v > e21v, sell = price < e9v && e9v < e21v;
+  if (buy && rsi != null && rsi >= 70) { out.why = 'Struktur ' + tf + ' naik tetapi RSI14 ' + fmt(rsi, 1) + ' jenuh beli. Rencana buy ditahan, tunggu koreksi.'; return out; }
+  if (sell && rsi != null && rsi <= 30) { out.why = 'Struktur ' + tf + ' turun tetapi RSI14 ' + fmt(rsi, 1) + ' jenuh jual. Rencana sell ditahan, tunggu pantulan.'; return out; }
+  if (!buy && !sell) {
+    out.why = 'Harga dan EMA9/EMA21 ' + tf + ' belum searah. Belum ada rencana entry yang jujur.';
+    return out;
+  }
+  var atr = out.atr, risk, reward, basis = [];
+  out.entry = price;
+  if (buy) {
+    out.dir = 'BUY'; out.cls = 'buy';
+    if (lv.support != null && price - lv.support <= 2.5 * atr) {
+      out.sl = Math.min(lv.support - 0.2 * atr, price - 0.5 * atr);
+      basis.push('SL di bawah support swing');
+    } else {
+      out.sl = price - 1.2 * atr;
+      basis.push(lv.support == null ? 'tidak ada support swing di bawah harga, SL 1,2×ATR' : 'support swing terlalu jauh (>2,5×ATR), SL 1,2×ATR');
+    }
+    risk = price - out.sl;
+    if (lv.resist != null) { out.tp = lv.resist; basis.push('TP di resisten swing'); }
+    else { out.tp = price + 1.5 * risk; basis.push('tidak ada resisten swing di atas harga, TP 1,5× risiko'); }
+    reward = out.tp - price;
+  } else {
+    out.dir = 'SELL'; out.cls = 'sell';
+    if (lv.resist != null && lv.resist - price <= 2.5 * atr) {
+      out.sl = Math.max(lv.resist + 0.2 * atr, price + 0.5 * atr);
+      basis.push('SL di atas resisten swing');
+    } else {
+      out.sl = price + 1.2 * atr;
+      basis.push(lv.resist == null ? 'tidak ada resisten swing di atas harga, SL 1,2×ATR' : 'resisten swing terlalu jauh (>2,5×ATR), SL 1,2×ATR');
+    }
+    risk = out.sl - price;
+    if (lv.support != null) { out.tp = lv.support; basis.push('TP di support swing'); }
+    else { out.tp = price - 1.5 * risk; basis.push('tidak ada support swing di bawah harga, TP 1,5× risiko'); }
+    reward = price - out.tp;
+  }
+  out.rr = risk > 0 ? reward / risk : null;
+  out.why = 'Arah dari harga vs EMA9/EMA21 ' + tf + (rsi == null ? '' : ', RSI14 ' + fmt(rsi, 1))
+    + '. Entry harga tengah sekarang; ' + basis.join('; ') + '. ATR14 ' + fmt(atr) + '.'
+    + (out.rr != null && out.rr < 1 ? ' RR di bawah 1:1 — target terlalu dekat, pertimbangkan menunggu.' : '')
+    + ' Bukan saran investasi.';
+  return out;
+}
+
+function renderPlan() {
+  var p = computePlan();
+  var dir = document.getElementById('planDir');
+  dir.textContent = p.dir; dir.className = 'dir ' + p.cls;
+  document.getElementById('planEntry').textContent = fmt(p.entry);
+  document.getElementById('planSL').textContent = fmt(p.sl);
+  document.getElementById('planTP').textContent = fmt(p.tp);
+  document.getElementById('planRR').textContent = p.rr == null ? '—' : '1 : ' + fmt(p.rr);
+  document.getElementById('planSupport').textContent = fmt(p.support);
+  document.getElementById('planResist').textContent = fmt(p.resist);
+  document.getElementById('planAtr').textContent = fmt(p.atr);
+  document.getElementById('planWhy').textContent = p.why;
 }
 
 function drawChart() {
@@ -360,7 +476,7 @@ function render(d) {
   box.className = 'status' + (d.status === 'hidup' ? ' hidup'
     : (d.status === 'gagal' || d.status === 'belum-ada-token') ? ' gagal' : '');
   verdict(e9v, e21v, rsi);
-  drawChart(); renderZones(); tickAge();
+  drawChart(); renderZones(); tickAge(); renderPlan();
 }
 
 function tickAge() {
@@ -370,7 +486,7 @@ function tickAge() {
   el.textContent = fmt(age, 1) + ' detik' + (age > 5 ? ' — BASI' : '');
   el.className = age > 5 ? 'stale' : 'fresh';
 }
-setInterval(function () { tickAge(); if (last) verdict(
+setInterval(function () { tickAge(); renderPlan(); if (last) verdict(
   (emaSeries(9).slice(-1)[0] || null), (emaSeries(21).slice(-1)[0] || null), rsi14()); }, 1000);
 window.addEventListener('resize', drawChart);
 
@@ -389,9 +505,10 @@ renderZones(); drawChart();
 
 
 var TF='1m';
-function loadTF(tf){TF=tf;document.querySelectorAll('#tfBtns button').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();}).catch(()=>{});}
+function loadTF(tf){TF=tf;document.querySelectorAll('#tfBtns button').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan();}).catch(()=>{});}
 ['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.dataset.tf=tf;b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
 loadTF('1m');
+renderPlan();
 
 window.__zoom=60;var chartEl=document.getElementById('chart'),lastDist=0;
 chartEl.addEventListener('wheel',e=>{e.preventDefault();window.__zoom=Math.max(10,Math.min(300,window.__zoom+(e.deltaY>0?10:-10)));drawChart();},{passive:false});
