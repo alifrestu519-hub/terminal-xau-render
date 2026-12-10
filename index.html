@@ -111,10 +111,10 @@ button.lose.active{background:var(--red);color:#1a0505}
 @media(min-width:1024px){
 .app{height:100dvh;padding:12px}
 .layout{grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:minmax(0,1fr);align-items:stretch;
-flex:none;height:62dvh;max-height:62dvh}
-.chart-card{height:100%;max-height:62dvh;overflow:hidden}
-#chart{flex:1 1 0;height:auto;min-height:0}
-.side{height:100%;max-height:62dvh;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
+flex:none;height:52dvh;max-height:52dvh}
+.chart-card{height:100%;max-height:52dvh;overflow:hidden}
+#chart{flex:1 1 0;height:auto;min-height:0;touch-action:none}
+.side{height:100%;max-height:52dvh;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
 .price{font-size:28px}
 }
 @media(max-width:640px){
@@ -125,7 +125,7 @@ h1{font-size:17px}
 }
 
 /* ===== bilah alat kiri ala TradingView ===== */
-.chart-body{display:flex;gap:8px;flex:1;min-height:0}
+.chart-body{display:flex;gap:8px;flex:1;min-height:0;overflow:hidden}
 .toolbar{width:52px;flex:0 0 52px;display:flex;flex-direction:column;gap:6px;padding:6px 4px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:12px}
 .toolbar button{background:transparent;color:var(--muted);border:1px solid transparent;border-radius:9px;padding:8px 2px;font-size:11px;font-weight:800;letter-spacing:.03em}
 .toolbar button:hover{color:var(--text);background:rgba(255,255,255,.06)}
