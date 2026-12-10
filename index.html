@@ -64,10 +64,10 @@
   h2 .gold{color:var(--gold2)}
 </style>
 </head>
-<body>
+<body><canvas id="stars" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1"></canvas>
 <div class="wrap">
   <div class="head"><h1>XAU/USD <span class="gold">Terminal</span></h1><span class="badge">LIVE MT5</span></div>
-  <div class="source">MT5 PrimeXBT via MetaApi · harga akun MT5 Restu, baca-saja · semua panel dari tick asli</div>
+  <div class="source"><span id="sourceLabel">Streaming tick asli</span></div>
 
   <div class="status" id="statusBox">Menyambung ke server terminal…</div>
 
@@ -246,7 +246,9 @@ function renderZones() {
     btn.onclick = function () {
       zones.splice(idx, 1);
       localStorage.setItem('xau-zones-v1', JSON.stringify(zones));
-      renderZones(); drawChart();
+      
+(function(){var c=document.getElementById('stars'),x=c.getContext('2d'),st=[];function rs(){c.width=innerWidth;c.height=innerHeight;st=[];for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02})}rs();addEventListener('resize',rs);(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,235,180,.8)';st.forEach(function(p){p.y+=p.s;if(p.y>c.height)p.y=0;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(loop)})()})();
+renderZones(); drawChart();
     };
     div.appendChild(left); div.appendChild(btn); el.appendChild(div);
   });
@@ -260,7 +262,9 @@ document.getElementById('zoneAdd').onclick = function () {
   localStorage.setItem('xau-zones-v1', JSON.stringify(zones));
   document.getElementById('zoneLabel').value = '';
   document.getElementById('zonePrice').value = '';
-  renderZones(); drawChart();
+  
+(function(){var c=document.getElementById('stars'),x=c.getContext('2d'),st=[];function rs(){c.width=innerWidth;c.height=innerHeight;st=[];for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02})}rs();addEventListener('resize',rs);(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,235,180,.8)';st.forEach(function(p){p.y+=p.s;if(p.y>c.height)p.y=0;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(loop)})()})();
+renderZones(); drawChart();
 };
 
 function verdict(e9v, e21v, rsi) {
@@ -293,7 +297,7 @@ function render(d) {
   document.getElementById('brokerTime').textContent = d.brokerTime || '—';
   document.getElementById('receivedAt').textContent = d.receivedAt
     ? new Date(d.receivedAt).toLocaleTimeString('id-ID') + ' WIB' : '—';
-  document.getElementById('conn').textContent = d.status;
+  document.getElementById('conn').textContent = d.status; document.getElementById('sourceLabel').textContent = d.source || 'Streaming tick asli';
   document.getElementById('candleCount').textContent = candles.length;
   var e9 = emaSeries(9), e21 = emaSeries(21);
   var e9v = e9.length ? e9[e9.length - 1] : null;
@@ -328,6 +332,8 @@ es.onerror = function () {
   box.textContent = 'Sambungan ke server terminal terputus, menyambung ulang…';
   box.className = 'status gagal';
 };
+
+(function(){var c=document.getElementById('stars'),x=c.getContext('2d'),st=[];function rs(){c.width=innerWidth;c.height=innerHeight;st=[];for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02})}rs();addEventListener('resize',rs);(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,235,180,.8)';st.forEach(function(p){p.y+=p.s;if(p.y>c.height)p.y=0;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(loop)})()})();
 renderZones(); drawChart();
 </script>
 </body>
