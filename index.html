@@ -349,7 +349,7 @@ chartEl.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefau
 chartEl.addEventListener('touchend',()=>lastDist=0);
 
 
-fetch('https://biquote.io/api/calendar?limit=100').then(r=>r.json()).then(a=>{var now=Date.now();var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+e.currency+' · '+e.importance+'</span><b>'+e.name+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
+fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').then(r=>r.json()).then(a=>{var now=Date.now();var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+e.currency+' · '+e.importance+'</span><b>'+e.name+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
 </script>
 </body>
 </html>
