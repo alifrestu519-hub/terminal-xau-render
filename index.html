@@ -478,7 +478,7 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
     <div class="logo">₿</div>
     <h2>Futures <span class="gold">· BTC · ETH · SOL · DOGE · HYPE</span></h2>
     <span class="badge">LIVE</span>
-    <p class="note">Harga perpetual swap OKX (BTC, ETH, SOL, DOGE, dan HYPE terhadap USDT), diperbarui tiap 2 detik hanya saat halaman ini terbuka. Ketuk kartu koin untuk membuka chart-nya. Bukan harga spot dan bukan saran investasi.</p>
+    <p class="note">Harga perpetual swap OKX (BTC, ETH, SOL, DOGE, dan HYPE terhadap USDT) lewat WebSocket real-time hanya saat halaman ini terbuka; REST menjadi cadangan bila WebSocket gagal. Ketuk kartu koin untuk membuka chart-nya. Bukan harga spot dan bukan saran investasi.</p>
   </div>
   <div class="futures-grid">
     <div class="card future-card" id="futCardBtc" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart BTC">
@@ -1409,9 +1409,17 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
   tickCalendarCountdown();
   setInterval(tickCalendarCountdown, 1000);
 
-  /* ===== Futures BTC/ETH dari OKX public REST ===== */
+  /* ===== Futures lima koin: OKX public WebSocket, REST sebagai cadangan ===== */
   var futTimer = null;
   var futBusy = false;
+  var futWs = null;
+  var futWsWanted = false;
+  var futWsRetry = null;
+  var futWsPing = null;
+  var futWsDelay = 1000;
+  var futWsLastMsg = 0;
+  var futWsUrlIdx = 0;
+  var futWsUrls = ['wss://ws.okx.com:8443/ws/v5/public', 'wss://ws.okx.com:443/ws/v5/public'];
   var futCoins = [
     { sym: 'BTC', card: 'futCardBtc', inst: 'BTC-USDT-SWAP', last: 'futBtcLast', chg: 'futBtcChg', bid: 'futBtcBid', ask: 'futBtcAsk', high: 'futBtcHigh', low: 'futBtcLow', status: 'futBtcStatus' },
     { sym: 'ETH', card: 'futCardEth', inst: 'ETH-USDT-SWAP', last: 'futEthLast', chg: 'futEthChg', bid: 'futEthBid', ask: 'futEthAsk', high: 'futEthHigh', low: 'futEthLow', status: 'futEthStatus' },
@@ -1431,9 +1439,11 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var cls = 'future-status' + (failed ? ' gagal' : '');
     if (el.className !== cls) el.className = cls;
   }
-  function renderFuture(coin, d) {
+  function renderFuture(coin, d, via) {
     var last = parseFloat(d.last), open = parseFloat(d.open24h);
     var ts = parseFloat(d.ts);
+    if (isFinite(ts) && coin.lastTs && ts < coin.lastTs) return; /* jangan timpa data segar dengan yang lebih tua */
+    if (isFinite(ts)) coin.lastTs = ts;
     coin.lastPrice = last;
     setText(coin.last, fmtCoin(last));
     if (futChartCoin === coin) setText('futChartLast', fmtCoin(last));
@@ -1451,12 +1461,18 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     setText(coin.ask, fmtCoin(parseFloat(d.askPx)));
     setText(coin.high, fmtCoin(parseFloat(d.high24h)));
     setText(coin.low, fmtCoin(parseFloat(d.low24h)));
-    if (isFinite(ts) && ts > 0) {
-      var age = Math.max(0, (Date.now() - ts) / 1000);
-      var when = new Date(ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      setStatus(coin, 'Sumber OKX perpetual swap · data ' + when + ' WIB · umur ' + fmt(age, 1) + ' detik', false);
-    } else {
-      setStatus(coin, 'Sumber OKX perpetual swap · waktu data tidak tersedia', false);
+    /* Status paling cepat diperbarui 1 detik per koin agar aliran tick tidak mengedipkan teks. */
+    var nowMs = Date.now();
+    if (!coin.lastStatusAt || nowMs - coin.lastStatusAt >= 1000) {
+      coin.lastStatusAt = nowMs;
+      var jalur = via === 'ws' ? 'WebSocket real-time' : 'REST cadangan';
+      if (isFinite(ts) && ts > 0) {
+        var age = Math.max(0, (nowMs - ts) / 1000);
+        var when = new Date(ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        setStatus(coin, 'Sumber OKX perpetual swap · ' + jalur + ' · data ' + when + ' WIB · umur ' + fmt(age, 1) + ' detik', false);
+      } else {
+        setStatus(coin, 'Sumber OKX perpetual swap · ' + jalur + ' · waktu data tidak tersedia', false);
+      }
     }
   }
   function loadFutures() {
@@ -1468,13 +1484,76 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
         .then(function (j) {
           var d = j && j.data && j.data[0];
           if (!d || !isFinite(parseFloat(d.last))) throw new Error('data kosong');
-          renderFuture(coin, d);
+          renderFuture(coin, d, 'rest');
         })
         .catch(function () {
-          setStatus(coin, 'Gagal mengambil data OKX. Angka terakhir yang tampil tidak diperbarui.', true);
+          if (!futWsHealthy()) setStatus(coin, 'Gagal mengambil data OKX. Angka terakhir yang tampil tidak diperbarui.', true);
         });
     });
     Promise.all(jobs).then(function () { futBusy = false; });
+  }
+  function futWsHealthy() {
+    return !!(futWs && futWs.readyState === 1 && futWsLastMsg && Date.now() - futWsLastMsg < 10000);
+  }
+  function connectFutWs() {
+    if (!futWsWanted || current !== 'futures') return;
+    if (futWs && (futWs.readyState === 0 || futWs.readyState === 1)) return;
+    var ws;
+    try { ws = new WebSocket(futWsUrls[futWsUrlIdx % futWsUrls.length]); }
+    catch (e) { scheduleFutWsRetry(); return; }
+    futWs = ws;
+    ws.onopen = function () {
+      if (futWs !== ws) return;
+      futWsDelay = 1000;
+      try {
+        ws.send(JSON.stringify({
+          op: 'subscribe',
+          args: futCoins.map(function (coin) { return { channel: 'tickers', instId: coin.inst }; })
+        }));
+      } catch (e) { try { ws.close(); } catch (e2) {} return; }
+      if (futWsPing) clearInterval(futWsPing);
+      futWsPing = setInterval(function () {
+        if (futWs === ws && ws.readyState === 1) { try { ws.send('ping'); } catch (e) {} }
+      }, 20000);
+    };
+    ws.onmessage = function (ev) {
+      if (futWs !== ws) return;
+      if (ev.data === 'pong') { futWsLastMsg = Date.now(); return; }
+      var j;
+      try { j = JSON.parse(ev.data); } catch (e) { return; }
+      if (!j || !Array.isArray(j.data)) return;
+      futWsLastMsg = Date.now();
+      j.data.forEach(function (d) {
+        if (!d || !isFinite(parseFloat(d.last))) return;
+        for (var i = 0; i < futCoins.length; i++) {
+          if (futCoins[i].inst === d.instId) { renderFuture(futCoins[i], d, 'ws'); break; }
+        }
+      });
+    };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+    ws.onclose = function () {
+      if (futWsPing) { clearInterval(futWsPing); futWsPing = null; }
+      if (futWs === ws) futWs = null;
+      futWsUrlIdx++; /* percobaan berikut lewat port lain (8443/443) */
+      scheduleFutWsRetry();
+    };
+  }
+  function scheduleFutWsRetry() {
+    if (!futWsWanted || current !== 'futures' || futWsRetry) return;
+    var delay = futWsDelay;
+    futWsDelay = Math.min(futWsDelay * 2, 15000);
+    futWsRetry = setTimeout(function () { futWsRetry = null; connectFutWs(); }, delay);
+  }
+  function stopFutWs() {
+    futWsWanted = false;
+    if (futWsRetry) { clearTimeout(futWsRetry); futWsRetry = null; }
+    if (futWsPing) { clearInterval(futWsPing); futWsPing = null; }
+    if (futWs) {
+      var ws = futWs;
+      futWs = null;
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+      try { ws.close(); } catch (e) {}
+    }
   }
   /* ===== Chart candle koin (OKX public candles) ===== */
   var futChartCoin = null;
@@ -1616,12 +1695,18 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
   });
 
   function startFutures() {
-    loadFutures();
-    if (!futTimer) futTimer = setInterval(loadFutures, 2000);
+    futWsWanted = true;
+    loadFutures(); /* isi awal lewat REST selagi WebSocket menyambung */
+    connectFutWs();
+    /* REST hanya cadangan: ambil lagi bila WebSocket mati/basi lebih dari 10 detik. */
+    if (!futTimer) futTimer = setInterval(function () {
+      if (!futWsHealthy()) loadFutures();
+    }, 5000);
     if (futChartCoin) loadFutChart();
     if (!futChartTimer) futChartTimer = setInterval(loadFutChart, 15000);
   }
   function stopFutures() {
+    stopFutWs();
     if (futTimer) { clearInterval(futTimer); futTimer = null; }
     if (futChartTimer) { clearInterval(futChartTimer); futChartTimer = null; }
   }
