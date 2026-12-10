@@ -21,7 +21,8 @@ const state = {
     ? 'Menyambung ke MetaApi…'
     : 'Belum ada token — isi METAAPI_TOKEN dan METAAPI_ACCOUNT_ID di pengaturan Render.',
   connectedAt: null,
-  lastError: null,  sdkError: null,
+  lastError: null,
+  sdkError: null,
   diag: [],
   reconnectAttempt: 0,
   tick: null, // {symbol,bid,ask,spread,mid,brokerTime,receivedAt}
@@ -52,7 +53,8 @@ function snapshot() {
     stale: tick ? now - Date.parse(tick.receivedAt) > 5000 : true,
     connectedAt: state.connectedAt,
     reconnectAttempt: state.reconnectAttempt,
-    lastError: state.lastError, sdkError: state.sdkError,
+    lastError: state.lastError,
+    sdkError: state.sdkError,
     diag: state.diag,
     serverTime: new Date(now).toISOString(),
   };
@@ -125,10 +127,12 @@ async function connectMetaApiSdk() {
     const MetaApi = require('metaapi.cloud-sdk').default;
     const api = new MetaApi(METAAPI_TOKEN);
     const account = await api.metatraderAccountApi.getAccount(METAAPI_ACCOUNT_ID);
+    state.diag.push(new Date().toISOString() + ' sdk account mode=' + account.synchronizationMode);
     const connection = account.getStreamingConnection();
     await connection.connect();
     state.connectedAt = new Date().toISOString();
-    await connection.waitSynchronized();
+    await Promise.race([connection.waitSynchronized(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('waitSynchronized timeout')),45000))]);
+    state.diag.push(new Date().toISOString() + ' sdk synchronized');
     await connection.subscribeToMarketData(SYMBOL);
     state.diag.push(new Date().toISOString() + ' sdk subscribed');
     setInterval(() => {
@@ -138,7 +142,8 @@ async function connectMetaApiSdk() {
       } catch (_) {}
     }, 250);
   } catch (err) {
-    state.sdkError = String(err && err.message || err).slice(0, 200); state.diag.push(new Date().toISOString() + ' sdk gagal ' + String(err && err.message || err).slice(0, 200));
+    state.sdkError = 'sdk gagal ' + String(err && err.message || err).slice(0, 300);
+    state.diag.push(new Date().toISOString() + ' ' + state.sdkError);
     sdkStarted = false;
     connectMetaApiSocket();
   }
