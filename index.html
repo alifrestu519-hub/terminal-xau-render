@@ -86,6 +86,26 @@ button.del{background:rgba(255,107,107,.16);color:#ff9a9a;padding:5px 11px;font-
 .zone{display:flex;justify-content:space-between;align-items:center;gap:10px;
 padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px}
 .zone:last-child{border-bottom:none}
+/* ===== jurnal hasil ===== */
+#journalSave{width:100%;margin-top:10px}
+#journalSave:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.journal-summary{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.journal-summary span{flex:1;min-width:80px;text-align:center;background:rgba(0,0,0,.28);
+border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 6px;font-size:12px;color:var(--muted)}
+.journal-summary b{display:block;font-size:17px;color:var(--text);font-variant-numeric:tabular-nums}
+.journal-item{padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
+.journal-item:last-child{border-bottom:none}
+.journal-head{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.journal-dir{font-weight:900;letter-spacing:.06em}
+.journal-time{color:var(--muted);font-size:11.5px;text-align:right}
+.journal-detail{color:#d8dcea;margin-top:4px;line-height:1.55;font-variant-numeric:tabular-nums}
+.journal-result{font-weight:800}
+.journal-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.journal-actions button{padding:6px 12px;font-size:12.5px}
+button.win{background:rgba(47,214,143,.18);color:#7ceabb}
+button.lose{background:rgba(255,107,107,.16);color:#ff9a9a}
+button.win.active{background:var(--green);color:#06130d}
+button.lose.active{background:var(--red);color:#1a0505}
 /* ===== desktop full selayar ===== */
 @media(min-width:1024px){
 .app{height:100dvh;padding:12px}
@@ -158,6 +178,15 @@ h1{font-size:17px}
         <div class="note" id="planWhy">Menunggu candle dan tick asli untuk menghitung rencana.</div>
       </div>
 
+
+      <div class="card">
+        <h2>Jurnal Hasil <span class="gold">· tersimpan di HP ini</span></h2>
+        <button id="journalSave" disabled>Simpan Rencana</button>
+        <div class="note" id="journalSaveNote">Tombol aktif bila rencana BUY/SELL terbentuk. Hasil ditandai manual olehmu — tidak dikarang otomatis.</div>
+        <div class="journal-summary" id="journalSummary"></div>
+        <div id="journalList"></div>
+      </div>
+
       <div class="card">
         <div class="row"><span>Umur data</span><b id="age">—</b></div>
         <div class="row"><span>Waktu broker</span><b id="brokerTime">—</b></div>
@@ -193,6 +222,10 @@ var last = null;
 var candles = []; // {t, o,h,l,c} per menit dari tick asli (harga tengah)
 var zones = [];
 try { zones = JSON.parse(localStorage.getItem('xau-zones-v1') || '[]'); } catch (e) { zones = []; }
+var journal = [];
+try { journal = JSON.parse(localStorage.getItem('xau-journal-v1') || '[]'); } catch (e) { journal = []; }
+if (!Array.isArray(journal)) journal = [];
+var lastPlan = null;
 
 function fmt(n, d) { return n == null || !isFinite(n) ? '—'
   : Number(n).toLocaleString('id-ID', { minimumFractionDigits: d == null ? 2 : d,
@@ -324,6 +357,15 @@ function computePlan() {
 
 function renderPlan() {
   var p = computePlan();
+  lastPlan = p;
+  var saveBtn = document.getElementById('journalSave');
+  if (saveBtn) {
+    var canSave = p.dir !== 'MENUNGGU' && p.entry != null && p.sl != null && p.tp != null && p.rr != null;
+    saveBtn.disabled = !canSave;
+    document.getElementById('journalSaveNote').textContent = canSave
+      ? 'Rencana ' + p.dir + ' siap disimpan ke jurnal. Hasil ditandai manual olehmu — tidak dikarang otomatis.'
+      : 'Tombol aktif bila rencana BUY/SELL terbentuk. Hasil ditandai manual olehmu — tidak dikarang otomatis.';
+  }
   var dir = document.getElementById('planDir');
   dir.textContent = p.dir; dir.className = 'dir ' + p.cls;
   document.getElementById('planEntry').textContent = fmt(p.entry);
@@ -335,6 +377,94 @@ function renderPlan() {
   document.getElementById('planAtr').textContent = fmt(p.atr);
   document.getElementById('planWhy').textContent = p.why;
 }
+
+
+function persistJournal() {
+  try { localStorage.setItem('xau-journal-v1', JSON.stringify(journal)); } catch (e) {}
+}
+
+function renderJournal() {
+  var menang = 0, kalah = 0;
+  journal.forEach(function (j) {
+    if (j.result === 'menang') menang++;
+    else if (j.result === 'kalah') kalah++;
+  });
+  var belum = journal.length - menang - kalah;
+  var summary = document.getElementById('journalSummary');
+  summary.innerHTML = '';
+  [['Menang', menang], ['Kalah', kalah], ['Belum ditandai', belum]].forEach(function (pair) {
+    var span = document.createElement('span');
+    var b = document.createElement('b'); b.textContent = pair[1];
+    span.appendChild(b);
+    span.appendChild(document.createTextNode(pair[0]));
+    summary.appendChild(span);
+  });
+  var el = document.getElementById('journalList');
+  el.innerHTML = '';
+  if (!journal.length) {
+    el.innerHTML = '<div class="journal-item"><span>Belum ada rencana tersimpan.</span></div>';
+    return;
+  }
+  journal.forEach(function (j, idx) {
+    var item = document.createElement('div'); item.className = 'journal-item';
+    var head = document.createElement('div'); head.className = 'journal-head';
+    var dir = document.createElement('span');
+    dir.className = 'journal-dir ' + (j.dir === 'BUY' ? 'buy' : 'sell');
+    dir.textContent = j.dir + (j.tf ? ' · ' + j.tf : '');
+    var time = document.createElement('span'); time.className = 'journal-time';
+    var when = new Date(j.time);
+    time.textContent = isNaN(when.getTime()) ? '—'
+      : when.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short',
+          hour: '2-digit', minute: '2-digit' }) + ' WIB';
+    head.appendChild(dir); head.appendChild(time);
+    var detail = document.createElement('div'); detail.className = 'journal-detail';
+    detail.textContent = 'Entry ' + fmt(j.entry) + ' · SL ' + fmt(j.sl) + ' · TP ' + fmt(j.tp)
+      + ' · RR 1 : ' + fmt(j.rr);
+    var result = document.createElement('div'); result.className = 'journal-detail';
+    var resultLabel = document.createElement('span'); resultLabel.textContent = 'Hasil: ';
+    var resultValue = document.createElement('span');
+    resultValue.className = 'journal-result '
+      + (j.result === 'menang' ? 'buy' : j.result === 'kalah' ? 'sell' : 'wait');
+    resultValue.textContent = j.result === 'menang' ? 'Menang'
+      : j.result === 'kalah' ? 'Kalah' : 'Belum ditandai';
+    result.appendChild(resultLabel); result.appendChild(resultValue);
+    var actions = document.createElement('div'); actions.className = 'journal-actions';
+    [['Menang', 'menang', 'win'], ['Kalah', 'kalah', 'lose']].forEach(function (cfg) {
+      var btn = document.createElement('button');
+      btn.className = cfg[2] + (j.result === cfg[1] ? ' active' : '');
+      btn.textContent = cfg[0];
+      btn.onclick = function () {
+        journal[idx].result = cfg[1];
+        persistJournal(); renderJournal();
+      };
+      actions.appendChild(btn);
+    });
+    var del = document.createElement('button'); del.className = 'del'; del.textContent = 'Hapus';
+    del.onclick = function () {
+      journal.splice(idx, 1);
+      persistJournal(); renderJournal();
+    };
+    actions.appendChild(del);
+    item.appendChild(head); item.appendChild(detail);
+    item.appendChild(result); item.appendChild(actions);
+    el.appendChild(item);
+  });
+}
+
+document.getElementById('journalSave').onclick = function () {
+  var p = computePlan();
+  if (p.dir === 'MENUNGGU' || p.entry == null || p.sl == null || p.tp == null || p.rr == null) {
+    renderPlan();
+    return;
+  }
+  journal.unshift({
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+    time: new Date().toISOString(),
+    tf: (typeof TF !== 'undefined' && TF) ? TF.toUpperCase() : 'M1',
+    dir: p.dir, entry: p.entry, sl: p.sl, tp: p.tp, rr: p.rr, result: null
+  });
+  persistJournal(); renderJournal();
+};
 
 function drawChart() {
   var cv = document.getElementById('chart');
@@ -499,7 +629,7 @@ es.onerror = function () {
 };
 
 (function(){var c=document.getElementById('stars'),x=c.getContext('2d'),st=[];function rs(){c.width=innerWidth;c.height=innerHeight;st=[];for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02})}rs();addEventListener('resize',rs);(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,235,180,.8)';st.forEach(function(p){p.y+=p.s;if(p.y>c.height)p.y=0;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(loop)})()})();
-renderZones(); drawChart();
+renderZones(); drawChart(); renderJournal();
 
 
 
