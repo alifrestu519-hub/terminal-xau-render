@@ -309,6 +309,8 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
 .fut-chart[hidden]{display:none!important}
 .fut-chart-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .fut-chart-last{margin-left:auto;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.fut-chart-close{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:var(--text);font-size:22px;line-height:1;cursor:pointer}
+.fut-chart-close:hover,.fut-chart-close:focus-visible{background:rgba(212,175,55,.18);border-color:rgba(212,175,55,.65);outline:none}
 #futChartTf{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 #futChartTf button{background:rgba(255,255,255,.06);color:var(--muted);border:1px solid rgba(255,255,255,.10);border-radius:999px;padding:7px 14px;font-size:12.5px}
 #futChartTf button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#141005}
@@ -545,6 +547,7 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
     <div class="fut-chart-head">
       <h2 id="futChartTitle">Chart koin</h2>
       <div class="fut-chart-last" id="futChartLast">—</div>
+      <button type="button" class="fut-chart-close" id="futChartClose" aria-label="Tutup chart kripto" title="Tutup chart">✕</button>
     </div>
     <div id="futChartTf" role="group" aria-label="Timeframe chart koin">
       <button type="button" data-bar="1m" data-label="M1" class="active" aria-pressed="true">M1</button>
@@ -1689,8 +1692,25 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var chartLastEl = document.getElementById('futChartLast');
     if (chartLastEl) chartLastEl.classList.remove('tick-up', 'tick-down');
     loadFutChart();
+    if (current === 'futures' && !futChartTimer) futChartTimer = setInterval(loadFutChart, 15000);
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
+  function closeFutChart() {
+    var panel = document.getElementById('futChartCard');
+    if (panel) panel.hidden = true;
+    futChartCoin = null;
+    futChartData = [];
+    futChartSeq++;
+    if (futChartTimer) { clearInterval(futChartTimer); futChartTimer = null; }
+    futCoins.forEach(function (c) {
+      var el = document.getElementById(c.card);
+      if (!el) return;
+      el.classList.remove('selected');
+      el.setAttribute('aria-pressed', 'false');
+    });
+  }
+  var futChartCloseBtn = document.getElementById('futChartClose');
+  if (futChartCloseBtn) futChartCloseBtn.onclick = closeFutChart;
   futCoins.forEach(function (coin) {
     var el = document.getElementById(coin.card);
     if (!el) return;
@@ -1727,7 +1747,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
       if (!futWsHealthy()) loadFutures();
     }, 5000);
     if (futChartCoin) loadFutChart();
-    if (!futChartTimer) futChartTimer = setInterval(loadFutChart, 15000);
+    if (futChartCoin && !futChartTimer) futChartTimer = setInterval(loadFutChart, 15000);
   }
   function stopFutures() {
     stopFutWs();
