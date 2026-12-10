@@ -112,12 +112,44 @@ function scheduleReconnect(reason) {
     reason);
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
-    connectMetaApi();
+    connectMetaApiSocket();
   }, delay);
   if (reconnectTimer.unref) reconnectTimer.unref();
 }
 
+let sdkStarted = false;
+async function connectMetaApiSdk() {
+  if (sdkStarted) return;
+  sdkStarted = true;
+  try {
+    const MetaApi = require('metaapi.cloud-sdk').default;
+    const api = new MetaApi(METAAPI_TOKEN, { region: 'london' });
+    const account = await api.metatraderAccountApi.getAccount(METAAPI_ACCOUNT_ID);
+    const connection = account.getStreamingConnection();
+    await connection.connect();
+    state.connectedAt = new Date().toISOString();
+    await connection.waitSynchronized();
+    await connection.subscribeToMarketData(SYMBOL, [{ type: 'quotes' }]);
+    state.diag.push(new Date().toISOString() + ' sdk subscribed');
+    setInterval(() => {
+      try {
+        const price = connection.terminalState.price(SYMBOL);
+        if (price) acceptPrice({ symbol: SYMBOL, bid: price.bid, ask: price.ask, brokerTime: price.brokerTime, time: price.time });
+      } catch (_) {}
+    }, 250);
+  } catch (err) {
+    state.diag.push(new Date().toISOString() + ' sdk gagal ' + String(err && err.message || err).slice(0, 200));
+    sdkStarted = false;
+    connectMetaApiSocket();
+  }
+}
+
 function connectMetaApi() {
+  if (!configured) return;
+  connectMetaApiSdk();
+}
+
+function connectMetaApiSocket() {
   if (!configured || connecting || socket) return; // single-flight
   connecting = true;
   setStatus('menyambung', 'Menyambung ke MetaApi…', null);
