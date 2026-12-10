@@ -523,10 +523,11 @@ function drawChart() {
   if (hi === lo) { hi += 1; lo -= 1; }
   var pad = (hi - lo) * 0.08; hi += pad; lo -= pad;
   var plotW = w - 64, plotH = h - 24;
+  var candleW = plotW * 0.90; // ruang kosong 10% di kanan candle terakhir, seperti TradingView
   window.__panY = Math.max(-3 * (hi - lo), Math.min(3 * (hi - lo), window.__panY || 0));
   hi += window.__panY; lo += window.__panY;
-  window.__chartScale = { plotW: plotW, plotH: plotH, range: hi - lo, viewLen: Math.max(view.length, 1) };
-  function X(idx) { return 8 + (idx + 0.5) * (plotW / Math.max(view.length, 1)); }
+  window.__chartScale = { plotW: candleW, plotH: plotH, range: hi - lo, viewLen: Math.max(view.length, 1) };
+  function X(idx) { return 8 + (idx + 0.5) * (candleW / Math.max(view.length, 1)); }
   function Y(p) { return 8 + (hi - p) / (hi - lo) * plotH; }
   ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.fillStyle = '#8b98c9';
   ctx.font = '11px system-ui'; ctx.textAlign = 'left';
@@ -535,7 +536,7 @@ function drawChart() {
     ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(8 + plotW, y); ctx.stroke();
     ctx.fillText(fmt(p), 12 + plotW, y + 4);
   }
-  var bw = Math.max(2, plotW / Math.max(view.length, 1) * 0.6);
+  var bw = Math.max(2, candleW / Math.max(view.length, 1) * 0.6);
   view.forEach(function (c, idx) {
     var up = c.c >= c.o, col = up ? '#2ecc71' : '#ff6b6b', x = X(idx);
     ctx.strokeStyle = col; ctx.fillStyle = col;
