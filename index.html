@@ -123,6 +123,16 @@ flex:none;height:62dvh;max-height:62dvh}
 .badge{display:none}
 h1{font-size:17px}
 }
+
+/* ===== bilah alat kiri ala TradingView ===== */
+.chart-body{display:flex;gap:8px;flex:1;min-height:0}
+.toolbar{width:52px;flex:0 0 52px;display:flex;flex-direction:column;gap:6px;padding:6px 4px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:12px}
+.toolbar button{background:transparent;color:var(--muted);border:1px solid transparent;border-radius:9px;padding:8px 2px;font-size:11px;font-weight:800;letter-spacing:.03em}
+.toolbar button:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.toolbar button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#141005}
+.toolbar .sep{height:1px;background:rgba(255,255,255,.10);margin:2px 4px}
+.chart-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+@media(max-width:640px){.toolbar{width:44px;flex-basis:44px}.toolbar button{font-size:10px;padding:7px 1px}}
 </style>
 </head>
 <body>
@@ -151,8 +161,22 @@ h1{font-size:17px}
         <h2>Grafik candle <span class="gold">· EMA9 / EMA21</span></h2>
         <div id="tfBtns"></div>
       </div>
-      <canvas id="chart" width="640" height="260"></canvas>
-      <div class="note" id="chartNote">Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini. Cubit dua jari / scroll untuk zoom.</div>
+      <div class="chart-body">
+        <nav class="toolbar" aria-label="Alat grafik">
+          <button type="button" data-tf="1m" title="Timeframe 1 menit">M1</button>
+          <button type="button" data-tf="5m" title="Timeframe 5 menit">M5</button>
+          <button type="button" data-tf="15m" title="Timeframe 15 menit">M15</button>
+          <button type="button" data-tf="1h" title="Timeframe 1 jam">H1</button>
+          <div class="sep"></div>
+          <button type="button" id="toolEma" class="active" title="Tampil/sembunyi EMA9 dan EMA21">EMA</button>
+          <button type="button" id="toolZoomIn" title="Perbesar grafik">+</button>
+          <button type="button" id="toolZoomOut" title="Perkecil grafik">−</button>
+        </nav>
+        <div class="chart-main">
+          <canvas id="chart" width="640" height="260"></canvas>
+          <div class="note" id="chartNote">Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini. Cubit dua jari / scroll untuk zoom.</div>
+        </div>
+      </div>
     </section>
 
     <aside class="side">
@@ -520,7 +544,7 @@ function drawChart() {
     });
     ctx.stroke(); ctx.lineWidth = 1;
   }
-  line(e9, '#f5c542'); line(e21, '#5b8cff');
+  if (window.__showEma !== false) { line(e9, '#f5c542'); line(e21, '#5b8cff'); }
   ctx.strokeStyle = '#c792ff'; ctx.setLineDash([5, 4]);
   zones.forEach(function (z) {
     ctx.beginPath(); ctx.moveTo(8, Y(z.price)); ctx.lineTo(8 + plotW, Y(z.price)); ctx.stroke();
@@ -638,9 +662,15 @@ renderZones(); drawChart(); renderJournal();
 
 
 var TF='1m';
-function loadTF(tf){TF=tf;document.querySelectorAll('#tfBtns button').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan();}).catch(()=>{});}
+function loadTF(tf){TF=tf;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan();}).catch(()=>{});}
 ['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.dataset.tf=tf;b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
 loadTF('1m');
+
+document.querySelectorAll('.toolbar button[data-tf]').forEach(function(b){b.onclick=function(){loadTF(b.dataset.tf);};});
+window.__showEma=true;
+document.getElementById('toolEma').onclick=function(){window.__showEma=!window.__showEma;this.classList.toggle('active',window.__showEma);drawChart();};
+document.getElementById('toolZoomIn').onclick=function(){window.__zoom=Math.max(10,(window.__zoom||60)-10);drawChart();};
+document.getElementById('toolZoomOut').onclick=function(){window.__zoom=Math.min(300,(window.__zoom||60)+10);drawChart();};
 renderPlan();
 
 window.__zoom=60;var chartEl=document.getElementById('chart'),lastDist=0;
