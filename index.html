@@ -364,6 +364,74 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
 .fut-chart-head h2{font-size:19px;font-weight:900;letter-spacing:.01em}
 .fut-chart-status{font-size:11px;line-height:1.5;font-variant-numeric:tabular-nums}
 @media(max-width:640px){.globe-wrap{gap:10px}#sessionGlobe{flex-basis:84px;width:84px;height:84px}.globe-label{max-width:none;font-size:10.5px}.session-chip{padding:5px 8px}.future-name{font-size:17px}}
+
+/* ===== Futures padat ala daftar pasar + Analisis ringkas ===== */
+.futures-grid{display:block;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--panel);box-shadow:var(--shadow)}
+.futures-head{display:grid;grid-template-columns:minmax(150px,1.25fr) minmax(120px,.9fr) minmax(280px,1.6fr) 20px;gap:12px;padding:9px 14px;color:var(--muted);font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--line-soft);background:rgba(255,255,255,.025)}
+.future-card{display:grid;grid-template-columns:minmax(150px,1.25fr) minmax(120px,.9fr) minmax(280px,1.6fr) 20px;grid-template-areas:"main price detail tap";align-items:center;gap:12px;padding:10px 14px;border:0;border-bottom:1px solid var(--line-soft);border-radius:0;box-shadow:none;background:transparent}
+.future-card:last-child{border-bottom:0}
+.future-card:before{display:none}
+.future-card:hover{background:rgba(255,255,255,.028)}
+.future-card.selected{background:rgba(212,175,55,.075);box-shadow:inset 3px 0 0 var(--gold)}
+.fut-main{grid-area:main;display:flex;align-items:center;gap:9px;min-width:0}
+.fut-main .coin-logo{width:32px;height:32px;flex-basis:32px;font-size:18px}
+.fut-id{min-width:0}
+.future-title{gap:6px;flex-wrap:wrap}
+.future-name{font-size:15px}
+.future-pair{font-size:8.5px;padding:2px 5px}
+.future-status{border:0;padding:2px 0 0;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fut-price{grid-area:price;min-width:0;text-align:right}
+.future-micro{display:none}
+.future-last{font-size:20px;margin:0;letter-spacing:-.02em;white-space:nowrap}
+.future-chg{font-size:12px;margin:1px 0 0;white-space:nowrap}
+.fut-detail{grid-area:detail;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:0}
+.fut-detail span{display:flex;flex-direction:column;gap:1px;min-width:0;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.fut-detail b{color:var(--text);font-size:12px;font-weight:800;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.future-tap{grid-area:tap;margin:0;font-size:20px;text-align:right}
+.fut-chart-actions{display:flex;gap:7px;margin-left:auto;align-items:center}
+.fut-chart-last{margin-left:0}
+.fut-chart-expand{min-height:42px;padding:0 13px;border-radius:999px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.12);color:var(--gold2);font-size:12.5px;font-weight:850;cursor:pointer}
+.fut-chart.expanded{position:fixed;inset:8px;z-index:90;overflow:auto;background:#070b16;padding:14px;border-color:rgba(212,175,55,.45)}
+.fut-chart.expanded #futChart{height:calc(100dvh - 205px);min-height:420px}
+body.chart-expanded{overflow:hidden}
+.analysis-extra{display:grid;grid-template-columns:1fr;gap:12px}
+.coin-index-main{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}
+.coin-index-value{font-size:34px;font-weight:900;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.coin-index-meta{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.coin-index-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.coin-index-list span{padding:7px 6px;border:1px solid var(--line-soft);border-radius:10px;background:rgba(0,0,0,.18);text-align:center;color:var(--muted);font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
+.coin-index-list b{display:block;margin-top:2px;font-size:12px}
+.feed-list{display:flex;flex-direction:column}
+.feed-item{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 1px;border-bottom:1px solid var(--line-soft);font-size:12px}
+.feed-item:last-child{border-bottom:0}
+.feed-time{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.feed-name{min-width:0;overflow-wrap:anywhere;font-weight:750}
+.feed-badge{padding:3px 7px;border-radius:999px;border:1px solid var(--line-soft);color:var(--gold2);font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.feed-status{color:var(--muted);font-size:11.5px;margin-top:8px;line-height:1.5}
+.feed-status.gagal{color:#ff9a9a}
+.ask-ai{position:relative;overflow:hidden}
+.ask-ai:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.ask-ai-form{display:flex;gap:8px;margin-top:10px}
+.ask-ai-form input{flex:1;min-width:0;background:rgba(4,7,14,.72);color:var(--text);border:1px solid rgba(212,175,55,.28);border-radius:12px;padding:11px 12px;font-size:14px;outline:none}
+.ask-ai-form button{flex:0 0 auto;padding:0 16px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#141005;font-weight:900;cursor:pointer}
+.ask-ai-examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.ask-ai-examples button{padding:7px 10px;border-radius:999px;border:1px solid var(--line-soft);background:rgba(255,255,255,.045);color:var(--muted);font-size:11.5px;font-weight:750;cursor:pointer}
+.ask-ai-examples button:hover{color:var(--gold2);border-color:rgba(212,175,55,.4)}
+.ask-ai-answer{margin-top:11px;padding:12px;border:1px solid var(--line-soft);border-radius:13px;background:rgba(0,0,0,.22);line-height:1.65;font-size:13px;font-variant-numeric:tabular-nums;white-space:pre-line}
+@media(min-width:1024px){.analysis-extra{grid-template-columns:1fr 1fr}.ask-ai{grid-column:1/-1}.futures-grid{grid-template-columns:none}.future-last{font-size:21px}}
+@media(max-width:760px){
+.futures-head{display:none}
+.future-card{grid-template-columns:minmax(0,1fr) auto 16px;grid-template-areas:"main price tap" "detail detail detail";gap:7px 10px;padding:10px 12px}
+.fut-detail{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:7px;border-top:1px solid var(--line-soft)}
+.fut-detail b{font-size:11px}
+.future-status{max-width:150px}
+.future-last{font-size:19px}
+.coin-index-list{grid-template-columns:repeat(5,minmax(0,1fr))}
+.feed-item{grid-template-columns:78px minmax(0,1fr);gap:7px}
+.feed-badge{grid-column:2;justify-self:start}
+.fut-chart.expanded{inset:0;border-radius:0;padding:12px}
+.fut-chart.expanded #futChart{height:calc(100dvh - 215px);min-height:360px}
+}
 </style>
 </head>
 <body>
@@ -536,72 +604,42 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
     <p class="note">OKX perpetual · USDT — streaming saat halaman terbuka. Ketuk koin untuk chart. Bukan spot, bukan saran investasi.</p>
   </div>
   <div class="futures-grid">
+    <div class="futures-head" aria-hidden="true"><span>Koin</span><span style="text-align:right">Harga · 24J</span><span>Bid · Ask · Tinggi · Rendah</span><span></span></div>
     <div class="card future-card" id="futCardBtc" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart BTC">
-      <h2 class="future-title"><span class="coin-logo" aria-hidden="true">₿</span><span class="future-name">BTC</span><span class="future-pair">USDT PERP</span></h2>
-      <div class="future-micro">Harga terakhir · USDT</div>
-      <div class="future-last" id="futBtcLast">—</div>
-      <div class="future-chg" id="futBtcChg">—</div>
-      <div class="row"><span>Bid</span><b id="futBtcBid">—</b></div>
-      <div class="row"><span>Ask</span><b id="futBtcAsk">—</b></div>
-      <div class="row"><span>Tertinggi 24J</span><b id="futBtcHigh">—</b></div>
-      <div class="row"><span>Terendah 24J</span><b id="futBtcLow">—</b></div>
-      <div class="future-status" id="futBtcStatus">Menunggu OKX…</div>
-      <div class="future-tap">Lihat chart ›</div>
+      <div class="fut-main"><span class="coin-logo" aria-hidden="true">₿</span><div class="fut-id"><h2 class="future-title"><span class="future-name">BTC</span><span class="future-pair">USDT PERP</span></h2><div class="future-status" id="futBtcStatus">Menunggu OKX…</div></div></div>
+      <div class="fut-price"><div class="future-micro">Harga terakhir · USDT</div><div class="future-last" id="futBtcLast">—</div><div class="future-chg" id="futBtcChg">—</div></div>
+      <div class="fut-detail"><span>Bid<b id="futBtcBid">—</b></span><span>Ask<b id="futBtcAsk">—</b></span><span>Tinggi 24J<b id="futBtcHigh">—</b></span><span>Rendah 24J<b id="futBtcLow">—</b></span></div>
+      <div class="future-tap" aria-hidden="true">›</div>
     </div>
     <div class="card future-card" id="futCardEth" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart ETH">
-      <h2 class="future-title"><span class="coin-logo eth" aria-hidden="true">Ξ</span><span class="future-name">ETH</span><span class="future-pair">USDT PERP</span></h2>
-      <div class="future-micro">Harga terakhir · USDT</div>
-      <div class="future-last" id="futEthLast">—</div>
-      <div class="future-chg" id="futEthChg">—</div>
-      <div class="row"><span>Bid</span><b id="futEthBid">—</b></div>
-      <div class="row"><span>Ask</span><b id="futEthAsk">—</b></div>
-      <div class="row"><span>Tertinggi 24J</span><b id="futEthHigh">—</b></div>
-      <div class="row"><span>Terendah 24J</span><b id="futEthLow">—</b></div>
-      <div class="future-status" id="futEthStatus">Menunggu OKX…</div>
-      <div class="future-tap">Lihat chart ›</div>
+      <div class="fut-main"><span class="coin-logo eth" aria-hidden="true">Ξ</span><div class="fut-id"><h2 class="future-title"><span class="future-name">ETH</span><span class="future-pair">USDT PERP</span></h2><div class="future-status" id="futEthStatus">Menunggu OKX…</div></div></div>
+      <div class="fut-price"><div class="future-micro">Harga terakhir · USDT</div><div class="future-last" id="futEthLast">—</div><div class="future-chg" id="futEthChg">—</div></div>
+      <div class="fut-detail"><span>Bid<b id="futEthBid">—</b></span><span>Ask<b id="futEthAsk">—</b></span><span>Tinggi 24J<b id="futEthHigh">—</b></span><span>Rendah 24J<b id="futEthLow">—</b></span></div>
+      <div class="future-tap" aria-hidden="true">›</div>
     </div>
     <div class="card future-card" id="futCardSol" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart SOL">
-      <h2 class="future-title"><span class="coin-logo sol" aria-hidden="true">◎</span><span class="future-name">SOL</span><span class="future-pair">USDT PERP</span></h2>
-      <div class="future-micro">Harga terakhir · USDT</div>
-      <div class="future-last" id="futSolLast">—</div>
-      <div class="future-chg" id="futSolChg">—</div>
-      <div class="row"><span>Bid</span><b id="futSolBid">—</b></div>
-      <div class="row"><span>Ask</span><b id="futSolAsk">—</b></div>
-      <div class="row"><span>Tertinggi 24J</span><b id="futSolHigh">—</b></div>
-      <div class="row"><span>Terendah 24J</span><b id="futSolLow">—</b></div>
-      <div class="future-status" id="futSolStatus">Menunggu OKX…</div>
-      <div class="future-tap">Lihat chart ›</div>
+      <div class="fut-main"><span class="coin-logo sol" aria-hidden="true">◎</span><div class="fut-id"><h2 class="future-title"><span class="future-name">SOL</span><span class="future-pair">USDT PERP</span></h2><div class="future-status" id="futSolStatus">Menunggu OKX…</div></div></div>
+      <div class="fut-price"><div class="future-micro">Harga terakhir · USDT</div><div class="future-last" id="futSolLast">—</div><div class="future-chg" id="futSolChg">—</div></div>
+      <div class="fut-detail"><span>Bid<b id="futSolBid">—</b></span><span>Ask<b id="futSolAsk">—</b></span><span>Tinggi 24J<b id="futSolHigh">—</b></span><span>Rendah 24J<b id="futSolLow">—</b></span></div>
+      <div class="future-tap" aria-hidden="true">›</div>
     </div>
     <div class="card future-card" id="futCardDoge" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart DOGE">
-      <h2 class="future-title"><span class="coin-logo doge" aria-hidden="true">Ð</span><span class="future-name">DOGE</span><span class="future-pair">USDT PERP</span></h2>
-      <div class="future-micro">Harga terakhir · USDT</div>
-      <div class="future-last" id="futDogeLast">—</div>
-      <div class="future-chg" id="futDogeChg">—</div>
-      <div class="row"><span>Bid</span><b id="futDogeBid">—</b></div>
-      <div class="row"><span>Ask</span><b id="futDogeAsk">—</b></div>
-      <div class="row"><span>Tertinggi 24J</span><b id="futDogeHigh">—</b></div>
-      <div class="row"><span>Terendah 24J</span><b id="futDogeLow">—</b></div>
-      <div class="future-status" id="futDogeStatus">Menunggu OKX…</div>
-      <div class="future-tap">Lihat chart ›</div>
+      <div class="fut-main"><span class="coin-logo doge" aria-hidden="true">Ð</span><div class="fut-id"><h2 class="future-title"><span class="future-name">DOGE</span><span class="future-pair">USDT PERP</span></h2><div class="future-status" id="futDogeStatus">Menunggu OKX…</div></div></div>
+      <div class="fut-price"><div class="future-micro">Harga terakhir · USDT</div><div class="future-last" id="futDogeLast">—</div><div class="future-chg" id="futDogeChg">—</div></div>
+      <div class="fut-detail"><span>Bid<b id="futDogeBid">—</b></span><span>Ask<b id="futDogeAsk">—</b></span><span>Tinggi 24J<b id="futDogeHigh">—</b></span><span>Rendah 24J<b id="futDogeLow">—</b></span></div>
+      <div class="future-tap" aria-hidden="true">›</div>
     </div>
     <div class="card future-card" id="futCardHype" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart HYPE">
-      <h2 class="future-title"><span class="coin-logo hype" aria-hidden="true">H</span><span class="future-name">HYPE</span><span class="future-pair">USDT PERP</span></h2>
-      <div class="future-micro">Harga terakhir · USDT</div>
-      <div class="future-last" id="futHypeLast">—</div>
-      <div class="future-chg" id="futHypeChg">—</div>
-      <div class="row"><span>Bid</span><b id="futHypeBid">—</b></div>
-      <div class="row"><span>Ask</span><b id="futHypeAsk">—</b></div>
-      <div class="row"><span>Tertinggi 24J</span><b id="futHypeHigh">—</b></div>
-      <div class="row"><span>Terendah 24J</span><b id="futHypeLow">—</b></div>
-      <div class="future-status" id="futHypeStatus">Menunggu OKX…</div>
-      <div class="future-tap">Lihat chart ›</div>
+      <div class="fut-main"><span class="coin-logo hype" aria-hidden="true">H</span><div class="fut-id"><h2 class="future-title"><span class="future-name">HYPE</span><span class="future-pair">USDT PERP</span></h2><div class="future-status" id="futHypeStatus">Menunggu OKX…</div></div></div>
+      <div class="fut-price"><div class="future-micro">Harga terakhir · USDT</div><div class="future-last" id="futHypeLast">—</div><div class="future-chg" id="futHypeChg">—</div></div>
+      <div class="fut-detail"><span>Bid<b id="futHypeBid">—</b></span><span>Ask<b id="futHypeAsk">—</b></span><span>Tinggi 24J<b id="futHypeHigh">—</b></span><span>Rendah 24J<b id="futHypeLow">—</b></span></div>
+      <div class="future-tap" aria-hidden="true">›</div>
     </div>
   </div>
   <div class="card fut-chart" id="futChartCard" hidden>
     <div class="fut-chart-head">
       <h2 id="futChartTitle">Chart</h2>
-      <div class="fut-chart-last" id="futChartLast">—</div>
-      <button type="button" class="fut-chart-close" id="futChartClose" aria-label="Tutup chart kripto" title="Tutup chart">✕</button>
+      <div class="fut-chart-actions"><div class="fut-chart-last" id="futChartLast">—</div><button type="button" class="fut-chart-expand" id="futChartExpand" aria-pressed="false">⛶ Perbesar</button><button type="button" class="fut-chart-close" id="futChartClose" aria-label="Tutup chart kripto" title="Tutup chart">✕</button></div>
     </div>
     <div id="futChartTf" role="group" aria-label="Timeframe chart koin">
       <button type="button" data-bar="1m" data-label="M1" class="active" aria-pressed="true">M1</button>
@@ -619,7 +657,33 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
   <div class="page-head">
     <div class="logo page-symbol" aria-hidden="true">▥</div>
     <h2>Analisis <span class="gold">· data XAUUSD</span></h2>
-    <p class="note">Matriks multi-timeframe, jam sesi, hitung mundur, dan kalkulator risiko. Hanya angka data, tanpa vonis arah.</p>
+    <p class="note">Indeks 5 koin, feed berita, Tanya AI, matriks timeframe, sesi, dan risiko. Hanya data, tanpa vonis arah.</p>
+  </div>
+  <div class="analysis-extra" id="analysisExtra">
+    <section class="card" aria-label="Indeks 5 koin">
+      <h2>Indeks 5 Koin <span class="gold">· rata-rata 24J</span></h2>
+      <div class="coin-index-main"><div class="coin-index-value" id="coinIndexValue">—</div><div class="coin-index-meta" id="coinIndexMeta">Menunggu data Futures…</div></div>
+      <div class="coin-index-list" id="coinIndexList"><span>BTC<b>—</b></span><span>ETH<b>—</b></span><span>SOL<b>—</b></span><span>DOGE<b>—</b></span><span>HYPE<b>—</b></span></div>
+      <p class="note">Rata-rata sederhana perubahan 24 jam BTC, ETH, SOL, DOGE, HYPE dari OKX Perp. Bukan indeks resmi.</p>
+    </section>
+    <section class="card" aria-label="Feed berita pasar">
+      <h2>Feed Berita <span class="gold">· WIB</span></h2>
+      <div class="feed-list" id="analysisFeed"><div class="feed-status">Memuat berita…</div></div>
+      <div class="feed-status" id="analysisFeedStatus">Kalender biquote · kepentingan menengah ke atas.</div>
+    </section>
+    <section class="card ask-ai" aria-label="Tanya AI ringkasan data terminal">
+      <h2>Tanya AI <span class="gold">· ringkasan data terminal</span></h2>
+      <p class="note">Jawaban disusun dari data yang sedang tampil di terminal ini. Data saja, tanpa perintah entry.</p>
+      <div class="ask-ai-form"><input id="askAiInput" type="text" autocomplete="off" placeholder="Tanya emas, kripto, sesi, atau berita…"><button type="button" id="askAiBtn">Tanya</button></div>
+      <div class="ask-ai-examples" id="askAiExamples">
+        <button type="button" data-q="Ringkas pasar sekarang">Ringkas pasar</button>
+        <button type="button" data-q="Emas sekarang bagaimana?">Emas</button>
+        <button type="button" data-q="Kripto bagaimana?">Kripto</button>
+        <button type="button" data-q="Sesi apa yang hidup?">Sesi</button>
+        <button type="button" data-q="Berita berikutnya apa?">Berita</button>
+      </div>
+      <div class="ask-ai-answer" id="askAiAnswer">Pilih contoh atau tulis pertanyaan. Bila data belum masuk, jawabannya akan menyebut belum tersedia.</div>
+    </section>
   </div>
   <div class="analysis-grid" id="analysisGrid"></div>
  </section>
@@ -1694,11 +1758,13 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var chgEl = document.getElementById(coin.chg);
     if (isFinite(last) && isFinite(open) && open > 0) {
       var chg = (last - open) / open * 100;
+      coin.chgPct = chg;
       var chgText = (chg > 0 ? '↗ +' : (chg < 0 ? '↘ ' : '→ ')) + fmt(chg) + '% · 24J';
       if (chgEl.textContent !== chgText) chgEl.textContent = chgText;
       var chgCls = 'future-chg' + (chg > 0 ? ' pos' : (chg < 0 ? ' neg' : ''));
       if (chgEl.className !== chgCls) chgEl.className = chgCls;
     } /* open24h kosong: persen terakhir tetap tampil, tidak dihapus */
+    updateCoinIndex();
     /* Field kosong/rusak pada satu tick tidak menghapus angka terakhir. */
     [['bidPx', coin.bid], ['askPx', coin.ask], ['high24h', coin.high], ['low24h', coin.low]].forEach(function (pair) {
       var v = parseFloat(d[pair[0]]);
@@ -1743,7 +1809,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     return Promise.all(jobs);
   }
   function loadFutures() {
-    if (futBusy || current !== 'futures') return;
+    if (futBusy || (current !== 'futures' && current !== 'analisis')) return;
     futBusy = true;
     /* Jalur utama: server sendiri (same-origin) — HP tidak perlu bicara
        langsung ke OKX yang rawan gagal di jaringan HP. Bila server gagal,
@@ -1852,6 +1918,117 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
       try { ws.close(); } catch (e) {}
     }
   }
+
+  /* ===== Analisis: indeks 5 koin, feed berita, Tanya AI data terminal ===== */
+  function updateCoinIndex() {
+    var vals = futCoins.filter(function (c) { return isFinite(c.chgPct); });
+    var valueEl = document.getElementById('coinIndexValue');
+    var metaEl = document.getElementById('coinIndexMeta');
+    var listEl = document.getElementById('coinIndexList');
+    if (!valueEl || !metaEl || !listEl) return;
+    listEl.innerHTML = futCoins.map(function (c) {
+      var v = c.chgPct;
+      var cls = isFinite(v) ? (v > 0 ? 'pos' : (v < 0 ? 'neg' : '')) : '';
+      var txt = isFinite(v) ? ((v > 0 ? '↗ +' : (v < 0 ? '↘ ' : '→ ')) + fmt(v) + '%') : '—';
+      return '<span>' + c.sym + '<b class="' + cls + '">' + txt + '</b></span>';
+    }).join('');
+    if (!vals.length) {
+      valueEl.textContent = '—'; valueEl.className = 'coin-index-value';
+      metaEl.textContent = 'Menunggu data Futures…';
+      return;
+    }
+    var avg = vals.reduce(function (a, c) { return a + c.chgPct; }, 0) / vals.length;
+    valueEl.textContent = (avg > 0 ? '↗ +' : (avg < 0 ? '↘ ' : '→ ')) + fmt(avg) + '%';
+    valueEl.className = 'coin-index-value' + (avg > 0 ? ' pos' : (avg < 0 ? ' neg' : ''));
+    metaEl.textContent = vals.length + '/5 koin · OKX Perp · diperbarui ' +
+      new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+  }
+  var analysisFeedAt = 0, analysisFeedBusy = false;
+  function escHtml(x) {
+    return String(x == null ? '' : x).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function loadAnalysisFeed(force) {
+    if (analysisFeedBusy || (!force && Date.now() - analysisFeedAt < 60000)) return;
+    analysisFeedBusy = true;
+    futFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium')
+      .then(function (a) {
+        var now = Date.now();
+        var rows = (Array.isArray(a) ? a : []).filter(function (e) { return Date.parse(e.time) > now - 3600000; })
+          .sort(function (x, y) { return Date.parse(x.time) - Date.parse(y.time); }).slice(0, 6);
+        var el = document.getElementById('analysisFeed');
+        var st = document.getElementById('analysisFeedStatus');
+        if (!rows.length) throw new Error('kosong');
+        el.innerHTML = rows.map(function (e) {
+          var when = new Date(e.time).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          return '<div class="feed-item"><span class="feed-time">' + escHtml(when) + ' WIB</span>' +
+            '<span class="feed-name">' + escHtml(e.currency || '') + ' · ' + escHtml(e.name || 'Berita pasar') + '</span>' +
+            '<span class="feed-badge">' + escHtml(e.importance || '—') + '</span></div>';
+        }).join('');
+        analysisFeedAt = Date.now();
+        if (st) { st.textContent = 'Kalender biquote · diperbarui ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }) + ' WIB.'; st.className = 'feed-status'; }
+      })
+      .catch(function () {
+        var st = document.getElementById('analysisFeedStatus');
+        if (st) { st.textContent = analysisFeedAt ? 'Feed gagal diperbarui · daftar terakhir dipertahankan.' : 'Feed berita gagal dimuat. Coba buka lagi halaman Analisis.'; st.className = 'feed-status gagal'; }
+      })
+      .then(function () { analysisFeedBusy = false; }, function () { analysisFeedBusy = false; });
+  }
+  function aiText(id) { var el = document.getElementById(id); return el ? el.textContent.trim() : '—'; }
+  function answerAskAi(qRaw) {
+    var q = String(qRaw || '').toLowerCase();
+    var lines = [];
+    var wantGold = /emas|xau|gold/.test(q);
+    var wantCrypto = /kripto|crypto|btc|eth|sol|doge|hype|koin|futures|indeks/.test(q);
+    var wantSession = /sesi|asia|london|new york|hidup|mati/.test(q);
+    var wantNews = /berita|kalender|news|rilis/.test(q);
+    var general = !wantGold && !wantCrypto && !wantSession && !wantNews;
+    if (general || wantGold) {
+      if (typeof last !== 'undefined' && last && isFinite(last.mid)) {
+        lines.push('XAU/USD ' + fmt(last.mid) + ' · bid ' + fmt(last.bid) + ' · ask ' + fmt(last.ask) + ' · spread ' + fmt(last.ask - last.bid) + '.');
+        lines.push('EMA9 ' + aiText('ema9') + ' · EMA21 ' + aiText('ema21') + ' · RSI14 ' + aiText('rsi') + '.');
+      } else lines.push('Data XAU belum tersedia di halaman ini.');
+    }
+    if (general || wantCrypto) {
+      var ready = futCoins.filter(function (c) { return isFinite(c.lastPrice); });
+      if (ready.length) {
+        lines.push('Indeks 5 Koin ' + aiText('coinIndexValue') + ' (' + aiText('coinIndexMeta') + ').');
+        lines.push(ready.map(function (c) {
+          return c.sym + ' ' + fmtCoin(c.lastPrice) + (isFinite(c.chgPct) ? ' (' + (c.chgPct > 0 ? '+' : '') + fmt(c.chgPct) + '% 24J)' : '');
+        }).join(' · ') + '.');
+      } else lines.push('Data kripto belum tersedia; tunggu Futures termuat.');
+    }
+    if (general || wantSession) {
+      lines.push('Sesi: Asia ' + aiText('sessionAsia') + ' ' + aiText('sessionAsiaTime') +
+        ' · London ' + aiText('sessionLondon') + ' ' + aiText('sessionLondonTime') +
+        ' · New York ' + aiText('sessionNy') + ' ' + aiText('sessionNyTime') + '.');
+    }
+    if (general || wantNews) {
+      var nn = window.__nextNews;
+      if (nn && Date.parse(nn.time) > Date.now()) {
+        lines.push('Berita berikutnya: ' + new Date(nn.time).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) +
+          ' WIB · ' + (nn.currency || '') + ' ' + (nn.name || '') + (nn.importance ? ' · ' + nn.importance : '') + '.');
+      } else lines.push('Berita berikutnya belum tersedia dari kalender.');
+    }
+    lines.push('Ringkasan data terminal saja, bukan perintah entry.');
+    var out = document.getElementById('askAiAnswer');
+    if (out) out.textContent = lines.join('\n');
+  }
+  var askAiBtn = document.getElementById('askAiBtn');
+  var askAiInput = document.getElementById('askAiInput');
+  if (askAiBtn && askAiInput) {
+    askAiBtn.onclick = function () { answerAskAi(askAiInput.value || 'Ringkas pasar sekarang'); };
+    askAiInput.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); answerAskAi(askAiInput.value); } };
+  }
+  document.querySelectorAll('#askAiExamples button').forEach(function (b) {
+    b.onclick = function () {
+      if (askAiInput) askAiInput.value = b.dataset.q;
+      answerAskAi(b.dataset.q);
+    };
+  });
+  updateCoinIndex();
+
   /* ===== Chart candle koin (OKX public candles) ===== */
   var futChartCoin = null;
   var futChartBar = '1m';
@@ -1990,6 +2167,11 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     if (!restoring) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   function closeFutChart() {
+    var panel0 = document.getElementById('futChartCard');
+    if (panel0) panel0.classList.remove('expanded');
+    document.body.classList.remove('chart-expanded');
+    var expBtn = document.getElementById('futChartExpand');
+    if (expBtn) { expBtn.textContent = '⛶ Perbesar'; expBtn.setAttribute('aria-pressed', 'false'); }
     var panel = document.getElementById('futChartCard');
     if (panel) panel.hidden = true;
     futChartCoin = null;
@@ -2006,6 +2188,28 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
   }
   var futChartCloseBtn = document.getElementById('futChartClose');
   if (futChartCloseBtn) futChartCloseBtn.onclick = closeFutChart;
+
+  var futChartExpandBtn = document.getElementById('futChartExpand');
+  function setFutChartExpanded(on) {
+    var panel = document.getElementById('futChartCard');
+    if (!panel) return;
+    panel.classList.toggle('expanded', !!on);
+    document.body.classList.toggle('chart-expanded', !!on);
+    if (futChartExpandBtn) {
+      futChartExpandBtn.textContent = on ? '⛶ Kembali' : '⛶ Perbesar';
+      futChartExpandBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    requestAnimationFrame(function () { drawFutChart(); });
+    setTimeout(drawFutChart, 80);
+  }
+  if (futChartExpandBtn) futChartExpandBtn.onclick = function () {
+    var panel = document.getElementById('futChartCard');
+    setFutChartExpanded(!(panel && panel.classList.contains('expanded')));
+  };
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') setFutChartExpanded(false);
+  });
+
   futCoins.forEach(function (coin) {
     var el = document.getElementById(coin.card);
     if (!el) return;
@@ -2090,7 +2294,14 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     placePageCards(name);
-    if (name === 'futures') startFutures(); else stopFutures();
+    if (name === 'futures') startFutures();
+    else if (name === 'analisis') {
+      stopFutWs();
+      if (futChartTimer) { clearInterval(futChartTimer); futChartTimer = null; }
+      loadFutures();
+      loadAnalysisFeed(false);
+      if (!futTimer) futTimer = setInterval(function () { loadFutures(); }, 5000);
+    } else stopFutures();
     if (name === 'beranda' && typeof drawChart === 'function') {
       requestAnimationFrame(function () { drawChart(); });
     }
