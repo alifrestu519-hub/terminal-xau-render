@@ -131,7 +131,10 @@ h1{font-size:17px}
 .toolbar button:hover{color:var(--text);background:rgba(255,255,255,.06)}
 .toolbar button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#141005}
 .toolbar .sep{height:1px;background:rgba(255,255,255,.10);margin:2px 4px}
-.chart-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.chart-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative}
+#chartTip{position:absolute;z-index:5;pointer-events:none;display:none;background:rgba(8,11,22,.94);border:1px solid rgba(212,175,55,.45);border-radius:10px;padding:8px 10px;font-size:11.5px;line-height:1.55;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+#chartTip .tt-time{color:var(--gold2);font-weight:800;margin-bottom:2px}
+#chartTip .tt-k{color:var(--muted);display:inline-block;width:14px}
 @media(max-width:640px){.toolbar{width:44px;flex-basis:44px}.toolbar button{font-size:10px;padding:7px 1px}}
 </style>
 </head>
@@ -175,6 +178,7 @@ h1{font-size:17px}
         </nav>
         <div class="chart-main">
           <canvas id="chart" width="640" height="260"></canvas>
+          <div id="chartTip" aria-hidden="true"></div>
           <div class="note" id="chartNote">Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini. Seret untuk geser, cubit dua jari / scroll untuk zoom.</div>
         </div>
       </div>
@@ -507,6 +511,7 @@ function drawChart() {
     ctx.fillStyle = '#8b98c9'; ctx.font = '14px system-ui'; ctx.textAlign = 'center';
     ctx.fillText('Menunggu tick asli…', w / 2, h / 2);
     note.textContent = 'Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini.';
+    var tip0 = document.getElementById('chartTip'); if (tip0) tip0.style.display = 'none';
     return;
   }
   note.textContent = candles.length + ' candle ' + (typeof TF !== 'undefined' && TF ? TF.toUpperCase() : 'M1') + ' dari data asli. Garis: EMA9 (emas), EMA21 (biru), zona (ungu putus-putus).';
@@ -527,6 +532,7 @@ function drawChart() {
   window.__panY = Math.max(-3 * (hi - lo), Math.min(3 * (hi - lo), window.__panY || 0));
   hi += window.__panY; lo += window.__panY;
   window.__chartScale = { plotW: candleW, plotH: plotH, range: hi - lo, viewLen: Math.max(view.length, 1) };
+  window.__chartGeom = { startIdx: startIdx, endIdx: endIdx, viewLen: view.length, plotW: plotW, candleW: candleW, plotH: plotH, hi: hi, lo: lo, w: w, h: h };
   function X(idx) { return 8 + (idx + 0.5) * (candleW / Math.max(view.length, 1)); }
   function Y(p) { return 8 + (hi - p) / (hi - lo) * plotH; }
   ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.fillStyle = '#8b98c9';
@@ -560,6 +566,73 @@ function drawChart() {
     ctx.beginPath(); ctx.moveTo(8, Y(z.price)); ctx.lineTo(8 + plotW, Y(z.price)); ctx.stroke();
   });
   ctx.setLineDash([]);
+  drawCrosshair(ctx, X, Y, view, startIdx, plotW, plotH, w, h);
+}
+
+function fmtCandleTime(t) {
+  var d = new Date(t);
+  if (isNaN(d.getTime())) return '—';
+  var opts = (typeof TF !== 'undefined' && TF === '1d')
+    ? { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' }
+    : { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' };
+  return d.toLocaleString('id-ID', opts) + ((typeof TF !== 'undefined' && TF === '1d') ? '' : ' WIB');
+}
+
+function drawCrosshair(ctx, X, Y, view, startIdx, plotW, plotH, w, h) {
+  var tip = document.getElementById('chartTip');
+  var cr = window.__cross;
+  if (!cr || !view.length || cr.idx < startIdx || cr.idx >= startIdx + view.length) {
+    if (tip) tip.style.display = 'none';
+    return;
+  }
+  var local = cr.idx - startIdx;
+  var c = view[local];
+  var x = X(local), y = Math.max(8, Math.min(8 + plotH, Y(cr.price)));
+  ctx.save();
+  ctx.strokeStyle = 'rgba(245,214,123,.75)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(x, 8); ctx.lineTo(x, 8 + plotH); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(8 + plotW, y); ctx.stroke();
+  ctx.setLineDash([]);
+  // label harga di sumbu kanan
+  ctx.fillStyle = '#d4af37';
+  ctx.fillRect(10 + plotW, y - 9, 52, 18);
+  ctx.fillStyle = '#141005'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText(fmt(cr.price), 14 + plotW, y + 4);
+  // label waktu di bawah
+  var tlabel = fmtCandleTime(c.t);
+  ctx.font = 'bold 10.5px system-ui';
+  var tw = ctx.measureText(tlabel).width + 12;
+  var tx = Math.max(8, Math.min(8 + plotW - tw, x - tw / 2));
+  ctx.fillStyle = '#d4af37'; ctx.fillRect(tx, 10 + plotH, tw, 16);
+  ctx.fillStyle = '#141005'; ctx.textAlign = 'center';
+  ctx.fillText(tlabel, tx + tw / 2, 21 + plotH);
+  ctx.restore();
+  if (tip) {
+    var up = c.c >= c.o;
+    var chg = c.o ? (c.c - c.o) / c.o * 100 : 0;
+    tip.innerHTML = '<div class="tt-time">' + tlabel + ' · ' + (typeof TF !== 'undefined' ? TF.toUpperCase() : 'M1') + '</div>'
+      + '<span class="tt-k">O</span>' + fmt(c.o) + ' &nbsp;<span class="tt-k">H</span>' + fmt(c.h) + '<br>'
+      + '<span class="tt-k">L</span>' + fmt(c.l) + ' &nbsp;<span class="tt-k">C</span>' + fmt(c.c) + '<br>'
+      + '<span style="color:' + (up ? '#2fd68f' : '#ff6b6b') + ';font-weight:800">'
+      + (chg >= 0 ? '+' : '') + fmt(chg) + '%</span>';
+    tip.style.display = 'block';
+    var tipW = tip.offsetWidth, tipH = tip.offsetHeight;
+    var left = x + 14; if (left + tipW > w - 4) left = x - tipW - 14;
+    var top = y - tipH - 12; if (top < 4) top = y + 14;
+    tip.style.left = Math.max(4, left) + 'px';
+    tip.style.top = Math.max(4, Math.min(h - tipH - 4, top)) + 'px';
+  }
+}
+
+function setCrosshair(clientX, clientY) {
+  var g = window.__chartGeom;
+  if (!g || !g.viewLen) return;
+  var rect = chartEl.getBoundingClientRect();
+  var x = clientX - rect.left, y = clientY - rect.top;
+  var local = Math.floor((x - 8) / (g.candleW / Math.max(g.viewLen, 1)));
+  local = Math.max(0, Math.min(g.viewLen - 1, local));
+  var price = g.hi - (Math.max(8, Math.min(8 + g.plotH, y)) - 8) / Math.max(g.plotH, 1) * (g.hi - g.lo);
+  window.__cross = { idx: g.startIdx + local, price: price };
 }
 
 function renderZones() {
@@ -672,7 +745,7 @@ renderZones(); drawChart(); renderJournal();
 
 
 var TF='1m';
-function loadTF(tf){TF=tf;window.__panX=0;window.__panY=0;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan();}).catch(()=>{});}
+function loadTF(tf){TF=tf;window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan();}).catch(()=>{});}
 ['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.dataset.tf=tf;b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
 loadTF('1m');
 
@@ -685,16 +758,17 @@ renderPlan();
 
 window.__zoom=60;window.__panX=0;window.__panY=0;var chartEl=document.getElementById('chart'),lastDist=0;
 chartEl.style.cursor='grab';
-document.getElementById('toolReset').onclick=function(){window.__zoom=60;window.__panX=0;window.__panY=0;drawChart();};
+document.getElementById('toolReset').onclick=function(){window.__zoom=60;window.__panX=0;window.__panY=0;window.__cross=null;drawChart();};
 chartEl.addEventListener('wheel',e=>{e.preventDefault();window.__zoom=Math.max(10,Math.min(300,window.__zoom+(e.deltaY>0?10:-10)));drawChart();},{passive:false});
-chartEl.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(lastDist)window.__zoom=Math.max(10,Math.min(300,window.__zoom+(d>lastDist?-5:5)));lastDist=d;drawChart();}},{passive:false});
+chartEl.addEventListener('touchmove',e=>{if(e.touches.length===2){window.__cross=null;e.preventDefault();var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(lastDist)window.__zoom=Math.max(10,Math.min(300,window.__zoom+(d>lastDist?-5:5)));lastDist=d;drawChart();}},{passive:false});
 chartEl.addEventListener('touchend',()=>lastDist=0);
 var dragPtr=null,dragX=0,dragY=0,activePtrs={};
-chartEl.addEventListener('pointerdown',e=>{activePtrs[e.pointerId]=1;if(Object.keys(activePtrs).length===1){dragPtr=e.pointerId;dragX=e.clientX;dragY=e.clientY;chartEl.style.cursor='grabbing';try{chartEl.setPointerCapture(e.pointerId);}catch(err){}}else{dragPtr=null;}});
-chartEl.addEventListener('pointermove',e=>{if(dragPtr!==e.pointerId)return;e.preventDefault();var sc=window.__chartScale;if(!sc)return;var dx=e.clientX-dragX,dy=e.clientY-dragY;dragX=e.clientX;dragY=e.clientY;window.__panX=(window.__panX||0)+dx/(sc.plotW/sc.viewLen);window.__panY=(window.__panY||0)+dy*sc.range/Math.max(sc.plotH,1);drawChart();});
+chartEl.addEventListener('pointerdown',e=>{activePtrs[e.pointerId]=1;if(Object.keys(activePtrs).length===1){setCrosshair(e.clientX,e.clientY);drawChart();dragPtr=e.pointerId;dragX=e.clientX;dragY=e.clientY;chartEl.style.cursor='grabbing';try{chartEl.setPointerCapture(e.pointerId);}catch(err){}}else{dragPtr=null;window.__cross=null;drawChart();}});
+chartEl.addEventListener('pointermove',e=>{if(dragPtr!==e.pointerId){if(e.pointerType==='mouse'&&Object.keys(activePtrs).length===0){setCrosshair(e.clientX,e.clientY);drawChart();}return;}e.preventDefault();setCrosshair(e.clientX,e.clientY);var sc=window.__chartScale;if(!sc)return;var dx=e.clientX-dragX,dy=e.clientY-dragY;dragX=e.clientX;dragY=e.clientY;window.__panX=(window.__panX||0)+dx/(sc.plotW/sc.viewLen);window.__panY=(window.__panY||0)+dy*sc.range/Math.max(sc.plotH,1);drawChart();setCrosshair(e.clientX,e.clientY);drawChart();});
 function endDrag(e){delete activePtrs[e.pointerId];if(dragPtr===e.pointerId){dragPtr=null;chartEl.style.cursor='grab';}}
 chartEl.addEventListener('pointerup',endDrag);
 chartEl.addEventListener('pointercancel',endDrag);
+chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window.__cross=null;drawChart();}});
 
 
 fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').then(r=>r.json()).then(a=>{var now=Date.now();var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+e.currency+' · '+e.importance+'</span><b>'+e.name+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
