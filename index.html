@@ -278,6 +278,27 @@ h1{font-size:17px}.price{font-size:23px}
 @media(prefers-reduced-motion:reduce){
 *,*:before,*:after{transition:none!important}
 }
+/* ===== menu simpel: logo/ikon di atas, nama di bawah ===== */
+.bottom-nav{width:min(620px,calc(100% - 14px));gap:2px;padding:5px;border-radius:18px;
+background:rgba(7,10,19,.96);border-color:rgba(255,255,255,.10)}
+.bottom-nav button{min-height:58px;justify-content:center;gap:4px;padding:7px 1px 6px;
+border-radius:14px;font-size:11px;font-weight:750;letter-spacing:0;line-height:1}
+.bottom-nav button svg{width:23px;height:23px;stroke-width:1.8}
+.bottom-nav button .nav-coin{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;
+border:1.8px solid currentColor;font-size:16px;font-weight:900;line-height:1}
+.bottom-nav button.active{background:linear-gradient(180deg,#f5d67b,#d4af37);color:#171106;
+border-color:transparent;box-shadow:0 6px 18px rgba(212,175,55,.28);font-weight:900}
+.bottom-nav button.active svg{filter:none}
+.future-title{display:flex;align-items:center;gap:10px}
+.coin-logo{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:50%;
+font-size:22px;font-weight:900;line-height:1;color:#171106;background:linear-gradient(145deg,#f5d67b,#d4af37);
+box-shadow:0 7px 20px rgba(212,175,55,.25)}
+.coin-logo.eth{background:linear-gradient(145deg,#dbe4ff,#8ea6ff);color:#101a3d;box-shadow:0 7px 20px rgba(142,166,255,.22)}
+.page-symbol{font-size:20px}
+@media(max-width:640px){
+.bottom-nav button{min-height:56px;font-size:10.5px}
+.bottom-nav button svg{width:22px;height:22px}
+}
 </style>
 </head>
 <body>
@@ -443,7 +464,7 @@ h1{font-size:17px}.price{font-size:23px}
   </div>
   <div class="futures-grid">
     <div class="card future-card">
-      <h2>BTC <span class="gold">· BTC-USDT-SWAP</span></h2>
+      <h2 class="future-title"><span class="coin-logo" aria-hidden="true">₿</span><span>BTC <span class="gold">· BTC-USDT-SWAP</span></span></h2>
       <div class="future-last" id="futBtcLast">—</div>
       <div class="future-chg" id="futBtcChg">—</div>
       <div class="row"><span>Bid</span><b id="futBtcBid">—</b></div>
@@ -453,7 +474,7 @@ h1{font-size:17px}.price{font-size:23px}
       <div class="future-status" id="futBtcStatus">Menunggu data OKX…</div>
     </div>
     <div class="card future-card">
-      <h2>ETH <span class="gold">· ETH-USDT-SWAP</span></h2>
+      <h2 class="future-title"><span class="coin-logo eth" aria-hidden="true">Ξ</span><span>ETH <span class="gold">· ETH-USDT-SWAP</span></span></h2>
       <div class="future-last" id="futEthLast">—</div>
       <div class="future-chg" id="futEthChg">—</div>
       <div class="row"><span>Bid</span><b id="futEthBid">—</b></div>
@@ -467,7 +488,7 @@ h1{font-size:17px}.price{font-size:23px}
 
  <section class="page" id="pageAnalisis" aria-label="Halaman Analisis">
   <div class="page-head">
-    <div class="logo">Au</div>
+    <div class="logo page-symbol" aria-hidden="true">▥</div>
     <h2>Analisis <span class="gold">· data XAUUSD</span></h2>
     <p class="note">Matriks multi-timeframe, jam sesi, hitung mundur, dan kalkulator risiko. Hanya angka data, tanpa vonis arah.</p>
   </div>
@@ -476,7 +497,7 @@ h1{font-size:17px}.price{font-size:23px}
 
  <section class="page" id="pageKalender" aria-label="Halaman Kalender">
   <div class="page-head">
-    <div class="logo">Au</div>
+    <div class="logo page-symbol" aria-hidden="true">▦</div>
     <h2>Kalender <span class="gold">· berita pasar</span></h2>
     <p class="note">Jadwal berita mendatang jam WIB, mata uang, dan tingkat kepentingan dari data kalender yang sama dengan panel berita Beranda.</p>
     <div class="row"><span>Berita penting berikutnya</span><b id="calendarCountdown">—</b></div>
@@ -486,7 +507,7 @@ h1{font-size:17px}.price{font-size:23px}
 
  <section class="page" id="pageJurnal" aria-label="Halaman Jurnal">
   <div class="page-head">
-    <div class="logo">Au</div>
+    <div class="logo page-symbol" aria-hidden="true">✎</div>
     <h2>Jurnal <span class="gold">· hasil &amp; zona</span></h2>
     <p class="note">Jurnal hasil dan zona harga yang sama dengan panel Beranda, tersimpan hanya di HP ini. Hasil ditandai manual, tidak dikarang otomatis.</p>
   </div>
@@ -500,7 +521,7 @@ h1{font-size:17px}.price{font-size:23px}
     Beranda
   </button>
   <button type="button" data-page="futures" aria-pressed="false">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-5 3 3 5-7"/></svg>
+    <span class="nav-coin" aria-hidden="true">₿</span>
     Futures
   </button>
   <button type="button" data-page="analisis" aria-pressed="false">
