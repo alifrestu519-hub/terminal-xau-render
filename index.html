@@ -332,13 +332,19 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
 @media(max-width:640px){.globe-wrap{flex-basis:98px;width:98px}#sessionGlobe{width:94px;height:94px}.verdict .big{font-size:30px}}
 
 /* ===== poles teks: sesi + kripto ringkas profesional ===== */
-.globe-wrap{flex-basis:124px;width:124px}
-.globe-label{display:flex;flex-direction:column;gap:4px;margin-top:7px;font-size:10.5px;font-weight:700;line-height:1;color:var(--muted);overflow:visible}
-.session-chip{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line-soft);border-radius:999px;background:rgba(255,255,255,.035);white-space:nowrap}
-.session-chip i{flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:#5d6b84}
+/* Tulisan sesi di SEBELAH bola: titik + kota + Hidup/Mati + jam kota */
+.verdict-main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.globe-wrap{display:flex;align-items:center;gap:12px;flex:none;width:auto;text-align:left}
+#sessionGlobe{flex:0 0 96px;width:96px;height:96px;margin:0}
+.globe-label{display:flex;flex:1 1 auto;flex-direction:column;gap:5px;min-width:0;max-width:240px;margin-top:0;font-size:11px;font-weight:700;line-height:1;color:var(--muted);overflow:visible}
+.session-chip{display:flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid var(--line-soft);border-radius:999px;background:rgba(255,255,255,.035);white-space:nowrap}
+.session-chip i{flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:var(--red);opacity:.55}
+.session-chip .session-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.session-chip em{font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:var(--red);opacity:.75}
 .session-chip b{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800;color:var(--muted)}
-.session-chip.on{color:var(--text);border-color:rgba(212,175,55,.38);background:rgba(212,175,55,.10)}
-.session-chip.on i{background:var(--green);box-shadow:0 0 0 3px rgba(47,214,143,.16),0 0 10px rgba(47,214,143,.65)}
+.session-chip.on{color:var(--text);border-color:rgba(47,214,143,.35);background:rgba(47,214,143,.08)}
+.session-chip.on i{background:var(--green);opacity:1;box-shadow:0 0 0 3px rgba(47,214,143,.16),0 0 10px rgba(47,214,143,.65)}
+.session-chip.on em{color:var(--green);opacity:1}
 .session-chip.on b{color:var(--gold2)}
 .future-title{gap:9px}
 .future-name{font-size:18px;font-weight:900;letter-spacing:.01em}
@@ -357,7 +363,7 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
 .future-card.selected .future-tap,.future-card:hover .future-tap{color:var(--gold2)}
 .fut-chart-head h2{font-size:19px;font-weight:900;letter-spacing:.01em}
 .fut-chart-status{font-size:11px;line-height:1.5;font-variant-numeric:tabular-nums}
-@media(max-width:640px){.globe-wrap{flex-basis:104px;width:104px}.session-chip{padding:4px 7px;font-size:10px}.future-name{font-size:17px}}
+@media(max-width:640px){.globe-wrap{gap:10px}#sessionGlobe{flex-basis:84px;width:84px;height:84px}.globe-label{max-width:none;font-size:10.5px}.session-chip{padding:5px 8px}.future-name{font-size:17px}}
 </style>
 </head>
 <body>
@@ -427,7 +433,7 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
           </div>
           <div class="globe-wrap">
             <canvas id="sessionGlobe" width="224" height="224" aria-label="Bola dunia sesi pasar Asia London New York"></canvas>
-            <div class="globe-label" id="globeSessionLabel" aria-label="Status sesi Asia London New York"><span class="session-chip"><i></i>Memuat sesi<b>—</b></span></div>
+            <div class="globe-label" id="globeSessionLabel" aria-label="Status sesi Asia London New York"><span class="session-chip"><i></i><span class="session-name">Memuat sesi</span><em>—</em><b>—</b></span></div>
           </div>
         </div>
       </div>
@@ -1348,47 +1354,90 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var states = globeCities.map(function (c) { return sessionState(c.tz, c.open, c.close); });
     globeActive = states.map(function (st) { return st.open; });
     var html = globeCities.map(function (c, i) {
-      return '<span class="session-chip' + (states[i].open ? ' on' : '') + '"><i></i>' + c.name + '<b>' + states[i].time + '</b></span>';
+      return '<span class="session-chip' + (states[i].open ? ' on' : '') + '"><i></i><span class="session-name">' + c.name + '</span><em>' + (states[i].open ? 'Hidup' : 'Mati') + '</em><b>' + states[i].time + '</b></span>';
     }).join('');
     var label = document.getElementById('globeSessionLabel');
     if (label && label.innerHTML !== html) label.innerHTML = html;
   }
   refreshGlobeSessions();
   setInterval(refreshGlobeSessions, 1000);
+  /* Bola dunia realistis: daratan titik dari poligon benua sederhana,
+     bayangan terminator, cahaya tepi atmosfer, putaran pelan elegan. */
+  var landPolygons = [
+    [[-168,66],[-140,70],[-125,71],[-110,68],[-95,69],[-85,66],[-80,62],[-78,58],[-65,50],[-60,46],[-70,42],[-74,39],[-76,35],[-80,32],[-81,26],[-84,30],[-89,30],[-94,29],[-97,26],[-97,22],[-94,18],[-90,21],[-87,21],[-83,9],[-79,9],[-83,15],[-88,14],[-92,15],[-97,16],[-102,20],[-105,23],[-110,24],[-114,29],[-117,33],[-122,37],[-124,42],[-124,48],[-130,54],[-140,60],[-155,60],[-165,60]],
+    [[-45,60],[-30,68],[-22,70],[-25,76],[-35,80],[-55,76],[-58,68],[-53,64]],
+    [[-79,9],[-72,12],[-64,10],[-55,6],[-50,0],[-44,-3],[-35,-8],[-39,-15],[-40,-22],[-48,-26],[-52,-33],[-58,-39],[-65,-41],[-65,-45],[-67,-50],[-69,-54],[-71,-54],[-74,-50],[-73,-44],[-73,-37],[-71,-30],[-70,-20],[-75,-15],[-79,-8],[-81,-4],[-80,1],[-77,4]],
+    [[-17,15],[-10,31],[0,36],[10,37],[20,32],[30,31],[35,28],[38,22],[43,12],[48,11],[51,10],[48,0],[40,-10],[38,-20],[35,-26],[28,-33],[20,-35],[17,-30],[14,-22],[12,-15],[13,-5],[9,0],[9,4],[-8,4],[-13,8]],
+    [[-9,43],[-9,37],[-2,37],[3,42],[7,44],[10,44],[14,42],[18,40],[16,38],[20,40],[23,37],[26,38],[28,41],[30,46],[28,50],[24,55],[21,60],[25,66],[30,70],[20,70],[12,65],[5,60],[5,58],[0,52],[-2,50],[-5,48],[-2,44]],
+    [[-5,50],[-3,53],[-5,56],[-3,58],[-1,55],[1,51]],
+    [[30,70],[45,68],[60,69],[75,72],[90,75],[105,77],[120,73],[135,72],[150,70],[165,68],[178,66],[170,60],[158,52],[150,45],[142,42],[140,35],[129,33],[122,30],[120,25],[110,20],[108,12],[104,8],[100,6],[98,10],[94,17],[89,22],[86,20],[80,15],[77,8],[72,20],[66,25],[57,27],[52,29],[48,30],[44,29],[40,31],[36,36],[30,41],[28,46],[30,55],[28,62]],
+    [[95,5],[105,0],[115,-2],[125,-2],[135,-3],[141,-3],[141,-8],[130,-8],[118,-9],[106,-7],[97,-2]],
+    [[130,31],[133,34],[137,35],[140,36],[141,40],[142,44],[140,45],[139,39],[136,35],[132,33]],
+    [[113,-22],[114,-28],[115,-34],[118,-35],[124,-33],[130,-32],[135,-35],[138,-36],[140,-38],[145,-38],[150,-37],[153,-30],[153,-25],[151,-20],[146,-19],[142,-11],[142,-15],[140,-18],[136,-15],[135,-12],[132,-11],[128,-14],[125,-16],[122,-17],[118,-20]],
+    [[167,-45],[170,-43],[173,-41],[176,-38],[178,-37],[175,-40],[172,-43],[168,-46]]
+  ];
+  function inPolygon(lon, lat, poly) {
+    var inside = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (((yi > lat) !== (yj > lat)) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  var landDots = [];
+  for (var dLat = -56; dLat <= 80; dLat += 2.3) {
+    var lonStep = 2.3 / Math.max(0.35, Math.cos(dLat * Math.PI / 180));
+    for (var dLon = -180; dLon < 180; dLon += lonStep) {
+      for (var pi = 0; pi < landPolygons.length; pi++) {
+        if (inPolygon(dLon, dLat, landPolygons[pi])) { landDots.push([dLon, dLat]); break; }
+      }
+    }
+  }
   (function animateGlobe() {
     var cv = document.getElementById('sessionGlobe');
     if (!cv) return;
     var ctx = cv.getContext('2d');
     var lastFrame = 0;
+    var tilt = -0.21; /* kemiringan sumbu bumi, elegan */
     function frame(now) {
       requestAnimationFrame(frame);
       if (now - lastFrame < 33) return; /* ±30fps, ringan di HP */
       lastFrame = now;
       if (document.hidden || !cv.offsetParent) return;
-      var w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 8;
+      var w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 10;
       ctx.clearRect(0, 0, w, h);
-      var grad = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
-      grad.addColorStop(0, '#1d3a6e');
-      grad.addColorStop(0.55, '#0d1d3d');
-      grad.addColorStop(1, '#050a18');
+      /* Cahaya atmosfer di luar bola */
+      var atmo = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r * 1.14);
+      atmo.addColorStop(0, 'rgba(96,165,250,.28)');
+      atmo.addColorStop(0.55, 'rgba(96,165,250,.10)');
+      atmo.addColorStop(1, 'rgba(96,165,250,0)');
+      ctx.beginPath(); ctx.arc(cx, cy, r * 1.14, 0, Math.PI * 2);
+      ctx.fillStyle = atmo; ctx.fill();
+      /* Samudra dengan cahaya dari kiri-atas */
+      var grad = ctx.createRadialGradient(cx - r * 0.38, cy - r * 0.42, r * 0.08, cx, cy, r * 1.05);
+      grad.addColorStop(0, '#2a5298');
+      grad.addColorStop(0.45, '#16305e');
+      grad.addColorStop(0.8, '#0a1a38');
+      grad.addColorStop(1, '#040b1c');
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fillStyle = grad; ctx.fill();
-      ctx.strokeStyle = 'rgba(212,175,55,.65)'; ctx.lineWidth = 2; ctx.stroke();
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, Math.PI * 2); ctx.clip();
-      var rot = (now / 24000) * Math.PI * 2; /* satu putaran ±24 detik */
+      var rot = (now / 60000) * Math.PI * 2; /* satu putaran ±60 detik, pelan */
       function project(lonDeg, latDeg) {
         var lon = lonDeg * Math.PI / 180 + rot;
         var lat = latDeg * Math.PI / 180;
         var x = Math.cos(lat) * Math.sin(lon);
-        var y = Math.sin(lat);
-        var z = Math.cos(lat) * Math.cos(lon);
+        var y0 = Math.sin(lat);
+        var z0 = Math.cos(lat) * Math.cos(lon);
+        var y = y0 * Math.cos(tilt) - z0 * Math.sin(tilt);
+        var z = y0 * Math.sin(tilt) + z0 * Math.cos(tilt);
         return { x: cx + x * r, y: cy - y * r, z: z };
       }
-      /* Garis bujur/lintang yang ikut berputar */
+      /* Garis bujur/lintang sangat halus */
       ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(147,197,253,.10)';
       for (var lo = -180; lo < 180; lo += 30) {
-        ctx.strokeStyle = 'rgba(147,197,253,.20)';
         ctx.beginPath();
         for (var la = -80; la <= 80; la += 8) {
           var p = project(lo, la);
@@ -1398,7 +1447,6 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
         ctx.stroke();
       }
       for (var la2 = -60; la2 <= 60; la2 += 30) {
-        ctx.strokeStyle = 'rgba(147,197,253,.16)';
         ctx.beginPath();
         for (var lo2 = -180; lo2 <= 180; lo2 += 8) {
           var p2 = project(lo2, la2);
@@ -1407,37 +1455,48 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
         }
         ctx.stroke();
       }
-      /* Titik daratan kasar agar terbaca sebagai bumi, bukan bola polos */
-      ctx.fillStyle = 'rgba(96,200,160,.55)';
-      [[-100,45],[-60,-15],[20,5],[78,21],[105,32],[25,48],[135,-25]].forEach(function (spot) {
-        for (var dLon = -14; dLon <= 14; dLon += 7) {
-          for (var dLat = -10; dLat <= 10; dLat += 7) {
-            var dp = project(spot[0] + dLon, spot[1] + dLat);
-            if (dp.z > 0.12) { ctx.beginPath(); ctx.arc(dp.x, dp.y, 2.1, 0, Math.PI * 2); ctx.fill(); }
-          }
-        }
-      });
-      /* Penanda kota sesi: aktif = cahaya emas-hijau berdenyut halus */
+      /* Daratan: titik rapat mengikuti bentuk benua, memudar di tepi bola */
+      for (var di = 0; di < landDots.length; di++) {
+        var dp = project(landDots[di][0], landDots[di][1]);
+        if (dp.z <= 0.03) continue;
+        var a = 0.25 + dp.z * 0.65;
+        ctx.fillStyle = 'rgba(214,196,150,' + a.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(dp.x, dp.y, 1.15 + dp.z * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      /* Bayangan terminator: sisi kanan-bawah lebih gelap, bola terasa bulat */
+      var shade = ctx.createRadialGradient(cx - r * 0.45, cy - r * 0.5, r * 0.25, cx + r * 0.25, cy + r * 0.3, r * 1.35);
+      shade.addColorStop(0, 'rgba(255,255,255,.10)');
+      shade.addColorStop(0.45, 'rgba(0,0,0,0)');
+      shade.addColorStop(0.82, 'rgba(0,2,12,.38)');
+      shade.addColorStop(1, 'rgba(0,2,12,.72)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      /* Penanda kota sesi: aktif menyala wajar, mati redup */
       globeCities.forEach(function (city, i) {
         var p = project(city.lon, city.lat);
-        if (p.z <= 0) return;
+        if (p.z <= 0.05) return;
         var active = globeActive[i];
         if (active) {
-          var pulse = 10 + Math.sin(now / 320) * 3;
-          var glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, pulse + 8);
-          glow.addColorStop(0, 'rgba(245,214,123,.95)');
-          glow.addColorStop(0.45, 'rgba(47,214,143,.55)');
+          var pulse = 7 + Math.sin(now / 900) * 1.6;
+          var glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, pulse + 5);
+          glow.addColorStop(0, 'rgba(167,243,208,.75)');
+          glow.addColorStop(0.5, 'rgba(47,214,143,.32)');
           glow.addColorStop(1, 'rgba(47,214,143,0)');
-          ctx.beginPath(); ctx.arc(p.x, p.y, pulse + 8, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(p.x, p.y, pulse + 5, 0, Math.PI * 2);
           ctx.fillStyle = glow; ctx.fill();
         }
-        ctx.beginPath(); ctx.arc(p.x, p.y, active ? 5 : 3.5, 0, Math.PI * 2);
-        ctx.fillStyle = active ? '#f5d67b' : 'rgba(147,161,189,.75)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, active ? 3.4 : 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = active ? '#a7f3d0' : 'rgba(180,190,210,.55)';
         ctx.fill();
-        ctx.strokeStyle = active ? '#2fd68f' : 'rgba(255,255,255,.35)';
-        ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.strokeStyle = active ? 'rgba(47,214,143,.9)' : 'rgba(255,255,255,.25)';
+        ctx.lineWidth = 1.2; ctx.stroke();
       });
       ctx.restore();
+      /* Tepi atmosfer tipis */
+      ctx.beginPath(); ctx.arc(cx, cy, r - 0.5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(147,197,253,.5)'; ctx.lineWidth = 1.4; ctx.stroke();
     }
     requestAnimationFrame(frame);
   })();
@@ -1649,7 +1708,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var nowMs = Date.now();
     if (!coin.lastStatusAt || nowMs - coin.lastStatusAt >= 1000) {
       coin.lastStatusAt = nowMs;
-      var jalur = via === 'ws' ? 'Live' : 'Cadangan';
+      var jalur = via === 'ws' ? 'Live' : (via === 'server' ? 'Server' : 'Cadangan');
       if (isFinite(ts) && ts > 0) {
         var age = Math.max(0, (nowMs - ts) / 1000);
         var when = new Date(ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -1669,9 +1728,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
       .then(function (j) { if (timer) clearTimeout(timer); return j; })
       .catch(function (e) { if (timer) clearTimeout(timer); throw e; });
   }
-  function loadFutures() {
-    if (futBusy || current !== 'futures') return;
-    futBusy = true;
+  function loadFuturesDirect() {
     var jobs = futCoins.map(function (coin) {
       return futFetchJson('https://www.okx.com/api/v5/market/ticker?instId=' + coin.inst)
         .then(function (j) {
@@ -1683,7 +1740,32 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
           if (!futWsHealthy()) setStatus(coin, 'Koneksi terganggu · angka terakhir dipertahankan', true);
         });
     });
-    Promise.all(jobs).then(function () { futBusy = false; }, function () { futBusy = false; });
+    return Promise.all(jobs);
+  }
+  function loadFutures() {
+    if (futBusy || current !== 'futures') return;
+    futBusy = true;
+    /* Jalur utama: server sendiri (same-origin) — HP tidak perlu bicara
+       langsung ke OKX yang rawan gagal di jaringan HP. Bila server gagal,
+       baru coba OKX langsung sebagai cadangan. WebSocket tetap jalan. */
+    futFetchJson('/api/futures/tickers')
+      .then(function (j) {
+        var rows = j && j.data;
+        if (!Array.isArray(rows) || !rows.length) throw new Error('data kosong');
+        var rendered = 0;
+        rows.forEach(function (d) {
+          for (var i = 0; i < futCoins.length; i++) {
+            if (futCoins[i].inst === d.instId && isFinite(parseFloat(d.last))) {
+              renderFuture(futCoins[i], d, 'server');
+              rendered++;
+              break;
+            }
+          }
+        });
+        if (!rendered) throw new Error('data kosong');
+      })
+      .catch(function () { return loadFuturesDirect(); })
+      .then(function () { futBusy = false; }, function () { futBusy = false; });
   }
   function futWsHealthy() {
     /* Sehat hanya bila tick harga asli baru saja datang. Pong/notice saja
@@ -1844,7 +1926,12 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var coin = futChartCoin, bar = futChartBar, label = futChartLabel;
     var seq = ++futChartSeq;
     setChartStatus('Memuat ' + coin.sym + ' · ' + label + '…', false);
-    futFetchJson('https://www.okx.com/api/v5/market/candles?instId=' + coin.inst + '&bar=' + bar + '&limit=120')
+    var viaServer = true;
+    futFetchJson('/api/futures/candles?instId=' + encodeURIComponent(coin.inst) + '&bar=' + encodeURIComponent(bar))
+      .catch(function () {
+        viaServer = false;
+        return futFetchJson('https://www.okx.com/api/v5/market/candles?instId=' + coin.inst + '&bar=' + bar + '&limit=120');
+      })
       .then(function (j) {
         if (seq !== futChartSeq) return;
         var rows = j && j.data;
@@ -1861,7 +1948,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
            punya lebar akhir pada gambar pertama sehingga canvas kosong. */
         requestAnimationFrame(function () { if (seq === futChartSeq) drawFutChart(); });
         var when = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        setChartStatus('OKX Perp · ' + coin.inst + ' · ' + data.length + ' candle · ' + when + ' WIB', false);
+        setChartStatus('OKX Perp · ' + (viaServer ? 'Server' : 'Cadangan') + ' · ' + coin.inst + ' · ' + data.length + ' candle · ' + when + ' WIB', false);
       })
       .catch(function () {
         if (seq !== futChartSeq) return;

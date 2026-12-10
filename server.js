@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -252,6 +253,83 @@ function connectMetaApiSocket() {
   s.on('error', (err) => onDown((err && err.message) || 'error'));
 }
 
+/* ===== Proxy Futures OKX same-origin =====
+   HP Restu gagal mengambil data segar langsung dari OKX (jaringan/CORS/geo
+   di sisi HP rawan), jadi halaman mengambil dari server sendiri dan server
+   yang bicara ke OKX. Cache sangat singkat + dedupe permintaan bersamaan
+   agar tidak membanjiri OKX. Data tidak dikarang: gagal = error jujur,
+   atau cache lama ditandai stale dengan waktu ambil aslinya. */
+const FUT_INSTS = ['BTC-USDT-SWAP', 'ETH-USDT-SWAP', 'SOL-USDT-SWAP', 'DOGE-USDT-SWAP', 'HYPE-USDT-SWAP'];
+const FUT_BARS = { '1m': 1, '5m': 1, '15m': 1, '1H': 1 };
+const futCache = new Map(); // key -> {at, payload}
+const futInflight = new Map(); // key -> Promise
+
+function okxGetJson(pathname) {
+  return new Promise((resolve, reject) => {
+    const req = https.get({
+      hostname: 'www.okx.com',
+      path: pathname,
+      headers: { 'User-Agent': 'Mozilla/5.0 (Terminal XAU)', Accept: 'application/json' },
+      timeout: 6000,
+    }, (up) => {
+      let body = '';
+      up.setEncoding('utf8');
+      up.on('data', (chunk) => { body += chunk; if (body.length > 2_000_000) req.destroy(new Error('respons terlalu besar')); });
+      up.on('end', () => {
+        if (up.statusCode !== 200) return reject(new Error('OKX HTTP ' + up.statusCode));
+        try { resolve(JSON.parse(body)); } catch (_) { reject(new Error('OKX JSON rusak')); }
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('OKX timeout')));
+    req.on('error', reject);
+  });
+}
+
+function futProxy(key, ttlMs, loader) {
+  const hit = futCache.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return Promise.resolve(hit.payload);
+  if (futInflight.has(key)) return futInflight.get(key);
+  const job = loader()
+    .then((payload) => {
+      futCache.set(key, { at: Date.now(), payload });
+      return payload;
+    })
+    .catch((err) => {
+      const stale = futCache.get(key);
+      if (stale) return { ...stale.payload, stale: true, staleReason: String(err && err.message || err).slice(0, 120) };
+      throw err;
+    })
+    .finally(() => futInflight.delete(key));
+  futInflight.set(key, job);
+  return job;
+}
+
+function futTickers() {
+  return futProxy('tickers', 1500, async () => {
+    const rows = await Promise.all(FUT_INSTS.map(async (inst) => {
+      const j = await okxGetJson('/api/v5/market/ticker?instId=' + encodeURIComponent(inst));
+      const d = j && Array.isArray(j.data) && j.data[0];
+      if (!d || !Number.isFinite(Number(d.last))) throw new Error('ticker kosong ' + inst);
+      return d;
+    }));
+    return { ok: true, source: 'OKX Perp via server', fetchedAt: new Date().toISOString(), data: rows };
+  });
+}
+
+function futCandles(inst, bar) {
+  return futProxy('candles:' + inst + ':' + bar, 10000, async () => {
+    const j = await okxGetJson('/api/v5/market/candles?instId=' + encodeURIComponent(inst) + '&bar=' + encodeURIComponent(bar) + '&limit=120');
+    const rows = j && j.data;
+    if (!Array.isArray(rows) || rows.length < 2) throw new Error('candle kosong ' + inst);
+    return { ok: true, source: 'OKX Perp via server', fetchedAt: new Date().toISOString(), instId: inst, bar, data: rows };
+  });
+}
+
+function sendJson(res, status, payload) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(payload));
+}
+
 const indexHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
 // Basic Auth: aktif hanya bila TERMINAL_PASSWORD terisi di env hosting.
@@ -302,6 +380,26 @@ const server = http.createServer((req, res) => {
       'Access-Control-Allow-Origin': '*',
     });
     res.end(JSON.stringify(snapshot()));
+    return;
+  }
+
+  if (url.pathname === '/api/futures/tickers') {
+    futTickers()
+      .then((payload) => sendJson(res, 200, payload))
+      .catch((err) => sendJson(res, 502, { ok: false, source: 'OKX Perp via server', error: String(err && err.message || err).slice(0, 160) }));
+    return;
+  }
+
+  if (url.pathname === '/api/futures/candles') {
+    const inst = url.searchParams.get('instId') || '';
+    const bar = url.searchParams.get('bar') || '';
+    if (!FUT_INSTS.includes(inst) || !FUT_BARS[bar]) {
+      sendJson(res, 400, { ok: false, error: 'instId/bar tidak dikenal' });
+      return;
+    }
+    futCandles(inst, bar)
+      .then((payload) => sendJson(res, 200, payload))
+      .catch((err) => sendJson(res, 502, { ok: false, source: 'OKX Perp via server', error: String(err && err.message || err).slice(0, 160) }));
     return;
   }
 
