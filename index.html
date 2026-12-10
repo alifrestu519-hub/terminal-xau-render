@@ -323,6 +323,13 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
 .future-last,.fut-chart-last{transition:color .45s ease}
 .future-last.tick-up,.fut-chart-last.tick-up{color:var(--green)}
 .future-last.tick-down,.fut-chart-last.tick-down{color:var(--red)}
+/* Bola dunia sesi di samping panel NETRAL */
+.verdict-main{display:flex;align-items:center;gap:12px;min-width:0}
+.verdict-text{flex:1 1 auto;min-width:0}
+.globe-wrap{flex:0 0 118px;width:118px;text-align:center}
+#sessionGlobe{width:112px;height:112px;display:block;margin:0 auto}
+.globe-label{margin-top:3px;font-size:11px;font-weight:800;line-height:1.35;color:var(--gold2);overflow-wrap:anywhere}
+@media(max-width:640px){.globe-wrap{flex-basis:98px;width:98px}#sessionGlobe{width:94px;height:94px}.verdict .big{font-size:30px}}
 </style>
 </head>
 <body>
@@ -383,10 +390,18 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
 
     <aside class="side">
       <div class="card verdict" data-menu-panel="pasar">
-        <div class="label">Analisis Pasar · XAUUSD</div>
-        <div class="big wait" id="verdict">NETRAL</div>
-        <div class="why" id="verdictWhy">Menunggu tick asli.</div>
-        <div class="note">Panel ini hanya menampilkan data EMA/RSI, tanpa vonis arah atau perintah entry.</div>
+        <div class="verdict-main">
+          <div class="verdict-text">
+            <div class="label">Analisis Pasar · XAUUSD</div>
+            <div class="big wait" id="verdict">NETRAL</div>
+            <div class="why" id="verdictWhy">Menunggu tick asli.</div>
+            <div class="note">Panel ini hanya menampilkan data EMA/RSI, tanpa vonis arah atau perintah entry.</div>
+          </div>
+          <div class="globe-wrap">
+            <canvas id="sessionGlobe" width="224" height="224" aria-label="Bola dunia sesi pasar Asia London New York"></canvas>
+            <div class="globe-label" id="globeSessionLabel">Sesi aktif: —</div>
+          </div>
+        </div>
       </div>
 
       <div class="grid" data-menu-panel="pasar">
@@ -1288,6 +1303,107 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
       if (el.className !== cls) el.className = cls;
     }
   }
+  /* Bola dunia kecil: berputar pelan, titik Asia/London/New York menyala
+     emas-hijau saat sesi kotanya aktif menurut jam sekarang. */
+  var globeCities = [
+    { name: 'Asia', tz: 'Asia/Tokyo', open: 9, close: 18, lon: 139.7, lat: 35.7 },
+    { name: 'London', tz: 'Europe/London', open: 8, close: 17, lon: -0.1, lat: 51.5 },
+    { name: 'New York', tz: 'America/New_York', open: 8, close: 17, lon: -74.0, lat: 40.7 }
+  ];
+  var globeActive = [];
+  function refreshGlobeSessions() {
+    globeActive = globeCities.map(function (c) { return sessionState(c.tz, c.open, c.close).open; });
+    var names = globeCities.filter(function (c, i) { return globeActive[i]; }).map(function (c) { return c.name; });
+    setText('globeSessionLabel', 'Sesi aktif: ' + (names.length ? names.join(' + ') : 'tidak ada'));
+  }
+  refreshGlobeSessions();
+  setInterval(refreshGlobeSessions, 1000);
+  (function animateGlobe() {
+    var cv = document.getElementById('sessionGlobe');
+    if (!cv) return;
+    var ctx = cv.getContext('2d');
+    var lastFrame = 0;
+    function frame(now) {
+      requestAnimationFrame(frame);
+      if (now - lastFrame < 33) return; /* ±30fps, ringan di HP */
+      lastFrame = now;
+      if (document.hidden || !cv.offsetParent) return;
+      var w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 8;
+      ctx.clearRect(0, 0, w, h);
+      var grad = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+      grad.addColorStop(0, '#1d3a6e');
+      grad.addColorStop(0.55, '#0d1d3d');
+      grad.addColorStop(1, '#050a18');
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.strokeStyle = 'rgba(212,175,55,.65)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, Math.PI * 2); ctx.clip();
+      var rot = (now / 24000) * Math.PI * 2; /* satu putaran ±24 detik */
+      function project(lonDeg, latDeg) {
+        var lon = lonDeg * Math.PI / 180 + rot;
+        var lat = latDeg * Math.PI / 180;
+        var x = Math.cos(lat) * Math.sin(lon);
+        var y = Math.sin(lat);
+        var z = Math.cos(lat) * Math.cos(lon);
+        return { x: cx + x * r, y: cy - y * r, z: z };
+      }
+      /* Garis bujur/lintang yang ikut berputar */
+      ctx.lineWidth = 1;
+      for (var lo = -180; lo < 180; lo += 30) {
+        ctx.strokeStyle = 'rgba(147,197,253,.20)';
+        ctx.beginPath();
+        for (var la = -80; la <= 80; la += 8) {
+          var p = project(lo, la);
+          if (p.z <= 0) continue;
+          if (la === -80 || project(lo, la - 8).z <= 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+      for (var la2 = -60; la2 <= 60; la2 += 30) {
+        ctx.strokeStyle = 'rgba(147,197,253,.16)';
+        ctx.beginPath();
+        for (var lo2 = -180; lo2 <= 180; lo2 += 8) {
+          var p2 = project(lo2, la2);
+          if (p2.z <= 0) continue;
+          if (lo2 === -180 || project(lo2 - 8, la2).z <= 0) ctx.moveTo(p2.x, p2.y); else ctx.lineTo(p2.x, p2.y);
+        }
+        ctx.stroke();
+      }
+      /* Titik daratan kasar agar terbaca sebagai bumi, bukan bola polos */
+      ctx.fillStyle = 'rgba(96,200,160,.55)';
+      [[-100,45],[-60,-15],[20,5],[78,21],[105,32],[25,48],[135,-25]].forEach(function (spot) {
+        for (var dLon = -14; dLon <= 14; dLon += 7) {
+          for (var dLat = -10; dLat <= 10; dLat += 7) {
+            var dp = project(spot[0] + dLon, spot[1] + dLat);
+            if (dp.z > 0.12) { ctx.beginPath(); ctx.arc(dp.x, dp.y, 2.1, 0, Math.PI * 2); ctx.fill(); }
+          }
+        }
+      });
+      /* Penanda kota sesi: aktif = cahaya emas-hijau berdenyut halus */
+      globeCities.forEach(function (city, i) {
+        var p = project(city.lon, city.lat);
+        if (p.z <= 0) return;
+        var active = globeActive[i];
+        if (active) {
+          var pulse = 10 + Math.sin(now / 320) * 3;
+          var glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, pulse + 8);
+          glow.addColorStop(0, 'rgba(245,214,123,.95)');
+          glow.addColorStop(0.45, 'rgba(47,214,143,.55)');
+          glow.addColorStop(1, 'rgba(47,214,143,0)');
+          ctx.beginPath(); ctx.arc(p.x, p.y, pulse + 8, 0, Math.PI * 2);
+          ctx.fillStyle = glow; ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(p.x, p.y, active ? 5 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = active ? '#f5d67b' : 'rgba(147,161,189,.75)';
+        ctx.fill();
+        ctx.strokeStyle = active ? '#2fd68f' : 'rgba(255,255,255,.35)';
+        ctx.lineWidth = 1.6; ctx.stroke();
+      });
+      ctx.restore();
+    }
+    requestAnimationFrame(frame);
+  })();
   function fmtCountdown(ms) {
     if (ms == null || !isFinite(ms) || ms < 0) return '—';
     var sec = Math.floor(ms / 1000);
@@ -1424,7 +1540,8 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
   var futWsRetry = null;
   var futWsPing = null;
   var futWsDelay = 1000;
-  var futWsLastMsg = 0;
+  var futWsLastTicker = 0; /* hanya tick harga asli, bukan pong/notice/subscribe */
+  var futWsConnectTimer = null;
   var futWsUrlIdx = 0;
   var futWsUrls = ['wss://ws.okx.com:8443/ws/v5/public', 'wss://ws.okx.com:443/ws/v5/public'];
   var futCoins = [
@@ -1447,10 +1564,17 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     if (el.className !== cls) el.className = cls;
   }
   function renderFuture(coin, d, via) {
+    if (!d) return;
     var last = parseFloat(d.last), open = parseFloat(d.open24h);
+    if (!isFinite(last) || last <= 0) return; /* tick rusak tidak boleh menghapus harga yang tampil */
     var ts = parseFloat(d.ts);
-    if (isFinite(ts) && coin.lastTs && ts < coin.lastTs) return; /* jangan timpa data segar dengan yang lebih tua */
-    if (isFinite(ts)) coin.lastTs = ts;
+    var nowForTs = Date.now();
+    /* Stempel jauh di masa depan (jam sumber/perangkat meleset) tidak boleh
+       mengunci tick berikutnya: batasi patokan urutan ke waktu terima. */
+    var orderTs = isFinite(ts) && ts > 0 ? Math.min(ts, nowForTs) : nowForTs;
+    if (coin.lastTs && orderTs < coin.lastTs) return; /* jangan timpa data segar dengan yang lebih tua */
+    coin.lastTs = orderTs;
+    coin.lastReceivedAt = nowForTs;
     var prevPrice = coin.lastPrice;
     coin.lastPrice = last;
     setText(coin.last, fmtCoin(last));
@@ -1478,14 +1602,12 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
       if (chgEl.textContent !== chgText) chgEl.textContent = chgText;
       var chgCls = 'future-chg' + (chg > 0 ? ' pos' : (chg < 0 ? ' neg' : ''));
       if (chgEl.className !== chgCls) chgEl.className = chgCls;
-    } else {
-      setText(coin.chg, '—');
-      if (chgEl.className !== 'future-chg') chgEl.className = 'future-chg';
-    }
-    setText(coin.bid, fmtCoin(parseFloat(d.bidPx)));
-    setText(coin.ask, fmtCoin(parseFloat(d.askPx)));
-    setText(coin.high, fmtCoin(parseFloat(d.high24h)));
-    setText(coin.low, fmtCoin(parseFloat(d.low24h)));
+    } /* open24h kosong: persen terakhir tetap tampil, tidak dihapus */
+    /* Field kosong/rusak pada satu tick tidak menghapus angka terakhir. */
+    [['bidPx', coin.bid], ['askPx', coin.ask], ['high24h', coin.high], ['low24h', coin.low]].forEach(function (pair) {
+      var v = parseFloat(d[pair[0]]);
+      if (isFinite(v) && v > 0) setText(pair[1], fmtCoin(v));
+    });
     /* Status paling cepat diperbarui 1 detik per koin agar aliran tick tidak mengedipkan teks. */
     var nowMs = Date.now();
     if (!coin.lastStatusAt || nowMs - coin.lastStatusAt >= 1000) {
@@ -1500,12 +1622,21 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
       }
     }
   }
+  /* Fetch OKX wajib berbatas waktu: permintaan yang menggantung di jaringan HP
+     tidak boleh mengunci futBusy/chart selamanya. */
+  function futFetchJson(url) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 8000) : null;
+    return fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { if (timer) clearTimeout(timer); return j; })
+      .catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
   function loadFutures() {
     if (futBusy || current !== 'futures') return;
     futBusy = true;
     var jobs = futCoins.map(function (coin) {
-      return fetch('https://www.okx.com/api/v5/market/ticker?instId=' + coin.inst)
-        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      return futFetchJson('https://www.okx.com/api/v5/market/ticker?instId=' + coin.inst)
         .then(function (j) {
           var d = j && j.data && j.data[0];
           if (!d || !isFinite(parseFloat(d.last))) throw new Error('data kosong');
@@ -1515,10 +1646,19 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
           if (!futWsHealthy()) setStatus(coin, 'Gagal mengambil data OKX. Angka terakhir yang tampil tidak diperbarui.', true);
         });
     });
-    Promise.all(jobs).then(function () { futBusy = false; });
+    Promise.all(jobs).then(function () { futBusy = false; }, function () { futBusy = false; });
   }
   function futWsHealthy() {
-    return !!(futWs && futWs.readyState === 1 && futWsLastMsg && Date.now() - futWsLastMsg < 10000);
+    /* Sehat hanya bila tick harga asli baru saja datang. Pong/notice saja
+       tidak cukup, karena harga bisa kosong walau soket terlihat hidup. */
+    return !!(futWs && futWs.readyState === 1 && futWsLastTicker && Date.now() - futWsLastTicker < 10000);
+  }
+  function futNeedsRest() {
+    if (!futWsHealthy()) return true;
+    var now = Date.now();
+    return futCoins.some(function (coin) {
+      return !isFinite(coin.lastPrice) || !coin.lastReceivedAt || now - coin.lastReceivedAt > 15000;
+    });
   }
   function connectFutWs() {
     if (!futWsWanted || current !== 'futures') return;
@@ -1527,8 +1667,16 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     try { ws = new WebSocket(futWsUrls[futWsUrlIdx % futWsUrls.length]); }
     catch (e) { scheduleFutWsRetry(); return; }
     futWs = ws;
+    /* Sambungan yang menggantung di CONNECTING (mis. port diblokir jaringan)
+       ditutup paksa agar percobaan port berikutnya benar-benar jalan. */
+    if (futWsConnectTimer) clearTimeout(futWsConnectTimer);
+    futWsConnectTimer = setTimeout(function () {
+      futWsConnectTimer = null;
+      if (futWs === ws && ws.readyState === 0) { try { ws.close(); } catch (e) {} }
+    }, 6000);
     ws.onopen = function () {
       if (futWs !== ws) return;
+      if (futWsConnectTimer) { clearTimeout(futWsConnectTimer); futWsConnectTimer = null; }
       futWsDelay = 1000;
       try {
         ws.send(JSON.stringify({
@@ -1543,20 +1691,24 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     };
     ws.onmessage = function (ev) {
       if (futWs !== ws) return;
-      if (ev.data === 'pong') { futWsLastMsg = Date.now(); return; }
+      if (ev.data === 'pong') return; /* pong bukan bukti tick harga datang */
       var j;
       try { j = JSON.parse(ev.data); } catch (e) { return; }
-      if (!j || !Array.isArray(j.data)) return;
-      futWsLastMsg = Date.now();
+      if (!j || !Array.isArray(j.data)) return; /* notice/subscribe juga bukan tick */
       j.data.forEach(function (d) {
         if (!d || !isFinite(parseFloat(d.last))) return;
         for (var i = 0; i < futCoins.length; i++) {
-          if (futCoins[i].inst === d.instId) { renderFuture(futCoins[i], d, 'ws'); break; }
+          if (futCoins[i].inst === d.instId) {
+            futWsLastTicker = Date.now();
+            renderFuture(futCoins[i], d, 'ws');
+            break;
+          }
         }
       });
     };
     ws.onerror = function () { try { ws.close(); } catch (e) {} };
     ws.onclose = function () {
+      if (futWsConnectTimer) { clearTimeout(futWsConnectTimer); futWsConnectTimer = null; }
       if (futWsPing) { clearInterval(futWsPing); futWsPing = null; }
       if (futWs === ws) futWs = null;
       futWsUrlIdx++; /* percobaan berikut lewat port lain (8443/443) */
@@ -1571,6 +1723,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
   }
   function stopFutWs() {
     futWsWanted = false;
+    if (futWsConnectTimer) { clearTimeout(futWsConnectTimer); futWsConnectTimer = null; }
     if (futWsRetry) { clearTimeout(futWsRetry); futWsRetry = null; }
     if (futWsPing) { clearInterval(futWsPing); futWsPing = null; }
     if (futWs) {
@@ -1654,8 +1807,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var coin = futChartCoin, bar = futChartBar, label = futChartLabel;
     var seq = ++futChartSeq;
     setChartStatus('Memuat chart ' + coin.sym + ' ' + label + ' dari OKX…', false);
-    fetch('https://www.okx.com/api/v5/market/candles?instId=' + coin.inst + '&bar=' + bar + '&limit=120')
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    futFetchJson('https://www.okx.com/api/v5/market/candles?instId=' + coin.inst + '&bar=' + bar + '&limit=120')
       .then(function (j) {
         if (seq !== futChartSeq) return;
         var rows = j && j.data;
@@ -1668,6 +1820,9 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
         if (data.length < 2) throw new Error('data kosong');
         futChartData = data;
         drawFutChart();
+        /* Gambar ulang frame berikutnya: panel yang baru dibuka bisa belum
+           punya lebar akhir pada gambar pertama sehingga canvas kosong. */
+        requestAnimationFrame(function () { if (seq === futChartSeq) drawFutChart(); });
         var when = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
         setChartStatus('OKX perpetual swap · ' + coin.inst + ' · ' + label + ' · ' + data.length + ' candle · diperbarui ' + when + ' WIB', false);
       })
@@ -1676,8 +1831,23 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
         setChartStatus('Gagal mengambil chart ' + coin.sym + ' ' + label + ' dari OKX.' + (futChartData.length ? ' Chart terakhir yang tampil tidak diperbarui.' : ''), true);
       });
   }
-  function selectFutCoin(coin) {
+  var futChartKey = 'xau-fut-chart-v1';
+  function saveFutChartChoice() {
+    try {
+      if (futChartCoin) localStorage.setItem(futChartKey, JSON.stringify({ sym: futChartCoin.sym, bar: futChartBar, label: futChartLabel }));
+      else localStorage.removeItem(futChartKey);
+    } catch (e) {}
+  }
+  function selectFutCoin(coin, restoring) {
+    if (futChartCoin !== coin) {
+      /* Chart koin sebelumnya tidak boleh tertinggal tampil sebagai chart BTC/koin baru. */
+      futChartData = [];
+      futChartSeq++;
+      var oldCv = document.getElementById('futChart');
+      if (oldCv) { var octx = oldCv.getContext('2d'); if (octx) octx.clearRect(0, 0, oldCv.width, oldCv.height); }
+    }
     futChartCoin = coin;
+    saveFutChartChoice();
     futCoins.forEach(function (c) {
       var el = document.getElementById(c.card);
       if (!el) return;
@@ -1693,12 +1863,13 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     if (chartLastEl) chartLastEl.classList.remove('tick-up', 'tick-down');
     loadFutChart();
     if (current === 'futures' && !futChartTimer) futChartTimer = setInterval(loadFutChart, 15000);
-    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (!restoring) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   function closeFutChart() {
     var panel = document.getElementById('futChartCard');
     if (panel) panel.hidden = true;
     futChartCoin = null;
+    saveFutChartChoice();
     futChartData = [];
     futChartSeq++;
     if (futChartTimer) { clearInterval(futChartTimer); futChartTimer = null; }
@@ -1729,6 +1900,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
         x.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       if (futChartCoin) {
+        saveFutChartChoice();
         setText('futChartTitle', 'Chart ' + futChartCoin.sym + ' · ' + futChartCoin.inst + ' · ' + futChartLabel);
         loadFutChart();
       }
@@ -1742,11 +1914,38 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     futWsWanted = true;
     loadFutures(); /* isi awal lewat REST selagi WebSocket menyambung */
     connectFutWs();
-    /* REST hanya cadangan: ambil lagi bila WebSocket mati/basi lebih dari 10 detik. */
+    /* REST cadangan bila WebSocket tidak memberi tick asli, atau ada koin
+       (mis. BTC) yang harganya kosong/basi walau koin lain mengalir. */
     if (!futTimer) futTimer = setInterval(function () {
-      if (!futWsHealthy()) loadFutures();
+      if (futNeedsRest()) loadFutures();
     }, 5000);
-    if (futChartCoin) loadFutChart();
+    var restoredChart = false;
+    if (!futChartCoin) {
+      /* Pulihkan chart terakhir sesudah muat ulang/pindah halaman, kecuali
+         pengguna memang menutupnya dengan tombol ✕. */
+      try {
+        var savedChart = JSON.parse(localStorage.getItem(futChartKey) || 'null');
+        if (savedChart && savedChart.sym) {
+          for (var ci = 0; ci < futCoins.length; ci++) {
+            if (futCoins[ci].sym === savedChart.sym) {
+              if (savedChart.bar && savedChart.label) {
+                futChartBar = savedChart.bar;
+                futChartLabel = savedChart.label;
+                document.querySelectorAll('#futChartTf button').forEach(function (x) {
+                  var on = x.dataset.bar === futChartBar;
+                  x.classList.toggle('active', on);
+                  x.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+              }
+              selectFutCoin(futCoins[ci], true);
+              restoredChart = true;
+              break;
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    if (futChartCoin && !restoredChart) loadFutChart();
     if (futChartCoin && !futChartTimer) futChartTimer = setInterval(loadFutChart, 15000);
   }
   function stopFutures() {
