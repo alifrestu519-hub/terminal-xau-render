@@ -147,8 +147,7 @@ function connectMetaApi() {
     s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'subscribeToMarketData', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex, symbol: SYMBOL, subscriptions: subs });
     const refresh = setInterval(() => {
       s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'refreshMarketDataSubscriptions', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex, subscriptions: [{ symbol: SYMBOL, subscriptions: subs }] });
-      s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'subscribeToMarketData', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex, symbol: SYMBOL, subscriptions: subs });
-    }, 45000);
+    }, 10000);
     if (refresh.unref) refresh.unref();
     s.on('disconnect', () => clearInterval(refresh));
   };
@@ -158,7 +157,7 @@ function connectMetaApi() {
     state.reconnectAttempt = 0;
     setStatus('tersambung', 'Tersambung ke MetaApi, berlangganan XAUUSD…', null);
     diag('connect');
-    s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'subscribe', requestId: crypto.randomUUID(), application: 'MetaApi' });
+    s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'subscribe', requestId: crypto.randomUUID(), application: 'MetaApi', sessionId: crypto.randomBytes(16).toString('hex') });
     setTimeout(() => subscribe(0), 5000);
   });
   s.on('response', (d) => diag('response ' + JSON.stringify(d).slice(0,200)));
