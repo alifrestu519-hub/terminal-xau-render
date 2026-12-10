@@ -187,9 +187,9 @@ h1{font-size:17px}
     <aside class="side">
       <div class="card verdict">
         <div class="label">Analisis Pasar · XAUUSD</div>
-        <div class="big wait" id="verdict">WAIT</div>
-        <div class="why" id="verdictWhy">Menunggu tick asli untuk menilai.</div>
-        <div class="note">Sinyal awal dari EMA/RSI — belum teruji akurasinya, bukan perintah entry. Uji dulu lewat Jurnal Hasil sebelum dipercaya.</div>
+        <div class="big wait" id="verdict">NETRAL</div>
+        <div class="why" id="verdictWhy">Menunggu tick asli.</div>
+        <div class="note">Panel ini hanya menampilkan data EMA/RSI, tanpa vonis arah atau perintah entry.</div>
       </div>
 
       <div class="grid">
@@ -244,7 +244,7 @@ h1{font-size:17px}
         <div id="news">Memuat…</div>
       </div>
 
-      <p class="note">Label condong naik/turun di atas hanya sinyal awal dari posisi harga terhadap EMA9/EMA21 dan RSI14 — akurasinya belum teruji dan label bisa berganti mengikuti tick, jadi jangan dianggap perintah entry. Bukan saran investasi, harap lakukan riset sendiri. Bila umur data melewati 5 detik harga ditandai BASI: jangan entry dari harga basi.</p>
+      <p class="note">EMA9, EMA21, dan RSI14 di atas hanya data indikator, bukan vonis arah atau perintah entry. Bukan saran investasi, harap lakukan riset sendiri. Bila umur data melewati 5 detik harga ditandai BASI: jangan entry dari harga basi.</p>
     </aside>
   </main>
 </div>
@@ -677,20 +677,11 @@ function verdict(e9v, e21v, rsi) {
   var big = document.getElementById('verdict'), why = document.getElementById('verdictWhy');
   var age = last && last.receivedAt ? (Date.now() - Date.parse(last.receivedAt)) / 1000 : null;
   function set(cls, text, reason) { big.className = 'big ' + cls; big.textContent = text; why.textContent = reason; }
-  if (!last || last.mid == null) return set('wait', 'WAIT', 'Menunggu tick asli untuk menilai.');
-  if (age != null && age > 5) return set('wait', 'WAIT', 'Harga basi (' + fmt(age, 1) + ' detik). Jangan entry dari harga basi.');
+  if (!last || last.mid == null) return set('wait', 'NETRAL', 'Menunggu tick asli.');
+  if (age != null && age > 5) return set('wait', 'BASI', 'Harga basi (' + fmt(age, 1) + ' detik). Jangan entry dari harga basi.');
   if (e9v == null || e21v == null)
-    return set('wait', 'WAIT', 'Candle M1 belum cukup untuk EMA21 (' + candles.length + '/21). Menunggu data asli terkumpul.');
-  var overbought = rsi != null && rsi >= 70, oversold = rsi != null && rsi <= 30;
-  if (last.mid > e9v && e9v > e21v) {
-    if (overbought) return set('wait', 'WAIT', 'Harga di atas EMA9 dan EMA9 di atas EMA21, tetapi RSI14 ' + fmt(rsi, 1) + ' jenuh beli. Tunggu koreksi, jangan kejar.');
-    return set('buy', 'CONDONG NAIK', 'Sinyal awal belum teruji: harga tengah ' + fmt(last.mid) + ' di atas EMA9 ' + fmt(e9v) + ' dan EMA9 di atas EMA21 ' + fmt(e21v) + (rsi == null ? '.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
-  }
-  if (last.mid < e9v && e9v < e21v) {
-    if (oversold) return set('wait', 'WAIT', 'Harga di bawah EMA9 dan EMA9 di bawah EMA21, tetapi RSI14 ' + fmt(rsi, 1) + ' jenuh jual. Tunggu pantulan, jangan kejar.');
-    return set('sell', 'CONDONG TURUN', 'Sinyal awal belum teruji: harga tengah ' + fmt(last.mid) + ' di bawah EMA9 ' + fmt(e9v) + ' dan EMA9 di bawah EMA21 ' + fmt(e21v) + (rsi == null ? '.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
-  }
-  return set('wait', 'WAIT', 'Harga dan EMA belum searah (harga ' + fmt(last.mid) + ', EMA9 ' + fmt(e9v) + ', EMA21 ' + fmt(e21v) + '). Belum ada keunggulan jelas.');
+    return set('wait', 'NETRAL', 'Data EMA belum lengkap: candle ' + candles.length + '/21. Menunggu data asli terkumpul.');
+  return set('wait', 'NETRAL', 'Harga tengah ' + fmt(last.mid) + ', EMA9 ' + fmt(e9v) + ', EMA21 ' + fmt(e21v) + (rsi == null ? ', RSI14 belum cukup data.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
 }
 
 function render(d) {
