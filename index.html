@@ -252,7 +252,7 @@ function renderZones() {
 
 var TF='1m';
 function loadTF(tf){TF=tf;fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();}).catch(()=>{});}
-['1m','5m','15m','30m','1h'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
+['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
 loadTF('1m');
 renderZones(); drawChart();
     };
