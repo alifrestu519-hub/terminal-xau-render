@@ -189,6 +189,7 @@ h1{font-size:17px}
         <div class="label">Analisis Pasar · XAUUSD</div>
         <div class="big wait" id="verdict">WAIT</div>
         <div class="why" id="verdictWhy">Menunggu tick asli untuk menilai.</div>
+        <div class="note">Sinyal awal dari EMA/RSI — belum teruji akurasinya, bukan perintah entry. Uji dulu lewat Jurnal Hasil sebelum dipercaya.</div>
       </div>
 
       <div class="grid">
@@ -243,7 +244,7 @@ h1{font-size:17px}
         <div id="news">Memuat…</div>
       </div>
 
-      <p class="note">Vonis di atas hanya bacaan sederhana posisi harga terhadap EMA9/EMA21 dari candle yang tampil — bukan saran investasi, harap lakukan riset sendiri. Bila umur data melewati 5 detik harga ditandai BASI: jangan entry dari harga basi.</p>
+      <p class="note">Label condong naik/turun di atas hanya sinyal awal dari posisi harga terhadap EMA9/EMA21 dan RSI14 — akurasinya belum teruji dan label bisa berganti mengikuti tick, jadi jangan dianggap perintah entry. Bukan saran investasi, harap lakukan riset sendiri. Bila umur data melewati 5 detik harga ditandai BASI: jangan entry dari harga basi.</p>
     </aside>
   </main>
 </div>
@@ -683,11 +684,11 @@ function verdict(e9v, e21v, rsi) {
   var overbought = rsi != null && rsi >= 70, oversold = rsi != null && rsi <= 30;
   if (last.mid > e9v && e9v > e21v) {
     if (overbought) return set('wait', 'WAIT', 'Harga di atas EMA9 dan EMA9 di atas EMA21, tetapi RSI14 ' + fmt(rsi, 1) + ' jenuh beli. Tunggu koreksi, jangan kejar.');
-    return set('buy', 'SIAP BUY', 'Harga tengah ' + fmt(last.mid) + ' di atas EMA9 ' + fmt(e9v) + ' dan EMA9 di atas EMA21 ' + fmt(e21v) + (rsi == null ? '.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
+    return set('buy', 'CONDONG NAIK', 'Sinyal awal belum teruji: harga tengah ' + fmt(last.mid) + ' di atas EMA9 ' + fmt(e9v) + ' dan EMA9 di atas EMA21 ' + fmt(e21v) + (rsi == null ? '.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
   }
   if (last.mid < e9v && e9v < e21v) {
     if (oversold) return set('wait', 'WAIT', 'Harga di bawah EMA9 dan EMA9 di bawah EMA21, tetapi RSI14 ' + fmt(rsi, 1) + ' jenuh jual. Tunggu pantulan, jangan kejar.');
-    return set('sell', 'SIAP SELL', 'Harga tengah ' + fmt(last.mid) + ' di bawah EMA9 ' + fmt(e9v) + ' dan EMA9 di bawah EMA21 ' + fmt(e21v) + (rsi == null ? '.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
+    return set('sell', 'CONDONG TURUN', 'Sinyal awal belum teruji: harga tengah ' + fmt(last.mid) + ' di bawah EMA9 ' + fmt(e9v) + ' dan EMA9 di bawah EMA21 ' + fmt(e21v) + (rsi == null ? '.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
   }
   return set('wait', 'WAIT', 'Harga dan EMA belum searah (harga ' + fmt(last.mid) + ', EMA9 ' + fmt(e9v) + ', EMA21 ' + fmt(e21v) + '). Belum ada keunggulan jelas.');
 }
