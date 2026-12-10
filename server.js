@@ -147,7 +147,8 @@ function connectMetaApi() {
     s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'subscribeToMarketData', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex, symbol: SYMBOL, subscriptions: subs });
     const refresh = setInterval(() => {
       s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'refreshMarketDataSubscriptions', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex, subscriptions: [{ symbol: SYMBOL, subscriptions: subs }] });
-    }, 1000);
+      s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'subscribeToMarketData', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex, symbol: SYMBOL, subscriptions: subs });
+    }, 45000);
     if (refresh.unref) refresh.unref();
     s.on('disconnect', () => clearInterval(refresh));
   };
