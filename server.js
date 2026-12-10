@@ -143,11 +143,11 @@ function connectMetaApi() {
     if (subscribed) return; subscribed = true;
     diag('subscribe instanceIndex='+instanceIndex);
     s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'synchronize', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex });
-    const subs = [{ type: 'quotes', intervalInMilliseconds: 0 }, { type: 'ticks', intervalInMilliseconds: 0 }];
+    const subs = [{ type: 'quotes', intervalInMilliseconds: 0 }];
     s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'subscribeToMarketData', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex, symbol: SYMBOL, subscriptions: subs });
     const refresh = setInterval(() => {
       s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'refreshMarketDataSubscriptions', requestId: crypto.randomUUID(), application: 'MetaApi', instanceIndex, subscriptions: [{ symbol: SYMBOL, subscriptions: subs }] });
-    }, 10000);
+    }, 1000);
     if (refresh.unref) refresh.unref();
     s.on('disconnect', () => clearInterval(refresh));
   };
@@ -188,7 +188,7 @@ function connectMetaApi() {
   };
   const watchdog = setInterval(() => {
     const last = state.tick ? Date.parse(state.tick.receivedAt) : Date.parse(state.connectedAt || 0);
-    if (Date.now() - last > 90000) { clearInterval(watchdog); onDown('tick berhenti'); }
+    if (Date.now() - last > 30000) { clearInterval(watchdog); onDown('tick berhenti'); }
   }, 3000);
   if (watchdog.unref) watchdog.unref();
   s.on('disconnect', () => clearInterval(watchdog));
