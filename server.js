@@ -11,6 +11,7 @@ const METAAPI_TOKEN = process.env.METAAPI_TOKEN || '';
 const METAAPI_ACCOUNT_ID = process.env.METAAPI_ACCOUNT_ID || '';
 const METAAPI_HOST = process.env.METAAPI_HOST || 'https://mt-client-api-v1.london.agiliumtrade.ai';
 const SYMBOL = process.env.SYMBOL || 'XAUUSD';
+const TERMINAL_PASSWORD = process.env.TERMINAL_PASSWORD || '';
 
 const configured = Boolean(METAAPI_TOKEN && METAAPI_ACCOUNT_ID);
 
@@ -253,7 +254,39 @@ function connectMetaApiSocket() {
 
 const indexHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
+// Basic Auth: aktif hanya bila TERMINAL_PASSWORD terisi di env hosting.
+// Username bebas (mis. restu), yang diperiksa kata sandinya. Bila env
+// kosong, web tetap terbuka seperti sebelumnya agar tidak terkunci
+// sebelum kata sandi diisi. Kata sandi tidak ditanam di kode.
+function authorized(req) {
+  if (!TERMINAL_PASSWORD) return true;
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Basic ')) return false;
+  let decoded;
+  try {
+    decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+  } catch (_) {
+    return false;
+  }
+  const idx = decoded.indexOf(':');
+  if (idx < 0) return false;
+  const password = decoded.slice(idx + 1);
+  const a = crypto.createHash('sha256').update(password).digest();
+  const b = crypto.createHash('sha256').update(TERMINAL_PASSWORD).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
 const server = http.createServer((req, res) => {
+  if (!authorized(req)) {
+    res.writeHead(401, {
+      'WWW-Authenticate': 'Basic realm="Terminal XAU", charset="UTF-8"',
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end('Wajib kata sandi.');
+    return;
+  }
+
   const url = new URL(req.url, 'http://localhost');
 
   if (url.pathname === '/healthz') {
