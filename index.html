@@ -317,6 +317,10 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
 .fut-chart-status.gagal{color:#ff9a9a}
 @media(max-width:640px){#futChart{height:280px}.fut-chart-last{font-size:19px}}
 @media(min-width:1280px){.futures-grid{grid-template-columns:repeat(3,1fr)}}
+/* Warna gerakan harga Futures: hijau naik, merah turun, lalu kembali netral. */
+.future-last,.fut-chart-last{transition:color .45s ease}
+.future-last.tick-up,.fut-chart-last.tick-up{color:var(--green)}
+.future-last.tick-down,.fut-chart-last.tick-down{color:var(--red)}
 </style>
 </head>
 <body>
@@ -1444,18 +1448,36 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var ts = parseFloat(d.ts);
     if (isFinite(ts) && coin.lastTs && ts < coin.lastTs) return; /* jangan timpa data segar dengan yang lebih tua */
     if (isFinite(ts)) coin.lastTs = ts;
+    var prevPrice = coin.lastPrice;
     coin.lastPrice = last;
     setText(coin.last, fmtCoin(last));
     if (futChartCoin === coin) setText('futChartLast', fmtCoin(last));
+    if (isFinite(last) && isFinite(prevPrice) && last !== prevPrice) {
+      var moveCls = last > prevPrice ? 'tick-up' : 'tick-down';
+      var lastEl = document.getElementById(coin.last);
+      var chartLastEl = document.getElementById('futChartLast');
+      if (lastEl) { lastEl.classList.remove('tick-up', 'tick-down'); lastEl.classList.add(moveCls); }
+      if (futChartCoin === coin && chartLastEl) {
+        chartLastEl.classList.remove('tick-up', 'tick-down');
+        chartLastEl.classList.add(moveCls);
+      }
+      if (coin.colorTimer) clearTimeout(coin.colorTimer);
+      coin.colorTimer = setTimeout(function () {
+        if (lastEl) lastEl.classList.remove('tick-up', 'tick-down');
+        if (futChartCoin === coin && chartLastEl) chartLastEl.classList.remove('tick-up', 'tick-down');
+        coin.colorTimer = null;
+      }, 900);
+    }
     var chgEl = document.getElementById(coin.chg);
     if (isFinite(last) && isFinite(open) && open > 0) {
       var chg = (last - open) / open * 100;
       var chgText = (chg >= 0 ? '+' : '') + fmt(chg) + '% · 24 jam';
       if (chgEl.textContent !== chgText) chgEl.textContent = chgText;
-      var chgCls = 'future-chg ' + (chg >= 0 ? 'pos' : 'neg');
+      var chgCls = 'future-chg' + (chg > 0 ? ' pos' : (chg < 0 ? ' neg' : ''));
       if (chgEl.className !== chgCls) chgEl.className = chgCls;
     } else {
       setText(coin.chg, '—');
+      if (chgEl.className !== 'future-chg') chgEl.className = 'future-chg';
     }
     setText(coin.bid, fmtCoin(parseFloat(d.bidPx)));
     setText(coin.ask, fmtCoin(parseFloat(d.askPx)));
@@ -1664,6 +1686,8 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     panel.hidden = false;
     setText('futChartTitle', 'Chart ' + coin.sym + ' · ' + coin.inst + ' · ' + futChartLabel);
     setText('futChartLast', fmtCoin(coin.lastPrice));
+    var chartLastEl = document.getElementById('futChartLast');
+    if (chartLastEl) chartLastEl.classList.remove('tick-up', 'tick-down');
     loadFutChart();
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
