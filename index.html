@@ -84,6 +84,8 @@ button:active{transform:scale(.98)}
 button.del{background:rgba(255,107,107,.16);color:#ff9a9a;padding:5px 11px;font-size:12.5px}
 .plan .row b{font-size:14px}
 .plan .dir{font-size:16px;letter-spacing:.06em}
+/* Rencana Entry stabil: tanpa animasi/denyut apa pun */
+.plan,.plan *{animation:none!important;transition:none!important}
 .zone{display:flex;justify-content:space-between;align-items:center;gap:10px;
 padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px}
 .zone:last-child{border-bottom:none}
@@ -259,10 +261,18 @@ var journal = [];
 try { journal = JSON.parse(localStorage.getItem('xau-journal-v1') || '[]'); } catch (e) { journal = []; }
 if (!Array.isArray(journal)) journal = [];
 var lastPlan = null;
+var lastPlanAt = 0;   // waktu hitung rencana terakhir (ms)
+var lastPlanKey = ''; // timeframe + candle terakhir saat rencana dihitung
 
 function fmt(n, d) { return n == null || !isFinite(n) ? '—'
   : Number(n).toLocaleString('id-ID', { minimumFractionDigits: d == null ? 2 : d,
     maximumFractionDigits: d == null ? 2 : d }); }
+
+// Tulis teks hanya bila berubah, agar panel tidak berkedip/berdenyut.
+function setText(id, val) {
+  var el = document.getElementById(id);
+  if (el && el.textContent !== val) el.textContent = val;
+}
 
 function onTick(d) {
   if (d.mid == null || !d.receivedAt) return;
@@ -388,27 +398,41 @@ function computePlan() {
   return out;
 }
 
-function renderPlan() {
+function planKey() {
+  var tf = (typeof TF !== 'undefined' && TF) ? TF : '1m';
+  var c = candles[candles.length - 1];
+  return tf + '|' + candles.length + '|' + (c ? c.t : '');
+}
+
+// Rencana TIDAK dihitung ulang tiap tick: paling cepat tiap 5 detik,
+// kecuali candle baru / timeframe berubah, atau dipaksa (force) oleh aksi pengguna.
+function renderPlan(force) {
+  var now = Date.now();
+  var key = planKey();
+  if (!force && lastPlanAt && key === lastPlanKey && now - lastPlanAt < 5000) return;
+  lastPlanAt = now;
+  lastPlanKey = key;
   var p = computePlan();
   lastPlan = p;
   var saveBtn = document.getElementById('journalSave');
   if (saveBtn) {
     var canSave = p.dir !== 'MENUNGGU' && p.entry != null && p.sl != null && p.tp != null && p.rr != null;
-    saveBtn.disabled = !canSave;
-    document.getElementById('journalSaveNote').textContent = canSave
+    if (saveBtn.disabled !== !canSave) saveBtn.disabled = !canSave;
+    setText('journalSaveNote', canSave
       ? 'Rencana ' + p.dir + ' siap disimpan ke jurnal. Hasil ditandai manual olehmu — tidak dikarang otomatis.'
-      : 'Tombol aktif bila rencana BUY/SELL terbentuk. Hasil ditandai manual olehmu — tidak dikarang otomatis.';
+      : 'Tombol aktif bila rencana BUY/SELL terbentuk. Hasil ditandai manual olehmu — tidak dikarang otomatis.');
   }
   var dir = document.getElementById('planDir');
-  dir.textContent = p.dir; dir.className = 'dir ' + p.cls;
-  document.getElementById('planEntry').textContent = fmt(p.entry);
-  document.getElementById('planSL').textContent = fmt(p.sl);
-  document.getElementById('planTP').textContent = fmt(p.tp);
-  document.getElementById('planRR').textContent = p.rr == null ? '—' : '1 : ' + fmt(p.rr);
-  document.getElementById('planSupport').textContent = fmt(p.support);
-  document.getElementById('planResist').textContent = fmt(p.resist);
-  document.getElementById('planAtr').textContent = fmt(p.atr);
-  document.getElementById('planWhy').textContent = p.why;
+  if (dir.textContent !== p.dir) dir.textContent = p.dir;
+  if (dir.className !== 'dir ' + p.cls) dir.className = 'dir ' + p.cls;
+  setText('planEntry', fmt(p.entry));
+  setText('planSL', fmt(p.sl));
+  setText('planTP', fmt(p.tp));
+  setText('planRR', p.rr == null ? '—' : '1 : ' + fmt(p.rr));
+  setText('planSupport', fmt(p.support));
+  setText('planResist', fmt(p.resist));
+  setText('planAtr', fmt(p.atr));
+  setText('planWhy', p.why);
 }
 
 
@@ -487,7 +511,7 @@ function renderJournal() {
 document.getElementById('journalSave').onclick = function () {
   var p = computePlan();
   if (p.dir === 'MENUNGGU' || p.entry == null || p.sl == null || p.tp == null || p.rr == null) {
-    renderPlan();
+    renderPlan(true);
     return;
   }
   journal.unshift({
@@ -737,7 +761,7 @@ renderZones(); drawChart(); renderJournal();
 
 
 var TF='1m';
-function loadTF(tf){TF=tf;window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan();}).catch(()=>{});}
+function loadTF(tf){TF=tf;window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});fetch('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(r=>r.json()).then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan(true);}).catch(()=>{});}
 ['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.dataset.tf=tf;b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
 loadTF('1m');
 
