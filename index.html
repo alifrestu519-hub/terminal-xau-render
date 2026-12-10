@@ -138,11 +138,63 @@ h1{font-size:17px}
 #chartTip .tt-time{color:var(--gold2);font-weight:800;margin-bottom:2px}
 #chartTip .tt-k{color:var(--muted);display:inline-block;width:14px}
 @media(max-width:640px){.toolbar{width:44px;flex-basis:44px}.toolbar button{font-size:10px;padding:7px 1px}}
+
+/* ===== menu panel + panel pro ===== */
+.panel-menu{display:flex;gap:6px;overflow-x:auto;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);scrollbar-width:none}
+.panel-menu::-webkit-scrollbar{display:none}
+.panel-menu button{flex:1 0 auto;background:rgba(255,255,255,.06);color:var(--muted);border:1px solid rgba(255,255,255,.10);padding:9px 14px;font-size:13px}
+.panel-menu button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#141005}
+.menu-hidden{display:none!important}
+.mtf-wrap{overflow-x:auto;margin-top:6px}
+.mtf{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mtf th{color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase;text-align:right;padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.12)}
+.mtf th:first-child,.mtf td:first-child{text-align:left;font-weight:800;color:var(--gold2)}
+.mtf td{text-align:right;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
+.mtf tr:last-child td{border-bottom:none}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.session-state{font-weight:800}.session-state.open{color:var(--green)}.session-state.closed{color:var(--muted)}
+.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.risk-grid label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.risk-grid input{background:#0a0f22;color:var(--text);border:1px solid rgba(212,175,55,.3);border-radius:10px;padding:10px;font-size:14px;outline:none;font-variant-numeric:tabular-nums;width:100%}
+.risk-grid input:focus{border-color:var(--gold)}
+#riskFromPlan{width:100%;margin-top:9px;padding:9px 12px;font-size:13px}
+
+/* ===== halaman + navigasi bawah ===== */
+.app{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.page{display:none;min-height:0}
+.page.active{display:flex;flex-direction:column;gap:10px}
+.page-head{display:flex;align-items:center;gap:11px;flex-wrap:wrap;background:var(--panel);
+border:1px solid var(--line);border-radius:16px;padding:12px 14px;backdrop-filter:blur(14px)}
+.page-head h2{font-size:18px}
+.page-head .note{margin:0;width:100%}
+.futures-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.future-card h2{font-size:17px}
+.future-last{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15;margin:6px 0 2px}
+.future-chg{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.future-status{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+.future-status.gagal{color:#ff9a9a}
+.analysis-grid,.calendar-grid,.journal-grid{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
+.page-head .row{width:100%}
+.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);z-index:50;
+bottom:calc(10px + env(safe-area-inset-bottom));width:min(640px,calc(100% - 16px));
+display:flex;gap:6px;padding:6px;background:rgba(10,14,26,.94);border:1px solid var(--line);
+border-radius:18px;backdrop-filter:blur(16px);box-shadow:0 16px 44px rgba(0,0,0,.55)}
+.bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+background:transparent;color:var(--muted);border:1px solid transparent;border-radius:13px;
+padding:8px 2px 7px;font-size:11px;min-width:0;font-weight:800;letter-spacing:.02em}
+.bottom-nav button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#141005}
+@media(min-width:1024px){
+.futures-grid{grid-template-columns:1fr 1fr}
+.analysis-grid,.journal-grid{grid-template-columns:1fr 1fr}
+.future-last{font-size:40px}
+}
 </style>
 </head>
 <body>
 <canvas id="stars"></canvas>
 <div class="app">
+ <div class="page active" id="pageBeranda">
   <header class="topbar">
     <div class="brand">
       <div class="logo">Au</div>
@@ -160,6 +212,14 @@ h1{font-size:17px}
 
   <div class="status" id="statusBox">Menyambung ke server terminal…</div>
 
+  <nav class="panel-menu" id="panelMenu" aria-label="Menu panel terminal">
+    <button type="button" data-menu="pasar">Pasar</button>
+    <button type="button" data-menu="rencana">Rencana</button>
+    <button type="button" data-menu="risiko">Risiko</button>
+    <button type="button" data-menu="berita">Berita</button>
+    <button type="button" data-menu="jurnal">Jurnal/Zona</button>
+  </nav>
+
   <main class="layout">
     <section class="card chart-card">
       <div class="chart-head">
@@ -174,6 +234,7 @@ h1{font-size:17px}
           <button type="button" data-tf="1h" title="Timeframe 1 jam">H1</button>
           <div class="sep"></div>
           <button type="button" id="toolEma" class="active" title="Tampil/sembunyi EMA9 dan EMA21">EMA</button>
+          <button type="button" id="toolSR" class="active" title="Tampil/sembunyi garis support dan resisten rencana">S/R</button>
           <button type="button" id="toolZoomIn" title="Perbesar grafik">+</button>
           <button type="button" id="toolZoomOut" title="Perkecil grafik">−</button>
           <button type="button" id="toolReset" title="Reset pandangan grafik">⟲</button>
@@ -187,20 +248,40 @@ h1{font-size:17px}
     </section>
 
     <aside class="side">
-      <div class="card verdict">
+      <div class="card verdict" data-menu-panel="pasar">
         <div class="label">Analisis Pasar · XAUUSD</div>
         <div class="big wait" id="verdict">NETRAL</div>
         <div class="why" id="verdictWhy">Menunggu tick asli.</div>
         <div class="note">Panel ini hanya menampilkan data EMA/RSI, tanpa vonis arah atau perintah entry.</div>
       </div>
 
-      <div class="grid">
+      <div class="grid" data-menu-panel="pasar">
         <div class="stat"><div class="k">EMA9</div><div class="v" id="ema9">—</div></div>
         <div class="stat"><div class="k">EMA21</div><div class="v" id="ema21">—</div></div>
         <div class="stat"><div class="k">RSI14</div><div class="v" id="rsi">—</div></div>
       </div>
 
-      <div class="card plan">
+      <div class="card" data-menu-panel="pasar">
+        <h2>Matriks Multi-Timeframe <span class="gold">· candle tertutup</span></h2>
+        <div class="mtf-wrap"><table class="mtf" aria-label="Matriks multi timeframe">
+          <thead><tr><th>TF</th><th>Tutup</th><th>%</th><th>EMA9</th><th>EMA21</th><th>RSI</th><th>ATR</th></tr></thead>
+          <tbody id="mtfBody"></tbody>
+        </table></div>
+        <div class="note" id="mtfUpdated">Memuat data OHLC…</div>
+      </div>
+
+      <div class="card" data-menu-panel="pasar">
+        <h2>Jam Sesi <span class="gold">· perkiraan</span></h2>
+        <div class="row"><span>WIB sekarang</span><b id="clockWib">—</b></div>
+        <div class="row"><span>Asia · Tokyo <b id="sessionAsiaTime">—</b></span><b class="session-state" id="sessionAsia">—</b></div>
+        <div class="row"><span>London <b id="sessionLondonTime">—</b></span><b class="session-state" id="sessionLondon">—</b></div>
+        <div class="row"><span>New York <b id="sessionNyTime">—</b></span><b class="session-state" id="sessionNy">—</b></div>
+        <div class="row"><span>Candle timeframe tampil tutup</span><b id="candleCountdown">—</b></div>
+        <div class="row"><span>Berita penting berikutnya</span><b id="newsCountdown">—</b></div>
+        <div class="note">Jam sesi perkiraan jam pasar forex umum (Senin–Jumat waktu kota setempat), bukan jadwal resmi broker.</div>
+      </div>
+
+      <div class="card plan" data-menu-panel="rencana">
         <h2>Rencana Entry <span class="gold">· dari candle tampil</span></h2>
         <div class="row"><span>Arah rencana</span><b class="dir wait" id="planDir">MENUNGGU</b></div>
         <div class="row"><span>Entry (harga tengah)</span><b id="planEntry">—</b></div>
@@ -214,7 +295,20 @@ h1{font-size:17px}
       </div>
 
 
-      <div class="card">
+      <div class="card" data-menu-panel="risiko">
+        <h2>Kalkulator Risiko <span class="gold">· XAUUSD</span></h2>
+        <div class="risk-grid">
+          <label>Saldo (USD)<input id="riskBalance" inputmode="decimal" placeholder="1000"></label>
+          <label>Risiko (%)<input id="riskPct" inputmode="decimal" placeholder="1"></label>
+          <label>Jarak SL ($ harga)<input id="riskDistance" inputmode="decimal" placeholder="5"></label>
+        </div>
+        <button type="button" id="riskFromPlan">Isi jarak SL dari rencana</button>
+        <div class="row"><span>Risiko uang</span><b id="riskUsd">—</b></div>
+        <div class="row"><span>Perkiraan lot</span><b id="riskLot">—</b></div>
+        <div class="note" id="riskNote">Perkiraan: 1 lot = 100 oz, gerak $1 = $100 per lot. Cek spesifikasi broker sebelum memakai.</div>
+      </div>
+
+      <div class="card" data-menu-panel="jurnal">
         <h2>Jurnal Hasil <span class="gold">· tersimpan di HP ini</span></h2>
         <button id="journalSave" disabled>Simpan Rencana</button>
         <div class="note" id="journalSaveNote">Tombol aktif bila rencana BUY/SELL terbentuk. Hasil ditandai manual olehmu — tidak dikarang otomatis.</div>
@@ -222,7 +316,7 @@ h1{font-size:17px}
         <div id="journalList"></div>
       </div>
 
-      <div class="card">
+      <div class="card" data-menu-panel="pasar">
         <div class="row"><span>Umur data</span><b id="age">—</b></div>
         <div class="row"><span>Waktu broker</span><b id="brokerTime">—</b></div>
         <div class="row"><span>Diterima server</span><b id="receivedAt">—</b></div>
@@ -230,7 +324,7 @@ h1{font-size:17px}
         <div class="row"><span>Candle terkumpul</span><b id="candleCount">0</b></div>
       </div>
 
-      <div class="card">
+      <div class="card" data-menu-panel="jurnal">
         <h2>Zona harga <span class="gold">· tersimpan di HP ini</span></h2>
         <div class="zone-form">
           <input id="zoneLabel" placeholder="Nama zona, mis. Support">
@@ -241,7 +335,7 @@ h1{font-size:17px}
         <div class="note">Zona digambar sebagai garis di grafik dan jaraknya dari harga tengah ditampilkan. Tersimpan hanya di HP ini.</div>
       </div>
 
-      <div class="card">
+      <div class="card" data-menu-panel="berita">
         <h2>Berita pasar <span class="gold">· jam WIB</span></h2>
         <div id="news">Memuat…</div>
       </div>
@@ -249,7 +343,90 @@ h1{font-size:17px}
       <p class="note">EMA9, EMA21, dan RSI14 di atas hanya data indikator, bukan vonis arah atau perintah entry. Bukan saran investasi, harap lakukan riset sendiri. Bila umur data melewati 5 detik harga ditandai BASI: jangan entry dari harga basi.</p>
     </aside>
   </main>
+ </div>
+
+ <section class="page" id="pageFutures" aria-label="Halaman Futures">
+  <div class="page-head">
+    <div class="logo">₿</div>
+    <h2>Futures <span class="gold">· BTC &amp; ETH</span></h2>
+    <span class="badge">LIVE</span>
+    <p class="note">Harga perpetual swap OKX (BTC-USDT-SWAP dan ETH-USDT-SWAP), diperbarui tiap 2 detik hanya saat halaman ini terbuka. Bukan harga spot dan bukan saran investasi.</p>
+  </div>
+  <div class="futures-grid">
+    <div class="card future-card">
+      <h2>BTC <span class="gold">· BTC-USDT-SWAP</span></h2>
+      <div class="future-last" id="futBtcLast">—</div>
+      <div class="future-chg" id="futBtcChg">—</div>
+      <div class="row"><span>Bid</span><b id="futBtcBid">—</b></div>
+      <div class="row"><span>Ask</span><b id="futBtcAsk">—</b></div>
+      <div class="row"><span>Tertinggi 24 jam</span><b id="futBtcHigh">—</b></div>
+      <div class="row"><span>Terendah 24 jam</span><b id="futBtcLow">—</b></div>
+      <div class="future-status" id="futBtcStatus">Menunggu data OKX…</div>
+    </div>
+    <div class="card future-card">
+      <h2>ETH <span class="gold">· ETH-USDT-SWAP</span></h2>
+      <div class="future-last" id="futEthLast">—</div>
+      <div class="future-chg" id="futEthChg">—</div>
+      <div class="row"><span>Bid</span><b id="futEthBid">—</b></div>
+      <div class="row"><span>Ask</span><b id="futEthAsk">—</b></div>
+      <div class="row"><span>Tertinggi 24 jam</span><b id="futEthHigh">—</b></div>
+      <div class="row"><span>Terendah 24 jam</span><b id="futEthLow">—</b></div>
+      <div class="future-status" id="futEthStatus">Menunggu data OKX…</div>
+    </div>
+  </div>
+ </section>
+
+ <section class="page" id="pageAnalisis" aria-label="Halaman Analisis">
+  <div class="page-head">
+    <div class="logo">Au</div>
+    <h2>Analisis <span class="gold">· data XAUUSD</span></h2>
+    <p class="note">Matriks multi-timeframe, jam sesi, hitung mundur, dan kalkulator risiko. Hanya angka data, tanpa vonis arah.</p>
+  </div>
+  <div class="analysis-grid" id="analysisGrid"></div>
+ </section>
+
+ <section class="page" id="pageKalender" aria-label="Halaman Kalender">
+  <div class="page-head">
+    <div class="logo">Au</div>
+    <h2>Kalender <span class="gold">· berita pasar</span></h2>
+    <p class="note">Jadwal berita mendatang jam WIB, mata uang, dan tingkat kepentingan dari data kalender yang sama dengan panel berita Beranda.</p>
+    <div class="row"><span>Berita penting berikutnya</span><b id="calendarCountdown">—</b></div>
+  </div>
+  <div class="calendar-grid" id="calendarGrid"></div>
+ </section>
+
+ <section class="page" id="pageJurnal" aria-label="Halaman Jurnal">
+  <div class="page-head">
+    <div class="logo">Au</div>
+    <h2>Jurnal <span class="gold">· hasil &amp; zona</span></h2>
+    <p class="note">Jurnal hasil dan zona harga yang sama dengan panel Beranda, tersimpan hanya di HP ini. Hasil ditandai manual, tidak dikarang otomatis.</p>
+  </div>
+  <div class="journal-grid" id="journalGrid"></div>
+ </section>
 </div>
+
+<nav class="bottom-nav" id="bottomNav" aria-label="Menu halaman">
+  <button type="button" data-page="beranda" class="active" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/></svg>
+    Beranda
+  </button>
+  <button type="button" data-page="futures" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-5 3 3 5-7"/></svg>
+    Futures
+  </button>
+  <button type="button" data-page="analisis" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></svg>
+    Analisis
+  </button>
+  <button type="button" data-page="kalender" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17"/><path d="M8 3v4M16 3v4"/></svg>
+    Kalender
+  </button>
+  <button type="button" data-page="jurnal" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7Z"/><path d="M5 19.5A1.5 1.5 0 0 1 6.5 18H19v3H6.5A1.5 1.5 0 0 1 5 19.5Z"/></svg>
+    Jurnal
+  </button>
+</nav>
 
 <script>
 'use strict';
@@ -591,6 +768,17 @@ function drawChart() {
     ctx.beginPath(); ctx.moveTo(8, Y(z.price)); ctx.lineTo(8 + plotW, Y(z.price)); ctx.stroke();
   });
   ctx.setLineDash([]);
+  if (window.__showSR !== false && lastPlan) {
+    [['S', lastPlan.support, '#2fd68f'], ['R', lastPlan.resist, '#ff6b6b']].forEach(function (cfg) {
+      if (cfg[1] == null || !isFinite(cfg[1])) return;
+      var sy = Y(cfg[1]);
+      if (sy < 8 || sy > 8 + plotH) return;
+      ctx.strokeStyle = cfg[2]; ctx.fillStyle = cfg[2]; ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(8, sy); ctx.lineTo(8 + plotW, sy); ctx.stroke();
+      ctx.setLineDash([]); ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText(cfg[0] + ' ' + fmt(cfg[1]), 12, sy - 4);
+    });
+  }
   drawCrosshair(ctx, X, Y, view, startIdx, plotW, plotH, w, h);
 }
 
@@ -787,7 +975,351 @@ chartEl.addEventListener('pointercancel',endDrag);
 chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window.__cross=null;drawChart();}});
 
 
-fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').then(r=>r.json()).then(a=>{var now=Date.now();var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+e.currency+' · '+e.importance+'</span><b>'+e.name+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
+fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').then(r=>r.json()).then(a=>{var now=Date.now();window.__nextNews=(a||[]).filter(e=>Date.parse(e.time)>now).sort((x,y)=>Date.parse(x.time)-Date.parse(y.time))[0]||null;var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+e.currency+' · '+e.importance+'</span><b>'+e.name+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
+
+/* ===== menu panel, matriks, sesi, hitung mundur, kalkulator risiko ===== */
+(function () {
+  var menuKey = 'xau-panel-menu-v1';
+  var valid = { pasar: 1, rencana: 1, risiko: 1, berita: 1, jurnal: 1 };
+  var current = 'pasar';
+  try { var saved = localStorage.getItem(menuKey); if (valid[saved]) current = saved; } catch (e) {}
+  function applyMenu(name) {
+    if (!valid[name]) name = 'pasar';
+    current = name;
+    document.querySelectorAll('#panelMenu button').forEach(function (b) {
+      var on = b.dataset.menu === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-menu-panel]').forEach(function (el) {
+      el.classList.toggle('menu-hidden', el.dataset.menuPanel !== name);
+    });
+    try { localStorage.setItem(menuKey, name); } catch (e) {}
+  }
+  document.querySelectorAll('#panelMenu button').forEach(function (b) {
+    b.onclick = function () { applyMenu(b.dataset.menu); };
+  });
+  applyMenu(current);
+
+  window.__showSR = true;
+  var srBtn = document.getElementById('toolSR');
+  if (srBtn) srBtn.onclick = function () {
+    window.__showSR = !window.__showSR;
+    this.classList.toggle('active', window.__showSR);
+    drawChart();
+  };
+
+  function emaValue(arr, period) {
+    if (!arr || arr.length < period) return null;
+    var k = 2 / (period + 1), prev = null;
+    for (var i = 0; i < arr.length; i++) prev = prev == null ? arr[i].c : arr[i].c * k + prev * (1 - k);
+    return prev;
+  }
+  function rsiValue(arr) {
+    if (!arr || arr.length < 15) return null;
+    var gains = 0, losses = 0;
+    for (var i = arr.length - 14; i < arr.length; i++) {
+      var diff = arr[i].c - arr[i - 1].c;
+      if (diff > 0) gains += diff; else losses -= diff;
+    }
+    if (losses === 0) return 100;
+    return 100 - 100 / (1 + (gains / losses));
+  }
+  function atrValue(arr) {
+    if (!arr || arr.length < 15) return null;
+    var sum = 0;
+    for (var i = arr.length - 14; i < arr.length; i++) {
+      var c = arr[i], pc = arr[i - 1].c;
+      sum += Math.max(c.h - c.l, Math.abs(c.h - pc), Math.abs(c.l - pc));
+    }
+    return sum / 14;
+  }
+  var mtfList = [['1m','M1'],['5m','M5'],['15m','M15'],['30m','M30'],['1h','H1'],['1d','D1']];
+  function loadMatrix() {
+    var jobs = mtfList.map(function (cfg) {
+      return fetch('https://biquote.io/api/XAUUSD/ohlc?interval=' + cfg[0] + '&limit=80')
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var bars = (d.bars || []).filter(function (b) { return !b.isOpen; }).slice().reverse()
+            .map(function (b) { return { t: Date.parse(b.openTime), o: b.open, h: b.high, l: b.low, c: b.close }; })
+            .filter(function (b) { return isFinite(b.c); });
+          return { label: cfg[1], bars: bars };
+        })
+        .catch(function () { return { label: cfg[1], bars: null }; });
+    });
+    Promise.all(jobs).then(function (rows) {
+      var body = document.getElementById('mtfBody');
+      if (!body) return;
+      body.innerHTML = '';
+      rows.forEach(function (row) {
+        var tr = document.createElement('tr');
+        var cells;
+        if (!row.bars || !row.bars.length) {
+          cells = [row.label, '—', '—', '—', '—', '—', '—'];
+        } else {
+          var lastBar = row.bars[row.bars.length - 1];
+          var chg = lastBar.o ? (lastBar.c - lastBar.o) / lastBar.o * 100 : null;
+          cells = [row.label, fmt(lastBar.c), chg == null ? '—' : (chg >= 0 ? '+' : '') + fmt(chg) + '%',
+            fmt(emaValue(row.bars, 9)), fmt(emaValue(row.bars, 21)),
+            fmt(rsiValue(row.bars), 1), fmt(atrValue(row.bars))];
+          tr.dataset.chg = chg == null ? '' : String(chg);
+        }
+        cells.forEach(function (val, idx) {
+          var td = document.createElement('td');
+          td.textContent = val;
+          if (idx === 2 && tr.dataset.chg) td.className = Number(tr.dataset.chg) >= 0 ? 'pos' : 'neg';
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      setText('mtfUpdated', 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB · OHLC biquote, candle tertutup terakhir.');
+    });
+  }
+  loadMatrix();
+  setInterval(loadMatrix, 60000);
+
+  function cityParts(tz) {
+    var parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+    var out = {};
+    parts.forEach(function (p) { out[p.type] = p.value; });
+    out.hour = Number(out.hour) % 24;
+    out.minute = Number(out.minute);
+    return out;
+  }
+  function sessionState(tz, openHour, closeHour) {
+    var p = cityParts(tz);
+    var weekday = ['Mon','Tue','Wed','Thu','Fri'].indexOf(p.weekday) >= 0;
+    var mins = p.hour * 60 + p.minute;
+    return { time: String(p.hour).padStart(2, '0') + '.' + String(p.minute).padStart(2, '0'),
+      open: weekday && mins >= openHour * 60 && mins < closeHour * 60 };
+  }
+  function setSession(id, timeId, state) {
+    setText(timeId, state.time);
+    var el = document.getElementById(id);
+    if (el) {
+      var text = state.open ? 'Buka' : 'Tutup';
+      if (el.textContent !== text) el.textContent = text;
+      var cls = 'session-state ' + (state.open ? 'open' : 'closed');
+      if (el.className !== cls) el.className = cls;
+    }
+  }
+  function fmtCountdown(ms) {
+    if (ms == null || !isFinite(ms) || ms < 0) return '—';
+    var sec = Math.floor(ms / 1000);
+    var d = Math.floor(sec / 86400); sec %= 86400;
+    var h = Math.floor(sec / 3600); sec %= 3600;
+    var m = Math.floor(sec / 60); var s = sec % 60;
+    function pad(n) { return String(n).padStart(2, '0'); }
+    return (d ? d + ' hari ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+  }
+  function tickClock() {
+    setText('clockWib', new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB');
+    setSession('sessionAsia', 'sessionAsiaTime', sessionState('Asia/Tokyo', 9, 18));
+    setSession('sessionLondon', 'sessionLondonTime', sessionState('Europe/London', 8, 17));
+    setSession('sessionNy', 'sessionNyTime', sessionState('America/New_York', 8, 17));
+    var durations = { '1m': 60000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '1d': 86400000 };
+    var dur = durations[(typeof TF !== 'undefined' && TF) ? TF : '1m'];
+    setText('candleCountdown', dur ? fmtCountdown(dur - (Date.now() % dur)) : '—');
+    var nn = window.__nextNews;
+    if (nn && Date.parse(nn.time) > Date.now()) {
+      setText('newsCountdown', fmtCountdown(Date.parse(nn.time) - Date.now()) + ' · ' + (nn.currency || '') + ' ' + (nn.name || ''));
+    } else setText('newsCountdown', '—');
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  var riskIds = ['riskBalance', 'riskPct', 'riskDistance'];
+  function num(id) {
+    var el = document.getElementById(id);
+    var v = el ? parseFloat(String(el.value).replace(',', '.')) : NaN;
+    return isFinite(v) ? v : null;
+  }
+  function calcRisk() {
+    var balance = num('riskBalance'), pct = num('riskPct'), distance = num('riskDistance');
+    var riskUsd = balance != null && pct != null && balance > 0 && pct > 0 ? balance * pct / 100 : null;
+    var lot = riskUsd != null && distance != null && distance > 0 ? riskUsd / (distance * 100) : null;
+    setText('riskUsd', riskUsd == null ? '—' : '$' + fmt(riskUsd));
+    setText('riskLot', lot == null ? '—' : fmt(lot, 3) + ' lot');
+    try {
+      var saved = {};
+      riskIds.forEach(function (id) { saved[id] = document.getElementById(id).value; });
+      localStorage.setItem('xau-risk-v1', JSON.stringify(saved));
+    } catch (e) {}
+  }
+  try {
+    var savedRisk = JSON.parse(localStorage.getItem('xau-risk-v1') || '{}');
+    riskIds.forEach(function (id) { if (savedRisk[id]) document.getElementById(id).value = savedRisk[id]; });
+  } catch (e) {}
+  riskIds.forEach(function (id) { document.getElementById(id).addEventListener('input', calcRisk); });
+  document.getElementById('riskFromPlan').onclick = function () {
+    if (lastPlan && lastPlan.entry != null && lastPlan.sl != null) {
+      document.getElementById('riskDistance').value = Math.abs(lastPlan.entry - lastPlan.sl).toFixed(2);
+      setText('riskNote', 'Jarak SL diisi dari rencana entry saat ini. Perkiraan: 1 lot = 100 oz, gerak $1 = $100 per lot. Cek spesifikasi broker.');
+    } else {
+      setText('riskNote', 'Rencana entry belum terbentuk, jarak SL belum bisa diisi otomatis.');
+    }
+    calcRisk();
+  };
+  calcRisk();
+})();
+</script>
+<script>
+'use strict';
+/* ===== halaman Beranda / Futures / Analisis / Kalender / Jurnal + navigasi bawah ===== */
+(function () {
+  var pageKey = 'xau-page-v1';
+  var pages = { beranda: 'pageBeranda', futures: 'pageFutures', analisis: 'pageAnalisis', kalender: 'pageKalender', jurnal: 'pageJurnal' };
+  var current = 'beranda';
+  try { var saved = localStorage.getItem(pageKey); if (pages[saved]) current = saved; } catch (e) {}
+
+  /* Kartu analisis yang sudah ada dipindah (bukan disalin) agar ID tetap unik
+     dan semua fungsi lama tetap mengisinya. Placeholder menjaga posisi asal. */
+  function collectCards(ids) {
+    return ids.map(function (id) {
+      var el = document.getElementById(id);
+      var card = el ? el.closest('.card') : null;
+      if (!card) return null;
+      var holder = document.createComment('posisi asal kartu ' + id);
+      card.parentNode.insertBefore(holder, card);
+      return { card: card, holder: holder };
+    }).filter(Boolean);
+  }
+  var cardGroups = {
+    analisis: { grid: document.getElementById('analysisGrid'), items: collectCards(['mtfBody', 'clockWib', 'riskBalance']) },
+    kalender: { grid: document.getElementById('calendarGrid'), items: collectCards(['news']) },
+    jurnal: { grid: document.getElementById('journalGrid'), items: collectCards(['journalSave', 'zoneAdd']) }
+  };
+
+  function placePageCards(name) {
+    Object.keys(cardGroups).forEach(function (key) {
+      var group = cardGroups[key];
+      group.items.forEach(function (item) {
+        if (key === name && group.grid) {
+          item.card.classList.remove('menu-hidden');
+          group.grid.appendChild(item.card);
+        } else if (item.holder.parentNode) {
+          item.holder.parentNode.insertBefore(item.card, item.holder.nextSibling);
+        }
+      });
+    });
+    /* Pulihkan saringan menu panel Beranda hanya untuk kartu yang kembali ke panel kanan,
+       agar kartu yang sedang tampil di halaman lain tidak ikut disembunyikan. */
+    var activeBtn = document.querySelector('#panelMenu button.active');
+    var menuName = activeBtn ? activeBtn.dataset.menu : 'pasar';
+    document.querySelectorAll('[data-menu-panel]').forEach(function (el) {
+      if (el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('side')) {
+        el.classList.toggle('menu-hidden', el.dataset.menuPanel !== menuName);
+      }
+    });
+  }
+
+  /* Hitung mundur berita di halaman Kalender dari data berita yang sama. */
+  function tickCalendarCountdown() {
+    var nn = window.__nextNews;
+    if (nn && Date.parse(nn.time) > Date.now()) {
+      var ms = Date.parse(nn.time) - Date.now();
+      var sec = Math.floor(ms / 1000);
+      var d = Math.floor(sec / 86400); sec %= 86400;
+      var h = Math.floor(sec / 3600); sec %= 3600;
+      var m = Math.floor(sec / 60); var ss = sec % 60;
+      function pad(n) { return String(n).padStart(2, '0'); }
+      setText('calendarCountdown', (d ? d + ' hari ' : '') + pad(h) + ':' + pad(m) + ':' + pad(ss)
+        + ' · ' + (nn.currency || '') + ' ' + (nn.name || '')
+        + (nn.importance ? ' · ' + nn.importance : ''));
+    } else setText('calendarCountdown', '—');
+  }
+  tickCalendarCountdown();
+  setInterval(tickCalendarCountdown, 1000);
+
+  /* ===== Futures BTC/ETH dari OKX public REST ===== */
+  var futTimer = null;
+  var futBusy = false;
+  var futCoins = [
+    { inst: 'BTC-USDT-SWAP', last: 'futBtcLast', chg: 'futBtcChg', bid: 'futBtcBid', ask: 'futBtcAsk', high: 'futBtcHigh', low: 'futBtcLow', status: 'futBtcStatus' },
+    { inst: 'ETH-USDT-SWAP', last: 'futEthLast', chg: 'futEthChg', bid: 'futEthBid', ask: 'futEthAsk', high: 'futEthHigh', low: 'futEthLow', status: 'futEthStatus' }
+  ];
+  function setStatus(coin, text, failed) {
+    var el = document.getElementById(coin.status);
+    if (!el) return;
+    if (el.textContent !== text) el.textContent = text;
+    var cls = 'future-status' + (failed ? ' gagal' : '');
+    if (el.className !== cls) el.className = cls;
+  }
+  function renderFuture(coin, d) {
+    var last = parseFloat(d.last), open = parseFloat(d.open24h);
+    var ts = parseFloat(d.ts);
+    setText(coin.last, fmt(last));
+    var chgEl = document.getElementById(coin.chg);
+    if (isFinite(last) && isFinite(open) && open > 0) {
+      var chg = (last - open) / open * 100;
+      var chgText = (chg >= 0 ? '+' : '') + fmt(chg) + '% · 24 jam';
+      if (chgEl.textContent !== chgText) chgEl.textContent = chgText;
+      var chgCls = 'future-chg ' + (chg >= 0 ? 'pos' : 'neg');
+      if (chgEl.className !== chgCls) chgEl.className = chgCls;
+    } else {
+      setText(coin.chg, '—');
+    }
+    setText(coin.bid, fmt(parseFloat(d.bidPx)));
+    setText(coin.ask, fmt(parseFloat(d.askPx)));
+    setText(coin.high, fmt(parseFloat(d.high24h)));
+    setText(coin.low, fmt(parseFloat(d.low24h)));
+    if (isFinite(ts) && ts > 0) {
+      var age = Math.max(0, (Date.now() - ts) / 1000);
+      var when = new Date(ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setStatus(coin, 'Sumber OKX perpetual swap · data ' + when + ' WIB · umur ' + fmt(age, 1) + ' detik', false);
+    } else {
+      setStatus(coin, 'Sumber OKX perpetual swap · waktu data tidak tersedia', false);
+    }
+  }
+  function loadFutures() {
+    if (futBusy || current !== 'futures') return;
+    futBusy = true;
+    var jobs = futCoins.map(function (coin) {
+      return fetch('https://www.okx.com/api/v5/market/ticker?instId=' + coin.inst)
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (j) {
+          var d = j && j.data && j.data[0];
+          if (!d || !isFinite(parseFloat(d.last))) throw new Error('data kosong');
+          renderFuture(coin, d);
+        })
+        .catch(function () {
+          setStatus(coin, 'Gagal mengambil data OKX. Angka terakhir yang tampil tidak diperbarui.', true);
+        });
+    });
+    Promise.all(jobs).then(function () { futBusy = false; });
+  }
+  function startFutures() {
+    loadFutures();
+    if (!futTimer) futTimer = setInterval(loadFutures, 2000);
+  }
+  function stopFutures() {
+    if (futTimer) { clearInterval(futTimer); futTimer = null; }
+  }
+
+  function applyPage(name) {
+    if (!pages[name]) name = 'beranda';
+    current = name;
+    Object.keys(pages).forEach(function (key) {
+      document.getElementById(pages[key]).classList.toggle('active', key === name);
+    });
+    document.querySelectorAll('#bottomNav button').forEach(function (b) {
+      var on = b.dataset.page === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    placePageCards(name);
+    if (name === 'futures') startFutures(); else stopFutures();
+    if (name === 'beranda' && typeof drawChart === 'function') {
+      requestAnimationFrame(function () { drawChart(); });
+    }
+    try { localStorage.setItem(pageKey, name); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('#bottomNav button').forEach(function (b) {
+    b.onclick = function () { applyPage(b.dataset.page); };
+  });
+  applyPage(current);
+})();
 </script>
 </body>
 </html>
