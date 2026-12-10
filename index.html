@@ -110,10 +110,11 @@ button.lose.active{background:var(--red);color:#1a0505}
 /* ===== desktop full selayar ===== */
 @media(min-width:1024px){
 .app{height:100dvh;padding:12px}
-.layout{grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:minmax(0,1fr);align-items:stretch}
-.chart-card{height:100%;overflow:hidden}
+.layout{grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:minmax(0,1fr);align-items:stretch;
+flex:none;height:62dvh;max-height:62dvh}
+.chart-card{height:100%;max-height:62dvh;overflow:hidden}
 #chart{flex:1 1 0;height:auto;min-height:0}
-.side{height:100%;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
+.side{height:100%;max-height:62dvh;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
 .price{font-size:28px}
 }
 @media(max-width:640px){
