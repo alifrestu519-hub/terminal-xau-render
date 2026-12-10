@@ -330,6 +330,34 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
 #sessionGlobe{width:112px;height:112px;display:block;margin:0 auto}
 .globe-label{margin-top:3px;font-size:11px;font-weight:800;line-height:1.35;color:var(--gold2);overflow-wrap:anywhere}
 @media(max-width:640px){.globe-wrap{flex-basis:98px;width:98px}#sessionGlobe{width:94px;height:94px}.verdict .big{font-size:30px}}
+
+/* ===== poles teks: sesi + kripto ringkas profesional ===== */
+.globe-wrap{flex-basis:124px;width:124px}
+.globe-label{display:flex;flex-direction:column;gap:4px;margin-top:7px;font-size:10.5px;font-weight:700;line-height:1;color:var(--muted);overflow:visible}
+.session-chip{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line-soft);border-radius:999px;background:rgba(255,255,255,.035);white-space:nowrap}
+.session-chip i{flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:#5d6b84}
+.session-chip b{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800;color:var(--muted)}
+.session-chip.on{color:var(--text);border-color:rgba(212,175,55,.38);background:rgba(212,175,55,.10)}
+.session-chip.on i{background:var(--green);box-shadow:0 0 0 3px rgba(47,214,143,.16),0 0 10px rgba(47,214,143,.65)}
+.session-chip.on b{color:var(--gold2)}
+.future-title{gap:9px}
+.future-name{font-size:18px;font-weight:900;letter-spacing:.01em}
+.future-pair{padding:3px 7px;border:1px solid var(--line-soft);border-radius:999px;background:rgba(255,255,255,.04);color:var(--muted);font-size:9.5px;font-weight:800;letter-spacing:.11em;line-height:1}
+.future-micro{margin-top:13px;color:var(--muted);font-size:9.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+.future-last{margin-top:3px}
+.future-chg{font-size:14px;letter-spacing:.01em}
+.future-card .row{padding:7px 1px}
+.future-card .row>span{color:var(--muted);font-size:10.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}
+.future-card .row>b{font-variant-numeric:tabular-nums;font-weight:800}
+.future-status{display:flex;align-items:center;gap:7px;font-size:11px;line-height:1.45;font-variant-numeric:tabular-nums}
+.future-status:before{content:"";flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:#5d6b84}
+.future-status.live:before{background:var(--green);box-shadow:0 0 0 3px rgba(47,214,143,.14)}
+.future-status.gagal:before{background:var(--red);box-shadow:0 0 0 3px rgba(255,90,90,.13)}
+.future-tap{color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.02em}
+.future-card.selected .future-tap,.future-card:hover .future-tap{color:var(--gold2)}
+.fut-chart-head h2{font-size:19px;font-weight:900;letter-spacing:.01em}
+.fut-chart-status{font-size:11px;line-height:1.5;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.globe-wrap{flex-basis:104px;width:104px}.session-chip{padding:4px 7px;font-size:10px}.future-name{font-size:17px}}
 </style>
 </head>
 <body>
@@ -399,7 +427,7 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
           </div>
           <div class="globe-wrap">
             <canvas id="sessionGlobe" width="224" height="224" aria-label="Bola dunia sesi pasar Asia London New York"></canvas>
-            <div class="globe-label" id="globeSessionLabel">Sesi aktif: —</div>
+            <div class="globe-label" id="globeSessionLabel" aria-label="Status sesi Asia London New York"><span class="session-chip"><i></i>Memuat sesi<b>—</b></span></div>
           </div>
         </div>
       </div>
@@ -499,68 +527,73 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
     <div class="logo">₿</div>
     <h2>Futures <span class="gold">· BTC · ETH · SOL · DOGE · HYPE</span></h2>
     <span class="badge">LIVE</span>
-    <p class="note">Harga perpetual swap OKX (BTC, ETH, SOL, DOGE, dan HYPE terhadap USDT) lewat WebSocket real-time hanya saat halaman ini terbuka; REST menjadi cadangan bila WebSocket gagal. Ketuk kartu koin untuk membuka chart-nya. Bukan harga spot dan bukan saran investasi.</p>
+    <p class="note">OKX perpetual · USDT — streaming saat halaman terbuka. Ketuk koin untuk chart. Bukan spot, bukan saran investasi.</p>
   </div>
   <div class="futures-grid">
     <div class="card future-card" id="futCardBtc" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart BTC">
-      <h2 class="future-title"><span class="coin-logo" aria-hidden="true">₿</span><span>BTC <span class="gold">· BTC-USDT-SWAP</span></span></h2>
+      <h2 class="future-title"><span class="coin-logo" aria-hidden="true">₿</span><span class="future-name">BTC</span><span class="future-pair">USDT PERP</span></h2>
+      <div class="future-micro">Harga terakhir · USDT</div>
       <div class="future-last" id="futBtcLast">—</div>
       <div class="future-chg" id="futBtcChg">—</div>
       <div class="row"><span>Bid</span><b id="futBtcBid">—</b></div>
       <div class="row"><span>Ask</span><b id="futBtcAsk">—</b></div>
-      <div class="row"><span>Tertinggi 24 jam</span><b id="futBtcHigh">—</b></div>
-      <div class="row"><span>Terendah 24 jam</span><b id="futBtcLow">—</b></div>
-      <div class="future-status" id="futBtcStatus">Menunggu data OKX…</div>
-      <div class="future-tap">Ketuk untuk chart ›</div>
+      <div class="row"><span>Tertinggi 24J</span><b id="futBtcHigh">—</b></div>
+      <div class="row"><span>Terendah 24J</span><b id="futBtcLow">—</b></div>
+      <div class="future-status" id="futBtcStatus">Menunggu OKX…</div>
+      <div class="future-tap">Lihat chart ›</div>
     </div>
     <div class="card future-card" id="futCardEth" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart ETH">
-      <h2 class="future-title"><span class="coin-logo eth" aria-hidden="true">Ξ</span><span>ETH <span class="gold">· ETH-USDT-SWAP</span></span></h2>
+      <h2 class="future-title"><span class="coin-logo eth" aria-hidden="true">Ξ</span><span class="future-name">ETH</span><span class="future-pair">USDT PERP</span></h2>
+      <div class="future-micro">Harga terakhir · USDT</div>
       <div class="future-last" id="futEthLast">—</div>
       <div class="future-chg" id="futEthChg">—</div>
       <div class="row"><span>Bid</span><b id="futEthBid">—</b></div>
       <div class="row"><span>Ask</span><b id="futEthAsk">—</b></div>
-      <div class="row"><span>Tertinggi 24 jam</span><b id="futEthHigh">—</b></div>
-      <div class="row"><span>Terendah 24 jam</span><b id="futEthLow">—</b></div>
-      <div class="future-status" id="futEthStatus">Menunggu data OKX…</div>
-      <div class="future-tap">Ketuk untuk chart ›</div>
+      <div class="row"><span>Tertinggi 24J</span><b id="futEthHigh">—</b></div>
+      <div class="row"><span>Terendah 24J</span><b id="futEthLow">—</b></div>
+      <div class="future-status" id="futEthStatus">Menunggu OKX…</div>
+      <div class="future-tap">Lihat chart ›</div>
     </div>
     <div class="card future-card" id="futCardSol" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart SOL">
-      <h2 class="future-title"><span class="coin-logo sol" aria-hidden="true">◎</span><span>SOL <span class="gold">· SOL-USDT-SWAP</span></span></h2>
+      <h2 class="future-title"><span class="coin-logo sol" aria-hidden="true">◎</span><span class="future-name">SOL</span><span class="future-pair">USDT PERP</span></h2>
+      <div class="future-micro">Harga terakhir · USDT</div>
       <div class="future-last" id="futSolLast">—</div>
       <div class="future-chg" id="futSolChg">—</div>
       <div class="row"><span>Bid</span><b id="futSolBid">—</b></div>
       <div class="row"><span>Ask</span><b id="futSolAsk">—</b></div>
-      <div class="row"><span>Tertinggi 24 jam</span><b id="futSolHigh">—</b></div>
-      <div class="row"><span>Terendah 24 jam</span><b id="futSolLow">—</b></div>
-      <div class="future-status" id="futSolStatus">Menunggu data OKX…</div>
-      <div class="future-tap">Ketuk untuk chart ›</div>
+      <div class="row"><span>Tertinggi 24J</span><b id="futSolHigh">—</b></div>
+      <div class="row"><span>Terendah 24J</span><b id="futSolLow">—</b></div>
+      <div class="future-status" id="futSolStatus">Menunggu OKX…</div>
+      <div class="future-tap">Lihat chart ›</div>
     </div>
     <div class="card future-card" id="futCardDoge" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart DOGE">
-      <h2 class="future-title"><span class="coin-logo doge" aria-hidden="true">Ð</span><span>DOGE <span class="gold">· DOGE-USDT-SWAP</span></span></h2>
+      <h2 class="future-title"><span class="coin-logo doge" aria-hidden="true">Ð</span><span class="future-name">DOGE</span><span class="future-pair">USDT PERP</span></h2>
+      <div class="future-micro">Harga terakhir · USDT</div>
       <div class="future-last" id="futDogeLast">—</div>
       <div class="future-chg" id="futDogeChg">—</div>
       <div class="row"><span>Bid</span><b id="futDogeBid">—</b></div>
       <div class="row"><span>Ask</span><b id="futDogeAsk">—</b></div>
-      <div class="row"><span>Tertinggi 24 jam</span><b id="futDogeHigh">—</b></div>
-      <div class="row"><span>Terendah 24 jam</span><b id="futDogeLow">—</b></div>
-      <div class="future-status" id="futDogeStatus">Menunggu data OKX…</div>
-      <div class="future-tap">Ketuk untuk chart ›</div>
+      <div class="row"><span>Tertinggi 24J</span><b id="futDogeHigh">—</b></div>
+      <div class="row"><span>Terendah 24J</span><b id="futDogeLow">—</b></div>
+      <div class="future-status" id="futDogeStatus">Menunggu OKX…</div>
+      <div class="future-tap">Lihat chart ›</div>
     </div>
     <div class="card future-card" id="futCardHype" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart HYPE">
-      <h2 class="future-title"><span class="coin-logo hype" aria-hidden="true">H</span><span>HYPE <span class="gold">· HYPE-USDT-SWAP</span></span></h2>
+      <h2 class="future-title"><span class="coin-logo hype" aria-hidden="true">H</span><span class="future-name">HYPE</span><span class="future-pair">USDT PERP</span></h2>
+      <div class="future-micro">Harga terakhir · USDT</div>
       <div class="future-last" id="futHypeLast">—</div>
       <div class="future-chg" id="futHypeChg">—</div>
       <div class="row"><span>Bid</span><b id="futHypeBid">—</b></div>
       <div class="row"><span>Ask</span><b id="futHypeAsk">—</b></div>
-      <div class="row"><span>Tertinggi 24 jam</span><b id="futHypeHigh">—</b></div>
-      <div class="row"><span>Terendah 24 jam</span><b id="futHypeLow">—</b></div>
-      <div class="future-status" id="futHypeStatus">Menunggu data OKX…</div>
-      <div class="future-tap">Ketuk untuk chart ›</div>
+      <div class="row"><span>Tertinggi 24J</span><b id="futHypeHigh">—</b></div>
+      <div class="row"><span>Terendah 24J</span><b id="futHypeLow">—</b></div>
+      <div class="future-status" id="futHypeStatus">Menunggu OKX…</div>
+      <div class="future-tap">Lihat chart ›</div>
     </div>
   </div>
   <div class="card fut-chart" id="futChartCard" hidden>
     <div class="fut-chart-head">
-      <h2 id="futChartTitle">Chart koin</h2>
+      <h2 id="futChartTitle">Chart</h2>
       <div class="fut-chart-last" id="futChartLast">—</div>
       <button type="button" class="fut-chart-close" id="futChartClose" aria-label="Tutup chart kripto" title="Tutup chart">✕</button>
     </div>
@@ -571,8 +604,8 @@ box-shadow:0 7px 20px rgba(212,175,55,.25)}
       <button type="button" data-bar="1H" data-label="H1" aria-pressed="false">H1</button>
     </div>
     <canvas id="futChart" aria-label="Chart candle koin Futures"></canvas>
-    <div class="fut-chart-status" id="futChartStatus">Ketuk kartu koin untuk memuat chart.</div>
-    <p class="note">Sumber OKX perpetual swap. Chart hanya data harga, bukan saran investasi.</p>
+    <div class="fut-chart-status" id="futChartStatus">Pilih koin untuk melihat chart.</div>
+    <p class="note">OKX perpetual swap · data harga saja, bukan saran investasi.</p>
   </div>
  </section>
 
@@ -1312,9 +1345,13 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
   ];
   var globeActive = [];
   function refreshGlobeSessions() {
-    globeActive = globeCities.map(function (c) { return sessionState(c.tz, c.open, c.close).open; });
-    var names = globeCities.filter(function (c, i) { return globeActive[i]; }).map(function (c) { return c.name; });
-    setText('globeSessionLabel', 'Sesi aktif: ' + (names.length ? names.join(' + ') : 'tidak ada'));
+    var states = globeCities.map(function (c) { return sessionState(c.tz, c.open, c.close); });
+    globeActive = states.map(function (st) { return st.open; });
+    var html = globeCities.map(function (c, i) {
+      return '<span class="session-chip' + (states[i].open ? ' on' : '') + '"><i></i>' + c.name + '<b>' + states[i].time + '</b></span>';
+    }).join('');
+    var label = document.getElementById('globeSessionLabel');
+    if (label && label.innerHTML !== html) label.innerHTML = html;
   }
   refreshGlobeSessions();
   setInterval(refreshGlobeSessions, 1000);
@@ -1560,7 +1597,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var el = document.getElementById(coin.status);
     if (!el) return;
     if (el.textContent !== text) el.textContent = text;
-    var cls = 'future-status' + (failed ? ' gagal' : '');
+    var cls = 'future-status' + (failed ? ' gagal' : ' live');
     if (el.className !== cls) el.className = cls;
   }
   function renderFuture(coin, d, via) {
@@ -1598,7 +1635,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var chgEl = document.getElementById(coin.chg);
     if (isFinite(last) && isFinite(open) && open > 0) {
       var chg = (last - open) / open * 100;
-      var chgText = (chg >= 0 ? '+' : '') + fmt(chg) + '% · 24 jam';
+      var chgText = (chg > 0 ? '↗ +' : (chg < 0 ? '↘ ' : '→ ')) + fmt(chg) + '% · 24J';
       if (chgEl.textContent !== chgText) chgEl.textContent = chgText;
       var chgCls = 'future-chg' + (chg > 0 ? ' pos' : (chg < 0 ? ' neg' : ''));
       if (chgEl.className !== chgCls) chgEl.className = chgCls;
@@ -1612,13 +1649,13 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     var nowMs = Date.now();
     if (!coin.lastStatusAt || nowMs - coin.lastStatusAt >= 1000) {
       coin.lastStatusAt = nowMs;
-      var jalur = via === 'ws' ? 'WebSocket real-time' : 'REST cadangan';
+      var jalur = via === 'ws' ? 'Live' : 'Cadangan';
       if (isFinite(ts) && ts > 0) {
         var age = Math.max(0, (nowMs - ts) / 1000);
         var when = new Date(ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        setStatus(coin, 'Sumber OKX perpetual swap · ' + jalur + ' · data ' + when + ' WIB · umur ' + fmt(age, 1) + ' detik', false);
+        setStatus(coin, 'OKX Perp · ' + jalur + ' · ' + when + ' WIB · ' + fmt(age, 1) + ' dtk', false);
       } else {
-        setStatus(coin, 'Sumber OKX perpetual swap · ' + jalur + ' · waktu data tidak tersedia', false);
+        setStatus(coin, 'OKX Perp · ' + jalur + ' · waktu —', false);
       }
     }
   }
@@ -1643,7 +1680,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
           renderFuture(coin, d, 'rest');
         })
         .catch(function () {
-          if (!futWsHealthy()) setStatus(coin, 'Gagal mengambil data OKX. Angka terakhir yang tampil tidak diperbarui.', true);
+          if (!futWsHealthy()) setStatus(coin, 'Koneksi terganggu · angka terakhir dipertahankan', true);
         });
     });
     Promise.all(jobs).then(function () { futBusy = false; }, function () { futBusy = false; });
@@ -1806,7 +1843,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     if (current !== 'futures' || !futChartCoin) return;
     var coin = futChartCoin, bar = futChartBar, label = futChartLabel;
     var seq = ++futChartSeq;
-    setChartStatus('Memuat chart ' + coin.sym + ' ' + label + ' dari OKX…', false);
+    setChartStatus('Memuat ' + coin.sym + ' · ' + label + '…', false);
     futFetchJson('https://www.okx.com/api/v5/market/candles?instId=' + coin.inst + '&bar=' + bar + '&limit=120')
       .then(function (j) {
         if (seq !== futChartSeq) return;
@@ -1824,11 +1861,11 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
            punya lebar akhir pada gambar pertama sehingga canvas kosong. */
         requestAnimationFrame(function () { if (seq === futChartSeq) drawFutChart(); });
         var when = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        setChartStatus('OKX perpetual swap · ' + coin.inst + ' · ' + label + ' · ' + data.length + ' candle · diperbarui ' + when + ' WIB', false);
+        setChartStatus('OKX Perp · ' + coin.inst + ' · ' + data.length + ' candle · ' + when + ' WIB', false);
       })
       .catch(function () {
         if (seq !== futChartSeq) return;
-        setChartStatus('Gagal mengambil chart ' + coin.sym + ' ' + label + ' dari OKX.' + (futChartData.length ? ' Chart terakhir yang tampil tidak diperbarui.' : ''), true);
+        setChartStatus('Chart ' + coin.sym + ' gagal dimuat' + (futChartData.length ? ' · data terakhir dipertahankan' : ''), true);
       });
   }
   var futChartKey = 'xau-fut-chart-v1';
@@ -1857,7 +1894,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
     });
     var panel = document.getElementById('futChartCard');
     panel.hidden = false;
-    setText('futChartTitle', 'Chart ' + coin.sym + ' · ' + coin.inst + ' · ' + futChartLabel);
+    setText('futChartTitle', coin.sym + ' · ' + futChartLabel);
     setText('futChartLast', fmtCoin(coin.lastPrice));
     var chartLastEl = document.getElementById('futChartLast');
     if (chartLastEl) chartLastEl.classList.remove('tick-up', 'tick-down');
@@ -1901,7 +1938,7 @@ fetch('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').the
       });
       if (futChartCoin) {
         saveFutChartChoice();
-        setText('futChartTitle', 'Chart ' + futChartCoin.sym + ' · ' + futChartCoin.inst + ' · ' + futChartLabel);
+        setText('futChartTitle', futChartCoin.sym + ' · ' + futChartLabel);
         loadFutChart();
       }
     };
