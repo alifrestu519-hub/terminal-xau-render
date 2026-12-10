@@ -354,7 +354,19 @@ function authorized(req) {
   return crypto.timingSafeEqual(a, b);
 }
 
+// Header keamanan dasar untuk SEMUA respons (halaman, API, SSE, 401, 404).
+// Sengaja tanpa CSP/HSTS dulu: CSP bisa memutus skrip inline/data luar dan
+// HSTS perlu pentahapan; empat header ini tidak menyentuh streaming/chart.
+// Terminal tidak memakai kamera/mikrofon/lokasi/pembayaran, jadi dimatikan.
+function setSecurityHeaders(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+}
+
 const server = http.createServer((req, res) => {
+  setSecurityHeaders(res);
   if (!authorized(req)) {
     res.writeHead(401, {
       'WWW-Authenticate': 'Basic realm="Terminal XAU", charset="UTF-8"',
