@@ -653,6 +653,912 @@ function xauDaily() {
   });
 }
 
+
+/* ===== Tanya AI: TIM AGEN ANALISIS TERMINAL (11 Des 2026) =====
+   Permintaan Restu: beberapa agen agar wawasan luas. Ini agen analisis
+   terminal kita sendiri — BUKAN manusia dan BUKAN AI luar tersembunyi.
+   Tidak ada kunci AI luar di server dan tidak ada yang ditanam di kode.
+   Tiap agen benar mengambil dan mengolah datanya sendiri saat ditanya:
+   - Agen Emas          : tick XAU server + candle biquote multi-timeframe
+   - Agen Berita        : kalender ekonomi + RSS Fed/FXStreet/Investing
+   - Agen Kripto        : ticker perpetual OKX lima koin
+   - Agen Risiko        : mark EVAA Gate + hitungan lot/risiko/posisi
+   - Agen Penjaga Data  : memeriksa sumber + umur tiap data yang dipakai,
+                          menolak menyebut data basi sebagai data segar
+   - Koordinator        : membaca maksud pertanyaan, menugaskan agen,
+                          lalu menggabungkan kesimpulannya
+   KEAMANAN: agen hanya boleh menyentuh sumber TETAP yang sudah
+   ber-whitelist di server ini (fungsi yang sama dengan endpoint kita).
+   Teks pertanyaan tidak pernah menjadi alamat, kode, atau nama berkas;
+   alamat bebas dan tag script ditolak di pintu. Endpoint di belakang
+   login, same-origin, batas panjang pertanyaan + batas laju per IP.
+   Jurnal/zona/gambar di HP tidak pernah dikirim; angka posisi yang
+   sedang tampil hanya dikirim ke server sendiri untuk dihitung saat itu
+   juga dan tidak disimpan/dicatat. Jawaban berupa data terstruktur yang
+   digambar halaman dengan textContent, jadi judul berita pun tidak bisa
+   menyisipkan HTML.
+   Colokan AI luar masa depan: SENGAJA mati. Selama env
+   ASK_AI_EXTERNAL_PROVIDER kosong (keadaan sekarang) tidak ada jalur
+   keluar sama sekali; menyalakannya nanti butuh keputusan Restu +
+   kunci di env server + peninjauan data apa yang boleh keluar. */
+const ASK_EXTERNAL_PROVIDER = process.env.ASK_AI_EXTERNAL_PROVIDER || '';
+const ASK_AGENTS = {
+  emas: { name: 'Agen Emas', icon: 'Au', role: 'harga, candle, EMA/RSI/ATR, support-resisten, sesi' },
+  berita: { name: 'Agen Berita & Ekonomi', icon: '▦', role: 'kalender ekonomi dan berita dunia' },
+  kripto: { name: 'Agen Kripto', icon: '₿', role: 'BTC ETH SOL DOGE HYPE dari OKX Perp' },
+  risiko: { name: 'Agen Risiko & Posisi', icon: '⚖', role: 'posisi EVAA Gate, lot, dan risiko' },
+  penjaga: { name: 'Agen Penjaga Data', icon: '⛨', role: 'memeriksa sumber dan kesegaran data' },
+};
+const ASK_TFS = { M1: '1m', M5: '5m', M15: '15m', M30: '30m', H1: '1h', D1: '1d' };
+const ASK_COINS = ['BTC', 'ETH', 'SOL', 'DOGE', 'HYPE'];
+let askLastState = null; // untuk "apa yang berubah?" — angka pasar saja, bukan data pribadi
+
+function aNum(n, d) {
+  if (n == null || !Number.isFinite(Number(n))) return '—';
+  const dec = d == null ? 2 : d;
+  return Number(n).toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function aSigned(n, d) {
+  if (n == null || !Number.isFinite(Number(n))) return '—';
+  return (n > 0 ? '+' : (n < 0 ? '−' : '')) + aNum(Math.abs(n), d == null ? 2 : d);
+}
+function aPct(n, d) { return n == null || !Number.isFinite(Number(n)) ? '—' : aSigned(n, d == null ? 2 : d) + '%'; }
+function aCoinPx(n) {
+  if (n == null || !Number.isFinite(Number(n))) return '—';
+  const v = Math.abs(Number(n));
+  return aNum(n, v >= 1000 ? 1 : v >= 10 ? 2 : v >= 1 ? 3 : 5);
+}
+function aWib(ts) {
+  return new Date(ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+}
+function aWibDate(ts) {
+  return new Date(ts).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
+}
+function aAge(ms) {
+  if (ms == null || !Number.isFinite(ms)) return 'umur tidak diketahui';
+  const s = Math.max(0, ms / 1000);
+  if (s < 90) return 'umur ' + aNum(s, s < 10 ? 1 : 0) + ' dtk';
+  if (s < 5400) return 'umur ' + Math.round(s / 60) + ' menit';
+  return 'umur ' + aNum(s / 3600, 1) + ' jam';
+}
+function aBlock(text) { return { type: 'text', text }; }
+function aNote(text) { return { type: 'note', text }; }
+function aRows(rows) { return { type: 'rows', rows: rows.filter(Boolean) }; }
+function aCls(n) { return n == null || !Number.isFinite(n) || n === 0 ? '' : (n > 0 ? 'pos' : 'neg'); }
+async function aSafe(promise) {
+  try { return { ok: true, data: await promise }; }
+  catch (err) { return { ok: false, error: String(err && err.message || err).slice(0, 140) }; }
+}
+/* Catatan sumber untuk Penjaga Data: label, kapan diambil, batas segar. */
+function aSource(label, fetchedAtIso, freshMs, staleFlag, error) {
+  const at = fetchedAtIso ? Date.parse(fetchedAtIso) : null;
+  return { label, at: Number.isFinite(at) ? at : null, freshMs, staleFlag: !!staleFlag, error: error || null };
+}
+
+function askXauCandles(tf) {
+  return futProxy('ask:xau:' + tf, tf === 'M1' ? 15000 : 30000, async () => {
+    const text = await httpsGetText('biquote.io', '/api/XAUUSD/ohlc?interval=' + ASK_TFS[tf] + '&limit=160', 'biquote');
+    const j = JSON.parse(text);
+    if (!j || !Array.isArray(j.bars) || j.bars.length < 5) throw new Error('candle ' + tf + ' kosong');
+    const bars = j.bars.map((b) => ({ t: Date.parse(b.openTime), o: Number(b.open), h: Number(b.high), l: Number(b.low), c: Number(b.close), open: !!b.isOpen }))
+      .filter((b) => Number.isFinite(b.t) && Number.isFinite(b.c) && Number.isFinite(b.h) && Number.isFinite(b.l))
+      .sort((x, y) => x.t - y.t);
+    if (bars.length < 5) throw new Error('candle ' + tf + ' kosong');
+    return { ok: true, source: 'OHLC biquote ' + tf + ' via server', fetchedAt: new Date().toISOString(), tf, bars };
+  });
+}
+function aClosed(bars) { const c = bars.filter((b) => !b.open); return c.length >= 5 ? c : bars; }
+function aEma(bars, period) {
+  if (!bars || bars.length < period) return null;
+  const k = 2 / (period + 1); let prev = null;
+  for (const b of bars) prev = prev == null ? b.c : b.c * k + prev * (1 - k);
+  return prev;
+}
+function aRsi(bars) {
+  if (!bars || bars.length < 15) return null;
+  let g = 0, l = 0;
+  for (let i = bars.length - 14; i < bars.length; i++) {
+    const d = bars[i].c - bars[i - 1].c;
+    if (d > 0) g += d; else l -= d;
+  }
+  if (l === 0) return 100;
+  return 100 - 100 / (1 + g / l);
+}
+function aAtr(bars) {
+  if (!bars || bars.length < 15) return null;
+  let sum = 0;
+  for (let i = bars.length - 14; i < bars.length; i++) {
+    const c = bars[i], pc = bars[i - 1].c;
+    sum += Math.max(c.h - c.l, Math.abs(c.h - pc), Math.abs(c.l - pc));
+  }
+  return sum / 14;
+}
+function aSwings(bars, price) {
+  const sup = [], res = [];
+  const start = Math.max(2, bars.length - 120);
+  for (let i = start; i < bars.length - 2; i++) {
+    const c = bars[i];
+    if (c.h >= bars[i-1].h && c.h >= bars[i-2].h && c.h > bars[i+1].h && c.h > bars[i+2].h && c.h > price) res.push({ p: c.h, t: c.t });
+    if (c.l <= bars[i-1].l && c.l <= bars[i-2].l && c.l < bars[i+1].l && c.l < bars[i+2].l && c.l < price) sup.push({ p: c.l, t: c.t });
+  }
+  const rapih = (arr, desc) => {
+    const out = [];
+    arr.sort((x, y) => desc ? y.p - x.p : x.p - y.p);
+    for (const s of arr) if (!out.some((o) => Math.abs(o.p - s.p) < 0.5)) out.push(s);
+    return out.slice(0, 3);
+  };
+  return { sup: rapih(sup, true), res: rapih(res, false) };
+}
+function aSession(tz, openH, closeH) {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  const o = {}; parts.forEach((p) => { o[p.type] = p.value; });
+  const hour = Number(o.hour) % 24, minute = Number(o.minute);
+  const weekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(o.weekday);
+  const mins = hour * 60 + minute;
+  return { time: String(hour).padStart(2, '0') + '.' + String(minute).padStart(2, '0'), open: weekday && mins >= openH * 60 && mins < closeH * 60 };
+}
+function aSessions() {
+  return [
+    { name: 'Asia · Tokyo', ...aSession('Asia/Tokyo', 9, 18) },
+    { name: 'London', ...aSession('Europe/London', 8, 17) },
+    { name: 'New York', ...aSession('America/New_York', 8, 17) },
+  ];
+}
+
+/* ---------- AGEN EMAS ---------- */
+async function agentEmas(a, modes) {
+  const blocks = [], sources = [], dataUsed = [], facts = {};
+  const tick = snapshot();
+  const mid = tick.mid;
+  sources.push(aSource('Tick XAU ' + (tick.source || 'server'), tick.receivedAt, 5000, tick.stale, tick.mid == null ? 'tick belum masuk' : null));
+  dataUsed.push('tick XAU server');
+  facts.mid = mid; facts.stale = tick.stale;
+
+  if (modes.includes('now')) {
+    if (mid == null) blocks.push(aBlock('Harga XAU belum masuk ke server. Aku tidak mengarang angka — coba lagi sebentar.'));
+    else {
+      blocks.push(aRows([
+        ['XAU/USD tengah', aNum(mid) + (tick.stale ? ' · BASI' : ''), tick.stale ? 'neg' : ''],
+        ['Bid / Ask', aNum(tick.bid) + ' / ' + aNum(tick.ask)],
+        ['Spread', aNum(tick.spread, 3)],
+        ['Sumber', String(tick.source || '—') + ' · ' + aWib(Date.parse(tick.receivedAt)) + ' · ' + aAge(tick.ageMs)],
+      ]));
+      if (tick.stale) blocks.push(aNote('Penjaga Data menolak menyebut ini harga segar: tick terakhir sudah lewat 5 detik. Jangan entry dari harga basi.'));
+    }
+  }
+
+  if (modes.includes('day') || modes.includes('now')) {
+    const d = await aSafe(xauDaily());
+    if (d.ok) {
+      sources.push(aSource('Candle harian biquote', d.data.fetchedAt, 10 * 60000, d.data.stale));
+      dataUsed.push('candle harian biquote');
+      const bars = d.data.bars.map((b) => ({ t: Date.parse(b.openTime), o: Number(b.open), h: Number(b.high), l: Number(b.low), c: Number(b.close) }))
+        .filter((b) => Number.isFinite(b.t) && Number.isFinite(b.o)).sort((x, y) => x.t - y.t);
+      const hari = bars[bars.length - 1], kemarin = bars[bars.length - 2];
+      if (hari) {
+        const kini = mid != null ? mid : hari.c;
+        const gerak = kini - hari.o, rentang = hari.h - hari.l;
+        facts.dayMove = gerak; facts.dayOpen = hari.o; facts.dayHigh = hari.h; facts.dayLow = hari.l;
+        blocks.push(aRows([
+          ['Gerak hari ini', aSigned(gerak) + ' (' + aPct(hari.o ? gerak / hari.o * 100 : null) + ') dari buka ' + aNum(hari.o), aCls(gerak)],
+          ['Rentang hari', aNum(hari.l) + ' — ' + aNum(hari.h) + ' · lebar ' + aNum(rentang)],
+          ['Posisi di rentang', rentang > 0 ? Math.round((kini - hari.l) / rentang * 100) + '% dari lantai hari ini' : '—'],
+          kemarin ? ['Tutup kemarin', aNum(kemarin.c)] : null,
+        ]));
+      }
+    } else if (modes.includes('day')) {
+      sources.push(aSource('Candle harian biquote', null, 0, false, d.error));
+      blocks.push(aBlock('Candle harian gagal diambil (' + d.error + '), jadi gerak hari ini tidak kuhitung dari tebakan.'));
+    }
+  }
+
+  const needTf = modes.some((m) => ['tf', 'sr', 'indikator'].includes(m));
+  if (needTf) {
+    const r = await aSafe(askXauCandles(a.tf));
+    if (!r.ok) {
+      sources.push(aSource('Candle ' + a.tf + ' biquote', null, 0, false, r.error));
+      blocks.push(aBlock('Candle ' + a.tf + ' gagal diambil (' + r.error + '). Indikator tidak dikarang.'));
+    } else {
+      sources.push(aSource('Candle ' + a.tf + ' biquote', r.data.fetchedAt, 3 * 60000, r.data.stale));
+      dataUsed.push('candle ' + a.tf + ' (' + r.data.bars.length + ' bar)');
+      const bars = aClosed(r.data.bars);
+      const lastBar = bars[bars.length - 1];
+      const price = mid != null ? mid : lastBar.c;
+      const e9 = aEma(bars, 9), e21 = aEma(bars, 21), rsi = aRsi(bars), atr = aAtr(bars);
+      facts.rsi = rsi; facts.atr = atr; facts.tf = a.tf;
+      const rel = (v) => v == null ? '—' : aNum(v) + ' · harga ' + (price >= v ? 'di atasnya' : 'di bawahnya') + ' ' + aNum(Math.abs(price - v));
+      if (modes.includes('tf') || modes.includes('indikator')) {
+        const sepuluh = bars.length > 10 ? lastBar.c - bars[bars.length - 11].c : null;
+        blocks.push(aBlock('Data ' + a.tf + ' dari candle tertutup terakhir (' + aWib(lastBar.t) + '), bukan vonis arah:'));
+        blocks.push(aRows([
+          ['Tutup terakhir', aNum(lastBar.c) + ' · candle itu ' + aSigned(lastBar.c - lastBar.o), aCls(lastBar.c - lastBar.o)],
+          ['EMA9', rel(e9)],
+          ['EMA21', rel(e21)],
+          ['EMA9 vs EMA21', e9 != null && e21 != null ? 'EMA9 ' + (e9 >= e21 ? 'di atas' : 'di bawah') + ' EMA21 sejauh ' + aNum(Math.abs(e9 - e21)) : '—'],
+          ['RSI14', rsi == null ? '—' : aNum(rsi, 1) + (rsi >= 70 ? ' · wilayah tinggi patokan umum (≥70)' : rsi <= 30 ? ' · wilayah rendah patokan umum (≤30)' : ' · wilayah tengah')],
+          ['ATR14 (volatilitas)', atr == null ? '—' : aNum(atr) + ' per candle ' + a.tf],
+          sepuluh != null ? ['10 candle terakhir', aSigned(sepuluh) + ' dari ' + aNum(bars[bars.length - 11].c), aCls(sepuluh)] : null,
+        ]));
+      }
+      if (modes.includes('sr')) {
+        const sw = aSwings(bars, price);
+        facts.support = sw.sup[0] ? sw.sup[0].p : null; facts.resist = sw.res[0] ? sw.res[0].p : null;
+        const baris = (label, arr) => [label, arr.length ? arr.map((s) => aNum(s.p) + ' (' + aSigned(s.p - price) + ')').join(' · ') : 'tidak ada swing jelas di 120 candle terakhir'];
+        blocks.push(aBlock('Swing nyata ' + a.tf + ' terhadap harga ' + aNum(price) + ' — angka dalam kurung jaraknya dari harga:'));
+        blocks.push(aRows([baris('Resisten di atas', sw.res), baris('Support di bawah', sw.sup),
+          ['ATR14 pembanding', atr == null ? '—' : aNum(atr) + ' · jarak di bawah 1×ATR berarti sangat dekat']]));
+      }
+    }
+  }
+
+  if (modes.includes('matriks')) {
+    const tfs = Object.keys(ASK_TFS);
+    const hasil = await Promise.all(tfs.map((tf) => aSafe(askXauCandles(tf))));
+    dataUsed.push('candle ' + tfs.join('/'));
+    const rows = tfs.map((tf, i) => {
+      const r = hasil[i];
+      if (!r.ok) { sources.push(aSource('Candle ' + tf, null, 0, false, r.error)); return [tf, 'gagal', '—', '—', '—', '—', '—']; }
+      sources.push(aSource('Candle ' + tf + ' biquote', r.data.fetchedAt, 3 * 60000, r.data.stale));
+      const bars = aClosed(r.data.bars), b = bars[bars.length - 1];
+      return [tf, aNum(b.c), aPct(b.o ? (b.c - b.o) / b.o * 100 : null), aNum(aEma(bars, 9)), aNum(aEma(bars, 21)), aNum(aRsi(bars), 1), aNum(aAtr(bars))];
+    });
+    blocks.push(aBlock('Matriks semua timeframe, candle tertutup terakhir tiap timeframe (% = gerak candle terakhir itu):'));
+    blocks.push({ type: 'table', head: ['TF', 'Tutup', '%', 'EMA9', 'EMA21', 'RSI', 'ATR'], rows });
+    blocks.push(aNote('Bandingkan sendiri antar-timeframe; tabel ini data, bukan label arah. Uji lama kita membuktikan label arah otomatis belum layak dipercaya.'));
+  }
+
+  if (modes.includes('sesi')) {
+    const sesi = aSessions();
+    facts.sesiHidup = sesi.filter((s) => s.open).map((s) => s.name);
+    blocks.push(aRows(sesi.map((s) => [s.name, (s.open ? 'HIDUP' : 'mati') + ' · jam kota ' + s.time, s.open ? 'pos' : ''])
+      .concat([['Jam kita', aWib(Date.now())]])));
+    const hidup = sesi.filter((s) => s.open);
+    blocks.push(aNote(hidup.length >= 2 ? 'Dua sesi tumpang tindih — biasanya jam paling ramai untuk emas.'
+      : hidup.length === 1 ? 'Satu sesi hidup: ' + hidup[0].name + '.' : 'Semua sesi utama mati — akhir pekan atau jam sepi, spread bisa melebar.'));
+  }
+  if (modes.includes('luar') || modes.includes('luar-ringkas')) {
+    blocks.push(...await askOutsideBlocks(sources, dataUsed, facts, !modes.includes('luar')));
+  }
+  return { id: 'emas', blocks, sources, dataUsed, facts };
+}
+
+/* ---------- DATA LUAR TEpercaya (whitelist tetap, terbukti 11 Des 2026) ----------
+   Stooq CSV diuji dan 404 untuk semua simbol, jadi TIDAK dipakai.
+   Yang terbukti hidup tanpa kunci:
+   - biquote (sumber MT5 yang sama dengan emas): DXY, XAGUSD perak,
+     USOIL minyak, US500, USTEC, EURUSD, USDJPY — candle harian hidup.
+     Simbol yield/VIX di biquote kosong, tidak dikarang.
+   - U.S. Treasury resmi (yield.xml): imbal hasil harian 2/10/30 tahun.
+   - alternative.me: Fear & Greed kripto harian.
+   Semua alamat tetap di kode server; pertanyaan pengguna tidak pernah
+   menjadi alamat. Cache + timeout lewat jalur yang sama, gagal mengaku. */
+const ASK_OUTSIDE = [
+  { sym: 'DXY', label: 'Indeks Dolar DXY', dec: 3 },
+  { sym: 'XAGUSD', label: 'Perak XAG/USD', dec: 3 },
+  { sym: 'USOIL', label: 'Minyak USOIL', dec: 2 },
+  { sym: 'US500', label: 'Bursa US500', dec: 1 },
+  { sym: 'USTEC', label: 'Teknologi AS USTEC', dec: 1 },
+  { sym: 'EURUSD', label: 'EUR/USD', dec: 5 },
+  { sym: 'USDJPY', label: 'USD/JPY', dec: 3 },
+];
+function askOutsideMarkets() {
+  return futProxy('ask:outside', 60000, async () => {
+    const items = await Promise.all(ASK_OUTSIDE.map(async (cfg) => {
+      try {
+        const text = await httpsGetText('biquote.io', '/api/' + cfg.sym + '/ohlc?interval=1d&limit=3', 'biquote');
+        const j = JSON.parse(text);
+        const bars = (j.bars || []).map((b) => ({ t: Date.parse(b.openTime), o: Number(b.open), h: Number(b.high), l: Number(b.low), c: Number(b.close) }))
+          .filter((b) => Number.isFinite(b.t) && Number.isFinite(b.c) && b.c > 0).sort((x, y) => x.t - y.t);
+        if (!bars.length) throw new Error('kosong');
+        const hari = bars[bars.length - 1], kemarin = bars[bars.length - 2];
+        return { ...cfg, ok: true, price: hari.c, open: hari.o, high: hari.h, low: hari.l,
+          chgDay: hari.o ? (hari.c - hari.o) / hari.o * 100 : null,
+          chgPrev: kemarin && kemarin.c ? (hari.c - kemarin.c) / kemarin.c * 100 : null, barAt: hari.t };
+      } catch (err) { return { ...cfg, ok: false, error: String(err && err.message || err).slice(0, 100) }; }
+    }));
+    if (!items.some((i) => i.ok)) throw new Error('semua data luar biquote gagal');
+    return { ok: true, source: 'biquote MT5 via server', fetchedAt: new Date().toISOString(), items };
+  });
+}
+function askTreasuryYield() {
+  return futProxy('ask:yield', 6 * 3600000, async () => {
+    const xml = await httpsGetText('home.treasury.gov', '/sites/default/files/interest-rates/yield.xml', 'Treasury AS');
+    const blocks = String(xml).match(/<G_NEW_DATE>[\s\S]*?<\/G_NEW_DATE>/g) || [];
+    const rows = blocks.map((b) => {
+      const field = (tag) => { const m = b.match(new RegExp('<' + tag + '>([^<]*)</' + tag + '>')); return m ? m[1].trim() : ''; };
+      return { date: field('BID_CURVE_DATE'), y2: Number(field('BC_2YEAR')), y10: Number(field('BC_10YEAR')), y30: Number(field('BC_30YEAR')) };
+    }).filter((r) => r.date && Number.isFinite(r.y10));
+    if (!rows.length) throw new Error('yield Treasury kosong');
+    return { ok: true, source: 'U.S. Treasury resmi (harian)', fetchedAt: new Date().toISOString(), latest: rows[rows.length - 1], prev: rows[rows.length - 2] || null };
+  });
+}
+function askFearGreed() {
+  return futProxy('ask:fng', 30 * 60000, async () => {
+    const text = await httpsGetText('api.alternative.me', '/fng/?limit=2', 'alternative.me');
+    const j = JSON.parse(text);
+    const d = j && Array.isArray(j.data) && j.data[0];
+    if (!d || !Number.isFinite(Number(d.value))) throw new Error('Fear & Greed kosong');
+    return { ok: true, source: 'alternative.me Fear & Greed (harian)', fetchedAt: new Date().toISOString(),
+      value: Number(d.value), label: String(d.value_classification || '').slice(0, 40),
+      at: Number(d.timestamp) * 1000, prev: j.data[1] ? Number(j.data[1].value) : null };
+  });
+}
+/* Blok konteks luar untuk Agen Emas: data pembanding, bukan ramalan.
+   Hubungan dolar/yield dengan emas disebut sebagai pola umum yang
+   sering terlihat, tegas bukan sebab pasti dan bukan perintah. */
+async function askOutsideBlocks(sources, dataUsed, facts, ringkas) {
+  const blocks = [];
+  const [pasar, yieldR] = await Promise.all([aSafe(askOutsideMarkets()), aSafe(askTreasuryYield())]);
+  if (pasar.ok) {
+    sources.push(aSource('Data luar biquote (DXY/perak/minyak/bursa)', pasar.data.fetchedAt, 5 * 60000, pasar.data.stale));
+    dataUsed.push('data luar biquote');
+    const items = pasar.data.items;
+    const dxy = items.find((i) => i.sym === 'DXY' && i.ok);
+    if (dxy) { facts.dxy = dxy.price; facts.dxyChg = dxy.chgDay; }
+    const tampil = ringkas ? items.filter((i) => ['DXY', 'XAGUSD', 'US500'].includes(i.sym)) : items;
+    blocks.push(aBlock('Konteks dari luar terminal (gerak hari ini dari buka harian):'));
+    blocks.push(aRows(tampil.map((i) => i.ok
+      ? [i.label, aNum(i.price, i.dec) + ' · ' + aPct(i.chgDay) + ' hari ini' + (ringkas ? '' : ' · rentang ' + aNum(i.low, i.dec) + '—' + aNum(i.high, i.dec)), aCls(i.chgDay)]
+      : [i.label, 'gagal diambil — tidak dikarang', 'neg'])));
+    if (dxy && facts.dayMove != null && dxy.chgDay != null) {
+      const searah = (facts.dayMove >= 0) === (dxy.chgDay >= 0);
+      blocks.push(aNote('Hari ini emas ' + aSigned(facts.dayMove) + ' dan dolar ' + aPct(dxy.chgDay) + ' — ' +
+        (searah ? 'bergerak searah, padahal pola yang sering terlihat justru berlawanan. Artinya ada tenaga lain yang bekerja; jangan baca dolar saja.'
+          : 'berlawanan arah, sesuai pola yang sering terlihat (dolar dan emas kerap berlawanan). Ini konteks, bukan sebab pasti dan bukan ramalan.')));
+    }
+  } else {
+    sources.push(aSource('Data luar biquote', null, 0, false, pasar.error));
+    blocks.push(aBlock('Data luar (dolar/perak/minyak/bursa) gagal diambil: ' + pasar.error + '. Tidak kuganti tebakan.'));
+  }
+  if (yieldR.ok) {
+    sources.push(aSource('Yield U.S. Treasury resmi', yieldR.data.fetchedAt, 4 * 86400000, yieldR.data.stale));
+    dataUsed.push('yield Treasury AS');
+    const y = yieldR.data.latest, p = yieldR.data.prev;
+    facts.y10 = y.y10;
+    blocks.push(aRows([
+      ['Imbal hasil AS 10 tahun', aNum(y.y10) + '%' + (p ? ' · ' + aSigned((y.y10 - p.y10) * 100, 0) + ' bp dari hari sebelumnya' : '') + ' · data ' + y.date, p ? aCls(-(y.y10 - p.y10)) : ''],
+      ringkas ? null : ['2 tahun / 30 tahun', aNum(y.y2) + '% / ' + aNum(y.y30) + '% · selisih 10−2 = ' + aSigned((y.y10 - y.y2) * 100, 0) + ' bp'],
+    ]));
+    if (!ringkas) blocks.push(aNote('Yield adalah data harian resmi Treasury, bukan per detik. Pola umum: yield naik membuat emas (yang tidak membayar bunga) kurang menarik — tapi tidak selalu, dan ini bukan perintah entry.'));
+  } else {
+    sources.push(aSource('Yield U.S. Treasury', null, 0, false, yieldR.error));
+    if (!ringkas) blocks.push(aBlock('Yield Treasury gagal diambil (' + yieldR.error + ').'));
+  }
+  return blocks;
+}
+
+/* ---------- AGEN BERITA & EKONOMI ---------- */
+function aEventWhy(name) {
+  const n = String(name || '').toLowerCase();
+  if (/fomc|interest rate|rate decision|monetary/.test(n)) return 'keputusan suku bunga — penggerak terbesar dolar dan emas';
+  if (/cpi|inflation|pce|ppi/.test(n)) return 'data inflasi — menentukan harapan suku bunga berikutnya';
+  if (/payroll|nonfarm|employment|unemployment|jobs|jobless/.test(n)) return 'data tenaga kerja — separuh mandat bank sentral';
+  if (/gdp/.test(n)) return 'pertumbuhan ekonomi — kuat bisa menahan pemotongan bunga';
+  if (/retail|consumer|sentiment|confidence/.test(n)) return 'belanja dan keyakinan konsumen';
+  if (/speech|speaks|testimony/.test(n)) return 'pidato pejabat — pasar mencari isyarat arah bunga';
+  if (/pmi|ism|manufacturing/.test(n)) return 'denyut pabrik dan jasa';
+  return 'jadwal ekonomi yang bisa menggerakkan mata uangnya';
+}
+function aCountdown(ts) {
+  const ms = ts - Date.now();
+  if (ms < 0) return 'sudah lewat ' + aAge(-ms).replace('umur ', '');
+  const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  return 'dalam ' + (d ? d + ' hari ' : '') + (h ? h + ' jam ' : '') + (m % 60) + ' menit';
+}
+async function agentBerita(a, modes) {
+  const blocks = [], sources = [], dataUsed = [], facts = {};
+  if (modes.includes('kalender')) {
+    const r = await aSafe(economicCalendar());
+    if (!r.ok) {
+      sources.push(aSource('Kalender biquote', null, 0, false, r.error));
+      blocks.push(aBlock('Kalender ekonomi gagal diambil (' + r.error + '). Jadwal tidak kukarang.'));
+    } else {
+      sources.push(aSource('Kalender ekonomi biquote', r.data.fetchedAt, 15 * 60000, r.data.stale));
+      dataUsed.push('kalender biquote (' + r.data.events.length + ' peristiwa)');
+      const now = Date.now();
+      const depan = r.data.events.filter((e) => Date.parse(e.time) > now - 30 * 60000);
+      const besar = depan.find((e) => /high/i.test(e.importance) && Date.parse(e.time) > now);
+      if (besar) {
+        facts.nextHigh = besar;
+        const satuan = { percent: '%', percentage: '%' }[String(besar.unit || '').toLowerCase()] ?? (besar.unit ? ' ' + besar.unit : '');
+        const angka = (v) => v == null ? '—' : aNum(v, besar.digits) + satuan;
+        blocks.push(aBlock('Berita besar berikutnya: ' + besar.currency + ' · ' + besar.name));
+        blocks.push(aRows([
+          ['Waktu', aWibDate(Date.parse(besar.time)) + ' · ' + aCountdown(Date.parse(besar.time))],
+          ['Perkiraan / Sebelumnya', angka(besar.forecast) + ' / ' + angka(besar.previous) + (besar.actual != null ? ' · aktual ' + angka(besar.actual) : '')],
+          ['Kenapa penting', aEventWhy(besar.name)],
+        ]));
+        if (Date.parse(besar.time) - now < 3600000) blocks.push(aNote('⚠ Kurang dari sejam lagi. Spread bisa melebar dan harga melompat saat rilis — itu fakta jam rilis, bukan ramalan arah.'));
+      } else blocks.push(aBlock('Tidak ada berita berdampak tinggi di daftar mendatang yang kuterima.'));
+      const daftar = depan.filter((e) => Date.parse(e.time) > now).slice(0, 6);
+      if (daftar.length) blocks.push({ type: 'table', head: ['Waktu WIB', 'Mata uang', 'Peristiwa', 'Dampak'],
+        rows: daftar.map((e) => [aWibDate(Date.parse(e.time)).replace(' WIB', ''), e.currency || '—', e.name, /high/i.test(e.importance) ? 'TINGGI' : 'menengah']) });
+    }
+  }
+  if (modes.includes('dunia')) {
+    const r = await aSafe(marketNews());
+    if (!r.ok) {
+      sources.push(aSource('Berita dunia RSS', null, 0, false, r.error));
+      blocks.push(aBlock('Berita dunia gagal diambil (' + r.error + ').'));
+    } else {
+      sources.push(aSource('RSS Fed + FXStreet + Investing', r.data.fetchedAt, 20 * 60000, r.data.stale));
+      dataUsed.push('berita RSS 3 sumber');
+      let items = r.data.items;
+      if (a.newsTopic) {
+        const saring = items.filter((i) => i.tag === a.newsTopic);
+        if (saring.length) items = saring;
+        else blocks.push(aNote('Tidak ada judul segar bertopik ' + a.newsTopic + ' di feed saat ini; ini yang terbaru secara umum.'));
+      }
+      facts.headline = items[0] ? items[0].title : null;
+      blocks.push(aBlock('Judul nyata terbaru' + (a.newsTopic ? ' · topik ' + a.newsTopic : '') + ' (Inggris apa adanya, ketuk untuk artikel asli):'));
+      blocks.push({ type: 'links', items: items.slice(0, 6).map((i) => ({
+        title: i.title, link: i.link,
+        meta: i.source + ' · ' + i.tag + ' · ' + aWibDate(Date.parse(i.at)) + ' · ' + aAge(Date.now() - Date.parse(i.at)),
+      })) });
+      const gagal = (r.data.sources || []).filter((s) => !s.ok);
+      if (gagal.length) blocks.push(aNote('Sumber yang sedang gagal: ' + gagal.map((s) => s.name).join(', ') + '. Sisanya tetap hidup.'));
+    }
+  }
+  return { id: 'berita', blocks, sources, dataUsed, facts };
+}
+
+/* ---------- AGEN KRIPTO ---------- */
+async function agentKripto(a, modes) {
+  const blocks = [], sources = [], dataUsed = [], facts = {};
+  const r = await aSafe(futTickers());
+  if (!r.ok) {
+    sources.push(aSource('Ticker OKX Perp', null, 0, false, r.error));
+    blocks.push(aBlock('Data OKX gagal diambil (' + r.error + '). Harga koin tidak kukarang.'));
+    return { id: 'kripto', blocks, sources, dataUsed, facts };
+  }
+  sources.push(aSource('Ticker OKX Perp via server', r.data.fetchedAt, 60000, r.data.stale));
+  dataUsed.push('ticker OKX 5 koin');
+  const coins = r.data.data.map((d) => {
+    const last = Number(d.last), open = Number(d.open24h);
+    return { sym: String(d.instId || '').split('-')[0], last, bid: Number(d.bidPx), ask: Number(d.askPx),
+      high: Number(d.high24h), low: Number(d.low24h), chg: open > 0 ? (last - open) / open * 100 : null, ts: Number(d.ts) };
+  }).filter((c) => ASK_COINS.includes(c.sym) && Number.isFinite(c.last));
+  const avg = coins.length ? coins.reduce((s, c) => s + (c.chg || 0), 0) / coins.length : null;
+  facts.avg = avg; facts.coins = coins;
+  const urut = coins.slice().sort((x, y) => (y.chg || 0) - (x.chg || 0));
+
+  if (modes.includes('koin') && a.symbols.length === 1) {
+    const c = coins.find((x) => x.sym === a.symbols[0]);
+    if (c) {
+      const rentang = c.high - c.low;
+      blocks.push(aRows([
+        [c.sym + '/USDT Perp', aCoinPx(c.last) + ' · ' + aPct(c.chg) + ' 24 jam', aCls(c.chg)],
+        ['Bid / Ask', aCoinPx(c.bid) + ' / ' + aCoinPx(c.ask)],
+        ['Tinggi / Rendah 24J', aCoinPx(c.high) + ' / ' + aCoinPx(c.low)],
+        ['Posisi di rentang 24J', rentang > 0 ? Math.round((c.last - c.low) / rentang * 100) + '% dari lantai' : '—'],
+        ['Peringkat di 5 koin', 'nomor ' + (urut.findIndex((x) => x.sym === c.sym) + 1) + ' dari ' + coins.length + ' hari ini'],
+        ['Sumber', 'OKX Perp via server · ' + aWib(Date.parse(r.data.fetchedAt))],
+      ]));
+    }
+  } else {
+    const tampil = modes.includes('banding') && a.symbols.length >= 2
+      ? urut.filter((c) => a.symbols.includes(c.sym)) : urut;
+    blocks.push(aBlock(modes.includes('banding') && a.symbols.length >= 2
+      ? 'Perbandingan ' + tampil.map((c) => c.sym).join(' vs ') + ', diurutkan dari yang paling kuat 24 jam:'
+      : 'Lima koin utama, diurutkan dari yang paling kuat 24 jam:'));
+    blocks.push({ type: 'table', head: ['Koin', 'Harga', '24 jam', 'Tinggi 24J', 'Rendah 24J'],
+      rows: tampil.map((c) => [c.sym, aCoinPx(c.last), aPct(c.chg), aCoinPx(c.high), aCoinPx(c.low)]) });
+    if (tampil.length >= 2) {
+      const selisih = (tampil[0].chg || 0) - (tampil[tampil.length - 1].chg || 0);
+      blocks.push(aRows([
+        ['Terkuat / Terlemah', tampil[0].sym + ' ' + aPct(tampil[0].chg) + ' / ' + tampil[tampil.length - 1].sym + ' ' + aPct(tampil[tampil.length - 1].chg)],
+        ['Jarak keduanya', aNum(selisih) + ' poin persen'],
+        ['Rata-rata 5 koin', aPct(avg) + ' · indeks buatan kita, bukan indeks resmi', aCls(avg)],
+      ]));
+    }
+  }
+  if (modes.includes('sentimen') || modes.includes('semua') || modes.includes('banding')) {
+    const f = await aSafe(askFearGreed());
+    if (f.ok) {
+      sources.push(aSource('Fear & Greed alternative.me', f.data.fetchedAt, 2 * 86400000, f.data.stale));
+      dataUsed.push('Fear & Greed kripto');
+      facts.fng = f.data.value;
+      blocks.push(aRows([['Sentimen kripto', f.data.value + '/100 · ' + f.data.label +
+        (f.data.prev != null ? ' · kemarin ' + f.data.prev : '') + ' · indeks harian alternative.me', f.data.value >= 55 ? 'pos' : f.data.value <= 45 ? 'neg' : '']]));
+      blocks.push(aNote('Sentimen adalah cermin keramaian, bukan ramalan. Angka sangat rendah/tinggi sering datang sesudah gerak besar, bukan sebelumnya.'));
+    } else sources.push(aSource('Fear & Greed', null, 0, false, f.error));
+  }
+  return { id: 'kripto', blocks, sources, dataUsed, facts };
+}
+
+/* ---------- AGEN RISIKO & POSISI ---------- */
+function aParseNum(s) {
+  if (s == null) return null;
+  let t = String(s).trim().replace(/\s+/g, '');
+  t = t.replace(/(\d)\.(\d{3})(?=\D|$)/g, '$1$2'); // 1.000 = seribu
+  t = t.replace(',', '.');
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+function aFindNum(q, pola) {
+  const m = q.match(pola);
+  return m ? aParseNum(m[1]) : null;
+}
+async function agentRisiko(a, modes) {
+  const blocks = [], sources = [], dataUsed = [], facts = {};
+  if (modes.includes('lot')) {
+    const q = a.q;
+    const saldo = aFindNum(q, /(?:saldo|modal|balance|dana|uangku|punya)\D{0,12}?(\d[\d.,]*)/);
+    const risikoPct = aFindNum(q, /(?:risiko|resiko|risk)\D{0,8}?(\d[\d.,]*)\s*(?:%|persen)/) ??
+      aFindNum(q, /(\d[\d.,]*)\s*(?:%|persen)\s*(?:risiko|resiko|dari saldo|dari modal)?/);
+    const jarak = aFindNum(q, /(?:sl|stop ?loss|jarak|stop)\D{0,12}?(\d[\d.,]*)/);
+    const lotTanya = aFindNum(q, /lot\D{0,6}?(0[.,]\d+|\d[\d.,]*)/) ?? aFindNum(q, /(0[.,]\d+)\s*lot/);
+    dataUsed.push('angka dari pertanyaanmu');
+    if (saldo && risikoPct && jarak) {
+      const risikoUsd = saldo * risikoPct / 100;
+      const lot = risikoUsd / (jarak * 100);
+      blocks.push(aRows([
+        ['Saldo / risiko', aNum(saldo) + ' USD · ' + aNum(risikoPct, risikoPct % 1 ? 2 : 0) + '% = ' + aNum(risikoUsd) + ' USD sekali salah'],
+        ['Jarak SL', aNum(jarak) + ' dolar gerak emas'],
+        ['Lot yang cocok', aNum(lot, 3) + ' lot', 'pos'],
+        ['Cek balik', 'gerak ' + aNum(jarak) + ' × ' + aNum(lot, 3) + ' lot × 100 = ' + aNum(jarak * lot * 100) + ' USD'],
+      ]));
+      if (lot < 0.01) blocks.push(aNote('⚠ Di bawah lot minimum kebanyakan broker (0,01). Artinya jarak SL itu terlalu lebar untuk saldo dan risiko ini — bukan alasan menaikkan risiko diam-diam.'));
+      blocks.push(aNote('Perkiraan 1 lot = 100 oz, gerak $1 = $100 per lot, belum spread dan komisi. Cek spesifikasi broker sebelum memakai.'));
+    } else if (lotTanya && jarak) {
+      const rugi = lotTanya * jarak * 100;
+      blocks.push(aRows([
+        ['Lot / jarak SL', aNum(lotTanya, 3) + ' lot · ' + aNum(jarak) + ' dolar'],
+        ['Rugi bila SL kena', '±' + aNum(rugi) + ' USD', 'neg'],
+        ['Nilai gerak $1', aNum(lotTanya * 100) + ' USD per 1 dolar gerak emas'],
+        saldo ? ['Terhadap saldo', aPct(rugi / saldo * 100) + ' dari ' + aNum(saldo) + ' USD'] : null,
+      ]));
+      blocks.push(aNote('Belum spread, komisi, dan selip harga saat berita.'));
+    } else {
+      blocks.push(aBlock('Angkanya belum lengkap, jadi tidak kuhitung dari tebakan. Sebut tiga hal, contoh: "saldo 1000, risiko 1%, SL 8 dolar" — atau "lot 0,01 SL 10 rugi berapa".'));
+      blocks.push(aRows([
+        ['Saldo terbaca', saldo ? aNum(saldo) + ' USD' : 'belum disebut'],
+        ['Risiko terbaca', risikoPct ? aNum(risikoPct) + '%' : 'belum disebut'],
+        ['Jarak SL terbaca', jarak ? aNum(jarak) + ' dolar' : 'belum disebut'],
+      ]));
+    }
+  }
+  if (modes.includes('posisi')) {
+    const pos = a.pos;
+    const r = await aSafe(evaaTicker());
+    if (!r.ok) {
+      sources.push(aSource('Mark EVAA Gate', null, 0, false, r.error));
+      blocks.push(aBlock('Gate belum menjawab (' + r.error + '), jadi PnL posisimu tidak kuhitung dari harga lama.'));
+    } else {
+      sources.push(aSource('Mark EVAA Gate.io Perp', r.data.fetchedAt, 60000, r.data.stale));
+      dataUsed.push('mark EVAA Gate', 'angka posisi yang tampil di HP-mu');
+      const d = r.data.data, mark = Number(d.markPx);
+      facts.evaaMark = mark;
+      if (!pos) {
+        blocks.push(aRows([['EVAA/USDT Perp', 'mark ' + aNum(mark, 4) + ' · ' + aPct(Number(d.changePct)) + ' 24 jam · Gate']]));
+        blocks.push(aNote('Angka posisimu tidak ikut terkirim dari halaman ini, jadi PnL tidak kuhitung. Buka halaman Futures sekali lalu tanya lagi.'));
+      } else {
+        const pnl = (pos.side === 'long' ? mark - pos.entry : pos.entry - mark) * pos.size;
+        const marginAwal = pos.entry * pos.size / pos.lev;
+        const roi = marginAwal > 0 ? pnl / marginAwal * 100 : null;
+        facts.evaaPnl = pnl;
+        const jarak = (target, label, kosong) => {
+          if (target == null) return [label, kosong];
+          const pct = (target - mark) / mark * 100;
+          return [label, aNum(target, 4) + ' · harga harus ' + (pct >= 0 ? 'naik' : 'turun') + ' ' + aNum(Math.abs(pct), 1) + '% lagi'];
+        };
+        blocks.push(aRows([
+          ['Posisi EVAA', (pos.side === 'long' ? 'LONG' : 'SHORT') + ' ' + pos.mode + ' ' + aNum(pos.lev, 0) + 'x · ' + aNum(pos.size, pos.size % 1 ? 4 : 0) + ' EVAA · masuk ' + aNum(pos.entry, 4)],
+          ['Mark Gate sekarang', aNum(mark, 4) + ' · ' + aPct(Number(d.changePct)) + ' 24 jam · ' + aWib(Date.parse(r.data.fetchedAt)), aCls(Number(d.changePct))],
+          ['PnL belum terealisasi', aSigned(pnl, 4) + ' USDT · ROI ' + aPct(roi), aCls(pnl)],
+          ['Margin', aNum(pos.margin) + ' USDT tampil di Gate · margin awal ' + aNum(marginAwal, 4) + ' USDT'],
+          jarak(pos.tp, 'Jarak TP', 'TP tidak dipasang'),
+          jarak(pos.liq, 'Jarak likuidasi', '-- · Gate tidak menampilkan estimasinya, tidak dikarang'),
+          pos.sl != null ? jarak(pos.sl, 'Jarak SL', '—') : ['SL', 'tidak dipasang'],
+          ['Funding Gate', Number.isFinite(Number(d.fundingRate)) ? aSigned(Number(d.fundingRate) * 100, 4) + '%' : '—'],
+        ]));
+        blocks.push(aNote('Pemeriksa saja: belum fee dan funding, angka resmi tetap di aplikasi Gate. Aku tidak bisa dan tidak akan menutup posisimu.'));
+      }
+    }
+  }
+  return { id: 'risiko', blocks, sources, dataUsed, facts };
+}
+
+/* ---------- AGEN PENJAGA DATA ---------- */
+function aGuardianVerdict(sources) {
+  const now = Date.now();
+  const seen = new Map();
+  for (const s of sources) if (!seen.has(s.label)) seen.set(s.label, s);
+  const daftar = [...seen.values()];
+  let segar = 0, basi = 0, gagal = 0;
+  const rows = daftar.map((s) => {
+    if (s.error && !s.at) { gagal++; return [s.label, 'GAGAL · ' + s.error, 'neg']; }
+    const age = s.at ? now - s.at : null;
+    const isBasi = s.staleFlag || (age != null && s.freshMs && age > s.freshMs);
+    if (isBasi) basi++; else segar++;
+    return [s.label, (isBasi ? 'BASI' : 'segar') + ' · ' + aAge(age) + (s.staleFlag ? ' · cache terakhir, sumber sedang gagal' : ''), isBasi ? 'neg' : 'pos'];
+  });
+  return { rows, segar, basi, gagal, total: daftar.length };
+}
+async function agentPenjaga(sources, mandiri) {
+  const dataUsed = [];
+  let daftar = sources.slice();
+  if (mandiri) {
+    dataUsed.push('pemeriksaan semua sumber terminal');
+    const tick = snapshot();
+    daftar.push(aSource('Tick XAU ' + (tick.source || 'server'), tick.receivedAt, 5000, tick.stale, tick.mid == null ? 'tick belum masuk' : null));
+    const uji = [
+      ['Candle XAU M15 biquote', askXauCandles('M15'), 3 * 60000],
+      ['Data luar biquote (DXY dll)', askOutsideMarkets(), 5 * 60000],
+      ['Yield U.S. Treasury resmi', askTreasuryYield(), 4 * 86400000],
+      ['Kalender ekonomi biquote', economicCalendar(), 15 * 60000],
+      ['RSS Fed + FXStreet + Investing', marketNews(), 20 * 60000],
+      ['Ticker OKX Perp', futTickers(), 60000],
+      ['Mark EVAA Gate', evaaTicker(), 60000],
+      ['Fear & Greed alternative.me', askFearGreed(), 2 * 86400000],
+    ];
+    const hasil = await Promise.all(uji.map((u) => aSafe(u[1])));
+    uji.forEach((u, i) => {
+      const r = hasil[i];
+      daftar.push(r.ok ? aSource(u[0], r.data.fetchedAt, u[2], r.data.stale) : aSource(u[0], null, 0, false, r.error));
+    });
+  }
+  const v = aGuardianVerdict(daftar);
+  const blocks = [];
+  blocks.push(aBlock(v.gagal || v.basi
+    ? 'Aku periksa ' + v.total + ' sumber: ' + v.segar + ' segar' + (v.basi ? ', ' + v.basi + ' BASI' : '') + (v.gagal ? ', ' + v.gagal + ' gagal' : '') + '. Yang basi/gagal tidak boleh dibaca sebagai harga sekarang.'
+    : 'Semua ' + v.total + ' sumber yang dipakai jawaban ini segar dan jelas asalnya.'));
+  blocks.push(aRows(v.rows));
+  if (mandiri) blocks.push(aNote('Batas segar tiap sumber beda dengan sengaja: tick emas 5 detik, ticker kripto semenit, kalender/berita belasan menit, yield dan sentimen memang data harian resmi.'));
+  return { id: 'penjaga', blocks, sources: [], dataUsed, facts: { verdict: v } };
+}
+
+/* ---------- KOORDINATOR: baca maksud, tugaskan agen, gabungkan ---------- */
+function askAnalyze(raw, ctx, pos) {
+  const q = ' ' + String(raw).toLowerCase().replace(/\s+/g, ' ').trim() + ' ';
+  const has = (re) => re.test(q);
+  const aliases = { BTC: /\b(btc|bitcoin)\b/, ETH: /\b(eth|ethereum|ether)\b/, SOL: /\b(sol|solana)\b/, DOGE: /\b(doge|dogecoin)\b/, HYPE: /\b(hype|hyperliquid)\b/ };
+  const symbols = ASK_COINS.filter((s) => aliases[s].test(q));
+  let tf = null;
+  const tfMatch = q.match(/\b(m1|m5|m15|m30|h1|d1)\b/);
+  if (tfMatch) tf = tfMatch[1].toUpperCase();
+  else if (/\b(15|lima ?belas) ?menit/.test(q)) tf = 'M15';
+  else if (/\b(30|tiga ?puluh) ?menit|setengah jam/.test(q)) tf = 'M30';
+  else if (/\b(5|lima) ?menit/.test(q)) tf = 'M5';
+  else if (/\b(1|satu) ?menit/.test(q)) tf = 'M1';
+  else if (/\b(1|satu) ?jam|sejam|hourly/.test(q)) tf = 'H1';
+  else if (/\b(harian|daily|sehari)\b/.test(q)) tf = 'D1';
+  const a = {
+    q: q.trim(), symbols, tfEksplisit: !!tf, tf: tf || (ctx && ctx.tf) || 'M15', pos,
+    help: has(/\b(bisa apa|bantuan|contoh pertanyaan|fitur|menu|tanya apa|kemampuan)\b/),
+    ringkasan: has(/(ringkas|lengkap|semua data|pasar sekarang|gimana pasar|bagaimana pasar|kondisi pasar|kabar pasar|update pasar|analisis lengkap|wawasan)/),
+    berubah: has(/(berubah|perubahan|sejak tadi|apa yang beda|gerak terakhir)/),
+    kenapa: has(/\b(kenapa|mengapa|penyebab|gara ?gara)\b/),
+    luar: has(/(dolar|dxy|yield|imbal|obligasi|perak|silver|xag|minyak|oil|usoil|bursa|saham|us500|s&p|sp500|nasdaq|ustec|eurusd|euro|yen|usdjpy|data luar|konteks|pasar dunia|luar negeri)/),
+    sentimen: has(/(sentimen|fear|greed|ketakutan|keserakahan|takut|serakah)/),
+    lot: has(/(lot|ukuran posisi|hitung risiko|saldo|modal|berapa risiko|rugi berapa|money management)/),
+    posisi: has(/(evaa|posisi ?ku|posisiku|pnl|profit ?ku|likuidasi|margin ?ku|tp ?ku|futures ?ku)/),
+    kalender: has(/(kalender|jadwal|berita besar|berita penting|\bcpi\b|\bfomc\b|\bnfp\b|payroll|rilis|berita berikutnya|berita selanjutnya|kapan berita|data ekonomi berikutnya)/),
+    dunia: has(/(berita|judul|headline|kabar|fed|powell|investing|fxstreet)/),
+    matriks: has(/(matriks|semua timeframe|multi ?timeframe|semua tf|antar timeframe)/),
+    sr: has(/(support|resisten|resistance|swing|lantai|atap|level penting|level harga|zona)/),
+    indikator: has(/\b(rsi|ema|atr|volatilitas|indikator)\b/),
+    tren: has(/(tren|trend|candle|timeframe|analisis emas|teknikal)/),
+    hari: has(/(hari ini|rentang hari|tertinggi hari|terendah hari|gerak hari|sudah gerak|naik berapa hari|turun berapa hari)/),
+    sesi: has(/(sesi|london|new york|tokyo|jam berapa|pasar buka|pasar tutup|yang hidup)/),
+    kripto: has(/(kripto|crypto|koin|altcoin|perpetual)/) || symbols.length > 0,
+    banding: has(/(banding|\bvs\b|terkuat|terlemah|paling kuat|paling lemah|mana yang|urutkan)/) || symbols.length >= 2,
+    emas: has(/(emas|xau|gold)/),
+    cekData: has(/(basi|segar|sumber data|cek data|kesehatan data|data.*hidup|penjaga|data.*benar|bisa dipercaya)/),
+    harga: has(/(harga|berapa|sekarang|saat ini|kini)/),
+  };
+  a.newsTopic = /\b(fed|fomc|powell|suku bunga)\b/.test(q) ? 'Fed & Suku Bunga'
+    : a.kripto && a.dunia ? 'Kripto' : a.emas && a.dunia ? 'Emas' : null;
+  /* Ingatan konteks sederhana: "kalau ETH?" sesudah BTC, "kalau M5?"
+     sesudah analisis emas. Konteks hanya enum yang sudah disaring. */
+  a.pendek = a.q.length <= 40;
+  if (a.pendek && ctx) {
+    if (symbols.length && !a.posisi && !a.dunia) a.kripto = true;
+    if (a.tfEksplisit && ctx.topic === 'emas' && !symbols.length) { a.emas = true; a.tren = true; }
+    if (/^(kalau|terus|lalu|dan|gimana|bagaimana|sekarang)\b/.test(a.q) && !symbols.length && !a.tfEksplisit
+      && !a.emas && !a.kripto && !a.dunia && !a.posisi && !a.luar) {
+      if (ctx.topic === 'koin' && ctx.symbol) { a.symbols = [ctx.symbol]; a.kripto = true; }
+      else if (ctx.topic === 'emas') { a.emas = true; a.tren = true; }
+      else if (ctx.topic === 'posisi') a.posisi = true;
+      else if (ctx.topic === 'berita') a.dunia = true;
+    }
+  }
+  return a;
+}
+
+function askPlan(a, pilihan) {
+  if (pilihan === 'penjaga') return { tasks: [], mandiriPenjaga: true, topic: 'data' };
+  if (pilihan === 'emas') {
+    const modes = ['now'];
+    if (a.matriks) modes.push('matriks');
+    if (a.tren || a.indikator || a.tfEksplisit) modes.push('tf');
+    if (a.sr) modes.push('sr');
+    if (a.sesi) modes.push('sesi');
+    modes.push(a.luar || a.kenapa ? 'luar' : 'luar-ringkas');
+    return { tasks: [['emas', modes]], topic: 'emas' };
+  }
+  if (pilihan === 'berita') return { tasks: [['berita', a.kalender && !a.dunia ? ['kalender'] : ['kalender', 'dunia']]], topic: 'berita' };
+  if (pilihan === 'kripto') return { tasks: [['kripto', a.symbols.length === 1 && !a.banding ? ['koin'] : a.banding ? ['banding'] : ['semua', 'sentimen']]], topic: a.symbols.length === 1 ? 'koin' : 'kripto' };
+  if (pilihan === 'risiko') return { tasks: [['risiko', a.lot && !a.posisi ? ['lot'] : a.lot ? ['posisi', 'lot'] : ['posisi']]], topic: 'posisi' };
+
+  if (a.help) return { tasks: [], help: true, topic: 'bantuan' };
+  if (a.cekData && !a.emas && !a.kripto && !a.posisi) return { tasks: [], mandiriPenjaga: true, topic: 'data' };
+  if (a.ringkasan || a.berubah) {
+    return { tasks: [
+      ['emas', ['now', 'tf', 'luar-ringkas', 'sesi']],
+      ['berita', ['kalender']],
+      ['kripto', ['semua', 'sentimen']],
+      ['risiko', ['posisi']],
+    ], topic: 'ringkasan', berubah: a.berubah };
+  }
+  if (a.kenapa && (a.emas || a.harga || !a.kripto)) {
+    return { tasks: [['emas', ['now', 'tf', 'luar']], ['berita', ['kalender', 'dunia']]], topic: 'emas', kenapa: true };
+  }
+  const tasks = [];
+  let topic = null;
+  if (a.posisi || a.lot) { tasks.push(['risiko', [a.posisi ? 'posisi' : null, a.lot ? 'lot' : null].filter(Boolean)]); topic = 'posisi'; }
+  if (a.matriks) { tasks.push(['emas', ['now', 'matriks']]); topic = topic || 'emas'; }
+  else if (a.emas || a.sr || a.indikator || a.tren || a.hari || a.sesi || (a.luar && !a.lot) || a.tfEksplisit) { /* "SL 8 dolar" adalah satuan, bukan minta indeks dolar */
+    const modes = ['now'];
+    if (a.tren || a.indikator || a.tfEksplisit) modes.push('tf');
+    if (a.sr) modes.push('sr');
+    if (a.sesi) modes.push('sesi');
+    if (a.luar) modes.push('luar');
+    else if (a.emas && !a.sesi) modes.push('luar-ringkas');
+    tasks.push(['emas', modes]); topic = topic || 'emas';
+  }
+  if (a.kalender || a.dunia) {
+    tasks.push(['berita', [a.kalender ? 'kalender' : null, a.dunia ? 'dunia' : null].filter(Boolean)]);
+    topic = topic || 'berita';
+  }
+  if (a.kripto || a.sentimen) {
+    tasks.push(['kripto', a.symbols.length === 1 && !a.banding ? ['koin'] : a.banding ? ['banding'] : ['semua', 'sentimen']]);
+    topic = topic || (a.symbols.length === 1 ? 'koin' : 'kripto');
+  }
+  if (!tasks.length && a.harga) { tasks.push(['emas', ['now', 'luar-ringkas']]); topic = 'emas'; }
+  return { tasks, topic };
+}
+
+const ASK_HELP = [
+  'Kami tim agen analisis terminal ini, bukan AI luar. Tanya dengan bahasamu sendiri, contoh:',
+  '• "Emas sekarang bagaimana?" · "Tren M15?" · "RSI dan ATR H1?" · "Support resisten M30?"',
+  '• "Matriks semua timeframe" · "Emas sudah gerak berapa hari ini?" · "Sesi apa yang hidup?"',
+  '• "Dolar dan yield bagaimana?" · "Perak, minyak, bursa?" · "Kenapa emas bergerak begini?"',
+  '• "Berita besar berikutnya?" · "Berita Fed terbaru" · "Jadwal ekonomi"',
+  '• "BTC bagaimana?" lalu "kalau ETH?" · "Bandingkan BTC SOL HYPE" · "Sentimen kripto?"',
+  '• "Posisi EVAA ku?" · "Saldo 1000 risiko 1% SL 8, lot berapa?"',
+  '• "Ringkas pasar lengkap" · "Apa yang berubah?" · "Cek data, ada yang basi?"',
+  'Yang tidak kami lakukan: meramal arah, memberi perintah buy/sell, atau mengambil alamat bebas dari internet. Sumber kami tetap dan disebut di tiap jawaban.',
+];
+
+async function askCoordinator(raw, pilihan, ctx, pos) {
+  const a = askAnalyze(raw, ctx, pos);
+  const plan = askPlan(a, pilihan);
+  const runners = { emas: agentEmas, berita: agentBerita, kripto: agentKripto, risiko: agentRisiko };
+  const prevState = askLastState;
+  let hasil = await Promise.all(plan.tasks.map(([id, modes]) => runners[id](a, modes)
+    .catch((err) => ({ id, blocks: [aBlock('Agen ini tersendat: ' + String(err && err.message || err).slice(0, 140) + '. Agen lain tetap bekerja.')], sources: [], dataUsed: [], facts: {} }))));
+
+  /* Penjaga Data selalu ikut memeriksa sumber yang benar-benar dipakai. */
+  const semuaSumber = hasil.flatMap((h) => h.sources || []);
+  if (plan.mandiriPenjaga) hasil = [await agentPenjaga([], true)];
+  else if (semuaSumber.length) hasil.push(await agentPenjaga(semuaSumber, false));
+
+  const facts = {};
+  hasil.forEach((h) => Object.assign(facts, h.facts || {}));
+  let ringkas = null;
+  if (plan.help || !plan.tasks.length && !plan.mandiriPenjaga) {
+    ringkas = plan.help ? 'Ini yang bisa kami kerjakan untukmu.' : 'Maksud pertanyaan itu belum kupahami, jadi tidak kujawab dengan tebakan. Ini yang bisa ditanyakan:';
+    hasil = [{ id: 'koordinator', blocks: ASK_HELP.map((t) => aBlock(t)), sources: [], dataUsed: [], facts: {} }];
+  } else if (plan.berubah) {
+    if (prevState && facts.mid != null && prevState.mid != null) {
+      ringkas = 'Sejak terakhir kau tanya (' + aWib(prevState.at) + '): emas ' + aSigned(facts.mid - prevState.mid) +
+        (facts.dxy != null && prevState.dxy != null ? ' · dolar ' + aSigned(facts.dxy - prevState.dxy, 3) : '') +
+        (facts.avg != null && prevState.avg != null ? ' · rata-rata kripto ' + aSigned(facts.avg - prevState.avg) + ' poin persen' : '') +
+        (facts.evaaMark != null && prevState.evaaMark != null ? ' · EVAA ' + aSigned(facts.evaaMark - prevState.evaaMark, 4) : '') + '.';
+    } else {
+      ringkas = 'Ini pertanyaan pertamaku catat di sesi server ini, jadi pembandingnya buka hari ini — bukan "sejak tadi" yang dikarang. Tanya lagi nanti, selisihnya kuhitung sungguhan.';
+    }
+  } else if (plan.kenapa) {
+    ringkas = 'Sebab pasti gerak harga tidak bisa dibuktikan dari data ini, jadi tidak kukarang. Di bawah: gerak emasnya, dolar dan yield sebagai konteks, lalu berita yang sedang berjalan — baca ketiganya bersama.';
+  } else if (hasil.length > 2) {
+    const potong = [];
+    if (facts.mid != null) potong.push('emas ' + aNum(facts.mid) + (facts.dayMove != null ? ' (' + aSigned(facts.dayMove) + ' hari ini)' : ''));
+    if (facts.dxyChg != null) potong.push('dolar ' + aPct(facts.dxyChg));
+    if (facts.avg != null) potong.push('kripto rata-rata ' + aPct(facts.avg));
+    if (facts.fng != null) potong.push('sentimen ' + facts.fng + '/100');
+    if (facts.nextHigh) potong.push('berita besar berikutnya ' + facts.nextHigh.currency + ' ' + facts.nextHigh.name + ' ' + aCountdown(Date.parse(facts.nextHigh.time)));
+    if (facts.evaaPnl != null) potong.push('EVAA ' + aSigned(facts.evaaPnl, 4) + ' USDT');
+    if (potong.length) ringkas = 'Gabungan tim: ' + potong.join(' · ') + '.';
+  }
+  if (facts.mid != null || facts.avg != null || facts.evaaMark != null) {
+    askLastState = { at: Date.now(), mid: facts.mid ?? (prevState && prevState.mid), dxy: facts.dxy ?? (prevState && prevState.dxy),
+      avg: facts.avg ?? (prevState && prevState.avg), evaaMark: facts.evaaMark ?? (prevState && prevState.evaaMark) };
+  }
+  const followups = {
+    emas: ['Support resisten ' + a.tf + '?', 'Matriks semua timeframe', 'Dolar dan yield bagaimana?', 'Berita besar berikutnya?'],
+    koin: ['Kalau ' + (a.symbols[0] === 'BTC' ? 'ETH' : 'BTC') + '?', 'Bandingkan 5 koin', 'Sentimen kripto?', 'Ringkas pasar lengkap'],
+    kripto: ['Koin terkuat dan terlemah?', 'Posisi EVAA ku?', 'Emas sekarang bagaimana?'],
+    berita: ['Berita emas terbaru', 'Sesi apa yang hidup?', 'Ringkas pasar lengkap'],
+    posisi: ['Saldo 1000 risiko 1% SL 8, lot berapa?', 'Sentimen kripto?', 'Apa yang berubah?'],
+    ringkasan: ['Apa yang berubah?', 'Tren M15?', 'Cek data, ada yang basi?'],
+    data: ['Ringkas pasar lengkap', 'Emas sekarang bagaimana?'],
+  }[plan.topic] || ['Ringkas pasar lengkap', 'Emas sekarang bagaimana?', 'Bisa apa saja?'];
+  return {
+    ok: true,
+    engine: 'Tim agen analisis terminal RGJPROJECT (lokal, tanpa AI luar' + (ASK_EXTERNAL_PROVIDER ? '; colokan luar terdaftar tapi sengaja tidak disambung' : '') + ')',
+    at: new Date().toISOString(),
+    coordinator: ringkas,
+    agents: hasil.map((h) => h.id === 'koordinator'
+      ? { id: 'koordinator', name: 'Koordinator', icon: 'RG', role: 'membaca maksud dan menugaskan agen', dataUsed: [], blocks: h.blocks }
+      : { id: h.id, ...ASK_AGENTS[h.id], dataUsed: h.dataUsed || [], blocks: h.blocks }),
+    followups,
+    context: { symbol: a.symbols[0] || (ctx && ctx.symbol) || null, tf: a.tf, topic: plan.topic || (ctx && ctx.topic) || null },
+    disclaimer: 'Data dan hitungan saja, bukan ramalan, bukan perintah entry, bukan saran investasi. Harap lakukan riset sendiri.',
+  };
+}
+
+/* Pintu /api/ask: POST same-origin di belakang login, badan kecil,
+   pertanyaan maks 300 aksara, 20 pertanyaan per menit per IP, alamat
+   bebas dan tag ditolak sebelum agen mana pun bangun. */
+const askHits = new Map();
+function askRateLimited(ip, now) {
+  const times = (askHits.get(ip) || []).filter((t) => now - t < 60000);
+  if (times.length >= 20) { askHits.set(ip, times); return true; }
+  times.push(now); askHits.set(ip, times);
+  if (askHits.size > 1000) for (const [k, v] of askHits) if (!v.some((t) => now - t < 60000)) askHits.delete(k);
+  return false;
+}
+function askCleanContext(c) {
+  if (!c || typeof c !== 'object') return null;
+  return {
+    symbol: ASK_COINS.includes(c.symbol) ? c.symbol : null,
+    tf: ASK_TFS[c.tf] ? c.tf : null,
+    topic: ['emas', 'koin', 'kripto', 'berita', 'posisi', 'ringkasan', 'data'].includes(c.topic) ? c.topic : null,
+  };
+}
+function askCleanPosition(p) {
+  if (!p || typeof p !== 'object') return null;
+  const num = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? n : null; };
+  const entry = num(p.entry, 0.0000001, 1e7), size = num(p.size, 0.0000001, 1e7), lev = num(p.lev, 1, 200);
+  if (!entry || !size || !lev) return null;
+  return {
+    side: p.side === 'short' ? 'short' : 'long',
+    mode: p.mode === 'Isolated' ? 'Isolated' : 'Cross',
+    lev, size, entry,
+    margin: num(p.margin, 0, 1e9) || 0,
+    liq: num(p.liq, 0.0000001, 1e7), tp: num(p.tp, 0.0000001, 1e7), sl: num(p.sl, 0.0000001, 1e7),
+  };
+}
+function handleAskPost(req, res) {
+  if (!sameOrigin(req)) { sendJson(res, 403, { ok: false, error: 'hanya dari terminal ini' }); return; }
+  if (!/application\/json/i.test(String(req.headers['content-type'] || ''))) { sendJson(res, 415, { ok: false, error: 'wajib JSON' }); return; }
+  if (askRateLimited(clientIp(req), Date.now())) {
+    res.setHeader('Retry-After', '60');
+    sendJson(res, 429, { ok: false, error: 'terlalu cepat — tim agen maks 20 pertanyaan per menit, tunggu sebentar' });
+    return;
+  }
+  let size = 0; const chunks = []; let tooBig = false;
+  req.on('data', (chunk) => { size += chunk.length; if (size > 4096) { tooBig = true; return; } chunks.push(chunk); });
+  req.on('end', () => {
+    if (tooBig) { sendJson(res, 413, { ok: false, error: 'pertanyaan terlalu besar' }); return; }
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (_) { sendJson(res, 400, { ok: false, error: 'JSON rusak' }); return; }
+    const q = typeof (body && body.q) === 'string' ? body.q.trim() : '';
+    if (!q) { sendJson(res, 400, { ok: false, error: 'pertanyaan kosong' }); return; }
+    if (q.length > 300) { sendJson(res, 400, { ok: false, error: 'pertanyaan maks 300 aksara — ringkas dulu ya' }); return; }
+    if (/https?:\/\/|www\.\S+\.\S+|<\s*\/?\s*[a-z!]|javascript:|data:text|file:\/\//i.test(q)) {
+      sendJson(res, 400, { ok: false, error: 'alamat bebas dan kode tidak diterima. Agen hanya mengambil dari sumber tetap terminal: biquote, Treasury AS, Fed, FXStreet, Investing, OKX, Gate, alternative.me.' });
+      return;
+    }
+    const pilihan = ['semua', 'emas', 'berita', 'kripto', 'risiko', 'penjaga'].includes(body.agent) ? body.agent : 'semua';
+    askCoordinator(q, pilihan, askCleanContext(body.context), askCleanPosition(body.position))
+      .then((payload) => sendJson(res, 200, payload))
+      .catch((err) => sendJson(res, 502, { ok: false, error: 'tim agen tersendat: ' + String(err && err.message || err).slice(0, 160) }));
+  });
+}
+
+
 function sendJson(res, status, payload) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(payload));
@@ -1262,6 +2168,12 @@ const server = http.createServer((req, res) => {
     xauDaily()
       .then((payload) => sendJson(res, 200, payload))
       .catch((err) => sendJson(res, 502, { ok: false, source: 'OHLC harian biquote via server', error: String(err && err.message || err).slice(0, 160) }));
+    return;
+  }
+
+  if (url.pathname === '/api/ask') {
+    if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: 'wajib POST' }); return; }
+    handleAskPost(req, res);
     return;
   }
 

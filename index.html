@@ -854,6 +854,41 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
 .wawas-item b{color:#f2e7cf;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
 .wawas-item b.pos{color:#7fd6a4}.wawas-item b.neg{color:#f09a8a}
 @media (max-width:520px){.wawas-item{grid-template-columns:1fr;gap:3px}.besar-nama{font-size:20px}.besar-angka b{font-size:15px}}
+/* ===== Tanya AI: tim agen analisis (11 Des 2026) ===== */
+.ask-team{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ask-team button{padding:8px 12px;border-radius:999px;border:1px solid var(--line-soft,rgba(201,169,106,.22));background:rgba(255,255,255,.04);color:var(--muted);font-size:11.5px;font-weight:800;letter-spacing:.04em;cursor:pointer;min-height:38px}
+.ask-team button.active{color:#141005;background:linear-gradient(135deg,var(--gold2),var(--gold));border-color:transparent}
+.ask-chat{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.ask-q{align-self:flex-end;max-width:92%;padding:10px 14px;border-radius:16px 16px 4px 16px;background:linear-gradient(150deg,rgba(201,169,106,.24),rgba(201,169,106,.10));border:1px solid rgba(201,169,106,.38);font-size:13.5px;line-height:1.55;overflow-wrap:anywhere}
+.ask-coord{padding:12px 14px;border-radius:14px;border:1px solid rgba(201,169,106,.4);background:linear-gradient(160deg,rgba(201,169,106,.13),rgba(5,7,13,.9));font-size:13.5px;line-height:1.7}
+.ask-coord b{color:var(--gold2);letter-spacing:.08em;text-transform:uppercase;font-size:10.5px;display:block;margin-bottom:3px}
+.ask-card{border:1px solid rgba(201,169,106,.22);border-radius:16px;background:linear-gradient(165deg,rgba(24,27,42,.9),rgba(5,7,13,.95));padding:13px 14px;min-width:0}
+.ask-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.ask-icon{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(201,169,106,.55);color:var(--gold2);font-family:var(--serif,serif);font-size:14px;background:radial-gradient(circle at 35% 30%,rgba(201,169,106,.25),rgba(3,5,10,.9))}
+.ask-head h3{margin:0;font-size:13.5px;letter-spacing:.05em}
+.ask-role{color:var(--muted);font-size:10.5px;line-height:1.4}
+.ask-data{color:#a99a76;font-family:var(--mono,monospace);font-size:10px;letter-spacing:.03em;margin:-2px 0 8px;overflow-wrap:anywhere}
+.ask-text{font-size:13px;line-height:1.7;margin:6px 0;overflow-wrap:anywhere}
+.ask-note{font-size:11.5px;line-height:1.65;color:var(--muted);margin:8px 0 2px;padding-left:10px;border-left:2px solid rgba(201,169,106,.4)}
+.ask-rows{margin:4px 0}
+.ask-row{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12.5px;line-height:1.55}
+.ask-row:last-child{border-bottom:0}
+.ask-row span{color:var(--muted);flex:0 1 42%}
+.ask-row b{text-align:right;font-family:var(--mono,monospace);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}
+.ask-table-wrap{overflow-x:auto;margin:6px 0;-webkit-overflow-scrolling:touch}
+.ask-table{border-collapse:collapse;width:100%;font-size:11.5px;font-family:var(--mono,monospace);font-variant-numeric:tabular-nums}
+.ask-table th{color:var(--gold2);text-align:right;padding:6px 8px;border-bottom:1px solid rgba(201,169,106,.35);letter-spacing:.06em;font-size:10px;text-transform:uppercase;white-space:nowrap}
+.ask-table td{text-align:right;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.05);white-space:nowrap}
+.ask-table th:first-child,.ask-table td:first-child{text-align:left;white-space:normal}
+.ask-link{display:block;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);color:var(--text);text-decoration:none}
+.ask-link:last-child{border-bottom:0}
+.ask-link b{display:block;font-size:12.5px;line-height:1.55;font-weight:700}
+.ask-link span{color:#a99a76;font-size:10.5px;font-family:var(--mono,monospace)}
+.ask-follow{display:flex;gap:6px;flex-wrap:wrap}
+.ask-follow button{padding:8px 11px;border-radius:999px;border:1px solid rgba(201,169,106,.35);background:rgba(201,169,106,.07);color:var(--gold2);font-size:11.5px;font-weight:750;cursor:pointer;min-height:38px}
+.ask-busy{color:var(--muted);font-size:12.5px;padding:10px 2px;letter-spacing:.03em}
+.ask-err{padding:12px 14px;border-radius:14px;border:1px solid rgba(255,120,110,.4);color:#ffb3ab;font-size:12.5px;line-height:1.65}
+.ask-clear{margin-top:8px;background:none;border:0;color:var(--muted);font-size:11px;cursor:pointer;padding:6px 2px;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -1201,18 +1236,32 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
       <div class="feed-list" id="analysisFeed"><div class="feed-status">Memuat berita…</div></div>
       <div class="feed-status" id="analysisFeedStatus">Kalender biquote · kepentingan menengah ke atas.</div>
     </section>
-    <section class="card ask-ai" aria-label="Tanya AI ringkasan data terminal">
-      <h2>Tanya AI <span class="gold">· ringkasan data terminal</span></h2>
-      <p class="note">Jawaban disusun dari data yang sedang tampil di terminal ini. Data saja, tanpa perintah entry.</p>
-      <div class="ask-ai-form"><input id="askAiInput" type="text" autocomplete="off" placeholder="Tanya emas, kripto, sesi, atau berita…"><button type="button" id="askAiBtn">Tanya</button></div>
-      <div class="ask-ai-examples" id="askAiExamples">
-        <button type="button" data-q="Ringkas pasar sekarang">Ringkas pasar</button>
-        <button type="button" data-q="Emas sekarang bagaimana?">Emas</button>
-        <button type="button" data-q="Kripto bagaimana?">Kripto</button>
-        <button type="button" data-q="Sesi apa yang hidup?">Sesi</button>
-        <button type="button" data-q="Berita berikutnya apa?">Berita</button>
+    <section class="card ask-ai" aria-label="Tanya AI tim agen analisis terminal">
+      <h2>Tanya AI <span class="gold">· tim agen RGJPROJECT</span></h2>
+      <p class="note">Lima agen analisis terminal kita sendiri plus Koordinator — bukan manusia, bukan AI luar. Tiap agen mengambil data nyata saat ditanya: emas dan candle, dolar DXY, yield Treasury AS, perak, minyak, bursa, kalender, berita Fed/FXStreet/Investing, OKX, Gate, sentimen kripto. Penjaga Data memeriksa sumber dan menolak data basi disebut segar. Data dan hitungan saja, tanpa ramalan dan tanpa perintah entry.</p>
+      <div class="ask-team" id="askAiTeam" role="group" aria-label="Pilih agen">
+        <button type="button" data-agent="semua" class="active">Semua Agen</button>
+        <button type="button" data-agent="emas">Au · Emas</button>
+        <button type="button" data-agent="berita">▦ · Berita</button>
+        <button type="button" data-agent="kripto">₿ · Kripto</button>
+        <button type="button" data-agent="risiko">⚖ · Risiko</button>
+        <button type="button" data-agent="penjaga">⛨ · Penjaga</button>
       </div>
-      <div class="ask-ai-answer" id="askAiAnswer">Pilih contoh atau tulis pertanyaan. Bila data belum masuk, jawabannya akan menyebut belum tersedia.</div>
+      <div class="ask-ai-form"><input id="askAiInput" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Tanya dengan bahasamu: tren M15? dolar gimana? posisi EVAA ku?"><button type="button" id="askAiBtn">Tanya</button></div>
+      <div class="ask-ai-examples" id="askAiExamples">
+        <button type="button" data-q="Ringkas pasar lengkap">Ringkas lengkap</button>
+        <button type="button" data-q="Emas sekarang bagaimana?">Emas</button>
+        <button type="button" data-q="Tren M15 dan support resistennya?">Tren M15</button>
+        <button type="button" data-q="Dolar, yield, perak, minyak, bursa bagaimana?">Data luar</button>
+        <button type="button" data-q="Kenapa emas bergerak begini?">Kenapa emas begini?</button>
+        <button type="button" data-q="Berita besar berikutnya apa?">Berita besar</button>
+        <button type="button" data-q="Bandingkan BTC ETH SOL DOGE HYPE">Kripto</button>
+        <button type="button" data-q="Posisi EVAA ku gimana?">Posisi EVAA</button>
+        <button type="button" data-q="Apa yang berubah?">Apa yang berubah?</button>
+        <button type="button" data-q="Cek data, ada yang basi?">Cek data</button>
+      </div>
+      <div class="ask-chat" id="askAiChat" aria-live="polite"></div>
+      <button type="button" class="ask-clear" id="askAiClear">Bersihkan obrolan</button>
     </section>
   </div>
   <div class="analysis-grid" id="analysisGrid"></div>
@@ -3349,58 +3398,160 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       })
       .then(function () { analysisFeedBusy = false; }, function () { analysisFeedBusy = false; });
   }
-  function aiText(id) { var el = document.getElementById(id); return el ? el.textContent.trim() : '—'; }
-  function answerAskAi(qRaw) {
-    var q = String(qRaw || '').toLowerCase();
-    var lines = [];
-    var wantGold = /emas|xau|gold/.test(q);
-    var wantCrypto = /kripto|crypto|btc|eth|sol|doge|hype|koin|futures|indeks/.test(q);
-    var wantSession = /sesi|asia|london|new york|hidup|mati/.test(q);
-    var wantNews = /berita|kalender|news|rilis/.test(q);
-    var general = !wantGold && !wantCrypto && !wantSession && !wantNews;
-    if (general || wantGold) {
-      if (typeof last !== 'undefined' && last && isFinite(last.mid)) {
-        lines.push('XAU/USD ' + fmt(last.mid) + ' · bid ' + fmt(last.bid) + ' · ask ' + fmt(last.ask) + ' · spread ' + fmt(last.ask - last.bid) + '.');
-        lines.push('EMA9 ' + aiText('ema9') + ' · EMA21 ' + aiText('ema21') + ' · RSI14 ' + aiText('rsi') + '.');
-      } else lines.push('Data XAU belum tersedia di halaman ini.');
-    }
-    if (general || wantCrypto) {
-      var ready = futCoins.filter(function (c) { return isFinite(c.lastPrice); });
-      if (ready.length) {
-        lines.push('Indeks 5 Koin ' + aiText('coinIndexValue') + ' (' + aiText('coinIndexMeta') + ').');
-        lines.push(ready.map(function (c) {
-          return c.sym + ' ' + fmtCoin(c.lastPrice) + (isFinite(c.chgPct) ? ' (' + (c.chgPct > 0 ? '+' : '') + fmt(c.chgPct) + '% 24J)' : '');
-        }).join(' · ') + '.');
-      } else lines.push('Data kripto belum tersedia; tunggu Futures termuat.');
-    }
-    if (general || wantSession) {
-      lines.push('Sesi: Asia ' + aiText('sessionAsia') + ' ' + aiText('sessionAsiaTime') +
-        ' · London ' + aiText('sessionLondon') + ' ' + aiText('sessionLondonTime') +
-        ' · New York ' + aiText('sessionNy') + ' ' + aiText('sessionNyTime') + '.');
-    }
-    if (general || wantNews) {
-      var nn = window.__nextNews;
-      if (nn && Date.parse(nn.time) > Date.now()) {
-        lines.push('Berita berikutnya: ' + new Date(nn.time).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) +
-          ' WIB · ' + (nn.currency || '') + ' ' + (nn.name || '') + (nn.importance ? ' · ' + nn.importance : '') + '.');
-      } else lines.push('Berita berikutnya belum tersedia dari kalender.');
-    }
-    lines.push('Ringkasan data terminal saja, bukan perintah entry.');
-    var out = document.getElementById('askAiAnswer');
-    if (out) out.textContent = lines.join('\n');
+  /* ===== Tanya AI: tim agen analisis terminal (11 Des 2026) =====
+     Halaman hanya mengirim pertanyaan + konteks enum + angka posisi yang
+     sedang tampil ke server SENDIRI (/api/ask, di belakang login).
+     Agen di server yang mengambil data dari sumber tetap ber-whitelist.
+     Jawaban digambar dengan textContent satu per satu — judul berita atau
+     teks apa pun tidak pernah menjadi HTML. Jurnal/zona/gambar di HP
+     tidak pernah ikut terkirim. */
+  var askAgentPilihan = 'semua';
+  var askContext = null;
+  var askBusy = false;
+  function askEl(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    return el;
   }
+  function askRenderBlock(parent, b) {
+    if (!b || typeof b !== 'object') return;
+    if (b.type === 'rows' && Array.isArray(b.rows)) {
+      var wrap = askEl('div', 'ask-rows');
+      b.rows.forEach(function (r) {
+        if (!Array.isArray(r)) return;
+        var row = askEl('div', 'ask-row');
+        row.appendChild(askEl('span', '', String(r[0] == null ? '' : r[0])));
+        var val = askEl('b', r[2] === 'pos' || r[2] === 'neg' ? r[2] : '', String(r[1] == null ? '—' : r[1]));
+        row.appendChild(val);
+        wrap.appendChild(row);
+      });
+      parent.appendChild(wrap);
+    } else if (b.type === 'table' && Array.isArray(b.head) && Array.isArray(b.rows)) {
+      var tw = askEl('div', 'ask-table-wrap'), table = askEl('table', 'ask-table');
+      var thead = askEl('thead'), htr = askEl('tr');
+      b.head.forEach(function (h) { htr.appendChild(askEl('th', '', String(h))); });
+      thead.appendChild(htr); table.appendChild(thead);
+      var tbody = askEl('tbody');
+      b.rows.forEach(function (r) {
+        var tr = askEl('tr');
+        (Array.isArray(r) ? r : []).forEach(function (c) {
+          var td = askEl('td', '', String(c == null ? '—' : c));
+          if (/^\+/.test(String(c))) td.className = 'pos';
+          if (/^[−-]/.test(String(c))) td.className = 'neg';
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody); tw.appendChild(table); parent.appendChild(tw);
+    } else if (b.type === 'links' && Array.isArray(b.items)) {
+      b.items.forEach(function (i) {
+        var url = null;
+        try { var u = new URL(String(i.link || '')); if (u.protocol === 'https:') url = u.href; } catch (e) {}
+        var item = askEl(url ? 'a' : 'div', 'ask-link');
+        if (url) { item.href = url; item.target = '_blank'; item.rel = 'noopener noreferrer'; }
+        item.appendChild(askEl('b', '', String(i.title || '')));
+        item.appendChild(askEl('span', '', String(i.meta || '')));
+        parent.appendChild(item);
+      });
+    } else if (b.type === 'note') {
+      parent.appendChild(askEl('p', 'ask-note', String(b.text || '')));
+    } else if (b.text) {
+      parent.appendChild(askEl('p', 'ask-text', String(b.text)));
+    }
+  }
+  function answerAskAi(qRaw) {
+    var q = String(qRaw || '').trim();
+    var chat = document.getElementById('askAiChat');
+    if (!chat || !q || askBusy) return;
+    askBusy = true;
+    var btn = document.getElementById('askAiBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Tim bekerja…'; }
+    chat.appendChild(askEl('div', 'ask-q', q));
+    var busy = askEl('div', 'ask-busy', 'Koordinator menugaskan agen dan mengambil data segar…');
+    chat.appendChild(busy);
+    busy.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    var posisi = null;
+    try { posisi = { side: pos.side, mode: pos.mode, lev: pos.lev, size: pos.size, margin: pos.margin, entry: pos.entry, liq: pos.liq, tp: pos.tp, sl: pos.sl }; } catch (e) {}
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 45000) : null;
+    fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: q, agent: askAgentPilihan, context: askContext, position: posisi }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'jawaban server rusak' }; })
+        .then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || ('server menjawab ' + r.status)); return j; });
+    }).then(function (j) {
+      busy.remove();
+      askContext = j.context || askContext;
+      if (j.coordinator) {
+        var coord = askEl('div', 'ask-coord');
+        coord.appendChild(askEl('b', '', 'Koordinator'));
+        coord.appendChild(document.createTextNode(String(j.coordinator)));
+        chat.appendChild(coord);
+      }
+      (j.agents || []).forEach(function (a) {
+        var card = askEl('section', 'ask-card');
+        var head = askEl('div', 'ask-head');
+        head.appendChild(askEl('div', 'ask-icon', String(a.icon || 'RG')));
+        var judul = askEl('div');
+        judul.appendChild(askEl('h3', '', String(a.name || 'Agen')));
+        judul.appendChild(askEl('div', 'ask-role', String(a.role || '')));
+        head.appendChild(judul);
+        card.appendChild(head);
+        if (a.dataUsed && a.dataUsed.length) card.appendChild(askEl('div', 'ask-data', 'DATA DIAMBIL · ' + a.dataUsed.join(' · ')));
+        (a.blocks || []).forEach(function (b) { askRenderBlock(card, b); });
+        chat.appendChild(card);
+      });
+      if (j.followups && j.followups.length) {
+        var follow = askEl('div', 'ask-follow');
+        j.followups.forEach(function (f) {
+          var fb = askEl('button', '', String(f));
+          fb.type = 'button';
+          fb.onclick = function () { answerAskAi(f); };
+          follow.appendChild(fb);
+        });
+        chat.appendChild(follow);
+      }
+      var kaki = askEl('div', 'ask-busy', String(j.engine || '') + ' · ' + String(j.disclaimer || ''));
+      chat.appendChild(kaki);
+      kaki.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }).catch(function (err) {
+      busy.remove();
+      chat.appendChild(askEl('div', 'ask-err', err && err.name === 'AbortError'
+        ? 'Tim agen kelamaan menjawab (45 detik) — sumber data sedang tersendat. Coba lagi, tidak ada angka yang dikarang.'
+        : String(err && err.message || err)));
+    }).then(function () {
+      if (timer) clearTimeout(timer);
+      askBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Tanya'; }
+    });
+  }
+  document.querySelectorAll('#askAiTeam button').forEach(function (b) {
+    b.onclick = function () {
+      askAgentPilihan = b.dataset.agent || 'semua';
+      document.querySelectorAll('#askAiTeam button').forEach(function (x) { x.classList.toggle('active', x === b); });
+    };
+  });
   var askAiBtn = document.getElementById('askAiBtn');
   var askAiInput = document.getElementById('askAiInput');
   if (askAiBtn && askAiInput) {
-    askAiBtn.onclick = function () { answerAskAi(askAiInput.value || 'Ringkas pasar sekarang'); };
-    askAiInput.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); answerAskAi(askAiInput.value); } };
+    askAiBtn.onclick = function () { var v = askAiInput.value; askAiInput.value = ''; answerAskAi(v || 'Ringkas pasar lengkap'); };
+    askAiInput.onkeydown = function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); var v = askAiInput.value; askAiInput.value = ''; answerAskAi(v); }
+    };
   }
   document.querySelectorAll('#askAiExamples button').forEach(function (b) {
-    b.onclick = function () {
-      if (askAiInput) askAiInput.value = b.dataset.q;
-      answerAskAi(b.dataset.q);
-    };
+    b.onclick = function () { answerAskAi(b.dataset.q); };
   });
+  var askClearBtn = document.getElementById('askAiClear');
+  if (askClearBtn) askClearBtn.onclick = function () {
+    var chat = document.getElementById('askAiChat');
+    if (chat) chat.innerHTML = '';
+    askContext = null;
+  };
   updateCoinIndex();
 
   /* ===== Chart candle koin (OKX public candles) ===== */
