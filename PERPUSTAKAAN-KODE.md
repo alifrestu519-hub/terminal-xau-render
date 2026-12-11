@@ -249,6 +249,18 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
   390, 430, 768, 1024, 1440, 1728; hasil akhir 0 temuan di keadaan teruji
   sesudah perbaikan EMA/pelacak tablet-desktop.
 
+### RAK 11e — Panel elegan tenang (11 Des 2026 malam, vonis Restu)
+- Fungsi: vonis "kotak oval kurang elegan, kuning/emas mencolok semua" —
+  sudut tegas-halus (panel 10px, isi 7px, kontrol 8px), permukaan obsidian
+  datar, garis rambut lavender grey serasi paus, emas hanya aksen sampanye
+  pucat kecil, teks putih tulang/abu, hijau-merah + heatmap likuidasi diredam.
+- Berkas: `index.html` blok `RAK 11e` lapisan CSS TERAKHIR + palet CSS lama
+  diredam di tempat; warna kotak likuidasi di JS RAK 18; login `server.js`.
+- Jangan disentuh: lapisan ini vonis warna/sudut; jangan kembalikan oval
+  999px, gradasi emas penuh, atau pijar. Warna gambar tangan/EMA tetap.
+- Uji: headless 390px Beranda/Futures/Analisis/Kalender, dokumen persis 390.
+- Perintah: "oval", "mencolok", "elegan", "warna tenang", "kuningnya".
+
 ## Aturan menambah rak baru
 
 1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 23, 24, …).
