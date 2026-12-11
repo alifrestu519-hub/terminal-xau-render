@@ -5194,6 +5194,15 @@ function recordAuthFailure(ip, now) {
 // atau berkas .mp3/.mp4/.wav/.ogg/.webm), jadi kandidatnya 'none' penuh;
 // selama report-only ia hanya melapor bila ada media yang dicoba, tidak
 // memblokir apa pun.
+// manifest-src 'self' (12 Des 2026, MDN/CSP L3): tanpa direktif ini,
+// manifest-src mewarisi default-src 'self' — praktis sudah se-asal,
+// tetapi penegasan eksplisit mengunci manifest ke origin sendiri walau
+// default-src kelak dilonggarkan. Manifest asing yang lolos bisa
+// mengubah nama/ikon/start_url aplikasi terpasang (vektor phishing
+// PWA). Manifest kita satu-satunya dan se-asal (/manifest.webmanifest,
+// ikon + screenshot + start_url semua '/...' — terverifikasi isi
+// berkas), jadi kandidatnya 'self'; selama report-only ia hanya
+// melapor bila ada manifest asing yang dicoba, tidak memblokir apa pun.
 // COOP (11 Des 2026, OWASP HTTP Headers): Cross-Origin-Opener-Policy
 // same-origin mengisolasi jendela terminal dari dokumen lintas-asal —
 // situs lain yang membuka terminal (atau dibuka darinya) tidak lagi
@@ -5229,6 +5238,7 @@ const CSP_REPORT_ONLY = [
   "frame-src 'none'",
   "worker-src 'none'",
   "media-src 'none'",
+  "manifest-src 'self'",
   "base-uri 'self'",
   "frame-ancestors 'self'",
   "form-action 'self'",
