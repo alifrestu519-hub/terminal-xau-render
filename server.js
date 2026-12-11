@@ -2425,6 +2425,12 @@ function loginPage(errorText) {
 <meta name="theme-color" content="#05070f">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Terminal XAU RGJPROJECT — harga emas dan kripto live, grafik, berita ekonomi, zona, dan jurnal dalam satu terminal profesional.">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="RGJPROJECT">
 <title>RGJPROJECT · Terminal XAU</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}

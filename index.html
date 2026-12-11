@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#05070f">
 <meta name="color-scheme" content="dark">
+<!-- Identitas layar-utama HP + anti tautan-telepon: format-detection
+     mematikan deteksi otomatis iOS yang mengubah deret angka (harga,
+     zona, jurnal) menjadi tautan telepon biru yang bisa salah ketuk.
+     apple-mobile-web-app-* membuat simpan-ke-layar-utama tampil
+     standalone berjudul RGJPROJECT dengan bilah status hitam menyatu
+     latar obsidian (Apple: Configuring Web Applications). Ikon PNG
+     apple-touch-icon belum ada — iOS memakai tangkapan layar; jangan
+     pakai SVG/data-URI, tidak didukung iOS untuk ikon ini. -->
+<meta name="description" content="Terminal XAU RGJPROJECT — harga emas dan kripto live, grafik, berita ekonomi, zona, dan jurnal dalam satu terminal profesional.">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="RGJPROJECT">
 <!-- Preconnect dua asal data yang dipakai dalam detik pertama (OHLC/kalender
      biquote + ticker/candle OKX): DNS+TCP+TLS jalan duluan, fetch pertama
      tinggal satu round-trip (web.dev: hemat 100–500 ms). crossorigin wajib
