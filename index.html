@@ -2473,6 +2473,82 @@ font-weight:800;line-height:1.3;overflow-wrap:anywhere;margin-top:5px}
 #pageTekanan .page-head h2{font-size:26px}
 .tek-koin button{flex:1 1 80px;min-height:70px}
 .tek-grid{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}}
+
+/* RAK 16b — MENU SAMPING PROFESIONAL (11 Des 2026 malam, Restu dari
+   tangkapan layar: bentuknya rapikan seperti profesional, warna
+   disesuaikan). Referensi: bilah samping Apple (HIG: sasaran sentuh
+   minimal 44pt, satu warna aksen, hierarki dari bobot dan jarak,
+   warna semantik gelap) + palet 7 Apple OLED pilihan Restu (RAK 11g,
+   merek/SUMBER-WARNA.md) + Geist (RAK 11h). Ikon huruf campur-campur
+   (◈ ₿ ◎ ▥ ✦ ▩ ?) diganti SATU keluarga garis buatan kita: petak 24,
+   goresan 1,7, ujung bundar — keluarga yang sama dengan menu bawah,
+   dan Analisis/Kalender/Jurnal memakai gambar yang persis sama.
+   Sampanye keluar dari menu: ikon redup, aktif saja yang lavender
+   (sentuhan kecil sesuai RAK 11g). Keterangan dipendekkan agar muat
+   sebaris dan tidak pernah terpotong. Fungsi, rute, ID, data-tujuan,
+   dan skrip RAK 16 tidak disentuh. */
+.rgj-latar{background:rgba(0,0,0,.68)}
+.rgj-laci{left:10px;top:calc(10px + env(safe-area-inset-top));
+bottom:calc(10px + env(safe-area-inset-bottom));
+width:min(356px,calc(100vw - 36px));border-radius:20px;
+background:#1C1C1E;border:1px solid #3A3A3C;
+box-shadow:0 32px 80px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.07)}
+.rgj-laci:before{height:1px;background:linear-gradient(90deg,transparent,rgba(176,160,192,.55) 50%,transparent)}
+.rgj-laci-kepala{gap:12px;padding:16px 16px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.rgj-laci .logo-orca-laci{width:62px}
+.rgj-laci .rgj-top-merek b{font-size:15px;font-weight:750;letter-spacing:.14em}
+.rgj-laci .rgj-top-merek small{display:block;font-size:9px;font-weight:700;letter-spacing:.18em;margin-top:3px}
+.rgj-laci-tutup{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;
+border:1px solid rgba(255,255,255,.09);background:#2C2C2E;color:#AEAEB2;padding:0}
+.rgj-laci-tutup svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;
+stroke-linecap:round;stroke-linejoin:round}
+.rgj-laci-tutup:active{background:#3A3A3C;color:#FFFFFF}
+.rgj-laci-isi{padding:6px 12px 18px;scrollbar-width:thin;scrollbar-color:#3A3A3C transparent}
+.rgj-grup{margin:22px 12px 8px;font-size:11px;font-weight:700;letter-spacing:.14em;color:#AEAEB2}
+.rgj-grup:first-child{margin-top:14px}
+.rgj-grup:after{display:none}
+.rgj-isi-menu{gap:13px;min-height:62px;padding:9px 12px;margin:2px 0;border-radius:13px;
+border:1px solid transparent;background:transparent;color:#FFFFFF;
+transition:background .14s ease}
+.rgj-isi-menu:hover{background:transparent}
+@media(hover:hover){.rgj-isi-menu:hover{background:rgba(255,255,255,.05)}}
+.rgj-isi-menu:active{background:#2C2C2E}
+.rgj-isi-menu:focus-visible,.rgj-laci-tutup:focus-visible,.rgj-keluar-btn:focus-visible{
+outline:2px solid #B0A0C0;outline-offset:1px}
+.rgj-isi-menu.aktif{background:#3A3A3C;border-color:rgba(255,255,255,.08);
+box-shadow:inset 3px 0 0 #B0A0C0}
+.rgj-isi-menu .ikon{flex:0 0 38px;width:38px;height:38px;border-radius:11px;
+border:1px solid rgba(255,255,255,.07);background:#2C2C2E;color:#AEAEB2;box-shadow:none}
+.rgj-isi-menu .ikon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;
+stroke-linecap:round;stroke-linejoin:round}
+.rgj-isi-menu.aktif .ikon{background:rgba(176,160,192,.16);border-color:rgba(176,160,192,.38);color:#B0A0C0}
+.rgj-menu-teks{flex:1 1 auto;min-width:0}
+.rgj-isi-menu b{font-size:15.5px;font-weight:650;letter-spacing:-.01em;line-height:1.3;color:#FFFFFF}
+.rgj-isi-menu small{font-size:12px;font-weight:450;color:#AEAEB2;margin-top:2px;line-height:1.4}
+.rgj-isi-menu .panah{flex:0 0 auto;margin-left:auto;display:grid;place-items:center;color:rgba(174,174,178,.55)}
+.rgj-isi-menu .panah svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;
+stroke-linecap:round;stroke-linejoin:round}
+.rgj-isi-menu.aktif .panah{color:#B0A0C0}
+.rgj-laci-sesi{padding:12px 16px;border-top:1px solid rgba(255,255,255,.08);
+font-size:12.5px;color:#AEAEB2}
+.rgj-keluar-btn{min-height:44px;padding:9px 18px;border-radius:11px;font-size:13px;font-weight:700}
+.rgj-keluar-btn:active{background:#3A3A3C}
+.rgj-laci-kaki{padding:12px 16px 14px;border-top:1px solid rgba(255,255,255,.08);
+font-size:11.5px;line-height:1.65;color:#AEAEB2}
+.rgj-laci-kaki b{color:#FFFFFF;font-weight:650}
+@media(max-width:360px){
+.rgj-laci-isi{padding:6px 10px 16px}
+.rgj-isi-menu{gap:11px;padding:9px 10px}
+.rgj-isi-menu .ikon{flex-basis:36px;width:36px;height:36px}
+.rgj-isi-menu .panah{display:none}
+.rgj-laci-kepala{gap:9px;padding:14px 14px 12px}
+.rgj-laci .logo-orca-laci{width:46px}
+.rgj-laci .rgj-top-merek b{font-size:13.5px;letter-spacing:.1em}
+.rgj-laci .rgj-top-merek small{font-size:8.5px;letter-spacing:.07em}}
+/* laci terbuka = lapisan fokus: menu bawah dan balon AI minggir,
+   tidak lagi menimpa tombol Keluar (terlihat di tangkapan Restu) */
+body.rgj-kunci .bottom-nav,body.rgj-kunci .ask-bubble{opacity:0;visibility:hidden;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.rgj-isi-menu{transition:none}}
 </style>
 
 
@@ -2497,36 +2573,36 @@ font-weight:800;line-height:1.3;overflow-wrap:anywhere;margin-top:5px}
   <div class="rgj-laci-kepala">
     <img class="logo-orca-laci" src="/merek/logo-orca-280.webp" alt="" width="72" height="49" decoding="async">
     <div class="rgj-top-merek"><b>RGJPROJECT</b><small>Semua alat, satu tempat</small></div>
-    <button type="button" class="rgj-laci-tutup" id="rgjLaciTutup" aria-label="Tutup menu">✕</button>
+    <button type="button" class="rgj-laci-tutup" id="rgjLaciTutup" aria-label="Tutup menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
   <nav class="rgj-laci-isi" id="rgjLaciIsi">
     <div class="rgj-grup">PASAR</div>
-    <button type="button" class="rgj-isi-menu" data-tujuan="beranda"><span class="ikon">◈</span><span><b>Beranda · Grafik</b><small>Emas dan koin live, gambar, Analisis AI</small></span><span class="panah">›</span></button>
-    <button type="button" class="rgj-isi-menu" data-tujuan="futures"><span class="ikon">₿</span><span><b>Futures</b><small>BTC–HYPE OKX, EVAA Gate, Posisi Saya</small></span><span class="panah">›</span></button>
-    <button type="button" class="rgj-isi-menu" data-tujuan="posisi"><span class="ikon">◎</span><span><b>Posisi &amp; Simulasi</b><small>Geser modal, Enter, PnL nyata — uang mainan</small></span><span class="panah">›</span></button>
-    <button type="button" class="rgj-isi-menu" data-tujuan="analisis"><span class="ikon">▥</span><span><b>Analisis</b><small>Wawasan, matriks timeframe, tim agen</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="beranda"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5V20h16.5"/><path d="m7.5 15.5 4-4.5 3 2.5 5-6"/></svg></span><span class="rgj-menu-teks"><b>Beranda · Grafik</b><small>Emas &amp; koin live, Analisis AI</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="futures"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V6M4 9l3-3 3 3M17 4v14M14 15l3 3 3-3"/></svg></span><span class="rgj-menu-teks"><b>Futures</b><small>BTC–HYPE, EVAA, Posisi Saya</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="posisi"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.3"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg></span><span class="rgj-menu-teks"><b>Posisi &amp; Simulasi</b><small>Enter, PnL nyata, uang mainan</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="analisis"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></svg></span><span class="rgj-menu-teks"><b>Analisis</b><small>Wawasan, matriks, tim agen</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
     <div class="rgj-grup">BERITA</div>
-    <button type="button" class="rgj-isi-menu" data-tujuan="berita"><span class="ikon">✦</span><span><b>Feed Berita Hidup</b><small>Skor dampak, slider kepentingan, feed ku</small></span><span class="panah">›</span></button>
-    <button type="button" class="rgj-isi-menu" data-tujuan="kalender"><span class="ikon">▦</span><span><b>Kalender Ekonomi</b><small>Jadwal rilis jam WIB, WASPADA</small></span><span class="panah">›</span></button>
-    <button type="button" class="rgj-isi-menu" data-tujuan="rilis"><span class="ikon">◎</span><span><b>Rilis Live</b><small>Aktual vs perkiraan begitu terbit</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="berita"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H18v13a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z"/><path d="M7.5 8h7M7.5 11.5h7M7.5 15h4.5"/></svg></span><span class="rgj-menu-teks"><b>Feed Berita Hidup</b><small>Skor dampak &amp; feed sendiri</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="kalender"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17"/><path d="M8 3v4M16 3v4"/></svg></span><span class="rgj-menu-teks"><b>Kalender Ekonomi</b><small>Jadwal rilis WIB, WASPADA</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="rilis"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 5 13.5h6L9.5 21.5 19 9.5h-6.5Z"/></svg></span><span class="rgj-menu-teks"><b>Rilis Live</b><small>Aktual vs perkiraan</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
     <div class="rgj-grup">DATA</div>
-    <button type="button" class="rgj-isi-menu" data-tujuan="likuidasi"><span class="ikon">▩</span><span><b>Likuidasi Kripto</b><small>Heatmap, total, feed live bursa</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="likuidasi"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a6.5 6.5 0 0 0 6.5-6.5c0-2.2-1.2-3.8-2.4-5.4C14.9 7.5 13.7 5.6 13.5 3c-2.8 1.8-4.3 4-4.6 6.6-.7-.6-1.2-1.4-1.5-2.4C6.2 8.7 5.5 11 5.5 14.5A6.5 6.5 0 0 0 12 21Z"/></svg></span><span class="rgj-menu-teks"><b>Likuidasi Kripto</b><small>Heatmap &amp; feed live bursa</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
     <!-- RAK 27: tekanan pasar, halaman sungguhan #/tekanan -->
-    <button type="button" class="rgj-isi-menu" data-tujuan="tekanan"><span class="ikon">◐</span><span><b>Tekanan Pasar</b><small>Funding, open interest, long/short, tembok order</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="tekanan"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19a9 9 0 1 1 16 0"/><path d="M12 15l4.5-5"/><circle cx="12" cy="15" r="1.4"/></svg></span><span class="rgj-menu-teks"><b>Tekanan Pasar</b><small>Funding, OI, tembok order</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
     <div class="rgj-grup">PELACAK</div>
-    <button type="button" class="rgj-isi-menu" data-tujuan="halving"><span class="ikon">₿</span><span><b>Halving Bitcoin</b><small>Blok nyata, hitung mundur, imbalan</small></span><span class="panah">›</span></button>
-    <button type="button" class="rgj-isi-menu" data-tujuan="utang"><span class="ikon">$</span><span><b>Utang AS</b><small>Angka resmi Treasury</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="halving"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 1.5M9.5 2.5h5M12 2.5V6"/></svg></span><span class="rgj-menu-teks"><b>Halving Bitcoin</b><small>Blok nyata &amp; hitung mundur</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="utang"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5 12 4l8.5 5.5M5.5 9.5v8M10 9.5v8M14 9.5v8M18.5 9.5v8M3.5 20.5h17"/></svg></span><span class="rgj-menu-teks"><b>Utang AS</b><small>Angka resmi Treasury</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
     <div class="rgj-grup">SAYA</div>
-    <button type="button" class="rgj-isi-menu" data-tujuan="jurnal"><span class="ikon">✎</span><span><b>Jurnal &amp; Zona</b><small>Rencana, hasil, zona harga ku</small></span><span class="panah">›</span></button>
-    <button type="button" class="rgj-isi-menu" data-tujuan="keamanan"><span class="ikon">⛨</span><span><b>Keamanan</b><small>Sesi, perlindungan aktif, batas jujurnya</small></span><span class="panah">›</span></button>
-    <button type="button" class="rgj-isi-menu" id="rgjMenuAgen"><span class="ikon">✦</span><span><b>Tanya AI · Tim Agen</b><small>Emas, berita, kripto, risiko, data</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="jurnal"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7Z"/><path d="M5 19.5A1.5 1.5 0 0 1 6.5 18H19v3H6.5A1.5 1.5 0 0 1 5 19.5Z"/></svg></span><span class="rgj-menu-teks"><b>Jurnal &amp; Zona</b><small>Rencana, hasil, zona harga</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="keamanan"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.5v6c0 4.5-3 7.7-7 9.5-4-1.8-7-5-7-9.5v-6Z"/><path d="m9 11.5 2.2 2.2 4.3-4.2"/></svg></span><span class="rgj-menu-teks"><b>Keamanan</b><small>Sesi &amp; perlindungan aktif</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
+    <button type="button" class="rgj-isi-menu" id="rgjMenuAgen"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4l1.7 4.8 4.8 1.7-4.8 1.7L11 17l-1.7-4.8L4.5 10.5l4.8-1.7Z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></svg></span><span class="rgj-menu-teks"><b>Tanya AI · Tim Agen</b><small>Emas, berita, kripto, risiko</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
     <!-- RAK 26: hanya dibuka server untuk pemilik; tamu tidak melihatnya dan rutenya 404 -->
-    <button type="button" class="rgj-isi-menu" id="rgjMenuUndangan" hidden><span class="ikon">✦</span><span><b>Undangan &amp; Akun</b><small>Buat kode sekali pakai, atur akun teman</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" id="rgjMenuUndangan" hidden><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M4 20c.8-3.2 3-4.8 6-4.8 1.6 0 3 .5 4 1.4M18.5 13v6M15.5 16h6"/></svg></span><span class="rgj-menu-teks"><b>Undangan &amp; Akun</b><small>Kode sekali pakai &amp; akun</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
     <!-- RAK 28: ruang pemilik + bot kertas; tamu tidak melihatnya dan rutenya 404 -->
-    <button type="button" class="rgj-isi-menu" id="rgjMenuPemilik" hidden><span class="ikon">◆</span><span><b>Ruang Pemilik</b><small>Bot kertas XAU $10 ke $20, rapor zona ku</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" id="rgjMenuPemilik" hidden><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="16" r="4.5"/><path d="M11.2 12.8 20 4M16.5 7.5l3 3M13.8 10.2l2.4 2.4"/></svg></span><span class="rgj-menu-teks"><b>Ruang Pemilik</b><small>Bot kertas $10 ke $20, rapor</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
     <div class="rgj-grup">PEMULA</div>
-    <button type="button" class="rgj-isi-menu" id="rgjMenuTur"><span class="ikon">◎</span><span><b>Panduan Pemula</b><small>Tur singkat satu-satu, bahasa sederhana</small></span><span class="panah">›</span></button>
-    <button type="button" class="rgj-isi-menu" id="rgjMenuJelas"><span class="ikon">?</span><span><b>Jelaskan Halaman Ini</b><small>AI menerangkan halaman yang terbuka</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" id="rgjMenuTur"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></svg></span><span class="rgj-menu-teks"><b>Panduan Pemula</b><small>Tur singkat, bahasa sederhana</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
+    <button type="button" class="rgj-isi-menu" id="rgjMenuJelas"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.2A2.6 2.6 0 1 1 12 12.5v1.5"/><path d="M12 17.2h.01"/></svg></span><span class="rgj-menu-teks"><b>Jelaskan Halaman Ini</b><small>AI menerangkan halaman ini</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
   </nav>
   <div class="rgj-laci-sesi"><span id="rgjSesiTeks">Sesi terminal</span>
     <form method="post" action="/logout" onsubmit="return confirm('Keluar dari terminal di HP ini? Nanti masuk lagi pakai kata sandi.')"><button type="submit" class="rgj-keluar-btn">Keluar</button></form>

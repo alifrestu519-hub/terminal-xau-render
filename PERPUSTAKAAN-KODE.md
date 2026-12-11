@@ -29,6 +29,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | harga mati / streaming / biquote | RAK 03 | `connectBiquote`, `onTick` |
 | berita / likuidasi pasar / halving / utang | RAK 17/18/19/20 | penanda raknya |
 | menu / halaman sendiri / lipat panel | RAK 16/12b/23 | penanda raknya |
+| menu samping rapi / ikon menu / bentuk profesional / keterangan terpotong | RAK 16b | `RAK 16b`, `.rgj-isi-menu`, `.rgj-menu-teks` |
 | warna / font / logo orca | RAK 11g/11h/22b/22c | penanda raknya |
 | server lambat / CDN / cache / keamanan | RAK 24 + 02 | `RAK 24`, `setSecurityHeaders` |
 | undangan / kode sekali pakai / akun teman / matikan akun / volume / akun hilang | RAK 26 | `RAK 26`, `tanganiUndanganPemilik`, `handleDaftarPost`, `akunDariToken`, `DATA_DIR` |
@@ -883,6 +884,43 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   layar) di `~/workspace/tools/playwright-shots/`.
 - Perintah: "ruang pemilik", "bot kertas", "rapor zona", "berapa entry",
   "akurat atau meleset", "SL TP risiko".
+- RAK 28b (11 Des 2026 22.12, Restu: ruangannya panjang banget; detail
+  lengkap tanpa celah; bot bersampingan data bukan tebakan): kartu atas
+  ringkas tak dilipat (ekuitas besar, PnL, menang/kalah, entry, hari
+  ini, saklar), 13 panel lipat pola RAK 23 (`kartuLipat`, hitungan
+  segar, tombol 48px, pilihan `rgj-pemilik-lipat-v1`; posisi jalan
+  terbuka bawaan, rincian tertutup). Laporan: tabel harian WIB 16
+  kolom (`laporanHarian` server dari semua posisi), tabel SEMUA posisi
+  tertutup 43 kolom gulir mendatar (API tidak lagi 30 terakhir),
+  ringkasan total gabungan/M1/M5. Bukti data di samping keputusan:
+  `candlePemicu` OHLC dicatat saat entry/dilewati (pencatatan saja,
+  gerbang sama), syarat persis + tick dibayar + zona/ATR/RSI/spread;
+  rencana menampilkan data yang ditunggu. Uji
+  `uji-pemilik-lipat.mjs` 19/19 320/390 + unit lama 15/15.
+
+### RAK 16b — Menu samping profesional (11 Des 2026 malam, Restu dari tangkapan layar)
+- Fungsi: "tampilan menu itu bentuknya rapikan seperti profesional dan
+  warna sesuaikan". Referensi bilah samping Apple (HIG: sasaran sentuh
+  >=44pt, satu aksen, hierarki bobot+jarak) + palet 7 OLED RAK 11g +
+  Geist RAK 11h. Ikon huruf campur (◈ ₿ ◎ ▥ ✦ ▩ ?) jadi SATU keluarga
+  garis buatan kita (petak 24, goresan 1,7, ujung bundar; Analisis/
+  Kalender/Jurnal persis menu bawah); sampanye keluar dari menu, ikon
+  redup #AEAEB2, aktif saja lavender (latar #3A3A3C + bilah kiri 3px).
+  Laci #1C1C1E radius 20 lebar min(356, 100vw-36), baris 62px, judul
+  15,5/650, keterangan 12 dipendekkan agar SEBARIS di 320 pun (panah
+  sembunyi <=360), kelompok 11px tanpa garis hias, tutup/keluar 44px.
+  Laci terbuka menyembunyikan menu bawah + balon AI (dulu menimpa
+  tombol Keluar); tulisan kecil merek tampil lagi di laci.
+- Berkas: `index.html` blok CSS `RAK 16b` TERAKHIR + isi `<aside
+  id="rgjLaci">` (ikon SVG + `.rgj-menu-teks`); skrip RAK 16 identik.
+- Jangan disentuh: ID, `data-tujuan`, `hidden` undangan/pemilik, rute;
+  ikon baru wajib keluarga garis yang sama, warna baru wajib RAK 11g.
+- Uji: `~/workspace/tools/playwright-shots/uji-menu-samping-16b.mjs`
+  40/40 di 320+390 (18 butir SVG, baris 62, keterangan sebaris, aktif,
+  rute tekanan, Escape, tamu, nol error); 8 skrip `node --check` OK,
+  ID sama seperti sebelum (kembar lama `panduInput` bukan dari sini).
+  Tangkapan `uji/rak16b-menu-*.png` diperiksa mata.
+- Perintah: "rapikan menu", "seperti profesional", "warna sesuaikan".
 
 ## Aturan menambah rak baru
 
