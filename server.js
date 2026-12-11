@@ -5184,6 +5184,16 @@ function recordAuthFailure(ip, now) {
 // sw.js, workbox, register, importScripts, Blob), jadi kandidatnya
 // 'none' penuh; selama report-only ia hanya melapor bila ada worker
 // yang dicoba, tidak memblokir apa pun.
+// media-src 'none' (12 Des 2026, MDN): tanpa direktif ini, media-src
+// mewarisi default-src 'self' — artinya kandidat penegakan masih
+// mengizinkan elemen <audio>/<video>/<track> se-asal bila ada skrip
+// sisipan (mis. memutar suara tanpa izin untuk menipu atau mengganggu).
+// Terminal tidak memakai media sama sekali (terverifikasi grep
+// index.html + server.js + bot-kertas.js: tanpa <audio>, <video>,
+// <track>, new Audio, AudioContext, getUserMedia, beep, speechSynthesis,
+// atau berkas .mp3/.mp4/.wav/.ogg/.webm), jadi kandidatnya 'none' penuh;
+// selama report-only ia hanya melapor bila ada media yang dicoba, tidak
+// memblokir apa pun.
 // COOP (11 Des 2026, OWASP HTTP Headers): Cross-Origin-Opener-Policy
 // same-origin mengisolasi jendela terminal dari dokumen lintas-asal —
 // situs lain yang membuka terminal (atau dibuka darinya) tidak lagi
@@ -5218,6 +5228,7 @@ const CSP_REPORT_ONLY = [
   "object-src 'none'",
   "frame-src 'none'",
   "worker-src 'none'",
+  "media-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'self'",
   "form-action 'self'",
