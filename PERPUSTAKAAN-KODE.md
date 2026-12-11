@@ -261,6 +261,19 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 - Uji: headless 390px Beranda/Futures/Analisis/Kalender, dokumen persis 390.
 - Perintah: "oval", "mencolok", "elegan", "warna tenang", "kuningnya".
 
+### RAK 11f — Warna seimbang hidup (11 Des 2026 malam, vonis Restu)
+- Fungsi: vonis "coraknya pucat banget" sesudah 11e — target tengah:
+  obsidian dalam bernuansa violet, lavender grey paus warna utama yang
+  terasa (tombol aktif lavender sungguhan, garis, cahaya), sampanye hangat
+  secukupnya (tombol utama, aksen), hijau/merah data + heatmap jelas
+  dewasa, kontras teks kuat. Panel tegas 11e tetap.
+- Berkas: `index.html` blok `RAK 11f` lapisan CSS TERAKHIR + palet kelabu
+  lama dinaikkan jenuhnya di tempat; heatmap JS RAK 18; login `server.js`.
+- Jangan disentuh: jangan redam lagi sampai pucat, jangan naikkan sampai
+  kuning neon/gradasi emas penuh. Warna gambar tangan/EMA tetap.
+- Uji: headless 390px Beranda diperiksa mata, dokumen 390, nol error.
+- Perintah: "pucat", "corak", "seimbangkan warna", "hidup".
+
 ## Aturan menambah rak baru
 
 1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 23, 24, …).
