@@ -913,6 +913,30 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   Migrasi `migrasiBilaSiap`: putaran lama diarsip UTUH (riwayat ikut),
   menunggu posisi lama selesai. Tabel 45 kolom (lot cent+margin).
   Uji unit 17/17 + lipat 19/19.
+- RAK 28d (11 Des 2026 22.54+, Restu kirim bukti MT5 sendiri +
+  "naikkan order ke 0.1 lot" + tampilan lebar + chart zona TP/SL):
+  model `cent-2000-mt5`, SATU migrasi arsip utuh dari ons-desimal
+  maupun cent-2000 (posisi lama selesai model lamanya, spread mentah).
+  `BUKTI_MT5` satu sumber: akun Cent Metals 1:2000 fee 0% stop-out 0%;
+  chart 22.54 WIB bid 3697,78 ask 3698,13 = spread nyata $0,35 (iklan
+  "from 0.1" bukan bukti); riwayat 7 Des 5 buy 0,01 lot PERSIS 1 USC
+  per $1 => 1 lot cent = 1 ons TERBUKTI (uji lewat `pnlHarga` bot),
+  sell 0,00 vs model 0,15 = anomali jujur tak dikarang. Spread efektif
+  `spreadEfektif` = maks(biquote, lantai $0,35) simetris dari mid untuk
+  gerbang 0,15xATR (butuh ATR >=2,33, tidak dilonggarkan)/buffer/
+  entry/TP-SL/stop-out; mentah+efektif+lantai disimpan per posisi.
+  Ukuran DASAR 0,10 lot = 0,1 ons tetap tanpa martingale ($1 SL = 10
+  USC; khas M1 +-43 USC, M5 +-83 USC); pagar keras terbuka: risiko
+  baru+terbuka <= sisa jatah rugi harian, kelewat = dilewati berlabel,
+  lot tidak dikecilkan. Panel bukti MT5 + ukuran/risiko (ATR hidup).
+  Lebar RAK 16c: tepi .app 10/14px maks 1180, HP 1 kolom, >=760 dua,
+  >=1200 tiga (panel >=340px), kartu atas/grafik/posisi/tabel sebaris.
+  Grafik canvas ringan sendiri: candle tertutup cache bot
+  (`/api/pemilik/bot/grafik`, pemilik saja 404 tamu, muat 15 dtk),
+  M1/M5, zona hijau/merah tembus pandang, garis entry/TP/SL berlabel,
+  skala kanan, level jauh = penanda tepi, harga hidup tick efektif.
+  Tabel 49 kolom. Uji unit 21/21 + lipat/lebar/grafik 58/58
+  (320/390/768/980/1280, tangkapan rak28d-*).
 
 ### RAK 16b — Menu samping profesional (11 Des 2026 malam, Restu dari tangkapan layar)
 - Fungsi: "tampilan menu itu bentuknya rapikan seperti profesional dan
