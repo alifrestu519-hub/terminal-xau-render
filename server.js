@@ -3776,6 +3776,7 @@ const MEREK_TIPE = {
   'ikon-orca-192.png': 'image/png', 'ikon-orca-512.png': 'image/png',
   'ikon-orca-maskable-192.png': 'image/png', 'ikon-orca-maskable-512.png': 'image/png',
   'tangkapan-login-780.png': 'image/png',
+  'tangkapan-login-wide-1280.png': 'image/png',
   'geist.woff2': 'font/woff2', 'geist-mono.woff2': 'font/woff2',
 };
 const asetMemori = new Map();
