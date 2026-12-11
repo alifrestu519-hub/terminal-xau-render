@@ -507,6 +507,543 @@ function evaaCandles(bar) {
   });
 }
 
+/* RAK 27 — TEKANAN PASAR (server, 11 Des 2026)
+   GET /api/tekanan: funding, open interest + perubahannya, long/short,
+   dan tembok buku order untuk 6 koin yang sama dengan Futures —
+   BTC/ETH/SOL/DOGE/HYPE dari OKX Perp, EVAA dari Gate. Hanya API
+   publik resmi kedua bursa, alamat tetap, simbol dari daftar tetap
+   (FUT_INSTS + EVAA_USDT); tidak ada alamat/simbol dari pengguna.
+   Semua endpoint di bawah diverifikasi hidup dengan panggilan nyata
+   11 Des 2026 sebelum dipakai (termasuk HYPE/DOGE untuk rubik per
+   kontrak). Yang TIDAK ada dan karena itu tidak dipakai/dikarang:
+   OKX long-short-position-ratio(-contract) untuk semua akun = 404
+   (posisi long/short satu kontrak memang selalu sama besar; yang ada
+   rasio AKUN per kontrak + rasio posisi pedagang besar 5% teratas),
+   Gate order_book maks 300 level (500 dibalas TOO_BIG), riwayat OI
+   OKX 5m maks 100 titik per panggilan (titik 24 jam diambil lewat
+   parameter end, tetap data resmi 5 menitan).
+
+   Tarikan MALAS, bukan polling abadi: bursa hanya ditanya saat ada
+   yang membuka halaman, dan cache bersama membuat berapa pun
+   pengguna = satu tarikan per bagian. Riwayat OI tidak butuh
+   pengumpul sendiri karena OKX/Gate menyajikan riwayat resminya,
+   jadi restart server tidak menghilangkan apa pun di rak ini.
+   Batas laju resmi vs beban kita (paling rapat, saat halaman dibuka
+   terus): OKX books-full 10 permintaan/2 dtk per IP — kita 5 per
+   8 dtk; funding 10/2 dtk per IP+instrumen — kita 1 per menit;
+   open-interest 20/2 dtk per IP+instrumen — kita 1 per 15 dtk;
+   rubik 5/2 dtk — kita long/short 2 panggilan per 2 menit dan
+   riwayat OI 2 per 3 menit per koin; instruments 20/2 dtk — kita
+   1 per hari. Gate semua endpoint publik 200/10 dtk per endpoint
+   per IP — kita paling rapat buku order 1 per 8 dtk. Jauh di bawah
+   semuanya; gerbang 4 panggilan serentak menahan ledakan dingin
+   (15 panggilan OKX serentak terbukti timeout dari VM, RAK 09), dan
+   429/kode 50011 memicu mundur berlipat sambil menyajikan cache
+   lama berlabel stale — tidak pernah menghajar bursa yang menolak.
+
+   Kejujuran yang dibawa datanya sendiri: tiap bagian punya
+   fetchedAt (ms) + stale sendiri; bagian yang gagal tanpa cache =
+   null + alasannya di galat, koin lain tetap tampil. Tembok adalah
+   snapshot buku order saat itu — order bisa ditarik/dipasang lagi
+   kapan pun dan sebagian bisa pameran (spoofing), bukan janji
+   harga berhenti di sana. Total/tembok dihitung dalam pita ±2% dari
+   tengah buku; kedalaman persis yang diambil (level + harga
+   terjauh + apakah pita terpotong) ikut dikirim, karena 5.000 level
+   BTC hanya menjangkau ±1,6% sedangkan SOL/DOGE level jauhnya
+   sampai harga sampah — pita membuat keenam koin sebanding tanpa
+   menyembunyikan batasnya. Perubahan OI utama dalam JUMLAH KOIN
+   (USD ikut bergerak hanya karena harga bergerak); persen USD dan
+   waktu pembanding persisnya tetap disertakan. */
+const TEK_TTL = { buku: 8000, oi: 15000, funding: 60000, longShort: 120000, riwayatOi: 180000, instrumen: 24 * 3600e3, gateTicker: 5000, gateKontrak: 60000, gateStats: 150000 };
+const TEK_PITA_PCT = 2;      /* tembok/total dihitung ±2% dari tengah buku */
+const TEK_GUGUS_PCT = 0.1;   /* lebar gugus tembok: level berdekatan digabung */
+const tekCache = new Map();  // kunci -> {data, at, gagalSampai, gagalBerturut, galat}
+const tekInflight = new Map();
+
+/* Gerbang serentak: maks 4 panggilan bursa berjalan bersamaan,
+   sisanya antre. Loader tidak boleh memanggil tekAmbil lain di
+   dalamnya (bisa mengunci gerbang) — kebutuhan berurutan seperti
+   nilai kontrak diambil SEBELUM bagian yang memakainya. */
+let tekJalan = 0;
+const tekAntre = [];
+async function tekTerbatas(loader) {
+  /* Yang antre menerima slot serahan di bawah, jadi tidak menghitung
+     slot baru; hanya yang langsung jalan yang menambah hitungan. */
+  if (tekJalan >= 4) await new Promise((r) => tekAntre.push(r));
+  else tekJalan++;
+  try { return await loader(); } finally {
+    /* Slot diserahkan langsung ke antrean berikutnya supaya tidak
+       ada celah yang direbut pemanggil baru. */
+    const berikut = tekAntre.shift();
+    if (berikut) berikut(); else tekJalan--;
+  }
+}
+
+/* Satu bagian data: cache bersama + single-flight + mundur saat
+   gagal. Tidak pernah melempar — hasilnya {data|null, fetchedAt,
+   stale, galat} supaya satu bagian tersendat tidak membunuh
+   halaman. Selama masa mundur bursa tidak ditanya lagi sama sekali:
+   cache lama (bila ada) disajikan berlabel stale, tanpa cache
+   bagiannya null dengan alasan terakhir. */
+function tekAmbil(kunci, ttlMs, loader) {
+  const kini = Date.now();
+  const e = tekCache.get(kunci);
+  if (e && e.data != null && kini - e.at < ttlMs) return Promise.resolve({ data: e.data, fetchedAt: e.at, stale: false, galat: null });
+  if (tekInflight.has(kunci)) return tekInflight.get(kunci);
+  if (e && kini < e.gagalSampai) {
+    return Promise.resolve(e.data != null
+      ? { data: e.data, fetchedAt: e.at, stale: true, galat: e.galat }
+      : { data: null, fetchedAt: null, stale: false, galat: e.galat });
+  }
+  const job = tekTerbatas(loader)
+    .then((data) => {
+      const at = Date.now();
+      tekCache.set(kunci, { data, at, gagalSampai: 0, gagalBerturut: 0, galat: null });
+      return { data, fetchedAt: at, stale: false, galat: null };
+    })
+    .catch((err) => {
+      const mentah = String(err && err.message || err).slice(0, 200);
+      /* Rincian hulu hanya ke log (pola upstreamError RAK 14): yang
+         keluar ke halaman cukup golongannya, bukan pesan proxy/
+         pustaka. Pesan "kosong" buatan kita sendiri boleh lewat. */
+      const pesan = /429|50011/.test(mentah) ? 'dibatasi laju bursa — menunggu sebelum mencoba lagi'
+        : /timeout|timed out/i.test(mentah) ? 'bursa tidak menjawab tepat waktu'
+        : /HTTP (\d{3})/.test(mentah) ? 'bursa membalas HTTP ' + mentah.match(/HTTP (\d{3})/)[1]
+        : /kosong|tidak ada|rusak/.test(mentah) ? mentah.slice(0, 120)
+        : 'sumber tersendat';
+      const lama = tekCache.get(kunci) || { data: null, at: 0, gagalBerturut: 0 };
+      const berturut = (lama.gagalBerturut || 0) + 1;
+      /* Ditolak karena laju (HTTP 429 / kode OKX 50011) mundur jauh
+         lebih lama daripada tersendat biasa, berlipat tiap gagal. */
+      const kenaLaju = /429|50011/.test(mentah);
+      const mundur = kenaLaju
+        ? Math.min(240000, 20000 * 2 ** (berturut - 1))
+        : Math.min(60000, 5000 * 2 ** (berturut - 1));
+      tekCache.set(kunci, { data: lama.data, at: lama.at, gagalSampai: Date.now() + mundur, gagalBerturut: berturut, galat: pesan });
+      console.error('[tekanan]', kunci, mentah, '— mundur', Math.round(mundur / 1000) + 'dtk');
+      return lama.data != null
+        ? { data: lama.data, fetchedAt: lama.at, stale: true, galat: pesan }
+        : { data: null, fetchedAt: null, stale: false, galat: pesan };
+    })
+    .finally(() => tekInflight.delete(kunci));
+  tekInflight.set(kunci, job);
+  return job;
+}
+
+const tekAngka = (x) => (x != null && x !== '' && Number.isFinite(Number(x)) ? Number(x) : null);
+const tekBulat = (x, desimal) => (x == null || !Number.isFinite(x) ? null : Number(x.toFixed(desimal)));
+function tekOkxData(j, label) {
+  if (!j || String(j.code) !== '0' || !Array.isArray(j.data) || !j.data.length) {
+    throw new Error(label + ' kosong' + (j && j.code && String(j.code) !== '0' ? ' (kode OKX ' + j.code + ')' : ''));
+  }
+  return j.data;
+}
+/* Bagian jadi untuk JSON: data + umur sendiri, atau null. */
+function tekBagian(hasil, ubah) {
+  if (!hasil || hasil.data == null) return null;
+  const isi = ubah ? ubah(hasil.data) : hasil.data;
+  if (isi == null) return null;
+  const out = { ...isi, fetchedAt: hasil.fetchedAt, stale: Boolean(hasil.stale) };
+  if (hasil.stale && hasil.galat) out.staleAlasan = hasil.galat;
+  return out;
+}
+/* Perubahan OI vs titik riwayat terdekat ke sasaran. Titik bursa
+   5 menitan, jadi selisih nyata bisa meleset beberapa menit dari
+   nama rentangnya — waktu pembanding + selisih menit persisnya
+   ikut dikirim, dan di luar toleransi hasilnya null, bukan tebakan. */
+function tekPerubahanOi(kiniKoin, kiniUsd, kiniAt, titik, mundurMs, toleransiMs) {
+  if (!Array.isArray(titik) || !titik.length || !(kiniKoin > 0)) return null;
+  const sasaran = kiniAt - mundurMs;
+  let best = null;
+  for (const t of titik) if (!best || Math.abs(t.t - sasaran) < Math.abs(best.t - sasaran)) best = t;
+  if (!best || Math.abs(best.t - sasaran) > toleransiMs || !(best.koin > 0)) return null;
+  return {
+    pctKoin: tekBulat((kiniKoin / best.koin - 1) * 100, 4),
+    pctUsd: kiniUsd > 0 && best.usd > 0 ? tekBulat((kiniUsd / best.usd - 1) * 100, 4) : null,
+    waktuPembanding: best.t,
+    selisihMenit: tekBulat((kiniAt - best.t) / 60000, 1),
+  };
+}
+function tekSemuaPerubahan(kiniKoin, kiniUsd, kiniAt, titik) {
+  return {
+    m5: tekPerubahanOi(kiniKoin, kiniUsd, kiniAt, titik, 5 * 60e3, 8 * 60e3),
+    j1: tekPerubahanOi(kiniKoin, kiniUsd, kiniAt, titik, 3600e3, 12 * 60e3),
+    j24: tekPerubahanOi(kiniKoin, kiniUsd, kiniAt, titik, 24 * 3600e3, 30 * 60e3),
+  };
+}
+
+/* Ringkasan buku order dari level nyata [{harga, koin, order}]
+   urut terbaik dulu. Tembok = level harga persis terbesar menurut
+   nilai USD dalam pita; gugus = level berdekatan digabung per 0,1%
+   karena tembok sungguhan sering tersebar di banyak tick (tick BTC
+   OKX hanya 0,1 dolar). Keduanya hitungan dari snapshot yang sama,
+   bukan data tambahan. */
+function tekRingkasBuku(bids, asks, waktuBursa) {
+  const bersih = (a) => a.filter((l) => l.harga > 0 && l.koin > 0);
+  bids = bersih(bids); asks = bersih(asks);
+  if (!bids.length || !asks.length) throw new Error('buku order kosong');
+  const tengah = (bids[0].harga + asks[0].harga) / 2;
+  const dalamPita = (a) => a.filter((l) => Math.abs(l.harga / tengah - 1) * 100 <= TEK_PITA_PCT);
+  const sisi = (level) => {
+    const pita = dalamPita(level);
+    const tembok = pita.slice()
+      .sort((a, b) => b.harga * b.koin - a.harga * a.koin).slice(0, 8)
+      .map((l) => ({
+        harga: l.harga, koin: tekBulat(l.koin, 8), usd: tekBulat(l.harga * l.koin, 2),
+        jarakPct: tekBulat((l.harga / tengah - 1) * 100, 4),
+        jumlahOrder: l.order != null ? l.order : null,
+      }));
+    const keranjang = new Map();
+    for (const l of pita) {
+      const i = Math.floor(((l.harga / tengah - 1) * 100) / TEK_GUGUS_PCT);
+      const k = keranjang.get(i) || { i, koin: 0, usd: 0, level: 0 };
+      k.koin += l.koin; k.usd += l.harga * l.koin; k.level++;
+      keranjang.set(i, k);
+    }
+    const gugus = [...keranjang.values()].sort((a, b) => b.usd - a.usd).slice(0, 5).map((k) => {
+      const bawah = tengah * (1 + k.i * TEK_GUGUS_PCT / 100);
+      const atas = tengah * (1 + (k.i + 1) * TEK_GUGUS_PCT / 100);
+      return {
+        hargaBawah: tekBulat(bawah, 8), hargaAtas: tekBulat(atas, 8),
+        koin: tekBulat(k.koin, 8), usd: tekBulat(k.usd, 2), level: k.level,
+        jarakPct: tekBulat(((bawah + atas) / 2 / tengah - 1) * 100, 4),
+      };
+    });
+    return {
+      pita, tembok, gugus,
+      totalKoin: pita.reduce((n, l) => n + l.koin, 0),
+      totalUsd: pita.reduce((n, l) => n + l.harga * l.koin, 0),
+    };
+  };
+  const b = sisi(bids); const a = sisi(asks);
+  const jauhBid = bids[bids.length - 1].harga; const jauhAsk = asks[asks.length - 1].harga;
+  return {
+    acuanTengahBuku: tengah,
+    bidTerbaik: bids[0].harga, askTerbaik: asks[0].harga,
+    spreadPct: tekBulat((asks[0].harga / bids[0].harga - 1) * 100, 5),
+    waktuBursa: waktuBursa || null,
+    kedalaman: {
+      pitaPct: TEK_PITA_PCT, lebarGugusPct: TEK_GUGUS_PCT,
+      levelDiambilBid: bids.length, levelDiambilAsk: asks.length,
+      hargaBidTerjauh: jauhBid, hargaAskTerjauh: jauhAsk,
+      jarakBidTerjauhPct: tekBulat((jauhBid / tengah - 1) * 100, 3),
+      jarakAskTerjauhPct: tekBulat((jauhAsk / tengah - 1) * 100, 3),
+      levelDalamPitaBid: b.pita.length, levelDalamPitaAsk: a.pita.length,
+      /* true = level yang diambil habis sebelum tepi pita, jadi
+         total sisi itu batas bawah, bukan seluruh ±2%. */
+      pitaTerpotongBid: Math.abs(jauhBid / tengah - 1) * 100 < TEK_PITA_PCT,
+      pitaTerpotongAsk: Math.abs(jauhAsk / tengah - 1) * 100 < TEK_PITA_PCT,
+    },
+    totalBidKoin: tekBulat(b.totalKoin, 8), totalAskKoin: tekBulat(a.totalKoin, 8),
+    totalBidUsd: tekBulat(b.totalUsd, 2), totalAskUsd: tekBulat(a.totalUsd, 2),
+    rasioBidAskUsd: a.totalUsd > 0 ? tekBulat(b.totalUsd / a.totalUsd, 4) : null,
+    ketidakseimbanganPct: (b.totalUsd + a.totalUsd) > 0
+      ? tekBulat((b.totalUsd - a.totalUsd) / (b.totalUsd + a.totalUsd) * 100, 3) : null,
+    tembokBid: b.tembok, tembokAsk: a.tembok,
+    gugusBid: b.gugus, gugusAsk: a.gugus,
+  };
+}
+
+/* Mark, open interest, dan nilai kontrak kelima koin masing-masing
+   SATU panggilan semua-SWAP resmi (terverifikasi: mark 564 baris
+   ±48KB, OI ±78KB, instrumen ±606KB sekali sehari) — bukan lima
+   panggilan per bagian, dan tidak menumpang ticker Futures yang
+   sepuluh panggilan serentaknya terbukti timeout dari VM saat rak
+   ini diuji. Hanya baris daftar tetap kita yang disimpan. */
+function tekBersamaOkx() {
+  const saring = (rows, buat) => {
+    const perInst = {};
+    for (const d of rows) if (FUT_INSTS.includes(d.instId)) perInst[d.instId] = buat(d);
+    if (!Object.keys(perInst).length) throw new Error('baris koin kita tidak ada');
+    return { perInst };
+  };
+  return Promise.all([
+    tekAmbil('tek:mark-okx', TEK_TTL.buku, async () => saring(
+      tekOkxData(await okxGetJson('/api/v5/public/mark-price?instType=SWAP'), 'mark price OKX'),
+      (d) => ({ harga: tekAngka(d.markPx), waktuBursa: tekAngka(d.ts) }))),
+    tekAmbil('tek:oi-okx', TEK_TTL.oi, async () => saring(
+      tekOkxData(await okxGetJson('/api/v5/public/open-interest?instType=SWAP'), 'open interest OKX'),
+      (d) => ({ kontrak: tekAngka(d.oi), koin: tekAngka(d.oiCcy), usd: tekAngka(d.oiUsd), waktuBursa: tekAngka(d.ts) }))),
+    tekAmbil('tek:instr-okx', TEK_TTL.instrumen, async () => saring(
+      tekOkxData(await okxGetJson('/api/v5/public/instruments?instType=SWAP'), 'instrumen OKX'),
+      (d) => ({ koinPerKontrak: (tekAngka(d.ctVal) || 0) * (tekAngka(d.ctMult) || 1) }))),
+  ]).then(([mark, oi, instr]) => ({ mark, oi, instr }));
+}
+
+/* --- OKX per koin --- */
+async function tekKoinOkx(inst, bersama) {
+  const sym = inst.split('-')[0];
+  const galat = {};
+  /* Nilai kontrak resmi (BTC 0,01, DOGE 1000, dst) dari bagian
+     bersama — ukuran buku OKX dalam kontrak, tanpa ini jumlah
+     koin/USD tembok salah. */
+  const instrBaris = bersama.instr.data && bersama.instr.data.perInst[inst];
+  const instr = instrBaris && instrBaris.koinPerKontrak > 0
+    ? { data: instrBaris, fetchedAt: bersama.instr.fetchedAt, stale: bersama.instr.stale, galat: null }
+    : { data: null, fetchedAt: null, stale: false, galat: bersama.instr.galat || 'nilai kontrak ' + sym + ' tidak ada' };
+  const oiBaris = bersama.oi.data && bersama.oi.data.perInst[inst];
+  const oi = oiBaris && oiBaris.koin > 0 && oiBaris.usd > 0
+    ? { data: oiBaris, fetchedAt: bersama.oi.fetchedAt, stale: bersama.oi.stale, galat: bersama.oi.galat }
+    : { data: null, fetchedAt: null, stale: false, galat: bersama.oi.galat || 'open interest ' + sym + ' kosong' };
+  const [funding, riwayat, ls, buku] = await Promise.all([
+    tekAmbil('tek:funding:' + sym, TEK_TTL.funding, async () => {
+      const d = tekOkxData(await okxGetJson('/api/v5/public/funding-rate?instId=' + inst), 'funding ' + sym)[0];
+      const rate = tekAngka(d.fundingRate);
+      /* fundingTime = pembayaran BERIKUTNYA (terbukti di masa depan
+         saat diverifikasi); nextFundingTime satu periode sesudahnya. */
+      const bayar = tekAngka(d.fundingTime); const sebelum = tekAngka(d.prevFundingTime);
+      if (rate == null || !bayar) throw new Error('funding ' + sym + ' kosong');
+      const intervalJam = sebelum && bayar > sebelum ? tekBulat((bayar - sebelum) / 3600e3, 3) : null;
+      return {
+        rate, waktuBayarBerikutnya: bayar, intervalJam,
+        rateTerakhirDibayar: tekAngka(d.settFundingRate),
+        premium: tekAngka(d.premium),
+        /* Turunan bila rate saat ini bertahan setahun — labelnya
+           wajib ikut, rate aslinya berubah tiap periode. */
+        perkiraanTahunanPct: intervalJam ? tekBulat(rate * (365 * 24 / intervalJam) * 100, 3) : null,
+        waktuBursa: tekAngka(d.ts),
+      };
+    }),
+    tekAmbil('tek:riwayat-oi:' + sym, TEK_TTL.riwayatOi, async () => {
+      /* Riwayat resmi 5 menitan per kontrak: 100 titik terakhir
+         (±8 jam, untuk 5m/1j) + titik di sekitar 24 jam lalu lewat
+         end. Berurutan di dalam satu slot gerbang. */
+      const baca = (rows) => rows.map((r) => ({ t: tekAngka(r[0]), koin: tekAngka(r[2]), usd: tekAngka(r[3]) }))
+        .filter((t) => t.t && t.koin > 0);
+      const dekat = baca(tekOkxData(await okxGetJson(
+        '/api/v5/rubik/stat/contracts/open-interest-history?instId=' + inst + '&period=5m&limit=100'), 'riwayat OI ' + sym));
+      let jauh = [];
+      try {
+        jauh = baca(tekOkxData(await okxGetJson(
+          '/api/v5/rubik/stat/contracts/open-interest-history?instId=' + inst + '&period=5m&limit=9&end='
+          + (Date.now() - 24 * 3600e3 + 20 * 60e3)), 'riwayat OI 24j ' + sym));
+      } catch (_) { /* 24j jadi null jujur, 5m/1j tetap hidup */ }
+      if (!dekat.length) throw new Error('riwayat OI ' + sym + ' kosong');
+      return { titik: dekat.concat(jauh) };
+    }),
+    tekAmbil('tek:ls:' + sym, TEK_TTL.longShort, async () => {
+      const rows = tekOkxData(await okxGetJson(
+        '/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=' + inst + '&period=5m&limit=1'), 'long/short ' + sym);
+      const rasio = tekAngka(rows[0][1]);
+      if (!(rasio > 0)) throw new Error('long/short ' + sym + ' kosong');
+      /* Pedagang besar (5% nilai posisi teratas): rasio POSISI,
+         beda populasi dari rasio akun — gagalnya tidak membunuh
+         rasio akun. */
+      let besar = null;
+      try {
+        const t = tekOkxData(await okxGetJson(
+          '/api/v5/rubik/stat/contracts/long-short-position-ratio-contract-top-trader?instId=' + inst + '&period=5m&limit=1'), 'pedagang besar ' + sym);
+        const r = tekAngka(t[0][1]);
+        if (r > 0) besar = { rasioPosisi: r, pctLong: tekBulat(r / (1 + r) * 100, 3), pctShort: tekBulat(100 / (1 + r), 3), waktuData: tekAngka(t[0][0]) };
+      } catch (_) { besar = null; }
+      return {
+        rasioAkun: rasio,
+        /* OKX hanya memberi rasio; persen ini turunan hitungan
+           persis dari rasio itu, jumlah akunnya tidak diterbitkan. */
+        pctLong: tekBulat(rasio / (1 + rasio) * 100, 3),
+        pctShort: tekBulat(100 / (1 + rasio), 3),
+        akunLong: null, akunShort: null,
+        periode: '5m', waktuData: tekAngka(rows[0][0]),
+        cakupan: 'akun net long vs net short kontrak ini di OKX saja',
+        pedagangBesar: besar,
+      };
+    }),
+    instr.data == null
+      ? Promise.resolve({ data: null, fetchedAt: null, stale: false, galat: instr.galat || 'nilai kontrak tidak ada' })
+      : tekAmbil('tek:buku:' + sym, TEK_TTL.buku, async () => {
+        const d = tekOkxData(await okxGetJson('/api/v5/market/books-full?instId=' + inst + '&sz=5000'), 'buku order ' + sym)[0];
+        const per = instr.data.koinPerKontrak;
+        const level = (a) => (Array.isArray(a) ? a : []).map((r) => ({
+          harga: tekAngka(r[0]), koin: (tekAngka(r[1]) || 0) * per, order: tekAngka(r[2]), /* books-full: [harga, kontrak, jumlah order] */
+        })).filter((l) => l.harga > 0);
+        return tekRingkasBuku(level(d.bids), level(d.asks), tekAngka(d.ts));
+      }),
+  ]);
+  if (funding.data == null) galat.funding = funding.galat;
+  if (oi.data == null) galat.openInterest = oi.galat;
+  if (ls.data == null) galat.longShort = ls.galat;
+  if (buku.data == null) galat.tembok = buku.galat;
+
+  /* Harga acuan: mark resmi OKX dari bagian bersama. Mark gagal =
+     tengah buku order berlabel apa adanya, tidak menyamar jadi mark.
+     terakhir null untuk OKX di rak ini: panggilan mark semua-SWAP
+     tidak membawanya dan halaman Futures sudah punya tickernya
+     sendiri — tidak ada tarikan tambahan hanya untuk itu. */
+  let hargaAcuan = null;
+  const m = bersama.mark.data && bersama.mark.data.perInst[inst];
+  if (m && m.harga > 0) {
+    hargaAcuan = { harga: m.harga, label: 'mark price OKX Perp', terakhir: null, waktuBursa: m.waktuBursa, fetchedAt: bersama.mark.fetchedAt, stale: Boolean(bersama.mark.stale) };
+  } else if (buku.data) {
+    hargaAcuan = { harga: buku.data.acuanTengahBuku, label: 'tengah buku order OKX (mark gagal diambil)', terakhir: null, waktuBursa: buku.data.waktuBursa, fetchedAt: buku.fetchedAt, stale: Boolean(buku.stale) };
+  }
+  if (!hargaAcuan) galat.hargaAcuan = 'mark dan buku order sama-sama gagal';
+
+  return {
+    sym, sumber: 'OKX Perp', kontrak: inst, hargaAcuan,
+    funding: tekBagian(funding),
+    openInterest: tekBagian(oi, (d) => ({
+      usd: tekBulat(d.usd, 2), koin: d.koin, kontrak: d.kontrak, waktuBursa: d.waktuBursa,
+      usdDari: 'oiUsd resmi OKX',
+      perubahan: riwayat.data
+        ? tekSemuaPerubahan(d.koin, d.usd, d.waktuBursa || Date.now(), riwayat.data.titik)
+        : { m5: null, j1: null, j24: null },
+      riwayatFetchedAt: riwayat.fetchedAt, riwayatStale: Boolean(riwayat.stale),
+      ...(riwayat.data ? {} : { perubahanCatatan: 'riwayat OI resmi gagal diambil: ' + (riwayat.galat || 'tidak diketahui') }),
+    })),
+    longShort: tekBagian(ls),
+    tembok: tekBagian(buku),
+    ...(Object.keys(galat).length ? { galat } : {}),
+  };
+}
+
+/* --- EVAA Gate --- */
+async function tekKoinEvaa() {
+  const galat = {};
+  const ticker = await tekAmbil('tek:gate-ticker', TEK_TTL.gateTicker, async () => {
+    const j = await gateGetJson('/api/v4/futures/usdt/tickers?contract=EVAA_USDT');
+    const d = Array.isArray(j) && j[0];
+    if (!d || d.contract !== 'EVAA_USDT' || !(tekAngka(d.mark_price) > 0)) throw new Error('ticker EVAA kosong');
+    return {
+      mark: tekAngka(d.mark_price), terakhir: tekAngka(d.last),
+      totalSize: tekAngka(d.total_size), quanto: tekAngka(d.quanto_multiplier) || 1,
+      waktuBursa: tekAngka(d.cur_time),
+    };
+  });
+  const [kontrak, stats, buku] = await Promise.all([
+    tekAmbil('tek:gate-kontrak', TEK_TTL.gateKontrak, async () => {
+      const d = await gateGetJson('/api/v4/futures/usdt/contracts/EVAA_USDT');
+      if (!d || d.name !== 'EVAA_USDT') throw new Error('kontrak EVAA kosong');
+      const rate = tekAngka(d.funding_rate);
+      const bayarDetik = tekAngka(d.funding_next_apply);
+      const intervalDetik = tekAngka(d.funding_interval);
+      if (rate == null || !bayarDetik) throw new Error('funding EVAA kosong');
+      const intervalJam = intervalDetik ? tekBulat(intervalDetik / 3600, 3) : null;
+      return {
+        rate, waktuBayarBerikutnya: bayarDetik * 1000, intervalJam,
+        rateTerakhirDibayar: null, /* Gate tidak menerbitkannya di kontrak; stats punya last_funding_rate per 5m */
+        premium: null,
+        perkiraanTahunanPct: intervalJam ? tekBulat(rate * (365 * 24 / intervalJam) * 100, 3) : null,
+        waktuBursa: null,
+      };
+    }),
+    tekAmbil('tek:gate-stats', TEK_TTL.gateStats, async () => {
+      /* contract_stats 5m resmi Gate: OI + long/short + pedagang
+         besar dalam satu deret. 300 titik = ±25 jam, cukup untuk
+         pembanding 24 jam tanpa pengumpul sendiri. */
+      const j = await gateGetJson('/api/v4/futures/usdt/contract_stats?contract=EVAA_USDT&interval=5m&limit=300');
+      if (!Array.isArray(j) || !j.length) throw new Error('statistik kontrak EVAA kosong');
+      return { baris: j.filter((r) => r && tekAngka(r.time)) };
+    }),
+    ticker.data == null
+      ? Promise.resolve({ data: null, fetchedAt: null, stale: false, galat: ticker.galat || 'ticker EVAA tidak ada' })
+      : tekAmbil('tek:buku:EVAA', TEK_TTL.buku, async () => {
+        /* 300 = batas keras Gate (500 dibalas TOO_BIG saat diuji). */
+        const d = await gateGetJson('/api/v4/futures/usdt/order_book?contract=EVAA_USDT&limit=300&with_id=true');
+        if (!d || !Array.isArray(d.bids) || !Array.isArray(d.asks)) throw new Error('buku order EVAA kosong');
+        const per = ticker.data.quanto;
+        const level = (a) => a.map((r) => ({ harga: tekAngka(r.p), koin: (tekAngka(r.s) || 0) * per, order: null }))
+          .filter((l) => l.harga > 0);
+        return tekRingkasBuku(level(d.bids), level(d.asks), tekAngka(d.current) ? Math.round(tekAngka(d.current) * 1000) : null);
+      }),
+  ]);
+
+  const baris = stats.data ? stats.data.baris : [];
+  const akhir = baris.length ? baris[baris.length - 1] : null;
+  const quanto = ticker.data ? ticker.data.quanto : 1;
+  let openInterest = null;
+  if (ticker.data && ticker.data.totalSize > 0) {
+    const koin = ticker.data.totalSize * quanto;
+    const usd = koin * ticker.data.mark;
+    const titik = baris.map((r) => ({ t: tekAngka(r.time) * 1000, koin: (tekAngka(r.open_interest) || 0) * quanto, usd: tekAngka(r.open_interest_usd) }))
+      .filter((t) => t.t && t.koin > 0);
+    openInterest = {
+      usd: tekBulat(usd, 2), koin, kontrak: ticker.data.totalSize,
+      waktuBursa: ticker.data.waktuBursa,
+      usdDari: 'dihitung: total_size ticker Gate × quanto × mark price (Gate tidak menerbitkan OI USD seketika; riwayatnya resmi dari contract_stats)',
+      perubahan: titik.length
+        ? tekSemuaPerubahan(koin, usd, ticker.data.waktuBursa || Date.now(), titik)
+        : { m5: null, j1: null, j24: null },
+      riwayatFetchedAt: stats.fetchedAt, riwayatStale: Boolean(stats.stale),
+      ...(titik.length ? {} : { perubahanCatatan: 'contract_stats Gate gagal diambil: ' + (stats.galat || 'tidak diketahui') }),
+      fetchedAt: ticker.fetchedAt, stale: Boolean(ticker.stale),
+      ...(ticker.stale && ticker.galat ? { staleAlasan: ticker.galat } : {}),
+    };
+  } else galat.openInterest = ticker.galat || 'total_size EVAA kosong';
+
+  let longShort = null;
+  if (akhir && tekAngka(akhir.lsr_account) > 0) {
+    const rasio = tekAngka(akhir.lsr_account);
+    const akunLong = tekAngka(akhir.long_users); const akunShort = tekAngka(akhir.short_users);
+    const totalAkun = (akunLong || 0) + (akunShort || 0);
+    const rBesar = tekAngka(akhir.top_lsr_size);
+    longShort = {
+      rasioAkun: rasio,
+      pctLong: totalAkun ? tekBulat(akunLong / totalAkun * 100, 3) : tekBulat(rasio / (1 + rasio) * 100, 3),
+      pctShort: totalAkun ? tekBulat(akunShort / totalAkun * 100, 3) : tekBulat(100 / (1 + rasio), 3),
+      akunLong, akunShort,
+      periode: '5m', waktuData: tekAngka(akhir.time) * 1000,
+      cakupan: 'akun long vs short EVAA_USDT di Gate saja (contract_stats)',
+      pedagangBesar: rBesar > 0 ? {
+        rasioPosisi: rBesar, pctLong: tekBulat(rBesar / (1 + rBesar) * 100, 3),
+        pctShort: tekBulat(100 / (1 + rBesar), 3), waktuData: tekAngka(akhir.time) * 1000,
+        catatan: 'top_lsr_size Gate — definisi pedagang besar Gate, tidak sama persis dengan 5% teratas OKX',
+      } : null,
+      fetchedAt: stats.fetchedAt, stale: Boolean(stats.stale),
+      ...(stats.stale && stats.galat ? { staleAlasan: stats.galat } : {}),
+    };
+  } else galat.longShort = stats.galat || 'lsr_account EVAA kosong';
+
+  if (kontrak.data == null) galat.funding = kontrak.galat;
+  if (buku.data == null) galat.tembok = buku.galat;
+  let hargaAcuan = null;
+  if (ticker.data) {
+    hargaAcuan = { harga: ticker.data.mark, label: 'mark price Gate Perp', terakhir: ticker.data.terakhir, waktuBursa: ticker.data.waktuBursa, fetchedAt: ticker.fetchedAt, stale: Boolean(ticker.stale) };
+  } else if (buku.data) {
+    hargaAcuan = { harga: buku.data.acuanTengahBuku, label: 'tengah buku order Gate (ticker gagal diambil)', terakhir: null, waktuBursa: buku.data.waktuBursa, fetchedAt: buku.fetchedAt, stale: Boolean(buku.stale) };
+  }
+  if (!hargaAcuan) galat.hargaAcuan = 'ticker dan buku order sama-sama gagal';
+
+  return {
+    sym: 'EVAA', sumber: 'Gate.io Perp', kontrak: 'EVAA_USDT', hargaAcuan,
+    funding: tekBagian(kontrak, (d) => ({
+      ...d,
+      rateTerakhirDibayar: akhir ? tekAngka(akhir.last_funding_rate) : null,
+    })),
+    openInterest, longShort,
+    tembok: tekBagian(buku),
+    ...(Object.keys(galat).length ? { galat } : {}),
+  };
+}
+
+async function tekananPasar() {
+  /* EVAA tidak menunggu OKX: keduanya mulai bersamaan, gerbang 4
+     panggilan yang mengatur kerapatannya. */
+  const janjiEvaa = tekKoinEvaa();
+  const bersama = await tekBersamaOkx();
+  const koin = await Promise.all([
+    ...FUT_INSTS.map((inst) => tekKoinOkx(inst, bersama)),
+    janjiEvaa,
+  ]);
+  return {
+    ok: true,
+    dibuatPada: Date.now(),
+    koin,
+    cacheDetik: {
+      tembok: TEK_TTL.buku / 1000, openInterest: TEK_TTL.oi / 1000,
+      funding: TEK_TTL.funding / 1000, longShort: TEK_TTL.longShort / 1000,
+      riwayatOi: TEK_TTL.riwayatOi / 1000,
+    },
+    catatan: [
+      'Satu bursa per koin: BTC/ETH/SOL/DOGE/HYPE hanya OKX Perp, EVAA hanya Gate — bukan gabungan seluruh pasar, jadi angkanya lebih kecil dari agregator multi-bursa.',
+      'Tembok adalah snapshot buku order saat fetchedAt-nya: order bisa ditarik atau dipasang lagi kapan pun dan sebagian bisa sekadar pameran, bukan jaminan harga berhenti di sana. Total dan tembok dihitung dalam pita ±2% dari tengah buku; pitaTerpotong true berarti level yang diambil habis sebelum tepi pita dan total sisi itu batas bawah.',
+      'Perubahan open interest utama pctKoin (jumlah koin); pctUsd ikut bergerak hanya karena harga bergerak. Pembandingnya titik riwayat resmi 5 menitan terdekat — selisihMenit adalah jarak persisnya.',
+      'Long/short adalah rasio AKUN, bukan uang: posisi long dan short satu kontrak selalu sama besar. Pedagang besar terpisah populasinya (OKX 5% nilai posisi teratas; Gate top_lsr_size).',
+      'Funding rate adalah rate periode berjalan dan masih bisa berubah sampai waktu bayar; perkiraanTahunanPct hanya turunan bila rate itu bertahan setahun.',
+      'stale true = bursa gagal/ditolak laju dan yang disajikan cache lama dengan fetchedAt aslinya. Bagian null = belum pernah berhasil diambil; alasannya di galat.',
+    ],
+  };
+}
+
 /* RAK 08 — BERITA/KALENDER SERVER */
 /* ===== Berita pasar nyata + kalender ekonomi via server (11 Des 2026) =====
    Sumber terbukti hidup saat dipasang, gratis tanpa kunci:
@@ -2235,6 +2772,7 @@ const JELAS_HALAMAN = {
   kalender: ['Kalender Ekonomi', 'Jadwal pengumuman ekonomi dunia dalam jam WIB. Yang berdampak tinggi ditandai, dan banner WASPADA muncul menjelang pengumuman besar.', 'Buat pemula, gunanya sederhana: tahu kapan pasar akan liar, supaya tidak kaget dan tidak membuka posisi persis sebelum pengumuman besar.'],
   rilis: ['Rilis Live', 'Angka pengumuman begitu terbit: aktual (hasil sungguhan) dibanding perkiraan pasar dan angka sebelumnya.', 'Yang menggerakkan harga biasanya selisih aktual dari perkiraan, bukan angkanya sendiri. Kalau aktualnya belum diisi sumber, halaman ini mengaku apa adanya.'],
   likuidasi: ['Likuidasi Kripto', 'Peta orang yang posisinya ditutup paksa oleh bursa karena modalnya habis. Kotak besar berarti uang yang hangus besar; merah posisi long yang kena, hijau posisi short yang kena.', 'Datanya dikumpulkan server kita sendiri dari siaran publik bursa sejak server menyala, jadi ini cakupan pengumpul kita, bukan total seluruh pasar.', 'Pelajaran buat pemula: angka raksasa di sini adalah alasan leverage besar itu berbahaya.'],
+  tekanan: ['Tekanan Pasar', 'Halaman ini menunjukkan pasar kripto sedang sesak di sebelah mana, dari data publik bursa yang nyata: funding (biaya berkala — siapa membayar siapa, long atau short), open interest (total posisi yang masih terbuka dan naik-turunnya), perbandingan akun long dan short, dan tembok order besar yang sedang mengantre.', 'Cara membacanya pelan-pelan: kalau kerumunan sangat sesak long, penurunan harga bisa memicu likuidasi berantai — itu bahan bakar bila harga turun, bukan ramalan bahwa harga akan turun. Batang pedagang besar sengaja terpisah dari kerumunan, karena dua kelompok itu sering berlawanan dan justru bedanya yang menarik.', 'Tembok order adalah potret antrean saat ini: order bisa ditarik atau hanya pameran, jadi jangan memperlakukannya sebagai lantai atau atap yang pasti. Satu bursa per koin, bukan seluruh pasar, dan tidak ada label beli atau jual di sini — keputusan tetap di tanganmu.'],
   halving: ['Halving Bitcoin', 'Hitung mundur peristiwa empat tahunan Bitcoin: imbalan penambang dipotong separuh. Bloknya nyata dari jaringan, tanggalnya perkiraan dari laju blok.', 'Halving bukan jaminan harga naik — ini pelacak jadwal, bukan ramalan.'],
   utang: ['Utang AS', 'Total utang pemerintah Amerika dari catatan resmi Treasury. Angka berjalan adalah perkiraan berlabel: catatan resmi terakhir ditambah laju rata-ratanya.', 'Buat trader emas ini konteks jangka panjang soal dolar, bukan pemicu keputusan harian.'],
   jurnal: ['Jurnal & Zona', 'Buku catatanmu sendiri di HP ini: rencana, hasil menang/kalah, dan zona harga yang kau tandai.', 'Kebiasaan yang menyelamatkan pemula: tulis rencananya sebelum masuk, lalu catat hasilnya jujur — termasuk yang kalah. Isinya tidak pernah dikirim ke server.'],
@@ -3900,6 +4438,22 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
 
   if (url.pathname === '/api/liquidations') {
     sendJson(res, 200, likRingkasan());
+    return;
+  }
+
+  /* RAK 27: tekanan pasar 6 koin. Di belakang gerbang login yang
+     sama dengan semua data (tanpa sesi 401 di atas); tamu boleh
+     membaca karena GET. Tanpa parameter apa pun — simbol dan alamat
+     bursa tetap di server, tidak ada yang bisa diarahkan pengguna.
+     Bagian yang tersendat jadi null/stale di dalam JSON, jadi 502
+     di sini hanya untuk kegagalan tak terduga perakitan. */
+  if (url.pathname === '/api/tekanan') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      req.resume(); sendJson(res, 405, { ok: false, error: 'hanya baca' }); return;
+    }
+    tekananPasar()
+      .then((payload) => sendJson(res, 200, payload))
+      .catch((err) => upstreamError(res, 'Tekanan pasar OKX/Gate via server', err));
     return;
   }
 

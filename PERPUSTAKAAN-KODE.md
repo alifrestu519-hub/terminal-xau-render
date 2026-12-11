@@ -33,6 +33,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | server lambat / CDN / cache / keamanan | RAK 24 + 02 | `RAK 24`, `setSecurityHeaders` |
 | undangan / kode sekali pakai / akun teman / matikan akun / volume / akun hilang | RAK 26 | `RAK 26`, `tanganiUndanganPemilik`, `handleDaftarPost`, `akunDariToken`, `DATA_DIR` |
 | FAQ sebelum login / orang ragu / tulisan kecil login / disclaimer login | RAK 01b | `RAK 01b`, `loginInfo`, `.faq-butir`, `.login-disclaimer` |
+| tekanan pasar / funding / open interest / OI / long short / pedagang besar / tembok order / sesak sebelah mana | RAK 27 | `RAK 27`, `pageTekanan`, `/api/tekanan`, `tekIsi`, `panelSesak`, `tekRingkasFutures`, `tekRingkasPosisi` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -748,9 +749,61 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   akun", "bot", "akun ganda", "volume", "akun hilang".
 
 
+### RAK 27 — Tekanan Pasar: funding, OI, long/short, tembok order (11 Des 2026 malam)
+- Fungsi: halaman sungguhan `#/tekanan` (induk Futures, pintu menu atas
+  grup DATA sesudah Likuidasi) untuk BTC/ETH/SOL/DOGE/HYPE (OKX Perp) +
+  EVAA (Gate Perp) — SATU bursa per koin, bukan agregator. Pemilih koin
+  besar + ringkasan 6 koin bisa diketuk; per koin: "Pasar sesak sebelah
+  mana" bahasa pemula (faktual + hati-hati bahan bakar likuidasi, TANPA
+  label/perintah masuk posisi), harga acuan, funding (siapa membayar
+  siapa + $ per $1.000, hitung mundur bayar hidup per detik, tahunan
+  berlabel perkiraan), open interest USD+koin (perubahan 5m/1j/24j
+  utamanya pctKoin + selisihMenit pembanding persis), long/short akun
+  dan pedagang besar batang TERPISAH, tembok order (gugus 0,1% 5 tiap
+  sisi mengelilingi tengah buku, 8+8 tembok harga persis + jumlah order
+  bila diterbitkan, total pita ±2% dengan ≥ bila pitaTerpotong,
+  kedalaman persis, peringatan snapshot/pameran), kaki 6 catatan
+  kejujuran server. Umur per bagian dari fetchedAt + badge BASI (stale
+  server ATAU lewat ambang: tembok 60, harga 75, OI 120, funding 300,
+  LS 480 dtk). Ringkasan kecil: Futures sesudah kisi koin (6 baris,
+  ketuk = halaman penuh koin itu) dan Posisi di bawah tiket+posisi
+  aktif mengikuti koin simulasi; XAU = catatan spot tanpa funding/OI
+  saja, angka kripto sengaja tidak ditampilkan di samping Enter emas.
+- Berkas: `server.js` RAK 27 (`/api/tekanan` di belakang login,
+  `tekananPasar`/`tekKoinOkx`/`tekKoinEvaa`/`tekRingkasBuku`/
+  `tekAmbil`, cache tembok 8/OI 15/funding 60/LS 120/riwayat 180 dtk);
+  `index.html` RAK 27 (CSS `.tek-*` di akhir `<style>`, `pageTekanan`/
+  `tekKoin`/`tekSemua`/`tekIsi`, `tekRingkasFutures`/`tekRingkasPosisi`,
+  skrip terakhir `panelSesak`/`panelTembok`/`gambarSemua`/`denyut`,
+  registri RAK 12b + `tekanan`, kapsul RAK 16).
+- Jangan disentuh: poll hanya halaman terkait terlihat + dokumen
+  visible (Tekanan ±12 dtk, ringkasan ±30 dtk, jeda dihitung dari poll
+  SELESAI; fetch 75 dtk karena muat pertama bursa lambat terukur 36 dtk
+  di uji lokal — jangan turunkan ke 30). Angka terakhir tidak pernah
+  dihapus: poll gagal hanya mengubah status, bagian yang tiba-tiba null
+  dipertahankan berlabel BASI (`gabung`), null sejak awal tampil "belum
+  terambil — galat server". Semua teks server lolos `esc()`, simbol dari
+  daftar klien sendiri. Panel sengaja tidak dilipat RAK 23 (tujuan
+  halaman + digambar ulang tiap poll). Kelas lama `.bid`/`.ask` forex
+  (bid merah/ask hijau) ditimpa eksplisit di `.tek-gugus-baris`.
+  Entri `tekanan` di `JELAS_HALAMAN` server terpasang pada suntingan
+  yang sama (11 Des malam), jadi tombol Jelaskan halaman ini bekerja.
+- Uji: `~/workspace/tools/playwright-shots/uji-tekanan-pasar.mjs` semua
+  lolos (stub respons NYATA /tmp/tekanan: penuh, sebagian null+stale+
+  pitaTerpotong, poll gagal angka tetap, poll berhenti 13,5 dtk saat
+  tersembunyi lalu jalan lagi, hitung mundur per detik, navigasi menu/
+  kembali/ringkasan, XAU spot, teks server ber-HTML tampil sebagai
+  teks, 320/390 nol terpotong, nol error JS) + server lokal data nyata
+  sekali (proxy VM lambat: funding+LS 6 koin masuk, sisanya "belum
+  terambil" jujur lalu terisi poll berikutnya, nol error). Tangkapan
+  `uji/rak27-*.png`.
+- Perintah: "tekanan pasar", "funding siapa membayar", "open interest",
+  "long short", "pedagang besar", "tembok order", "sesak sebelah mana".
+
+
 ## Aturan menambah rak baru
 
-1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 27, 28, …).
+1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 28, 29, …).
    Fitur kecil yang menempel fitur lama masuk rak lama, cukup tambah baris di rak itu.
 2. Pasang penanda persis format ini di awal bloknya, di tiap berkas yang disentuh:
    `/* RAK 16 — NAMA RAK (ringkas) */`
