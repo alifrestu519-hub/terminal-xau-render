@@ -5,6 +5,7 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const ioClient = require('socket.io-client');
 
 const PORT = Number(process.env.PORT || 10000);
@@ -350,6 +351,28 @@ function recordCspReport(rep) {
 }
 
 const indexHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+// Kompresi teks pra-hitung sekali saat server naik (11 Des 2026): halaman
+// 136 KB menyusut ±74–78% (gzip/Brotli) sehingga muat jauh lebih cepat di HP,
+// tanpa biaya CPU per permintaan. Brotli kualitas maks aman di sini karena
+// dihitung SEKALI, bukan per kunjungan. Cache-Control tetap no-store agar
+// halaman tidak pernah basi; yang berubah hanya ukuran di kabel.
+const indexBuf = Buffer.from(indexHtml, 'utf8');
+const indexGzip = zlib.gzipSync(indexBuf, { level: 9 });
+const indexBrotli = zlib.brotliCompressSync(indexBuf, {
+  params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },
+});
+// Hormati Accept-Encoding termasuk penolakan eksplisit q=0.
+function acceptsEncoding(req, token) {
+  const header = String(req.headers['accept-encoding'] || '').toLowerCase();
+  for (const part of header.split(',')) {
+    const [name, ...params] = part.trim().split(';').map((s) => s.trim());
+    if (name !== token && name !== '*') continue;
+    const q = params.find((p) => p.startsWith('q='));
+    if (q && Number(q.slice(2)) === 0) return false;
+    return true;
+  }
+  return false;
+}
 
 // Basic Auth: aktif hanya bila TERMINAL_PASSWORD terisi di env hosting.
 // Username bebas (mis. restu), yang diperiksa kata sandinya. Bila env
@@ -496,8 +519,24 @@ const server = http.createServer((req, res) => {
   }
 
   if (url.pathname === '/' || url.pathname === '/index.html') {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(indexHtml);
+    // Vary: Accept-Encoding wajib agar cache perantara tidak menyerahkan
+    // badan terkompresi ke klien yang tidak bisa membukanya.
+    const headers = {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Vary: 'Accept-Encoding',
+    };
+    let body = indexBuf;
+    if (acceptsEncoding(req, 'br')) {
+      body = indexBrotli;
+      headers['Content-Encoding'] = 'br';
+    } else if (acceptsEncoding(req, 'gzip')) {
+      body = indexGzip;
+      headers['Content-Encoding'] = 'gzip';
+    }
+    headers['Content-Length'] = body.length;
+    res.writeHead(200, headers);
+    res.end(body);
     return;
   }
 
