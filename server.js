@@ -2433,12 +2433,27 @@ function loginPage(errorText) {
 <meta name="apple-mobile-web-app-title" content="RGJPROJECT">
 <link rel="icon" type="image/png" sizes="64x64" href="/merek/favikon-paus-64.png"><link rel="apple-touch-icon" sizes="180x180" href="/merek/ikon-paus-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/merek/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/merek/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
 <title>RGJPROJECT · Terminal XAU</title>
 <style>
+/* RAK 11h — FONT GEIST (pilihan Restu 11 Des 2026: "Font pakai yang
+   mirip watcher"). Geist memang keluarga font yang dimuat watcher.guru
+   (@font-face Geist-Variable di CSS publiknya, ditelusuri bukan ditebak);
+   Geist Mono pasangan angka resminya. Berkas variabel terbuka OFL
+   (merek/LISENSI-GEIST.txt) disajikan server kita sendiri dari /merek/
+   daftar-putih — tanpa Google saat runtime, CSP font-src 'self' tetap.
+   Latin saja (29+23 KB), berat 100-900 dalam satu berkas. */
+@font-face{font-family:'Geist';font-style:normal;font-weight:100 900;font-display:swap;
+src:url('/merek/geist.woff2') format('woff2');
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Geist Mono';font-style:normal;font-weight:100 900;font-display:swap;
+src:url('/merek/geist-mono.woff2') format('woff2');
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--gold:#D6B25E;--gold2:#D6B25E;--gold-deep:#D6B25E;--text:#FFFFFF;--muted:#AEAEB2;
---serif:Georgia,'Times New Roman',serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
---mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace}
+--serif:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--sans:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+--mono:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace}
 html,body{min-height:100%}
 body{font-family:var(--sans);color:var(--text);overflow-x:hidden;
 min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;
@@ -2952,13 +2967,15 @@ const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
 
   /* RAK 22 — MEREK PAUS: berkas logo daftar-putih persis (bukan folder
      bebas, tidak ada jalan keluar folder), publik karena halaman login
-     memakainya sebelum sesi ada. Isinya hanya gambar merek. */
+     memakainya sebelum sesi ada. Isinya gambar merek + font Geist (RAK 11h). */
   if (url.pathname.startsWith('/merek/')) {
     const MEREK = {
       'logo-paus-280.webp': 'image/webp', 'logo-paus-560.webp': 'image/webp',
       'watermark-paus.webp': 'image/webp', 'favikon-paus-64.png': 'image/png',
       'favikon-paus-32.png': 'image/png', 'ikon-paus-180.png': 'image/png',
       'ikon-paus-192.png': 'image/png', 'ikon-paus-512.png': 'image/png',
+      /* RAK 11h: font Geist + Geist Mono (OFL) dari server sendiri */
+      'geist.woff2': 'font/woff2', 'geist-mono.woff2': 'font/woff2',
     };
     const nama = url.pathname.slice(7);
     if (!Object.prototype.hasOwnProperty.call(MEREK, nama) || req.method === 'POST') {

@@ -296,6 +296,27 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
   5 skrip + server.js sintaks OK, 259 ID unik.
 - Perintah: "apel OLED", "warna ungu", "referensi dulu", "jangan ngarang".
 
+### RAK 11h — Font Geist + Geist Mono (11 Des 2026 malam, pilihan Restu)
+- Fungsi: "Font pakai yang mirip watcher" sesudah papan 40 font asli
+  (`merek/papan-font-40.jpg`); Geist memang font yang dimuat watcher.guru
+  (@font-face Geist-Variable di CSS publiknya), Geist Mono pasangan
+  angka resminya. Seluruh website + login, canvas grafik ikut.
+- Berkas: `merek/geist.woff2` 29 KB + `merek/geist-mono.woff2` 23 KB
+  (variabel 100-900, latin, OFL `merek/LISENSI-GEIST.txt`), disajikan
+  server sendiri lewat daftar-putih `/merek/` di `server.js` — tanpa
+  Google saat runtime, CSP `font-src 'self'` tetap, cache immutable
+  7 hari, preload di kepala. Blok `RAK 11h` di `index.html` (@font-face
+  + lapisan angka Geist Mono tabular terakhir) dan login `server.js`;
+  `--sans`/`--serif`=Geist, `--mono`=Geist Mono, fallback sistem.
+- Jangan disentuh: jangan sambung Google Fonts runtime, jangan font
+  karangan — font baru wajib papan asli + pilihan Restu. Ganti berkas
+  font = ganti nama berkas (cache immutable).
+- Uji: audit headless font sungguhan 320/360/390 semua halaman/popup
+  0 temuan (`document.fonts.check` Geist+Mono true), harga BTC panjang
+  muat, 5 skrip + server.js sintaks OK, 259 ID unik, server lokal:
+  font 200 `font/woff2`, lisensi/traversal 404, login 200.
+- Perintah: "mirip watcher", "referensi dulu", "keseluruhan pakai font itu".
+
 ## Aturan menambah rak baru
 
 1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 23, 24, …).

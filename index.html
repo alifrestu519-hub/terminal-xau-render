@@ -38,12 +38,27 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/merek/ikon-paus-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/merek/ikon-paus-512.png">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/merek/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/merek/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* RAK 11h — FONT GEIST (pilihan Restu 11 Des 2026: "Font pakai yang
+   mirip watcher"). Geist memang keluarga font yang dimuat watcher.guru
+   (@font-face Geist-Variable di CSS publiknya, ditelusuri bukan ditebak);
+   Geist Mono pasangan angka resminya. Berkas variabel terbuka OFL
+   (merek/LISENSI-GEIST.txt) disajikan server kita sendiri dari /merek/
+   daftar-putih — tanpa Google saat runtime, CSP font-src 'self' tetap.
+   Latin saja (29+23 KB), berat 100-900 dalam satu berkas. */
+@font-face{font-family:'Geist';font-style:normal;font-weight:100 900;font-display:swap;
+src:url('/merek/geist.woff2') format('woff2');
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Geist Mono';font-style:normal;font-weight:100 900;font-display:swap;
+src:url('/merek/geist-mono.woff2') format('woff2');
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:dark;--bg:#000000;--panel:rgba(28,28,30,.82);--panel2:rgba(255,255,255,.04);--line:rgba(255,255,255,.20);
 --gold:#D6B25E;--gold2:#D6B25E;--text:#FFFFFF;--muted:#AEAEB2;--green:#30D158;--red:#FF453A}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:
+body{font-family:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--text);background:
 radial-gradient(1000px 520px at 18% -140px,rgba(255,255,255,.16),transparent 60%),
 radial-gradient(800px 560px at 108% 18%,rgba(255,255,255,.14),transparent 60%),
 radial-gradient(600px 400px at 55% 115%,rgba(255,255,255,.10),transparent 60%),var(--bg);
@@ -493,9 +508,9 @@ body.chart-expanded{overflow:hidden}
 --text:#FFFFFF;--muted:#AEAEB2;--green:#30D158;--red:#FF453A;
 --radius:20px;
 --shadow:0 24px 60px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07);
---serif:"Playfair Display",Georgia,"Times New Roman",serif;
---sans:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
---mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace}
+--serif:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+--sans:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+--mono:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace}
 body{font-family:var(--sans);background:
 radial-gradient(1100px 560px at 50% -260px,rgba(255,255,255,.20),transparent 62%),
 radial-gradient(700px 520px at 112% 22%,rgba(255,255,255,.20),transparent 64%),
@@ -897,29 +912,29 @@ background:linear-gradient(160deg,rgba(28,28,30,.94),rgba(0,0,0,.94));box-shadow
 .waspada[hidden]{display:none}
 .waspada-cap{flex:0 0 auto;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,159,10,.7);
   color:#FF9F0A;font-size:10px;font-weight:900;letter-spacing:.18em;background:rgba(255,69,58,.45)}
-.waspada-jam{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#D6B25E;font-size:14px}
+.waspada-jam{font-family:var(--mono);color:#D6B25E;font-size:14px}
 @media (prefers-reduced-motion:no-preference){.waspada-cap{animation:waspadaNapas 2.4s ease-in-out infinite}}
 @keyframes waspadaNapas{0%,100%{box-shadow:0 0 0 0 rgba(255,159,10,0)}50%{box-shadow:0 0 14px 2px rgba(255,159,10,.35)}}
 .besar-atas,.kal-atas{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.besar-mata{font-family:Georgia,'Times New Roman',serif;font-size:15px;letter-spacing:.22em;color:var(--gold2)}
+.besar-mata{font-family:var(--sans);font-size:15px;letter-spacing:.22em;color:var(--gold2)}
 .feed-badge.tinggi{border-color:rgba(255,159,10,.65);color:#FF9F0A;background:rgba(255,69,58,.32)}
-.besar-nama{font-family:Georgia,'Times New Roman',serif;font-size:23px;line-height:1.25;margin:8px 0 4px;color:#FFFFFF}
+.besar-nama{font-family:var(--sans);font-size:23px;line-height:1.25;margin:8px 0 4px;color:#FFFFFF}
 .besar-jam{font-size:12.5px;color:var(--muted,#AEAEB2)}
-.besar-jam b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:17px;color:var(--gold2);letter-spacing:.04em}
+.besar-jam b{font-family:var(--mono);font-size:17px;color:var(--gold2);letter-spacing:.04em}
 .besar-angka{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0 9px}
 .besar-angka span{display:flex;flex-direction:column;gap:3px;padding:10px 11px;border-radius:12px;
   border:1px solid var(--line-soft);background:rgba(0,0,0,.55);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#AEAEB2)}
-.besar-angka b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:17px;letter-spacing:0;color:#FFFFFF;text-transform:none}
+.besar-angka b{font-family:var(--mono);font-size:17px;letter-spacing:0;color:#FFFFFF;text-transform:none}
 .kal-item,.dunia-item{padding:12px 2px;border-bottom:1px solid var(--line-soft)}
 .kal-item:last-child,.dunia-item:last-child{border-bottom:0}
 .kal-item.tinggi{padding-left:11px;border-left:2px solid rgba(255,159,10,.75)}
 .kal-item.lewat{opacity:.62}
-.kal-jam{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--gold2)}
+.kal-jam{font-family:var(--mono);font-size:11.5px;color:var(--gold2)}
 .kal-mata{font-size:11px;font-weight:900;letter-spacing:.14em;color:#D6B25E}
 .kal-nama{font-size:15px;font-weight:700;line-height:1.4;margin:5px 0 3px;color:#FFFFFF}
 .kal-nama em{font-size:11px;font-weight:400;color:var(--muted,#AEAEB2)}
 .kal-angka{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted,#AEAEB2);margin:4px 0}
-.kal-angka b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#FFFFFF;font-size:13px}
+.kal-angka b{font-family:var(--mono);color:#FFFFFF;font-size:13px}
 .kal-kenapa{font-size:12px;line-height:1.6;color:#AEAEB2}
 .dunia-umur{font-size:11px;color:var(--muted,#AEAEB2)}
 .dunia-judul{display:block;font-size:14.5px;font-weight:700;line-height:1.5;margin:5px 0 3px;color:#FFFFFF;text-decoration:none}
@@ -928,7 +943,7 @@ background:linear-gradient(160deg,rgba(28,28,30,.94),rgba(0,0,0,.94));box-shadow
 .wawas-item{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;padding:11px 2px;border-bottom:1px solid var(--line-soft);font-size:13px;line-height:1.65;color:#AEAEB2}
 .wawas-item:last-child{border-bottom:0}
 .wawas-item>span{font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);padding-top:3px}
-.wawas-item b{color:#FFFFFF;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.wawas-item b{color:#FFFFFF;font-family:var(--mono);font-size:12.5px}
 .wawas-item b.pos{color:#30D158}.wawas-item b.neg{color:#FF453A}
 @media (max-width:520px){.wawas-item{grid-template-columns:1fr;gap:3px}.besar-nama{font-size:20px}.besar-angka b{font-size:15px}}
 /* ===== Tanya AI: tim agen analisis (11 Des 2026) ===== */
@@ -1906,6 +1921,16 @@ input.feed-slider::-moz-range-thumb{background:#FFFFFF;border:1px solid #3A3A3C}
 .pos-grid span{background:#2C2C2E;border-color:rgba(255,255,255,.08)}
 .pos-grid b.mark{color:#FFFFFF}
 .status{background:#1C1C1E;border:1px solid #3A3A3C;color:#AEAEB2}
+
+/* RAK 11h — angka harga/tabel Geist Mono tabular (teks Geist lewat
+   --sans/--serif di atas; .price dan kawan lama sudah var(--mono)). */
+.mid,.spreadline b,.stat .v,.row b,.mtf td,.future-last,.future-chg,
+.fut-chart-last,.fut-detail b,.coin-index-value,.coin-index-list span,
+.journal-summary b,.session-chip b,.feed-time,#chartTip,.risk-grid input,
+.zone-form input,.pos-grid b,.lik-total,.lacak-angka,.rilis-aktual,.lacak-sel b,.lik-kotak b,
+.blok-baris b,.blok-baris .tx{font-family:var(--mono);font-variant-numeric:tabular-nums}
+body{font-family:var(--sans)}
+button,input,select,textarea{font-family:inherit}
 </style>
 
 
@@ -2876,7 +2901,7 @@ function drawChart() {
   ctx.clearRect(0, 0, w, h);
   var note = document.getElementById('chartNote');
   if (!candles.length) {
-    ctx.fillStyle = '#8b98c9'; ctx.font = '14px system-ui'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#8b98c9'; ctx.font = '14px Geist,system-ui'; ctx.textAlign = 'center';
     ctx.fillText('Memuat ' + SYM_CFG[chartSym].nama + '…', w / 2, h / 2);
     note.textContent = 'Memuat candle ' + SYM_CFG[chartSym].nama + ' dari ' + SYM_CFG[chartSym].sumber + ' — tidak ada candle karangan.';
     var tip0 = document.getElementById('chartTip'); if (tip0) tip0.style.display = 'none';
@@ -2912,7 +2937,7 @@ function drawChart() {
   function X(idx) { return 8 + (idx + 0.5) * (candleW / Math.max(view.length, 1)); }
   function Y(p) { return 8 + (hi - p) / (hi - lo) * plotH; }
   ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.fillStyle = '#8b98c9';
-  ctx.font = '11px system-ui'; ctx.textAlign = 'left';
+  ctx.font = '11px Geist,system-ui'; ctx.textAlign = 'left';
   for (i = 0; i <= 4; i++) {
     var p = lo + (hi - lo) * i / 4, y = Y(p);
     ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(8 + plotW, y); ctx.stroke();
@@ -2950,7 +2975,7 @@ function drawChart() {
       if (sy < 8 || sy > 8 + plotH) return;
       ctx.strokeStyle = cfg[2]; ctx.fillStyle = cfg[2]; ctx.setLineDash([7, 5]);
       ctx.beginPath(); ctx.moveTo(8, sy); ctx.lineTo(8 + plotW, sy); ctx.stroke();
-      ctx.setLineDash([]); ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'left';
+      ctx.setLineDash([]); ctx.font = 'bold 10.5px Geist,system-ui'; ctx.textAlign = 'left';
       ctx.fillText(cfg[0] + ' ' + fmtSym(cfg[1]), 12, sy - 4);
     });
   }
@@ -2986,11 +3011,11 @@ function drawCrosshair(ctx, X, Y, view, startIdx, plotW, plotH, w, h) {
   // label harga di sumbu kanan
   ctx.fillStyle = '#d4af37';
   ctx.fillRect(10 + plotW, y - 9, 52, 18);
-  ctx.fillStyle = '#141005'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#141005'; ctx.font = 'bold 11px Geist,system-ui'; ctx.textAlign = 'left';
   ctx.fillText(fmtSym(cr.price), 14 + plotW, y + 4);
   // label waktu di bawah
   var tlabel = fmtCandleTime(c.t);
-  ctx.font = 'bold 10.5px system-ui';
+  ctx.font = 'bold 10.5px Geist,system-ui';
   var tw = ctx.measureText(tlabel).width + 12;
   var tx = Math.max(8, Math.min(8 + plotW - tw, x - tw / 2));
   ctx.fillStyle = '#d4af37'; ctx.fillRect(tx, 10 + plotH, tw, 16);
@@ -3657,7 +3682,7 @@ document.addEventListener('pointerdown',e=>{
     ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill();
   }
   function priceTag(ctx, g, x, y, text, col) {
-    ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'left';
+    ctx.font = 'bold 10.5px Geist,system-ui'; ctx.textAlign = 'left';
     var tw = ctx.measureText(text).width + 10;
     var bx = Math.max(9, Math.min(8 + g.plotW - tw - 2, x));
     var by = Math.max(9, Math.min(8 + g.plotH - 17, y - 8));
@@ -3686,7 +3711,7 @@ document.addEventListener('pointerdown',e=>{
       ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
       ctx.strokeStyle = col; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
       ctx.setLineDash([]);
-      ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = col;
+      ctx.font = 'bold 10px Geist,system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = col;
       ctx.fillText(fmtSym(r.pT) + (d.locked ? ' 🔒' : ''), x1 + 5, Math.max(18, y1 - 4));
       ctx.fillText(fmtSym(r.pB), x1 + 5, Math.min(8 + g.plotH - 4, y2 + 12));
     } else if (d.type === 'fib' && pts.length > 1) {
@@ -3707,14 +3732,14 @@ document.addEventListener('pointerdown',e=>{
         ctx.strokeStyle = rgba(col, kuat ? 1 : .72);
         ctx.lineWidth = kuat ? w + 0.4 : Math.max(1, w - 0.4);
         ctx.beginPath(); ctx.moveTo(fx1, ly); ctx.lineTo(fx2, ly); ctx.stroke();
-        ctx.font = (kuat ? 'bold ' : '') + '10px system-ui'; ctx.fillStyle = col;
+        ctx.font = (kuat ? 'bold ' : '') + '10px Geist,system-ui'; ctx.fillStyle = col;
         var label = String(Math.round(lvl * 1000) / 10).replace('.', ',') + '%  ' + fmtSym(p);
         ctx.textAlign = 'left';
         var lx = fx2 + 5;
         if (lx + ctx.measureText(label).width > 8 + g.plotW) lx = Math.max(10, fx1 + 5);
         ctx.fillText(label, lx, Math.max(16, Math.min(8 + g.plotH - 3, ly - 3)));
       });
-      if (d.locked) { ctx.font = '10px system-ui'; ctx.fillText('🔒', fx1 + 4, Math.min(pts[0].y, pts[1].y) - 4); }
+      if (d.locked) { ctx.font = '10px Geist,system-ui'; ctx.fillText('🔒', fx1 + 4, Math.min(pts[0].y, pts[1].y) - 4); }
     } else if (pts.length) {
       var end = pts[pts.length - 1];
       ctx.beginPath();
@@ -4313,7 +4338,7 @@ document.addEventListener('pointerdown',e=>{
       label[q].ty=Math.min(label[q].ty,8+g.plotH-4-(label.length-1-q)*19);
       if(q&&label[q-1].ty>label[q].ty-19)label[q-1].ty=label[q].ty-19;
     }
-    ctx.font='bold 9.5px system-ui'; ctx.textAlign='right';
+    ctx.font='bold 9.5px Geist,system-ui'; ctx.textAlign='right';
     label.forEach(function(l){
       var w=ctx.measureText(l.txt).width+10;
       ctx.fillStyle='rgba(7,9,17,.9)'; ctx.fillRect(x2-w-2,l.ty-12,w,16);
@@ -5821,7 +5846,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (hi === lo) { hi += Math.abs(hi) * 0.001 + 0.00001; lo -= Math.abs(lo) * 0.001 + 0.00001; }
     var pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
     function Y(v) { return padT + (hi - v) / (hi - lo) * plotH; }
-    ctx.font = '11px system-ui,sans-serif';
+    ctx.font = '11px Geist,system-ui,sans-serif';
     ctx.textBaseline = 'middle';
     for (var g = 0; g <= 4; g++) {
       var val = lo + (hi - lo) * g / 4, y = Y(val);
