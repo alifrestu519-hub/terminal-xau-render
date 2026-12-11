@@ -773,6 +773,36 @@ cursor:pointer;box-shadow:none;transition:background-color .16s ease,border-colo
 .topbar .badge{order:4}
 .logout button{min-height:38px;padding:7px 12px}
 }
+
+/* ===== alat gambar grafik XAU (11 Des 2026) ===== */
+.draw-bar{margin-top:8px;border:1px solid rgba(201,169,106,.22);border-radius:14px;
+background:linear-gradient(180deg,rgba(20,22,34,.72),rgba(9,11,20,.72));padding:7px 8px}
+.draw-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.draw-row + .draw-row{margin-top:6px}
+.draw-bar button{min-height:40px;padding:0 12px;border-radius:11px;border:1px solid rgba(201,169,106,.28);
+background:rgba(255,255,255,.045);color:var(--text);font-size:12.5px;font-weight:800;cursor:pointer;
+display:inline-flex;align-items:center;gap:6px;touch-action:manipulation}
+.draw-bar button:hover,.draw-bar button:focus-visible{border-color:rgba(232,210,158,.7);outline:none}
+.draw-bar button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#171106;border-color:transparent}
+.draw-bar button:disabled{opacity:.38;cursor:default}
+.draw-bar .draw-glyph{font-size:15px;line-height:1;font-weight:900}
+.draw-toggle{letter-spacing:.04em}
+.draw-hint{font-size:11.5px;color:var(--muted);line-height:1.45;flex:1 1 140px;min-width:0}
+.draw-hint b{color:var(--gold2)}
+.draw-colors{display:inline-flex;gap:6px;align-items:center;margin-left:auto}
+.draw-bar button.draw-color{width:34px;min-height:34px;height:34px;padding:0;border-radius:50%;
+justify-content:center;border:2px solid rgba(255,255,255,.18)}
+.draw-bar button.draw-color i{width:18px;height:18px;border-radius:50%;display:block;background:var(--c)}
+.draw-bar button.draw-color.active{background:rgba(255,255,255,.08);border-color:var(--c);
+box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
+.draw-danger{color:#f2a19d!important;border-color:rgba(224,99,95,.4)!important}
+.draw-count{font-family:var(--mono);font-size:11px;color:var(--muted)}
+#chart.draw-mode{cursor:crosshair;border-color:rgba(232,210,158,.65)}
+@media(max-width:640px){
+.draw-bar button{min-height:42px;padding:0 10px;font-size:12px}
+.draw-colors{margin-left:0}
+.draw-hint{flex-basis:100%}
+}
 </style>
 </head>
 <body>
@@ -830,6 +860,33 @@ cursor:pointer;box-shadow:none;transition:background-color .16s ease,border-colo
         <div class="chart-main">
           <canvas id="chart" width="640" height="260"></canvas>
           <div id="chartTip" aria-hidden="true"></div>
+          <div class="draw-bar" id="drawBar">
+            <div class="draw-row">
+              <button type="button" id="drawToggle" class="draw-toggle" aria-expanded="false" aria-pressed="false"><span class="draw-glyph">✎</span> Gambar</button>
+              <span class="draw-count" id="drawCount"></span>
+              <span class="draw-hint" id="drawHint">Garis tren, support/resisten, kotak zona, coretan — tersimpan di HP ini.</span>
+            </div>
+            <div id="drawTools" hidden>
+              <div class="draw-row" role="group" aria-label="Alat gambar">
+                <button type="button" data-draw-tool="tren" aria-pressed="false"><span class="draw-glyph">╱</span> Tren</button>
+                <button type="button" data-draw-tool="mendatar" aria-pressed="false"><span class="draw-glyph">—</span> Mendatar</button>
+                <button type="button" data-draw-tool="kotak" aria-pressed="false"><span class="draw-glyph">▭</span> Kotak</button>
+                <button type="button" data-draw-tool="bebas" aria-pressed="false"><span class="draw-glyph">∿</span> Bebas</button>
+                <button type="button" data-draw-tool="pilih" aria-pressed="false"><span class="draw-glyph">◎</span> Pilih</button>
+                <span class="draw-colors" role="group" aria-label="Warna gambar">
+                  <button type="button" class="draw-color active" data-draw-color="#c9a96a" style="--c:#c9a96a" aria-label="Warna emas" title="Emas"><i></i></button>
+                  <button type="button" class="draw-color" data-draw-color="#2fd68f" style="--c:#2fd68f" aria-label="Warna hijau" title="Hijau"><i></i></button>
+                  <button type="button" class="draw-color" data-draw-color="#ff6b6b" style="--c:#ff6b6b" aria-label="Warna merah" title="Merah"><i></i></button>
+                  <button type="button" class="draw-color" data-draw-color="#5b8cff" style="--c:#5b8cff" aria-label="Warna biru" title="Biru"><i></i></button>
+                </span>
+              </div>
+              <div class="draw-row">
+                <button type="button" id="drawDelete" class="draw-danger" disabled>Hapus terpilih</button>
+                <button type="button" id="drawClear" class="draw-danger">Hapus semua</button>
+                <button type="button" id="drawDone">Selesai</button>
+              </div>
+            </div>
+          </div>
           <div class="note" id="chartNote">Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini. Seret untuk geser, cubit dua jari / scroll untuk zoom.</div>
         </div>
       </div>
@@ -1482,6 +1539,7 @@ function drawChart() {
       ctx.fillText(cfg[0] + ' ' + fmt(cfg[1]), 12, sy - 4);
     });
   }
+  if (window.__drawUserDrawings) window.__drawUserDrawings(ctx, window.__chartGeom);
   drawCrosshair(ctx, X, Y, view, startIdx, plotW, plotH, w, h);
 }
 
@@ -1746,6 +1804,328 @@ function endDrag(e){delete activePtrs[e.pointerId];if(dragPtr===e.pointerId){dra
 chartEl.addEventListener('pointerup',endDrag);
 chartEl.addEventListener('pointercancel',endDrag);
 chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window.__cross=null;drawChart();}});
+
+/* ===== alat gambar grafik XAU (11 Des 2026) =====
+   Gambar disimpan sebagai titik (waktu candle, harga), BUKAN piksel,
+   jadi tetap menempel pada harga/waktu saat zoom, geser, dan ganti
+   timeframe sejauh data candle tersedia. Mode gambar mencegat sentuhan
+   grafik di fase capture pada induknya; mode mati tidak menyentuh apa pun,
+   jadi zoom/geser/crosshair lama berjalan persis seperti sebelumnya. */
+(function () {
+  var KEY = 'xau-drawings-v1';
+  var TOOLS = { tren: 1, mendatar: 1, kotak: 1, bebas: 1, pilih: 1 };
+  var HINTS = {
+    tren: '<b>Garis tren:</b> seret di grafik dari titik awal ke titik akhir.',
+    mendatar: '<b>Mendatar:</b> ketuk harga support/resisten di grafik.',
+    kotak: '<b>Kotak zona:</b> seret dari satu sudut ke sudut lawan.',
+    bebas: '<b>Coretan bebas:</b> seret jari mengikuti bentuk yang diinginkan.',
+    pilih: '<b>Pilih:</b> ketuk satu gambar, lalu Hapus terpilih.'
+  };
+  var drawings = [];
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || '[]');
+    if (Array.isArray(saved)) drawings = saved.filter(function (d) {
+      return d && TOOLS[d.type] && d.type !== 'pilih' && Array.isArray(d.pts) && d.pts.length
+        && d.pts.every(function (p) { return p && isFinite(p.t) && isFinite(p.p); });
+    }).slice(0, 300);
+  } catch (e) { drawings = []; }
+  var mode = false, tool = 'tren', color = '#c9a96a';
+  var selectedId = null, draft = null, activeId = null, moved = false;
+  var bar = document.getElementById('drawBar');
+  var toolsEl = document.getElementById('drawTools');
+  var toggle = document.getElementById('drawToggle');
+  var hint = document.getElementById('drawHint');
+  var countEl = document.getElementById('drawCount');
+  var delBtn = document.getElementById('drawDelete');
+  var main = chartEl.parentElement;
+  if (!bar || !toolsEl || !toggle || !main) return;
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(drawings)); } catch (e) {}
+  }
+  function refreshBar() {
+    countEl.textContent = drawings.length ? drawings.length + ' gambar' : '';
+    delBtn.disabled = !selectedId;
+    document.getElementById('drawClear').disabled = !drawings.length;
+    toggle.classList.toggle('active', mode);
+    toggle.setAttribute('aria-expanded', mode ? 'true' : 'false');
+    toggle.setAttribute('aria-pressed', mode ? 'true' : 'false');
+    toolsEl.hidden = !mode;
+    chartEl.classList.toggle('draw-mode', mode);
+    bar.querySelectorAll('[data-draw-tool]').forEach(function (b) {
+      var on = b.dataset.drawTool === tool;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    bar.querySelectorAll('[data-draw-color]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.drawColor === color);
+    });
+    hint.innerHTML = mode ? HINTS[tool]
+      : 'Garis tren, support/resisten, kotak zona, coretan — tersimpan di HP ini.';
+  }
+  function setMode(on) {
+    mode = !!on;
+    draft = null; activeId = null;
+    if (!mode) selectedId = null;
+    window.__cross = null;
+    chartEl.style.cursor = mode ? 'crosshair' : 'grab';
+    refreshBar(); drawChart();
+  }
+  toggle.onclick = function () { setMode(!mode); };
+  document.getElementById('drawDone').onclick = function () { setMode(false); };
+  bar.querySelectorAll('[data-draw-tool]').forEach(function (b) {
+    b.onclick = function () {
+      tool = b.dataset.drawTool;
+      if (tool !== 'pilih') selectedId = null;
+      draft = null; refreshBar(); drawChart();
+    };
+  });
+  bar.querySelectorAll('[data-draw-color]').forEach(function (b) {
+    b.onclick = function () {
+      color = b.dataset.drawColor;
+      var sel = drawings.filter(function (d) { return d.id === selectedId; })[0];
+      if (sel) { sel.color = color; persist(); }
+      refreshBar(); drawChart();
+    };
+  });
+  delBtn.onclick = function () {
+    if (!selectedId) return;
+    drawings = drawings.filter(function (d) { return d.id !== selectedId; });
+    selectedId = null; persist(); refreshBar(); drawChart();
+  };
+  document.getElementById('drawClear').onclick = function () {
+    if (!drawings.length) return;
+    if (!window.confirm('Hapus semua ' + drawings.length + ' gambar di grafik XAU?')) return;
+    drawings = []; selectedId = null; draft = null;
+    persist(); refreshBar(); drawChart();
+  };
+
+  /* ---- waktu <-> posisi candle pecahan ---- */
+  function stepMs() {
+    if (candles.length < 2) return 60000;
+    var diffs = [];
+    for (var i = 1; i < candles.length; i++) {
+      var d = candles[i].t - candles[i - 1].t;
+      if (d > 0) diffs.push(d);
+    }
+    if (!diffs.length) return 60000;
+    diffs.sort(function (a, b) { return a - b; });
+    return diffs[Math.floor(diffs.length / 2)];
+  }
+  function timeToIdx(t) {
+    var n = candles.length;
+    if (!n) return 0;
+    var s = stepMs();
+    if (t <= candles[0].t) return (t - candles[0].t) / s;
+    if (t >= candles[n - 1].t) return (n - 1) + (t - candles[n - 1].t) / s;
+    var lo = 0, hi = n - 1;
+    while (hi - lo > 1) {
+      var mid = (lo + hi) >> 1;
+      if (candles[mid].t <= t) lo = mid; else hi = mid;
+    }
+    var span = candles[hi].t - candles[lo].t;
+    return span > 0 ? lo + (t - candles[lo].t) / span : lo;
+  }
+  function idxToTime(idx) {
+    var n = candles.length;
+    if (!n) return Date.now();
+    var s = stepMs();
+    if (idx <= 0) return candles[0].t + idx * s;
+    if (idx >= n - 1) return candles[n - 1].t + (idx - (n - 1)) * s;
+    var lo = Math.floor(idx);
+    return candles[lo].t + (candles[lo + 1].t - candles[lo].t) * (idx - lo);
+  }
+  function makeTransform(g) {
+    var step = g.candleW / Math.max(g.viewLen, 1);
+    return {
+      g: g, step: step,
+      x: function (t) { return 8 + (timeToIdx(t) - g.startIdx + 0.5) * step; },
+      y: function (p) { return 8 + (g.hi - p) / Math.max(g.hi - g.lo, 1e-9) * g.plotH; }
+    };
+  }
+  function pointerPoint(e) {
+    var g = window.__chartGeom;
+    if (!g || !g.viewLen || !candles.length) return null;
+    var rect = chartEl.getBoundingClientRect();
+    var x = e.clientX - rect.left, y = e.clientY - rect.top;
+    var step = g.candleW / Math.max(g.viewLen, 1);
+    var idx = g.startIdx + (x - 8) / Math.max(step, 1e-9) - 0.5;
+    var cy = Math.max(8, Math.min(8 + g.plotH, y));
+    var price = g.hi - (cy - 8) / Math.max(g.plotH, 1) * (g.hi - g.lo);
+    return { t: Math.round(idxToTime(idx)), p: price, x: x, y: y };
+  }
+
+  /* ---- gambar ulang di dalam drawChart ---- */
+  function rgba(hex, a) {
+    var n = parseInt(String(hex).slice(1), 16);
+    if (!isFinite(n)) return 'rgba(201,169,106,' + a + ')';
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  function handle(ctx, x, y, col) {
+    ctx.fillStyle = '#0b0e1a'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  function paint(ctx, d, tr, isDraft) {
+    var g = tr.g, col = d.color || '#c9a96a';
+    var sel = d.id && d.id === selectedId;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(8, 8, g.plotW, g.plotH); ctx.clip();
+    ctx.strokeStyle = col; ctx.fillStyle = col;
+    ctx.lineWidth = sel ? 2.6 : 1.9;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (isDraft) ctx.setLineDash([6, 4]);
+    var pts = d.pts.map(function (p) { return { x: tr.x(p.t), y: tr.y(p.p), p: p.p }; });
+    if (d.type === 'mendatar') {
+      var y = pts[0].y;
+      ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(8 + g.plotW, y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'left';
+      var label = fmt(d.pts[0].p);
+      var tw = ctx.measureText(label).width + 10;
+      ctx.fillStyle = col;
+      ctx.fillRect(10, Math.max(9, Math.min(8 + g.plotH - 17, y - 17)), tw, 15);
+      ctx.fillStyle = '#141005';
+      ctx.fillText(label, 15, Math.max(20, Math.min(8 + g.plotH - 6, y - 6)));
+      if (sel) handle(ctx, Math.max(16, Math.min(8 + g.plotW - 8, pts[0].x)), y, col);
+    } else if (d.type === 'kotak' && pts.length > 1) {
+      var x1 = Math.min(pts[0].x, pts[1].x), x2 = Math.max(pts[0].x, pts[1].x);
+      var y1 = Math.min(pts[0].y, pts[1].y), y2 = Math.max(pts[0].y, pts[1].y);
+      ctx.fillStyle = rgba(col, sel ? 0.20 : 0.13);
+      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.strokeStyle = col; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.setLineDash([]);
+      ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = col;
+      ctx.fillText(fmt(Math.max(d.pts[0].p, d.pts[1].p)), x1 + 5, Math.max(18, y1 - 4));
+      ctx.fillText(fmt(Math.min(d.pts[0].p, d.pts[1].p)), x1 + 5, Math.min(8 + g.plotH - 4, y2 + 12));
+      if (sel) { handle(ctx, pts[0].x, pts[0].y, col); handle(ctx, pts[1].x, pts[1].y, col); }
+    } else if (pts.length) {
+      ctx.beginPath();
+      pts.forEach(function (q, i) { if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
+      if (pts.length === 1) ctx.lineTo(pts[0].x + 0.1, pts[0].y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (sel || isDraft) {
+        handle(ctx, pts[0].x, pts[0].y, col);
+        if (d.type === 'tren' && pts.length > 1) handle(ctx, pts[pts.length - 1].x, pts[pts.length - 1].y, col);
+      }
+    }
+    ctx.restore();
+  }
+  window.__drawUserDrawings = function (ctx, g) {
+    if (!g || !candles.length) return;
+    var tr = makeTransform(g);
+    window.__drawTransform = tr;
+    drawings.forEach(function (d) { paint(ctx, d, tr, false); });
+    if (draft) paint(ctx, draft, tr, true);
+  };
+
+  /* ---- pilih gambar terdekat ---- */
+  function segDist(px, py, a, b) {
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var len2 = dx * dx + dy * dy;
+    var u = len2 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len2)) : 0;
+    return Math.hypot(px - (a.x + u * dx), py - (a.y + u * dy));
+  }
+  function hitDist(d, px, py, tr) {
+    var g = tr.g;
+    var pts = d.pts.map(function (p) { return { x: tr.x(p.t), y: tr.y(p.p) }; });
+    if (d.type === 'mendatar') return Math.abs(py - pts[0].y);
+    if (d.type === 'kotak' && pts.length > 1) {
+      var x1 = Math.min(pts[0].x, pts[1].x), x2 = Math.max(pts[0].x, pts[1].x);
+      var y1 = Math.min(pts[0].y, pts[1].y), y2 = Math.max(pts[0].y, pts[1].y);
+      if (px >= x1 && px <= x2 && py >= y1 && py <= y2) return 6;
+      return Math.min(
+        segDist(px, py, { x: x1, y: y1 }, { x: x2, y: y1 }),
+        segDist(px, py, { x: x2, y: y1 }, { x: x2, y: y2 }),
+        segDist(px, py, { x: x2, y: y2 }, { x: x1, y: y2 }),
+        segDist(px, py, { x: x1, y: y2 }, { x: x1, y: y1 }));
+    }
+    var best = Infinity;
+    for (var i = 1; i < pts.length; i++) best = Math.min(best, segDist(px, py, pts[i - 1], pts[i]));
+    if (pts.length === 1) best = Math.hypot(px - pts[0].x, py - pts[0].y);
+    return best;
+  }
+  function pick(px, py) {
+    var g = window.__chartGeom;
+    if (!g) return null;
+    var tr = makeTransform(g), best = null, bestD = 26; /* sasaran jari */
+    for (var i = drawings.length - 1; i >= 0; i--) {
+      var d = hitDist(drawings[i], px, py, tr);
+      if (d < bestD) { bestD = d; best = drawings[i]; }
+    }
+    return best;
+  }
+
+  /* ---- sentuhan: hanya saat mode gambar hidup ---- */
+  function claim(e) {
+    if (!mode || e.target !== chartEl) return false;
+    e.preventDefault(); e.stopPropagation();
+    return true;
+  }
+  main.addEventListener('pointerdown', function (e) {
+    if (!claim(e)) return;
+    if (activeId !== null) return;
+    var q = pointerPoint(e);
+    if (!q) return;
+    activeId = e.pointerId; moved = false;
+    try { chartEl.setPointerCapture(e.pointerId); } catch (err) {}
+    window.__cross = null;
+    if (tool === 'pilih') {
+      var found = pick(q.x, q.y);
+      selectedId = found ? found.id : null;
+      if (found) color = found.color || color;
+      refreshBar(); drawChart();
+      return;
+    }
+    selectedId = null;
+    draft = { type: tool, color: color, pts: [{ t: q.t, p: q.p }] };
+    if (tool === 'tren' || tool === 'kotak') draft.pts.push({ t: q.t, p: q.p });
+    draft.__x = q.x; draft.__y = q.y;
+    refreshBar(); drawChart();
+  }, true);
+  main.addEventListener('pointermove', function (e) {
+    if (!claim(e)) return;
+    if (activeId !== e.pointerId || !draft) return;
+    var q = pointerPoint(e);
+    if (!q) return;
+    if (Math.hypot(q.x - draft.__x, q.y - draft.__y) > 4) moved = true;
+    if (draft.type === 'mendatar') draft.pts[0] = { t: q.t, p: q.p };
+    else if (draft.type === 'bebas') {
+      var last = draft.__last;
+      if (!last || Math.hypot(q.x - last.x, q.y - last.y) >= 3) {
+        draft.pts.push({ t: q.t, p: q.p });
+        draft.__last = { x: q.x, y: q.y };
+        if (draft.pts.length > 600) draft.pts = draft.pts.filter(function (_, i) { return i % 2 === 0; });
+      }
+    } else draft.pts[1] = { t: q.t, p: q.p };
+    drawChart();
+  }, true);
+  function finish(e, cancelled) {
+    if (!claim(e)) return;
+    if (activeId !== e.pointerId) return;
+    activeId = null;
+    if (!draft) return;
+    var d = draft; draft = null;
+    var valid = !cancelled && (d.type === 'mendatar'
+      || (moved && d.pts.length > 1));
+    if (valid) {
+      drawings.push({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+        type: d.type, color: d.color, pts: d.pts
+      });
+      if (drawings.length > 300) drawings = drawings.slice(-300);
+      persist();
+    }
+    refreshBar(); drawChart();
+  }
+  main.addEventListener('pointerup', function (e) { finish(e, false); }, true);
+  main.addEventListener('pointercancel', function (e) { finish(e, true); }, true);
+  /* roda/cubit saat menggambar tidak boleh menggeser pandangan di bawah jari */
+  main.addEventListener('touchmove', function (e) { if (mode && e.target === chartEl) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, passive: false });
+
+  refreshBar();
+  drawChart();
+})();
 
 
 /* Escape kecil lokal skrip 1: nama/mata uang/kepentingan berita datang dari
