@@ -5159,6 +5159,13 @@ function recordAuthFailure(ip, now) {
 // seberapa besar pekerjaan migrasi nonce nanti), fetch biquote + OKX
 // langsung (cadangan), dan WebSocket OKX. Bila laporan sepi seminggu,
 // naikkan ke Content-Security-Policy yang menegakkan.
+// form-action (12 Des 2026, MDN): direktif ini TIDAK mewarisi
+// default-src — tanpa ditulis eksplisit, form sisipan/berubah-target
+// boleh mengirim isian (termasuk kata sandi login) ke host mana pun
+// walau default-src 'self'. Semua form nyata kita se-asal (/login,
+// /logout, /undangan/daftar, posForm tanpa action), jadi kandidat
+// penegakannya form-action 'self'; selama report-only ia hanya
+// melapor bila ada target asing, tidak memblokir login/logout.
 // COOP (11 Des 2026, OWASP HTTP Headers): Cross-Origin-Opener-Policy
 // same-origin mengisolasi jendela terminal dari dokumen lintas-asal —
 // situs lain yang membuka terminal (atau dibuka darinya) tidak lagi
@@ -5193,6 +5200,7 @@ const CSP_REPORT_ONLY = [
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'self'",
+  "form-action 'self'",
   'report-uri /api/csp-report',
 ].join('; ');
 function setSecurityHeaders(req, res) {
