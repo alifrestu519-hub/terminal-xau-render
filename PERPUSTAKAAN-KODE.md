@@ -39,6 +39,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | semua bursa / Binance / Bybit / Bitget / Hyperliquid / Deribit / gabungan OI / bursa mati | RAK 27b | `RAK 27b`, `bursa[]`, `gabungan`, panel Semua Bursa |
 | ruang pemilik / bot kertas / $10 ke $20 / rapor zona / akurat meleset / SL terlalu sempit / TP terlalu jauh | RAK 28 | `RAK 28`, `bot-kertas.js`, `/pemilik`, `/api/pemilik/bot`, `rgjMenuPemilik` |
 | ruang pemilik lambat / PnL lambat / harga naik turun lambat / candle berjalan pemilik / ekuitas hidup | RAK 28f | `RAK 28f`, `/api/pemilik/bot/hidup`, `potretHidup`, `pnlJalanPosisi`, `masukkanTickJalan` |
+| rencana banyak / analisis ganda setiap arah / jebol lalu retest / order lama terpicu / ditahan berlawanan / corong per jenis | RAK 28g | `RAK 28g`, `kandidat`, `cariJebol`, `sebabDitahan`, `MAKS_RENCANA_JALUR`, `perJenis` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -1100,6 +1101,84 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   diperiksa mata.
 - Perintah Restu: "gerak nya masih sangat lambat", "pnl dan naik
   turun harga nya".
+
+### RAK 28g — Banyak rencana bersenjata, semua arah (11 Des 2026 malam, Restu: bisakah membuat rencana banyak, gunakan analisis ganda di setiap kemungkinan arah)
+- PAKET KEDUA TERPISAH di atas RAK 28f (potret 28f utuh di
+  `paket-28f-kecepatan-tick/`, tidak disentuh; naik satu-satu aturan
+  RAK 28e: 28f dulu, cek kesehatan, baru 28g). Berkas paket ini:
+  `bot-kertas.js` penanda `RAK 28g` + berkas ini + uji baru; server.js
+  dan index.html TIDAK disentuh, jalur tick Beranda tidak disentuh.
+- Fungsi: per jalur maks 6 rencana bersenjata dari zona NYATA
+  (`MAKS_RENCANA_JALUR`): retest 2 zona terdekat per sisi + jebol-lalu-
+  retest 1 per sisi (`a.kandidat` di `hitungAnalisis`, satu
+  `buatSkenario` parametrik — rumus entry/SL/TP/RR/gerbang persis
+  sama, tidak ada salinan). Alasan 6: zona ketiga hampir selalu di
+  luar pagar 3xATR/di balik zona kedua, jebolan kedua searah sudah
+  tertinggal jauh. Jebol (`cariJebol`) = candle TERTUTUP menembus tepi
+  jauh zona + buffer maks(0,1xATR, spread efektif) dalam 6 candle
+  terakhir, lintasan baru, belum dibatalkan tutup balik; sumbu saja
+  BUKAN jebolan. Zona berbalik peran, ditunggu retest + candle pemicu
+  tertutup SEARAH jebolan (tutup >= buka long). Gerbang RR>=1,3 /
+  jarak <=3xATR / spread 0,15xATR / berita / jatah harian / margin /
+  jeda SL / stop-out TIDAK dilonggarkan.
+- Yang datanya muncul duluan yang masuk. Urutan satu candle
+  deterministik tertulis: RR lebih tinggi -> sentuhan lebih banyak ->
+  retest sebelum jebol-lalu-retest -> id; dicoba berurutan sampai satu
+  masuk (gagal gerbang = dilewati berlabel), pemicu lain dicatat
+  "kalah urutan candle sama" dan tetap bersenjata butuh pemicu BARU.
+- ATURAN BERLAWANAN TEGAS (`sebabDitahan`): ada posisi terbuka =
+  rencana berlawanan arah DITAHAN berlabel di jalur mana pun (tanpa
+  hedging kertas yang mengaburkan rapor + menggandakan spread);
+  searah jalur lain boleh bila pagar lolos; jalur terisi/2 posisi
+  ditahan. Ditahan bukan dibuang; pemicu yang lewat selama ditahan
+  tidak disimpan (entry butuh candle pemicu baru, bukan basi).
+  Posisi terbuka tidak menghentikan persenjataan.
+- Basi gugur berlabel: kedaluwarsa, pembatal tutup (jebolan itu
+  sendiri boleh melahirkan jebol-lalu-retest di candle yang sama),
+  harga >3xATR, RR zona sama dinilai segar <1,3, zona hilang 3 candle
+  tertutup berturut (3 supaya kedip klaster tidak membunuh). Dedup
+  zona+jenis+sisi (`zonaSama` 0,35xATR/tumpang tindih): rencana lama
+  dipertahankan beku, kedaluwarsa TIDAK direset tiap evaluasi.
+- Corong per jenis (`perJenis` retest vs jebol-retest:
+  dinilai/layak/bersenjata/terpicu/masuk/dilewati/ditahan/
+  kedaluwarsa/gugur) + potongan rapor "Per jenis rencana" + kolom
+  Jenis rencana tabel tertutup (50 kolom; uji lipat diperbarui dengan
+  alasan tertulis). Panel rencana terkelompok per jalur, terdekat ke
+  harga kini di atas (jarak dihitung server), lencana DITAHAN, bukti
+  jebolan, pemicu/pembatal/kedaluwarsa. Grafik: posisi garis penuh,
+  rencana maks 3 terdekat tipis/redup label entry ringkas jenis+sisi
+  (TP/SL tipis tanpa label, angkanya di panel), sisanya disebut
+  jumlahnya di keterangan. Candle berjalan + SSE 28f utuh.
+- Keadaan lama: rencana/posisi tanpa kolom jenis = warisan `retest`
+  berpenanda (memang itu strategi sebelum 28g), level/kedaluwarsa/
+  rapor tidak diubah; corong per jenis mulai kosong, angka lama tidak
+  ditebak ke jenis mana pun. Posisi lama selesai aturannya.
+- BATAS JUJUR: rencana banyak = lebih sedikit menunggu skenario yang
+  lewat, BUKAN janji lebih untung; lebih banyak entry = lebih banyak
+  biaya spread + lebih cepat menyentuh pagar rugi harian. Sampel
+  jebol-lalu-retest BELUM ADA, belum terbukti akurat (n<20 belum
+  divonis seperti semua potongan). Pemicu tetap secepat candle
+  tertutup + cache sumber; jebolan yang ketahuan >6 candle sesudah
+  tutupnya tidak dilahirkan lagi (datanya sudah basi). Zona kedua
+  sering gugur jarak/RR — itu gerbang bekerja, bukan kerusakan.
+- Uji: `uji-bot-multi-rencana-28g.js` 11/11 (4 rencana nyata
+  sekaligus 2 sisi+jebol+zona kedua; a retest terpicu; b jebol tutup
+  -> short gugur + jebol-retest lahir -> entry + rapor; c sumbu palsu;
+  d dua pemicu RR 3,5 mengalahkan 2 + kalah berlabel; e berlawanan
+  ditahan; f kedaluwarsa/jauh; g 11 evaluasi nol duplikat + kedaluwarsa
+  utuh; h jatah harian + berita menolak jenis baru; i RR 0,42 tidak
+  bersenjata; keadaan lama) + `uji-pemilik-multi-rencana-28g.mjs`
+  15/15 (390/1280 panel+grafik maks 3+2 tidak digambar disebut, nol
+  error JS, tangkapan `uji/rak28g-*.png` diperiksa mata; server.js
+  sungguhan volume simulasi cent-2000-mt5 posisi terbuka + rencana
+  format lama + arsip, bot otomatis, tamu 404 semua rute bot, SSE 28f
+  hidup, sehat sesudah evaluasi otomatis). Uji lama: unit bot 21/21,
+  pemilik lipat 58/58 (50 kolom), hidup 28f 38/38.
+- Jangan disentuh: gerbang jangan dilonggarkan demi banyak rencana;
+  aturan berlawanan/urutan tertulis; pemicu basi tidak pernah dipakai;
+  kedaluwarsa tidak direset; sumbu bukan jebolan.
+- Perintah Restu: "bisakah membuat rencana banyak", "analisis ganda
+  di setiap kemungkinan arah", "order akan lama terpicu".
 
 ## Aturan menambah rak baru
 
