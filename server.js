@@ -330,6 +330,25 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
+/* ===== Penampung laporan CSP Report-Only (hanya memori, maks 20) =====
+   Browser mengirim POST JSON { "csp-report": {...} } saat kebijakan
+   kandidat dilanggar. Disimpan ringkas (direktif + URI terblokir) agar
+   /healthz bisa menunjukkan hasil triase tanpa membuka log server.
+   Batas isi 8 KB + maks 20 entri: endpoint ini tidak bisa dipakai
+   membanjiri disk/memori. */
+const cspReports = [];
+function recordCspReport(rep) {
+  const item = {
+    at: new Date().toISOString(),
+    directive: String(rep['violated-directive'] || rep['effective-directive'] || '').slice(0, 120),
+    blocked: String(rep['blocked-uri'] || '').slice(0, 200),
+    disposition: String(rep.disposition || 'report'),
+  };
+  cspReports.push(item);
+  if (cspReports.length > 20) cspReports.shift();
+  console.log('[csp-report]', JSON.stringify(item));
+}
+
 const indexHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
 // Basic Auth: aktif hanya bila TERMINAL_PASSWORD terisi di env hosting.
@@ -355,14 +374,34 @@ function authorized(req) {
 }
 
 // Header keamanan dasar untuk SEMUA respons (halaman, API, SSE, 401, 404).
-// Sengaja tanpa CSP/HSTS dulu: CSP bisa memutus skrip inline/data luar dan
-// HSTS perlu pentahapan; empat header ini tidak menyentuh streaming/chart.
 // Terminal tidak memakai kamera/mikrofon/lokasi/pembayaran, jadi dimatikan.
+// CSP bertahap (11 Des 2026): kebijakan kandidat dikirim sebagai
+// Content-Security-Policy-Report-Only — browser MELAPORKAN pelanggaran ke
+// /api/csp-report TANPA memblokir apa pun, jadi streaming/chart/menu tidak
+// bisa putus oleh header ini. Daftar asal disusun dari inventaris nyata
+// halaman: skrip/gaya inline (2 blok script, 1 blok style, 6 onclick,
+// 2 atribut style — sengaja TIDAK diizinkan agar laporan menunjukkan
+// seberapa besar pekerjaan migrasi nonce nanti), fetch biquote + OKX
+// langsung (cadangan), dan WebSocket OKX. Bila laporan sepi seminggu,
+// naikkan ke Content-Security-Policy yang menegakkan. HSTS masih ditunda.
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self' https://biquote.io https://www.okx.com wss://ws.okx.com:8443 wss://ws.okx.com:443",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'self'",
+  'report-uri /api/csp-report',
+].join('; ');
 function setSecurityHeaders(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
 }
 
 const server = http.createServer((req, res) => {
@@ -381,7 +420,29 @@ const server = http.createServer((req, res) => {
 
   if (url.pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, status: state.status, configured }));
+    res.end(JSON.stringify({ ok: true, status: state.status, configured, cspReportCount: cspReports.length, cspReportLast: cspReports.slice(-5) }));
+    return;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/csp-report') {
+    let size = 0;
+    const chunks = [];
+    let tooBig = false;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > 8192) { tooBig = true; return; }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (tooBig) { sendJson(res, 413, { ok: false, error: 'laporan terlalu besar' }); return; }
+      let body;
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (_) { sendJson(res, 400, { ok: false, error: 'JSON rusak' }); return; }
+      const rep = body && (body['csp-report'] || body);
+      if (!rep || typeof rep !== 'object') { sendJson(res, 400, { ok: false, error: 'bukan laporan CSP' }); return; }
+      recordCspReport(rep);
+      res.writeHead(204);
+      res.end();
+    });
     return;
   }
 
