@@ -396,6 +396,46 @@ function authorized(req) {
   return crypto.timingSafeEqual(a, b);
 }
 
+// Rem tebakan kata sandi (11 Des 2026, OWASP ASVS V2.2.1: anti-brute-force,
+// maks ±100 gagal/jam/akun). Hanya kegagalan yang MEMBAWA kredensial yang
+// dihitung — kunjungan pertama tanpa header Authorization adalah tantangan
+// normal browser, bukan tebakan. 20 gagal dalam 10 menit dari satu IP →
+// IP itu diblokir 10 menit (429 + Retry-After, tanpa prompt ulang);
+// login benar mengosongkan hitungan IP tersebut. Kunci IP memakai
+// X-Real-IP: edge publik Railway MENIMPA header itu dengan IP klien asli
+// (kiriman klien diganti, bukan diteruskan), dan Railway sendiri
+// merekomendasikannya untuk rate limiting. Cadangan: alamat socket.
+const AUTH_FAIL_LIMIT = 20;
+const AUTH_FAIL_WINDOW_MS = 10 * 60 * 1000;
+const AUTH_BLOCK_MS = 10 * 60 * 1000;
+const authFails = new Map(); // ip -> { times: number[], blockedUntil: number }
+function clientIp(req) {
+  const real = String(req.headers['x-real-ip'] || '').trim().slice(0, 64);
+  return real || req.socket.remoteAddress || 'unknown';
+}
+function authBlockedSeconds(ip, now) {
+  const rec = authFails.get(ip);
+  if (!rec || rec.blockedUntil <= now) return 0;
+  return Math.ceil((rec.blockedUntil - now) / 1000);
+}
+function recordAuthFailure(ip, now) {
+  let rec = authFails.get(ip);
+  if (!rec) { rec = { times: [], blockedUntil: 0 }; authFails.set(ip, rec); }
+  rec.times = rec.times.filter((t) => now - t < AUTH_FAIL_WINDOW_MS);
+  rec.times.push(now);
+  if (rec.times.length >= AUTH_FAIL_LIMIT) {
+    rec.blockedUntil = now + AUTH_BLOCK_MS;
+    rec.times = [];
+    console.log('[auth] IP diblokir sementara sesudah', AUTH_FAIL_LIMIT, 'gagal:', ip);
+  }
+  // Pagar memori: IP berputar tidak boleh menumbuhkan Map tanpa batas.
+  if (authFails.size > 1000) {
+    for (const [key, val] of authFails) {
+      if (val.blockedUntil <= now && !val.times.some((t) => now - t < AUTH_FAIL_WINDOW_MS)) authFails.delete(key);
+    }
+  }
+}
+
 // Header keamanan dasar untuk SEMUA respons (halaman, API, SSE, 401, 404).
 // Terminal tidak memakai kamera/mikrofon/lokasi/pembayaran, jadi dimatikan.
 // CSP bertahap (11 Des 2026): kebijakan kandidat dikirim sebagai
@@ -429,21 +469,41 @@ function setSecurityHeaders(res) {
 
 const server = http.createServer((req, res) => {
   setSecurityHeaders(res);
-  if (!authorized(req)) {
-    res.writeHead(401, {
-      'WWW-Authenticate': 'Basic realm="Terminal XAU", charset="UTF-8"',
-      'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'no-store',
-    });
-    res.end('Wajib kata sandi.');
-    return;
+  if (TERMINAL_PASSWORD) {
+    const ip = clientIp(req);
+    const retryAfter = authBlockedSeconds(ip, Date.now());
+    if (retryAfter > 0) {
+      res.writeHead(429, {
+        'Retry-After': String(retryAfter),
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end('Terlalu banyak kata sandi salah. Coba lagi dalam ' + Math.ceil(retryAfter / 60) + ' menit.');
+      return;
+    }
+    if (!authorized(req)) {
+      if (String(req.headers.authorization || '').startsWith('Basic ')) {
+        recordAuthFailure(ip, Date.now());
+      }
+      res.writeHead(401, {
+        'WWW-Authenticate': 'Basic realm="Terminal XAU", charset="UTF-8"',
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end('Wajib kata sandi.');
+      return;
+    }
+    authFails.delete(ip); // login benar mengosongkan hitungan gagal IP ini
   }
 
   const url = new URL(req.url, 'http://localhost');
 
   if (url.pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, status: state.status, configured, cspReportCount: cspReports.length, cspReportLast: cspReports.slice(-5) }));
+    const nowMs = Date.now();
+    let authBlockedCount = 0;
+    for (const rec of authFails.values()) if (rec.blockedUntil > nowMs) authBlockedCount += 1;
+    res.end(JSON.stringify({ ok: true, status: state.status, configured, cspReportCount: cspReports.length, cspReportLast: cspReports.slice(-5), authBlockedCount }));
     return;
   }
 
