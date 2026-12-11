@@ -687,6 +687,28 @@ h1{font-size:20px}
 .price{font-size:34px}
 .future-last{font-size:24px}
 }
+
+/* ===== perbaikan gulir HP 11 Des 2026 =====
+   Sebab pantulan: tinggi grafik 46dvh dan min-height 100dvh berubah
+   TERUS selagi bilah alamat Chrome menyusut/muncul di tengah guliran,
+   jadi isi di atas jari membesar-mengecil dan scroll anchoring Chrome
+   menarik posisi kembali ke atas. svh = tinggi layar terkecil yang
+   STABIL, tidak berubah saat bilah alamat bergerak. */
+html,body{overflow-anchor:none}
+body{min-height:100vh;min-height:100svh}
+.app{min-height:100vh;min-height:100svh}
+#chart{height:46vh;height:46svh}
+.fut-chart.expanded #futChart{height:calc(100vh - 215px);height:calc(100svh - 215px)}
+@media(max-width:1023px){
+/* latar fixed di HP memaksa gambar ulang penuh tiap frame guliran */
+body{background-attachment:scroll}
+}
+@media(min-width:1024px){
+.app{height:100vh;height:100svh}
+.layout{height:52vh;height:52svh;max-height:52vh;max-height:52svh}
+.chart-card,.side{max-height:52vh;max-height:52svh}
+#chart{height:auto}
+}
 </style>
 </head>
 <body>
@@ -1491,7 +1513,13 @@ function tickAge() {
 }
 setInterval(function () { tickAge(); renderPlan(); if (last) verdict(
   (emaSeries(9).slice(-1)[0] || null), (emaSeries(21).slice(-1)[0] || null), rsi14()); }, 1000);
-window.addEventListener('resize', drawChart);
+var __chartRsW = innerWidth;
+window.addEventListener('resize', function () {
+  /* Bilah alamat HP menyusut/muncul saat menggulir hanya mengubah tinggi:
+     jangan gambar ulang dan jangan sentuh tata letak di tengah guliran. */
+  if (innerWidth === __chartRsW) return;
+  __chartRsW = innerWidth; drawChart();
+});
 
 var es = new EventSource('/events');
 es.onmessage = function (ev) { try { render(JSON.parse(ev.data)); } catch (e) {} };
@@ -1513,7 +1541,10 @@ es.onerror = function () {
       x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();
     });
   }
+  var rsW=0;
   function rs(){
+    if(innerWidth===rsW)return; /* tinggi saja berubah = bilah alamat, abaikan */
+    rsW=innerWidth;
     c.width=innerWidth;c.height=innerHeight;st=[];
     for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02});
     draw(false);
@@ -2542,7 +2573,10 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       }
     };
   });
+  var futRsW = innerWidth;
   window.addEventListener('resize', function () {
+    if (innerWidth === futRsW) return; /* bilah alamat HP, abaikan */
+    futRsW = innerWidth;
     if (current === 'futures' && futChartCoin) drawFutChart();
   });
 
