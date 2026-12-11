@@ -173,8 +173,8 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 - Fungsi: bilah kaca lengket (MENU + logo paus + merek), laci meluncur kiri
   berkelompok PASAR/BERITA/DATA/PELACAK/SAYA; menu bawah tetap 5 jalan pintas.
 - Berkas: `index.html` RAK 16 (`rgjMenuBtn`, `rgjLaci`, `data-tujuan`/`data-ke`).
-- Jangan disentuh: laci hanya mengetuk tombol halaman lama lalu menggulir ke
-  panel — logika halaman/streaming tidak diubah. Kapsul halaman disembunyikan
+- Jangan disentuh: sejak RAK 12b laci membuka halaman sungguhan lewat
+  `__bukaHalaman` (gulir panel pensiun). Kapsul halaman disembunyikan
   di HP (bilah sempit), aktif terlihat di menu bawah.
 - Uji: laci buka/tutup/Escape/geser, tiap butir mendarat di panel benar.
 - Perintah: "menu pojok atas", "laci menu".
@@ -229,6 +229,8 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 - Perintah: "keamanan", "security".
 
 ### RAK 22 — Merek paus lavender grey (pilihan Restu 11 Des 2026)
+- PENSIUN 11 Des 2026 malam: diganti orca garis tegas RAK 22b atas
+  pilihan Restu; berkas paus lama tinggal di folder, tidak disajikan lagi.
 - Fungsi: logo paus RG di bilah atas, laci, login, watermark, favikon
   (titik kesegaran digambar di atasnya), ikon HP 180/192/512.
 - Berkas: `merek/logo-paus-280/560.webp`, `watermark-paus.webp`,
@@ -316,6 +318,86 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
   muat, 5 skrip + server.js sintaks OK, 259 ID unik, server lokal:
   font 200 `font/woff2`, lisensi/traversal 404, login 200.
 - Perintah: "mirip watcher", "referensi dulu", "keseluruhan pakai font itu".
+
+### RAK 22b — Merek orca garis tegas (11 Des 2026 malam, pilihan Restu)
+- Fungsi: "Coba seperti ini versi kita... fokus ke abstrak... 09... yang
+  putus cuma bagian ujung sambungan lancip dan silang... mengecil pas mau
+  ke sambungan... garis itu kamu pertegas kamu putus di bagian sirip
+  kepala dan ekor" -> "Yap... Iyaa" logo baru menggantikan paus lavender.
+  Orca garis sian di bilah atas, laci, login, watermark, favikon (titik
+  kesegaran digambar di atasnya), ikon aplikasi 180/192/512 + manifest.
+- Berkas: sumber `merek/media-generation-orca-tegas-putus-0-*.webp`,
+  pembuat `merek/buat-logo-orca.py` (unmultiply dari hitam #090909 jadi
+  tembus pandang, potong rapi 1732x1169, rasio 1,48, warna sian persis),
+  `logo-orca-280.webp` 20 KB (garis ditebalkan k=13, tampil 56-76px),
+  `logo-orca-560.webp` 64 KB, `watermark-orca.webp` 105 KB,
+  `favikon-orca-32/64.png`, `ikon-orca-180/192/512.png` hitam OLED #000.
+  Garis mesh asli <1px di ukuran kecil, jadi ikon ditebalkan bertingkat
+  (32px k=21 siluet jelas, 64 k=11, 180/192 k=5, 512 apa adanya) — uji
+  lembar keterbacaan sebelum memilih. Rute `/merek/` daftar-putih persis
+  `server.js` RAK 22b; nama berkas baru agar cache immutable tidak
+  menyajikan paus lama; `manifest.webmanifest` ikon orca 192+512.
+- Jangan disentuh: daftar putih persis; `logo-orca.png` sumber penuh dan
+  berkas paus lama TIDAK disajikan. Aksen lavender/sampanye palet 11g
+  belum diselaraskan ke sian orca — menunggu kata Restu, jangan ubah sendiri.
+- Uji: audit headless 320+390 semua halaman/popup 0 temuan, tangkapan
+  Beranda/laci/login diperiksa mata (orca jelas, bilah tidak membengkak),
+  5 skrip + server.js sintaks OK, 259 ID unik, server lokal: 8 berkas
+  orca 200, manifest 200 ikon orca, login 200, paus lama/sumber/traversal 404.
+- Perintah: "orca", "garis tegas", "putus di sirip kepala ekor", "logo".
+
+### RAK 04b — Skala harga manual ala TradingView/MT5 (11 Des 2026 malam, permintaan Restu)
+- Fungsi: seret tegak pita angka harga kanan grafik utama — ke bawah
+  rentang mengecil (candle memanjang), ke atas rentang membesar (candle
+  memendek), sebanding seretan (exp, 170px), harga di bawah jari jadi
+  jangkar, pagar 4%–25x rentang otomatis. Tanda `↕ AUTO/MANUAL` di pita
+  + tombol `toolSkala` di bilah alat. Ketuk dua kali pita / tombol /
+  reset / ganti simbol-timeframe = otomatis. Roda di pita = skala,
+  roda/cubit badan = zoom waktu, geser badan = waktu + tegak ikut jari.
+- Berkas: `index.html` RAK 04b (`__skalaManual`, `skalaKunci`,
+  `diPitaHarga`, `tangkapSkala`, `terapkanSkala`, `skalaOtomatis`,
+  `toolSkala`; `__chartGeom.autoRange/skalaManual`).
+- Jangan disentuh: tick live tidak menggeser skala manual; gambar tangan,
+  Analisis AI, zona, crosshair lewat `Y()` yang sama jadi menempel;
+  candle/EMA/zona diclip ke bidang grafik; pita harga menang dari mode
+  gambar hanya pada AWAL sentuhan (`claim()` RAK 06 + `__skalaSeretAktif`).
+- Uji: `tools/playwright-shots/uji-skala-halaman.mjs` — seret bawah/atas
+  terukur, jangkar, pagar, ketuk dua kali, AI+gambar+crosshair+geser+
+  zoom+mode gambar+TF, 320/390px nol error.
+- Perintah: "geser atas bawah candle pendek memanjang", "skala harga".
+
+### RAK 12b — Halaman sungguhan menu atas (11 Des 2026 malam, keluhan Restu: cuma menggeser ke bawah)
+- Fungsi: Berita (`#/berita`), Rilis Live (`#/rilis`), Likuidasi
+  (`#/likuidasi`), Halving (`#/halving`), Utang AS (`#/utang`),
+  Keamanan (`#/keamanan`) halamannya sendiri + 5 halaman lama juga
+  ber-hash; tombol Kembali (riwayat peramban, cadangan induk), tombol
+  kembali HP/maju bekerja, alamat bisa dibagikan, menu bawah tetap 5
+  (halaman khusus menyalakan induknya), kapsul bilah atas nama halaman
+  sungguhan. Streaming yang sudah jalan tidak dimatikan: tick emas,
+  WS OKX, EVAA Gate, likuidasi, berita tetap segar di belakang (hanya
+  pewaktu chart Futures berhenti, kanvasnya sembunyi).
+- Berkas: `index.html` RAK 12b (`pages`/`INDUK`/`dariHash`/`bukaHalaman`/
+  `__bukaHalaman`/`__halamanAktif`/`data-kembali`, peristiwa
+  `rgj:halaman`, slot `slotBerita` dkk); laci RAK 16 memanggil
+  `__bukaHalaman` (`data-ke` dan gulir panel PENSIUN).
+- Jangan disentuh: panel yang SAMA dipindah ke slot saat muat (ID tidak
+  diduplikasi, mesin data RAK 17/18/19/20/21 tidak berubah); hash
+  menang dari ingatan HP; penjaga halaman pada data Futures/EVAA sudah
+  dilepas sengaja, penjaga chart Futures tetap.
+- Uji: `uji-skala-halaman.mjs` — 11 halaman, slot+ID tunggal, kembali/
+  maju/alamat langsung `#/halving`, 320/390px tidak terpotong, nol error.
+- Perintah: "halaman baru sungguhan", "jangan cuma geser ke bawah".
+
+### RAK 22c — Sisa monogram RG/Au (11 Des 2026 malam, vonis Restu: RG di elips jelek banget)
+- Fungsi: semua RG merek jadi orca — kepala panel Tanya AI, kartu Tanya
+  AI di Analisis, balon AI, ikon koordinator/fallback agen ('RG' dari
+  server ditampilkan orca di klien, `server.js` tidak disentuh). Au
+  tetap karena ikon EMAS, dirapikan jadi koin sampanye kecil
+  (`emas-ikon`: kepala, tombol simbol, popup, agen emas).
+- Berkas: `index.html` RAK 22c (`logo-orca-agen`, `logo-orca-balon`,
+  `ask-icon orca`, `emas-ikon`, `SYM_CFG.XAU.logoCls`).
+- Uji: nol elips/teks RG di DOM, orca termuat, panel buka, tangkapan mata.
+- Perintah: "RG jelek", "ganti orca", "monogram lama".
 
 ## Aturan menambah rak baru
 

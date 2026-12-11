@@ -2431,7 +2431,7 @@ function loginPage(errorText) {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="RGJPROJECT">
-<link rel="icon" type="image/png" sizes="64x64" href="/merek/favikon-paus-64.png"><link rel="apple-touch-icon" sizes="180x180" href="/merek/ikon-paus-180.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/merek/favikon-orca-64.png"><link rel="apple-touch-icon" sizes="180x180" href="/merek/ikon-orca-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/merek/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/merek/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
@@ -2544,7 +2544,8 @@ button[type=submit]:active{transform:scale(.97)}
 @media(max-width:350px){.card{padding:26px 16px 22px}h1{font-size:19px;letter-spacing:.08em}.lock{letter-spacing:.1em;font-size:8.5px}}
 @media(max-height:560px){.card{padding-top:22px}.ring{width:52px;height:52px;font-size:18px}.foot{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){.card,.card:before,.lock i{animation:none}}
-.logo-paus-login{display:block;width:min(240px,72%);height:auto;margin:0 auto 6px;filter:drop-shadow(0 12px 30px rgba(255,255,255,.4))}
+/* RAK 22b — orca garis tegas pilihan Restu, rasio 1,48 */
+.logo-orca-login{display:block;width:min(214px,68%);height:auto;margin:0 auto 6px}
 .watermark{display:flex;flex-direction:column;align-items:center;gap:2vh;pointer-events:none}
 .watermark img{width:min(76vw,820px);height:auto;opacity:.12}
 
@@ -2574,16 +2575,16 @@ input::placeholder{color:#AEAEB2}
 .lock{border:1px solid #3A3A3C;background:#2C2C2E;color:#AEAEB2}
 .lock i{background:#30D158;box-shadow:0 0 8px rgba(48,209,88,.8)}
 .error{color:#FF453A;background:rgba(255,69,58,.12);border:1px solid rgba(255,69,58,.5)}
-.logo-paus-login{filter:none}
+.logo-orca-login{filter:none}
 </style>
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
-<div class="watermark" aria-hidden="true"><img src="/merek/watermark-paus.webp" alt="" decoding="async"><span>RGJPROJECT</span></div>
+<div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca.webp" alt="" decoding="async"><span>RGJPROJECT</span></div>
 <div class="horizon" aria-hidden="true"></div>
 <main class="card">
   <div class="crest">
-    <img class="logo-paus-login" src="/merek/logo-paus-560.webp" alt="Logo paus RGJPROJECT" width="240" height="127" decoding="async">
+    <img class="logo-orca-login" src="/merek/logo-orca-560.webp" alt="Logo orca RGJPROJECT" width="214" height="144" decoding="async">
     <h1>RGJPROJECT</h1>
     <div class="sub">Terminal XAU · Akses Pribadi</div>
   </div>
@@ -2965,15 +2966,17 @@ const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
     req.resume(); return;
   }
 
-  /* RAK 22 — MEREK PAUS: berkas logo daftar-putih persis (bukan folder
+  /* RAK 22b — MEREK ORCA: berkas logo daftar-putih persis (bukan folder
      bebas, tidak ada jalan keluar folder), publik karena halaman login
-     memakainya sebelum sesi ada. Isinya gambar merek + font Geist (RAK 11h). */
+     memakainya sebelum sesi ada. Isinya orca garis tegas pilihan Restu
+     (paus lavender RAK 22 pensiun) + font Geist (RAK 11h). Nama berkas
+     baru, jadi cache immutable lama tidak menyajikan logo lama. */
   if (url.pathname.startsWith('/merek/')) {
     const MEREK = {
-      'logo-paus-280.webp': 'image/webp', 'logo-paus-560.webp': 'image/webp',
-      'watermark-paus.webp': 'image/webp', 'favikon-paus-64.png': 'image/png',
-      'favikon-paus-32.png': 'image/png', 'ikon-paus-180.png': 'image/png',
-      'ikon-paus-192.png': 'image/png', 'ikon-paus-512.png': 'image/png',
+      'logo-orca-280.webp': 'image/webp', 'logo-orca-560.webp': 'image/webp',
+      'watermark-orca.webp': 'image/webp', 'favikon-orca-64.png': 'image/png',
+      'favikon-orca-32.png': 'image/png', 'ikon-orca-180.png': 'image/png',
+      'ikon-orca-192.png': 'image/png', 'ikon-orca-512.png': 'image/png',
       /* RAK 11h: font Geist + Geist Mono (OFL) dari server sendiri */
       'geist.woff2': 'font/woff2', 'geist-mono.woff2': 'font/woff2',
     };
