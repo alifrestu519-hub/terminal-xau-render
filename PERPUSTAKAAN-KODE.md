@@ -46,6 +46,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | minus sesudah entry / masuk lagi / tambahan searah / short pendek / lawan-pendek / hedge scalp / balik arah / martingale | RAK 28j | `RAK 28j`, `peranEntryDari`, `MAKS_LAWAN_PENDEK`, `BATAS_LAWAN_PENDEK`, `TP_LAWAN_MAKS_ATR`, `pembatal lawan-pendek` |
 | floating profit / timpa lot / kesimpulan floating / hindsight / sesudah SL entry lagi / MFE MAE waktu | RAK 28k | `RAK 28k`, `kesimpulanFloating`, `catatPemicuFloating`, `pemicuSaatFloating`, `tutupTerakhirSebelumBuka` |
 | tick panik / spread lebar / SL buta / volatilitas / ATR melonjak / posisi baru ditahan / lompatan harga / tick rusak | RAK 29a | `RAK 29a`, `nilaiTick`, `pagarTick`, `ukurVolatilitas`, `modeVolatilitas`, `isiVolatilitas` |
+| cache candle lambat / pemicu telat / pasar tutup / akhir pekan / jeda harian / harga basi / tick basi / jeda cache / jam pasar | RAK 29b | `RAK 29b`, `buatCacheCandleCepat`, `cacheCandleCepat`, `jadwalPasarEmas`, `gerbangSegarEntry`, `AMBANG_SEGAR_ENTRY`, `isiPasarKesegaran` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -1503,6 +1504,106 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   penggeser SL; ambang 1,6x hanya digeser dengan rekaman baru.
 - Perintah: "tick panik", "spread lebar", "mode volatilitas", "ATR
   melonjak", "SL buta".
+
+### RAK 29b — Cache sadar batas tutup + jam pasar + harga basi tidak masuk (12 Des 2026, PAKET 2; satu perubahan besar sekali naik)
+- Di atas RAK 29a (potret `paket-29a-volatilitas/` tidak disentuh).
+  Berkas: `server.js` penanda `RAK 29b` (blok `buatCacheCandleCepat`
+  + `cacheCandleCepat`, deps `keadaanCacheCandle`) + `bot-kertas.js`
+  penanda `RAK 29b` + berkas ini. index.html tidak disentuh;
+  sensitivitas/uji beban paket berikutnya tidak disentuh.
+- (a) CACHE CANDLE TERUKUR, hanya jalur bot M1/M5 (M15/M30/H1/D1 tetap
+  futProxy 30 dtk, satu cache bersama grafik/agen/bot, digerakkan
+  permintaan — bot menilai tiap 2 dtk, tidak ada timer polling
+  sendiri). Masa berlaku = yang lebih dulu antara pagar umur LAMA
+  (M1 15 dtk/M5 30 dtk, jadi grafik Beranda tidak pernah lebih basi
+  dari dulu) dan batas tutup candle berikutnya + jeda sumber 1,5 dtk
+  (jangkar epoch UTC terbukti rekaman forensik; sumber menutup tepat
+  waktu, poll +3,2 dtk sudah tertutup, latensi VM median 1.340/p90
+  4.434/maks 27.281 ms). Isi diperiksa: candle barusan tutup hilang
+  persis satu = ulangan cepat 2 dtk maks 3x/batas; tertinggal jauh
+  (akhir pekan) = tidak dikejar. Single-flight per jalur, jarak
+  antar-ambelan sukses >=2 dtk, galat = jeda 5 dtk + cache lama
+  berlabel stale (dulu tiap evaluasi 2 dtk menghantam sumber mati).
+  Jeda tutup->cache candle berurutan DICATAT kejadian sungguhan.
+  Simulasi jam palsu (evaluasi 2 dtk, 8/6 fase jam, latensi median
+  terekam): jeda tutup->evaluasi M1 median 8,74/maks 18,74 dtk jadi
+  4,54/4,74; M5 16,74/32,74 jadi 4,54/4,74. Latensi p90 4,43 dtk:
+  maks 7,83 dua-duanya (lama 23,83/39,83). Umur cache dilayani maks
+  14,66/28,66 dtk <= TTL lama. Laju terburuk terhitung: normal M1
+  maks 5 ambelan/menit bergeser + M5 3/menit (lama 4+2, satu ambelan
+  batas per jalur = harga pemicu tepat waktu); sumber telat 9 dtk
+  jeda 11,34 dtk pada 6/menit, telat 50 dtk terus maks 7/menit,
+  Sabtu beku 41/10 menit, mati 8 percobaan/menit. Nyata di uji
+  server lokal: candle M1 tutup->cache 4.602 ms.
+- (b) JAM PASAR (`jadwalPasarEmas`, Intl America/New_York, DST ikut
+  sendiri): jadwal umum emas spot/CFD Minggu 18.00-Jumat 17.00 New
+  York, jeda harian Senin-Kamis 17.00-18.00 New York — sama CME
+  Globex emas GC (diperiksa 12 Des 2026). Dingin: tutup Sabtu 05.00
+  WIB, buka Senin 06.00, jeda 05.00-06.00; panas semuanya 1 jam
+  lebih awal. JUJUR di kode+halaman: jadwal persis XAUUSD cent MT5
+  PrimeXBT Restu BELUM terbukti dari MT5-nya (spesifikasi instrumen
+  di HP-nya yang memvonis; GOLD 24/7 PrimeXBT instrumen terpisah di
+  PXTrader 2.0, bukan cent MT5 ini; data bot biquote spot biasa);
+  hari libur tidak ada di jadwal, yang menangkapnya gerbang
+  kesegaran. Saat tutup entry baru DITAHAN berlabel (jenis, jam New
+  York, buka lagi WIB, umur persis), rencana tetap bersenjata butuh
+  pemicu baru, posisi jalan tetap dipantau tick yang ada, rencana
+  baru tidak dipersenjatai dari candle basi (candle tertutup terakhir
+  wajib <=1 langkah + ambang jalurnya; restart Sabtu dari candle
+  Jumat = 0 rencana, teruji). BUKTI HIDUP MENGALAHKAN JADWAL hanya
+  bila candle pemicu segar DAN mulai sesudah jam tutup jadwal DAN
+  tick segar — tick segar sendirian bisa kutipan beku yang diulang
+  feed, candle terakhir yang tutup persis di batas + tick terakhir
+  segar cuma ekor sesi (dua-duanya teruji ditahan); yang lolos
+  dicatat sinyal "jadwal dikalahkan bukti hidup", gerbang biasa
+  tetap jalan.
+- (c) HARGA BASI TIDAK MASUK (`gerbangSegarEntry` sebelum volatilitas,
+  `AMBANG_SEGAR_ENTRY`): M1 candle pemicu <=30 dtk sesudah tutup +
+  tick <=10 dtk; M5 <=90 + <=15 dtk. Dasar terukur: 737 tick hidup
+  forensik celah maks 1.644 ms, tickVolume tersepi terekam 335/5
+  menit; cache baru mengantar candle ±2-8 dtk pada latensi terekam,
+  jadi 30 dtk = setengah candle M1/±4x p90, 90 dtk = 30% M5. Basi =
+  DITAHAN berlabel umur persis (dulu tick 30 dtk dan pemicu telat 2
+  candle penuh MEMBUNUH rencana; jaring terakhir cobaEntry kini
+  ambang jalur yang sama). Posisi jalan tidak disentuh: TP/SL/
+  pembatal/batas waktu dari tick yang ada, pagar pantau 30 dtk semula
+  (teruji tick umur 20 dtk: entry ditahan, TP jalan tetap kena).
+  Lot 0,10, maks 6, pagar harian 200 USC, spread efektif, berita,
+  RR, volatilitas 29a, lawan-pendek utuh. Tampil Ruang Pemilik:
+  banner saat tutup + panel `Jam pasar, kesegaran & jeda cache`
+  (status, jam New York, berubah WIB, umur tick, per jalur umur
+  candle/ambang/bukti hidup, umur+sebab berlaku cache, jeda
+  tutup->cache terakhir/median/maks+sampel, ambelan biquote);
+  rencana berlabel ditahan pasar tutup; teks asumsi diperbarui.
+- BATAS JUJUR: latensi sumber yang meledak (poll VM maks 27,3 dtk)
+  masih bisa membuat pemicu M1 lewat ambang 30 dtk — ditahan
+  berlabel, bukan dipaksa masuk; produksi Railway belum terukur
+  sampai panel jeda cache-nya terisi di sana. Jadwal libur dan
+  jadwal persis PrimeXBT seperti di atas. Tick SignalR tidak ada di
+  VM uji lokal (pola lama), jadi tick nyata server lokal tidak
+  teruji; gerbang tick teruji unit/evaluasi suntikan.
+- Uji: `uji-cache-jam-pasar-29b.js` 7/7 (blok cache PERSIS server.js
+  di vm: jeda lama vs baru di atas, laju telat/mati/beku/single-flight
+  6 permintaan 1 ambelan; 15 kasus jam dingin/panas/jeda/dua
+  peralihan DST 2026; Sabtu tick beku + ekor sesi 22.00.10 + jeda
+  Senin ditahan, TP jalan tutup; candle 22.02 sesudah tutup masuk
+  berlabel, spread $0,60 tetap ditolak; candle 45,00 dtk/tick 20,00
+  dtk ditahan umur persis, pemicu baru masuk; Sabtu 0 rencana vs
+  Jumat 1) + `uji-pemilik-cache-jam-pasar-29b.mjs` 19/19 (server
+  sungguhan volume simulasi posisi+rencana+arsip warisan 29a, cache
+  diisi endpoint grafik Beranda nyata lalu potret bot ambelan yang
+  SAMA, Beranda 200, tamu 404 empat rute, tanpa sesi 401, 390/1280
+  nol luber/error `uji/rak29b-*.png` diperiksa mata; bot otomatis
+  candle M1 nyata jeda 4.602 ms, posisi+arsip utuh). Lama: unit
+  21/21, 28g 11/11, 28h 5/5, 28j 5/5, 28k 4/4, 29a 7/7 + server 29a
+  15/15, hidup 28f 38/38, lipat 58/58 (panel 17: uji sempat basi di
+  15 sejak panel volatilitas 29a, diperbarui beralasan tertulis).
+- Jangan disentuh: jangan perkecil TTL membabi buta atau naikkan
+  ulangan cepat tanpa hitungan laju baru; jangan longgarkan bukti
+  hidup jadi tick sendirian; jangan jadikan jadwal umum ini klaim
+  jadwal PrimeXBT; ambang segar hanya digeser dengan rekaman baru.
+- Perintah: "pemicu telat", "cache candle", "pasar tutup", "akhir
+  pekan", "harga basi", "jam pasar".
 
 ## Aturan menambah rak baru
 

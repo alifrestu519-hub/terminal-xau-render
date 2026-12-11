@@ -2713,17 +2713,170 @@ function aSource(label, fetchedAtIso, freshMs, staleFlag, error) {
   return { label, at: Number.isFinite(at) ? at : null, freshMs, staleFlag: !!staleFlag, error: error || null };
 }
 
+async function ambilCandleBiquote(tf) {
+  const text = await httpsGetText('biquote.io', '/api/XAUUSD/ohlc?interval=' + ASK_TFS[tf] + '&limit=160', 'biquote');
+  const j = JSON.parse(text);
+  if (!j || !Array.isArray(j.bars) || j.bars.length < 5) throw new Error('candle ' + tf + ' kosong');
+  const bars = j.bars.map((b) => ({ t: Date.parse(b.openTime), o: Number(b.open), h: Number(b.high), l: Number(b.low), c: Number(b.close), open: !!b.isOpen }))
+    .filter((b) => Number.isFinite(b.t) && Number.isFinite(b.c) && Number.isFinite(b.h) && Number.isFinite(b.l))
+    .sort((x, y) => x.t - y.t);
+  if (bars.length < 5) throw new Error('candle ' + tf + ' kosong');
+  return { ok: true, source: 'OHLC biquote ' + tf + ' via server', fetchedAt: new Date().toISOString(), tf, bars };
+}
+
+/* RAK 29b — CACHE CANDLE SADAR BATAS TUTUP (12 Des 2026, PAKET 2).
+   Masalah lama: TTL datar M1 15 dtk / M5 30 dtk tidak tahu kapan
+   candle tutup, jadi cache yang diambil sesaat sebelum batas
+   menyembunyikan candle pemicu bot sampai TTL-nya habis (M1 sampai
+   ±15 dtk, M5 ±30 dtk, di atas jeda evaluasi bot 2 dtk + latensi
+   sumber). Memperkecil TTL membabi buta hanya membanjiri biquote.
+   Rancangan (hanya jalur bot M1/M5; M15/M30/H1/D1 tetap futProxy
+   30 dtk persis semula, cache tetap SATU bersama grafik/agen/bot):
+   (1) Masa berlaku cache = yang LEBIH DULU antara pagar umur lama
+       (M1 15 dtk, M5 30 dtk — tidak pernah lebih basi dari sebelum
+       paket ini, jadi grafik Beranda tidak bisa melambat) dan
+       batas tutup candle berikutnya + jeda sumber 1,5 dtk. Batas
+       M1/M5 biquote terbukti jangkar epoch UTC (openTime :00 dan
+       :00/:05 pada rekaman forensik 12 Des 2026). Jeda 1,5 dtk dari
+       rekaman yang sama (poll-candle-m1: poll mulai +3,2 dtk sesudah
+       batas candle lalu SUDAH tertutup, satu poll bahkan melihat
+       candle baru 0,4 dtk sebelum batas jam kita — sumber menutup
+       tepat waktu, yang lambat latensi jaringan: 62 poll median
+       1.340 ms, p90 4.434 ms, maks 27.281 ms dari VM).
+   (2) Isi diperiksa, bukan hanya jam: sesudah batas + jeda, candle
+       yang barusan tutup WAJIB ada. Hilang persis satu candle =
+       sumber telat, diulang cepat tiap 2 dtk maks 3x per batas lalu
+       kembali pagar biasa. Tertinggal jauh (>1 candle) = pasar
+       tutup/sumber berhenti — TIDAK ada ulangan cepat akhir pekan.
+   (3) Pagar laju tertulis: single-flight per jalur (permintaan
+       bersamaan menunggu janji yang sama), jarak antar-ambelan
+       sukses minimal 2 dtk, galat sumber = jeda 5 dtk sebelum coba
+       lagi (cache lama berlabel stale tetap dilayani; dulu tiap
+       evaluasi 2 dtk menghantam sumber yang sedang mati). Terhitung
+       di uji simulasi jam palsu (evaluasi bot tiap 2 dtk, latensi
+       sumber 1,34 dtk, 8 fase jam): jeda tutup->evaluasi M1 median
+       8,74/maks 18,74 dtk jadi 4,54/4,74, M5 16,74/32,74 jadi
+       4,54/4,74 (latensi p90 4,43 dtk: maks 7,83 dua-duanya, lama
+       23,83/39,83); normal M1 maks 5 ambelan/menit bergeser dan M5
+       maks 3/menit (lama 4 dan 2 — satu ambelan batas per jalur,
+       itulah harga pemicu tepat waktu); sumber telat 9 dtk jeda
+       11,34 dtk pada 6/menit, telat 50 dtk terus maks 7/menit,
+       Sabtu beku 41/10 menit tanpa ulangan cepat, sumber mati 8
+       percobaan/menit. Rinciannya PERPUSTAKAAN-KODE RAK 29b.
+   (4) Jeda tutup-candle -> cache DICATAT dari kejadian sungguhan
+       (candle tertutup baru yang berurutan pertama kali terlihat),
+       dipajang Ruang Pemilik — bukan klaim rancangan.
+   Sengaja digerakkan permintaan, bukan timer sendiri: bot menilai
+   tiap 2 dtk di produksi, jadi ambelan pertama sesudah batas+jeda
+   datang dari evaluasi itu; server yang botnya mati tidak
+   memolling biquote selamanya demi cache yang tidak dibaca. */
+const CANDLE_CEPAT = {
+  M1: { langkah: 60000, ttlMaks: 15000 },   /* ttlMaks = TTL lama: pagar umur tidak dilonggarkan */
+  M5: { langkah: 300000, ttlMaks: 30000 },
+};
+const CANDLE_JEDA_SUMBER_MS = 1500;    /* sesudah batas tutup, dari rekaman poll forensik */
+const CANDLE_JARAK_MIN_MS = 2000;      /* jarak minimal antar-ambelan sukses per jalur */
+const CANDLE_ULANG_TELAT_MS = 2000;    /* ulangan cepat bila candle barusan tutup belum ada */
+const CANDLE_ULANG_TELAT_MAKS = 3;     /* ...maks 3x per batas, lalu pagar biasa */
+const CANDLE_GALAT_JEDA_MS = 5000;     /* sumber galat: jeda sebelum percobaan berikut */
+function buatCacheCandleCepat(pengambil, jam) {
+  const keadaan = {};
+  const wadah = (tf) => keadaan[tf] || (keadaan[tf] = { payload: null, at: 0, berlakuSampai: 0,
+    sebabBerlaku: 'belum pernah diambil', jalan: null, cobaLagiAt: 0, galatPesan: '',
+    telatBatas: null, telatN: 0, tertutupTerlihat: null, jeda: [], panggilan: [] });
+  function tertutupTerakhir(bars) {
+    let akhir = null;
+    (bars || []).forEach((b) => { if (b && !b.open && Number.isFinite(b.t) && (akhir == null || b.t > akhir)) akhir = b.t; });
+    return akhir;
+  }
+  /* Masa berlaku satu ambelan sukses: pagar umur lama dipotong batas
+     tutup berikutnya + jeda sumber; isi yang telat satu candle
+     diperpendek terbatas, isi yang jauh tertinggal tidak dikejar. */
+  function hitungBerlaku(tf, k, selesai, akhir) {
+    const cfg = CANDLE_CEPAT[tf];
+    const batas = Math.floor(selesai / cfg.langkah) * cfg.langkah;
+    const diharapkan = batas - cfg.langkah; /* candle yang tutup pada batas terakhir */
+    let sampai = Math.min(selesai + cfg.ttlMaks, batas + cfg.langkah + CANDLE_JEDA_SUMBER_MS);
+    let sebab = sampai === selesai + cfg.ttlMaks
+      ? 'pagar umur ' + (cfg.ttlMaks / 1000) + ' dtk (TTL lama)'
+      : 'batas tutup ' + tf + ' berikutnya + jeda sumber 1,5 dtk';
+    if (selesai < batas + CANDLE_JEDA_SUMBER_MS && (akhir == null || akhir < diharapkan)) {
+      sampai = batas + CANDLE_JEDA_SUMBER_MS;
+      sebab = 'candle barusan tutup, menunggu jeda sumber 1,5 dtk lalu ambil lagi';
+    } else if (akhir != null && akhir < diharapkan && akhir >= diharapkan - cfg.langkah) {
+      if (k.telatBatas !== batas) { k.telatBatas = batas; k.telatN = 0; }
+      if (k.telatN < CANDLE_ULANG_TELAT_MAKS) {
+        k.telatN++;
+        sampai = selesai + CANDLE_ULANG_TELAT_MS;
+        sebab = 'sumber telat: candle yang tutup di batas ini belum ada, ulangan cepat ' + k.telatN + '/' + CANDLE_ULANG_TELAT_MAKS;
+      } else sebab = 'sumber telat melewati ' + CANDLE_ULANG_TELAT_MAKS + ' ulangan cepat; kembali pagar biasa, tidak membanjiri sumber';
+    } else if (akhir == null || akhir < diharapkan - cfg.langkah) {
+      sebab = 'candle tertutup terakhir jauh tertinggal (pasar tutup atau sumber berhenti); pagar biasa, tanpa ulangan cepat';
+    }
+    return { sampai: Math.max(sampai, selesai + CANDLE_JARAK_MIN_MS), sebab };
+  }
+  function ambil(tf) {
+    const k = wadah(tf), now = jam();
+    if (k.payload && now < k.berlakuSampai) return Promise.resolve(k.payload);
+    if (k.jalan) return k.jalan; /* single-flight: bot, grafik, agen menunggu janji yang sama */
+    if (now < k.cobaLagiAt) {
+      if (k.payload) return Promise.resolve({ ...k.payload, stale: true, staleReason: k.galatPesan });
+      return Promise.reject(new Error(k.galatPesan || 'candle ' + tf + ' belum bisa diambil'));
+    }
+    k.panggilan.push(now);
+    k.panggilan = k.panggilan.filter((t) => now - t < 10 * 60000);
+    k.jalan = Promise.resolve().then(() => pengambil(tf)).then((payload) => {
+      const selesai = jam();
+      const akhir = tertutupTerakhir(payload.bars);
+      /* Jeda sungguhan tutup -> cache, hanya candle BERURUTAN: ambelan
+         pertama sesudah boot/akhir pekan tidak mengarang jeda. */
+      if (akhir != null && k.tertutupTerlihat != null && akhir === k.tertutupTerlihat + CANDLE_CEPAT[tf].langkah) {
+        k.jeda.push(selesai - (akhir + CANDLE_CEPAT[tf].langkah));
+        if (k.jeda.length > 40) k.jeda = k.jeda.slice(-40);
+      }
+      if (akhir != null && (k.tertutupTerlihat == null || akhir > k.tertutupTerlihat)) k.tertutupTerlihat = akhir;
+      const v = hitungBerlaku(tf, k, selesai, akhir);
+      k.payload = payload; k.at = selesai; k.berlakuSampai = v.sampai; k.sebabBerlaku = v.sebab;
+      k.cobaLagiAt = 0; k.galatPesan = '';
+      payload.cacheCandle = { diambilAt: selesai, berlakuSampai: v.sampai, sebabBerlaku: v.sebab,
+        candleTertutupTerakhirT: akhir, langkah: CANDLE_CEPAT[tf].langkah,
+        ttlMaks: CANDLE_CEPAT[tf].ttlMaks, jedaSumberMs: CANDLE_JEDA_SUMBER_MS };
+      return payload;
+    }).catch((err) => {
+      k.cobaLagiAt = jam() + CANDLE_GALAT_JEDA_MS;
+      k.galatPesan = String(err && err.message || err).slice(0, 160);
+      if (k.payload) return { ...k.payload, stale: true, staleReason: k.galatPesan };
+      throw err;
+    }).finally(() => { k.jalan = null; });
+    return k.jalan;
+  }
+  function potret(now) {
+    now = Number.isFinite(now) ? now : jam();
+    const keluar = {};
+    Object.keys(CANDLE_CEPAT).forEach((tf) => {
+      const k = wadah(tf), cfg = CANDLE_CEPAT[tf];
+      const urut = k.jeda.slice().sort((a, b) => a - b);
+      keluar[tf] = { langkah: cfg.langkah, ttlMaks: cfg.ttlMaks, jedaSumberMs: CANDLE_JEDA_SUMBER_MS,
+        diambilAt: k.payload ? k.at : null, umurCacheMs: k.payload ? now - k.at : null,
+        berlakuSampai: k.payload ? k.berlakuSampai : null, sebabBerlaku: k.sebabBerlaku,
+        candleTertutupTerakhirT: k.tertutupTerlihat,
+        jedaTutupKeCacheTerakhirMs: k.jeda.length ? k.jeda[k.jeda.length - 1] : null,
+        jedaTutupKeCacheMedianMs: urut.length ? urut[Math.floor(urut.length / 2)] : null,
+        jedaTutupKeCacheMaksMs: urut.length ? urut[urut.length - 1] : null,
+        sampelJeda: k.jeda.length,
+        panggilan5Menit: k.panggilan.filter((t) => now - t < 5 * 60000).length,
+        panggilanMenitTerakhir: k.panggilan.filter((t) => now - t < 60000).length,
+        galatTerakhir: k.galatPesan || null };
+    });
+    return keluar;
+  }
+  return { ambil, potret };
+}
+/* AKHIR RAK 29b cache candle */
+const cacheCandleCepat = buatCacheCandleCepat((tf) => ambilCandleBiquote(tf), () => Date.now());
 function askXauCandles(tf) {
-  return futProxy('ask:xau:' + tf, tf === 'M1' ? 15000 : 30000, async () => {
-    const text = await httpsGetText('biquote.io', '/api/XAUUSD/ohlc?interval=' + ASK_TFS[tf] + '&limit=160', 'biquote');
-    const j = JSON.parse(text);
-    if (!j || !Array.isArray(j.bars) || j.bars.length < 5) throw new Error('candle ' + tf + ' kosong');
-    const bars = j.bars.map((b) => ({ t: Date.parse(b.openTime), o: Number(b.open), h: Number(b.high), l: Number(b.low), c: Number(b.close), open: !!b.isOpen }))
-      .filter((b) => Number.isFinite(b.t) && Number.isFinite(b.c) && Number.isFinite(b.h) && Number.isFinite(b.l))
-      .sort((x, y) => x.t - y.t);
-    if (bars.length < 5) throw new Error('candle ' + tf + ' kosong');
-    return { ok: true, source: 'OHLC biquote ' + tf + ' via server', fetchedAt: new Date().toISOString(), tf, bars };
-  });
+  if (CANDLE_CEPAT[tf]) return cacheCandleCepat.ambil(tf); /* RAK 29b: jalur bot sadar batas tutup */
+  return futProxy('ask:xau:' + tf, 30000, () => ambilCandleBiquote(tf));
 }
 function aClosed(bars) { const c = bars.filter((b) => !b.open); return c.length >= 5 ? c : bars; }
 function aEma(bars, period) {
@@ -4863,6 +5016,7 @@ let botKertas;
 try {
   botKertas = require('./bot-kertas.js').buatBotKertas({
     ambilCandle: (tf) => askXauCandles(tf),
+    keadaanCacheCandle: (now) => cacheCandleCepat.potret(now), /* RAK 29b: jeda cache sungguhan untuk Ruang Pemilik */
     tick: () => (state.tick ? { ...state.tick, receivedAt: Date.parse(state.tick.receivedAt) || 0 } : null),
     kalender: () => economicCalendar(),
     sessionRole, sameOrigin, sendJson, bacaBadanKecil,

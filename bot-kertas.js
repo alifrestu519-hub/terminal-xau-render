@@ -306,6 +306,167 @@ const AMBANG_RASIO_ATR_VOLATIL = 1.6; /* kalibrasi forensik 12 Des 2026, lihat a
 const AMBANG_SPREAD_VOLATIL = Math.round(3 * LANTAI_SPREAD * 100) / 100; /* $1,05 */
 const SAMPEL_KHAS_MIN = 20;
 const SAMPEL_KHAS_MAKS = 100;
+/* RAK 29b — JAM PASAR + HARGA BASI TIDAK MASUK (12 Des 2026, PAKET 2,
+   pasangan cache sadar batas tutup server.js). Sebelumnya bot tidak
+   tahu pasar tutup sama sekali: akhir pekan/jeda harian ia hanya
+   kebetulan tidak entry karena candle baru tidak datang, restart di
+   hari Sabtu bisa mempersenjatai rencana dari candle Jumat, dan
+   gerbang kesegarannya longgar (tick <=30 dtk, pemicu telat baru
+   ditolak sesudah 2 candle penuh = M1 2 menit, M5 10 menit).
+   JADWAL UMUM emas spot/CFD yang dipakai, dari dokumentasi yang
+   diperiksa 12 Des 2026: Minggu 18.00 - Jumat 17.00 waktu New York
+   (America/New_York), jeda harian Senin-Kamis 17.00-18.00 New York.
+   Persis jadwal CME Globex emas GC (Minggu 17.00 CT - Jumat 16.00
+   CT, jeda 60 menit mulai 16.00 CT) dan konvensi XAUUSD broker
+   umum. Jam dihitung di zona America/New_York lewat Intl, jadi DST
+   AS ikut sendiri: musim dingin (EST) tutup Jumat 22.00 UTC =
+   Sabtu 05.00 WIB, buka Minggu 23.00 UTC = Senin 06.00 WIB, jeda
+   harian 05.00-06.00 WIB; musim panas (EDT) semuanya 1 jam lebih
+   awal (Sabtu 04.00 / Senin 05.00 / jeda 04.00-05.00 WIB).
+   BATAS JUJUR JADWAL: jadwal persis XAUUSD cent MT5 PrimeXBT Restu
+   BELUM terbukti dari MT5-nya (spesifikasi instrumen di HP-nya yang
+   memvonis; PrimeXBT juga punya instrumen GOLD 24/7 TERPISAH di
+   PXTrader 2.0 sejak Jul 2026, bukan cent MT5 ini, dan data bot
+   biquote spot biasa). Hari libur/penutupan awal (Natal, Tahun
+   Baru, Thanksgiving) TIDAK ada di jadwal ini — yang menangkapnya
+   gerbang kesegaran di bawah: pasar libur tidak mencetak tick dan
+   candle segar, jadi entry tetap tertahan berlabel umur persisnya.
+   BUKTI HIDUP MENGALAHKAN JADWAL, tapi buktinya harus dua-duanya:
+   tick segar SAJA tidak cukup (feed bisa mengulang kutipan beku
+   akhir pekan dengan jam terima yang selalu baru), candle segar
+   saja juga tidak (harga masuknya basi). Jadwal tutup + candle
+   pemicu yang barusan tutup dalam ambang jalurnya + tick dalam
+   ambang jalurnya DAN candle itu mulai sesudah jam tutup jadwal (candle
+   terakhir yang tutup persis di batas jeda/akhir pekan + tick
+   terakhir yang masih segar BUKAN bukti — itu ekor sesi biasa)
+   = pasar sungguhan sedang mencetak (broker buka lebih awal atau
+   tutup lebih lambat, jadwal kita yang meleset) — entry jalan dengan
+   gerbang biasa dan dicatat berlabel "jadwal dikalahkan bukti
+   hidup", tidak buta dan tidak diam-diam.
+   AMBANG SEGAR ENTRY per jalur, terukur rekaman forensik 12 Des 2026
+   (uji/forensik-volatil-20261212/): 737 tick hidup dalam 336 dtk,
+   celah antar-tick maks 1.644 ms; tickVolume candle tersepi yang
+   terekam pun 335/5 menit (21.55 UTC) = ±1 tick/detik. Tick lebih
+   tua dari 10 dtk (M1) / 15 dtk (M5, ATR-nya ±2x M1) bukan lagi
+   harga yang boleh dibayar, itu feed tersendat. Candle pemicu:
+   cache RAK 29b mengantar candle tertutup ±2-8 dtk sesudah batas
+   pada latensi terekam (jeda sumber 1,5 + evaluasi <=2 + latensi
+   median 1,3/p90 4,4 dtk), jadi M1 30 dtk = setengah candle dan
+   ±4x p90 — lebih tua dari itu pemicunya sudah lewat separuh candle
+   berikutnya; M5 90 dtk = 30% candle-nya. Ambang ini MENAHAN
+   berlabel umur persis (rencana tetap bersenjata, butuh pemicu
+   BARU), bukan membunuh rencana seperti gerbang lama. Posisi jalan
+   TIDAK disentuh: TP/SL/pembatal/batas waktu tetap dari tick yang
+   ada (pagar tick pantau 30 dtk semula), termasuk gap buka pasar
+   apa adanya. Rencana baru juga tidak dipersenjatai dari candle
+   basi: candle tertutup terakhir wajib berumur <= 1 langkah +
+   ambang candle jalurnya (restart Sabtu dari candle Jumat = nol
+   rencana karangan; tengah sesi candle terakhir memang selalu
+   berumur <1 langkah + jeda cache). */
+const AMBANG_SEGAR_ENTRY = {
+  M1: { tickMs: 10000, candleMs: 30000 },
+  M5: { tickMs: 15000, candleMs: 90000 },
+};
+const BUKTI_HIDUP_TICK_MS = 10000; /* tick segar untuk label keadaan pasar (ambang M1) */
+const DEFINISI_JAM_PASAR = 'Jadwal umum emas spot/CFD: Minggu 18.00 – Jumat 17.00 waktu New York, jeda harian Senin–Kamis 17.00–18.00 New York (sama dengan CME Globex emas GC; DST AS dihitung otomatis, jadi jam WIB-nya bergeser 1 jam antara musim dingin dan panas).';
+const CATATAN_JAM_PRIMEXBT = 'Jadwal persis XAUUSD cent MT5 PrimeXBT Restu belum terbukti dari MT5-nya — spesifikasi instrumen di HP Restu yang memvonis. PrimeXBT juga punya instrumen GOLD 24/7 terpisah di PXTrader 2.0, bukan cent MT5 ini; data bot biquote spot biasa. Hari libur tidak ada di jadwal ini: yang menangkapnya gerbang kesegaran tick + candle.';
+const FMT_NEW_YORK = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York',
+  weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+function bagianNewYork(now) {
+  const o = {};
+  FMT_NEW_YORK.formatToParts(new Date(now)).forEach((x) => { o[x.type] = x.value; });
+  const hari = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday);
+  const jam = Number(o.hour) % 24, menit = Number(o.minute), detik = Number(o.second);
+  return { hari, jam, menit, detik, menitHari: jam * 60 + menit,
+    tahun: Number(o.year), bulan: Number(o.month), tanggal: Number(o.day),
+    /* Jam dinding New York sebagai epoch UTC semu, untuk aritmetika
+       jadwal; selisihnya ke jam sungguhan = offset zona saat itu. */
+    dinding: Date.UTC(Number(o.year), Number(o.month) - 1, Number(o.day), jam, menit, detik) };
+}
+function offsetNewYork(now) { return bagianNewYork(now).dinding - Math.floor(now / 1000) * 1000; }
+/* Jam dinding New York -> jam sungguhan, offset diulang supaya
+   peralihan DST di antara sekarang dan sasarannya ikut benar. */
+function dariDindingNewYork(dinding, acuan) {
+  let nyata = dinding - offsetNewYork(acuan);
+  for (let i = 0; i < 3; i++) nyata = dinding - offsetNewYork(nyata);
+  return nyata;
+}
+function jadwalPasarEmas(now) {
+  const b = bagianNewYork(now);
+  const m = b.menitHari;
+  let buka, jenis;
+  if (b.hari === 0) { buka = m >= 18 * 60; jenis = buka ? 'buka' : 'akhir pekan'; }
+  else if (b.hari >= 1 && b.hari <= 4) { buka = !(m >= 17 * 60 && m < 18 * 60); jenis = buka ? 'buka' : 'jeda harian'; }
+  else if (b.hari === 5) { buka = m < 17 * 60; jenis = buka ? 'buka' : 'akhir pekan'; }
+  else { buka = false; jenis = 'akhir pekan'; }
+  /* Peralihan berikutnya dari daftar batas jadwal itu sendiri
+     (Minggu 18.00, Senin-Kamis 17.00+18.00, Jumat 17.00 New York),
+     bukan memindai menit demi menit. */
+  const batas = [];
+  for (let d = -4; d <= 6; d++) { /* -4: Minggu pagi batas tutupnya Jumat */
+    const hariDinding = Date.UTC(b.tahun, b.bulan - 1, b.tanggal + d);
+    const wd = new Date(hariDinding).getUTCDay();
+    (wd === 0 ? [18] : wd >= 1 && wd <= 4 ? [17, 18] : wd === 5 ? [17] : [])
+      .forEach((h) => batas.push(hariDinding + h * 3600000));
+  }
+  const berikutDinding = batas.filter((x) => x > b.dinding).sort((x, y) => x - y)[0];
+  const berubahAt = berikutDinding == null ? null : dariDindingNewYork(berikutDinding, now);
+  const sebelumDinding = batas.filter((x) => x <= b.dinding).sort((x, y) => y - x)[0];
+  const sejakAt = sebelumDinding == null ? null : dariDindingNewYork(sebelumDinding, now);
+  const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][b.hari];
+  const jamNy = String(b.jam).padStart(2, '0') + '.' + String(b.menit).padStart(2, '0');
+  return { buka, jenis, jamNewYork: namaHari + ' ' + jamNy + ' New York',
+    sejakAt, berubahAt, berubahJadi: buka ? 'tutup' : 'buka', berubahWib: berubahAt == null ? null : jamWib(berubahAt),
+    sebab: buka ? 'di dalam jam pasar umum (Minggu 18.00 – Jumat 17.00 New York, di luar jeda harian 17.00–18.00)'
+      : jenis === 'jeda harian' ? 'jeda harian 17.00–18.00 New York'
+      : 'akhir pekan (Jumat 17.00 – Minggu 18.00 New York)' };
+}
+function umurTeks(ms) {
+  if (ms == null || !Number.isFinite(ms)) return 'tidak diketahui';
+  const dtk = ms / 1000;
+  if (Math.abs(dtk) < 120) return f2(dtk) + ' dtk';
+  if (Math.abs(dtk) < 7200) return f2(dtk / 60) + ' menit';
+  return f2(dtk / 3600) + ' jam';
+}
+/* Vonis kesegaran satu pemicu: null ditahan = boleh ke gerbang biasa.
+   Urutan label: pasar tutup dulu (sebab utamanya), baru candle basi,
+   baru tick basi — umur persisnya selalu ikut. */
+function gerbangSegarEntry(tf, candle, now, t) {
+  const ambang = AMBANG_SEGAR_ENTRY[tf] || AMBANG_SEGAR_ENTRY.M1;
+  const umurCandleMs = candle && Number.isFinite(candle.t) ? now - (candle.t + JALUR[tf].langkah) : null;
+  const umurTickMs = t && Number.isFinite(t.umurMs) ? t.umurMs : null;
+  const candleSegar = umurCandleMs != null && umurCandleMs >= -5000 && umurCandleMs <= ambang.candleMs;
+  const tickSegarEntry = umurTickMs != null && umurTickMs >= -5000 && umurTickMs <= ambang.tickMs;
+  const pasar = jadwalPasarEmas(now);
+  const dasar = { pasar, umurCandleMs, umurTickMs, candleSegar, tickSegarEntry,
+    ambangCandleMs: ambang.candleMs, ambangTickMs: ambang.tickMs, dikalahkanJadwal: false, ditahan: null };
+  /* Candle bukti wajib MULAI sesudah jam tutup jadwal: candle
+     terakhir sesi biasa yang tutup persis di batas + tick terakhir
+     yang masih segar adalah ekor sesi, bukan pasar yang jalan. */
+  const candleBuktiHidup = candleSegar && pasar.sejakAt != null && candle && candle.t >= pasar.sejakAt;
+  dasar.candleBuktiHidup = !!candleBuktiHidup;
+  if (!pasar.buka && !(candleBuktiHidup && tickSegarEntry)) {
+    dasar.ditahan = 'ditahan pasar tutup (' + pasar.jenis + ') — ' + pasar.sebab + '; sekarang ' + pasar.jamNewYork
+      + (pasar.berubahWib ? ', buka lagi ' + pasar.berubahWib + ' menurut jadwal umum' : '')
+      + '. Bukti hidup tidak cukup untuk mengalahkan jadwal: candle pemicu berumur ' + umurTeks(umurCandleMs)
+      + ' sesudah tutupnya (ambang ' + tf + ' ' + umurTeks(ambang.candleMs) + '), tick berumur ' + umurTeks(umurTickMs)
+      + ' (ambang ' + umurTeks(ambang.tickMs) + ') — dua-duanya wajib segar dan candle-nya wajib mulai sesudah jam tutup jadwal; tick segar sendirian bisa kutipan beku yang diulang feed, candle terakhir sesi biasa cuma ekor sesi';
+    return dasar;
+  }
+  if (!pasar.buka) dasar.dikalahkanJadwal = true; /* candle + tick segar: pasar sungguhan mencetak */
+  if (!candleSegar) {
+    dasar.ditahan = 'ditahan candle basi — candle pemicu ' + tf + ' ketahuan ' + umurTeks(umurCandleMs)
+      + ' sesudah tutupnya (ambang ' + umurTeks(ambang.candleMs) + '); harga entry jujurnya sudah lewat, pemicu lama tidak dipakai';
+    return dasar;
+  }
+  if (!tickSegarEntry) {
+    dasar.ditahan = 'ditahan tick basi — tick terakhir berumur ' + umurTeks(umurTickMs)
+      + ' (ambang entry ' + tf + ' ' + umurTeks(ambang.tickMs) + '; rekaman tick hidup celahnya maks 1,6 dtk, jadi setua ini feed tersendat atau pasar diam). Entry tidak dikarang dari harga lama';
+    return dasar;
+  }
+  return dasar;
+}
 const MAKS_TERTUTUP = 1000;
 const MAKS_SINYAL = 600;
 
@@ -1111,7 +1272,12 @@ function buatBotKertas(deps) {
     const berita = beritaMenghadang(kal.events, now);
     if (berita) return lewati('berita USD berdampak tinggi — "' + String(berita.name || '').slice(0, 100) + '" ' + jamWib(Date.parse(berita.time)) + '; entry ditahan 30 mnt sebelum / 15 mnt sesudah, SL tidak dilebarkan pura-pura');
     const t = tickSegar(now);
-    if (!t || !t.segar) return lewati('tick tidak segar — tidak ada bid/ask hidup ≤30 detik, entry tidak dikarang dari harga lama');
+    /* RAK 29b jaring terakhir: evaluasi menahan berlabel lebih dulu
+       (gerbangSegarEntry), ini pagar yang sama bila jalur lain sampai
+       sini. TP/SL posisi jalan tetap pagar pantau 30 dtk semula. */
+    if (!t || t.umurMs < -5000 || t.umurMs > AMBANG_SEGAR_ENTRY[r.tf].tickMs)
+      return lewati('tick basi — tick terakhir berumur ' + umurTeks(t ? t.umurMs : null)
+        + ' (ambang entry ' + r.tf + ' ' + umurTeks(AMBANG_SEGAR_ENTRY[r.tf].tickMs) + '), entry tidak dikarang dari harga lama');
     if (t.spread > 0.15 * r.atr) return lewati('spread terlalu lebar — spread efektif ' + f2(t.spread)
       + (t.lantaiDipakai ? ' (lantai bukti MT5 $0,35; biquote mentah ' + f2(t.spreadMentah) + ')' : ' (biquote mentah, di atas lantai $0,35)')
       + ' > 0,15×ATR (' + f2(0.15 * r.atr) + ', ATR ' + f2(r.atr) + ' butuh ≥' + f2(t.spread / 0.15) + ')');
@@ -1394,6 +1560,18 @@ function buatBotKertas(deps) {
                     catatPemicuFloating(floatingSebelum, r, 'ditahan', candle, now);
                     continue;
                   }
+                  /* RAK 29b: jam pasar + harga basi tidak masuk, SEBELUM
+                     gerbang lain. Ditahan berlabel umur persisnya,
+                     rencana tetap bersenjata butuh pemicu BARU; posisi
+                     jalan tidak disentuh (TP/SL pantauTick semula).
+                     Jadwal tutup yang dikalahkan candle+tick segar
+                     dicatat terang-terangan di bawah, bukan diam. */
+                  const segar = gerbangSegarEntry(tf, candle, now, tickSegar(now));
+                  if (segar.ditahan) {
+                    catatTahan(segar.ditahan + '. Posisi yang sudah jalan tetap dipantau TP/SL-nya dari tick yang ada. Rencana tetap bersenjata dan butuh candle pemicu BARU yang segar, pemicu basi tidak dipakai');
+                    catatPemicuFloating(floatingSebelum, r, 'ditahan', candle, now);
+                    continue;
+                  }
                   /* RAK 29a: mode volatilitas menahan posisi BARU saja.
                      Rencana tetap bersenjata (bukan dilewati/dibunuh
                      seperti gerbang spread cobaEntry), posisi jalan
@@ -1408,6 +1586,14 @@ function buatBotKertas(deps) {
                   }
                   const tahan = sebabDitahan(r);
                   if (tahan) { catatTahan(tahan + '; rencana tetap bersenjata sampai kedaluwarsa/gugur dan butuh candle pemicu BARU sesudah pagar lepas'); catatPemicuFloating(floatingSebelum, r, 'ditahan', candle, now); continue; }
+                  if (segar.dikalahkanJadwal)
+                    catatSinyal({ at: now, jamWib: jamWib(now), tf, sisi: r.sisi, jenisZona: r.jenisZona,
+                      jenisRencana: jenisRencanaDari(r), labelJenis: r.labelJenis || labelJenisRencana(jenisRencanaDari(r), r.sisi),
+                      utama: r.utama, hasil: 'jadwal dikalahkan bukti hidup',
+                      sebab: 'jadwal umum bilang tutup (' + segar.pasar.jenis + ', ' + segar.pasar.jamNewYork + '), tapi candle pemicu barusan tutup '
+                        + umurTeks(segar.umurCandleMs) + ' lalu dan tick berumur ' + umurTeks(segar.umurTickMs)
+                        + ' — pasar sungguhan sedang mencetak, jadi jadwal tidak membutakan bot; semua gerbang biasa tetap jalan',
+                      rencanaId: r.id, candlePemicuT: candle.t });
                   const posisi = cobaEntry(r, candle, now, kal);
                   catatPemicuFloating(floatingSebelum, r, posisi ? 'masuk' : 'dilewati', candle, now);
                   if (posisi) sudahMasuk = r; /* gagal gerbang = dilewati berlabel, urutan berikutnya boleh dicoba */
@@ -1451,7 +1637,15 @@ function buatBotKertas(deps) {
              persenjataan — rencananya ditahan berlabel saat terpicu
              (sebabDitahan), supaya Restu tetap melihat semua
              kemungkinan arah dan mana yang sedang ditahan. */
-          if (candleBaru && state.hidup && !state.putaran.selesai) {
+          /* RAK 29b: rencana tidak dikarang dari candle basi. Tengah
+             sesi candle tertutup terakhir selalu berumur <1 langkah +
+             jeda cache; restart akhir pekan dari candle Jumat atau
+             sumber yang berhenti lama = nol persenjataan sampai
+             candle segar sungguhan datang. */
+          const umurCandleTerakhirMs = now - (a.candleTerakhir + JALUR[tf].langkah);
+          const candleUntukRencanaSegar = umurCandleTerakhirMs >= -5000
+            && umurCandleTerakhirMs <= JALUR[tf].langkah + AMBANG_SEGAR_ENTRY[tf].candleMs;
+          if (candleBaru && state.hidup && !state.putaran.selesai && candleUntukRencanaSegar) {
             const c = pastikanCorong(state.corong[tf]);
             (a.kandidat || []).forEach((S) => {
               c.dinilai++; c.perJenis[jenisRencanaDari(S)].dinilai++;
@@ -1632,6 +1826,40 @@ function buatBotKertas(deps) {
        panel volatilitas DAN label ditahan rencana. */
     const modeVolJalur = {};
     Object.keys(JALUR).forEach((tf) => { modeVolJalur[tf] = modeVolatilitas(tf, now, t); });
+    /* RAK 29b: keadaan jam pasar + kesegaran + jeda cache, dihitung
+       server dari tick/analisis/cache yang sama dengan gerbangnya;
+       halaman hanya menampilkan. Bukti hidup per jalur = candle
+       tertutup terakhir DAN tick dalam ambang jalur itu. */
+    const pasarJadwal = jadwalPasarEmas(now);
+    let potretCache = null;
+    try { potretCache = deps.keadaanCacheCandle ? deps.keadaanCacheCandle(now) : null; } catch (_) { potretCache = null; }
+    const segarJalur = {};
+    Object.keys(JALUR).forEach((tf) => {
+      const a = state.analisis[tf] || {};
+      const candleT = Number.isFinite(a.candleTerakhir) ? a.candleTerakhir : null;
+      const umurCandleMs = candleT == null ? null : now - (candleT + JALUR[tf].langkah);
+      const ambang = AMBANG_SEGAR_ENTRY[tf];
+      const buktiHidup = umurCandleMs != null && umurCandleMs >= -5000 && umurCandleMs <= ambang.candleMs
+        && (pasarJadwal.buka || (pasarJadwal.sejakAt != null && candleT >= pasarJadwal.sejakAt))
+        && t != null && t.umurMs >= -5000 && t.umurMs <= ambang.tickMs;
+      segarJalur[tf] = { candleTertutupTerakhirT: candleT, umurCandleMs,
+        ambangCandleMs: ambang.candleMs, ambangTickMs: ambang.tickMs, buktiHidup,
+        cache: potretCache ? (potretCache[tf] || null) : null };
+    });
+    const pasarDanKesegaran = { jadwal: pasarJadwal, definisi: DEFINISI_JAM_PASAR,
+      catatanPrimeXbt: CATATAN_JAM_PRIMEXBT,
+      umurTickMs: t ? t.umurMs : null,
+      tickSegarBukti: !!(t && t.umurMs >= -5000 && t.umurMs <= BUKTI_HIDUP_TICK_MS),
+      status: pasarJadwal.buka ? 'pasar buka menurut jadwal umum'
+        : (segarJalur.M1.buktiHidup || segarJalur.M5.buktiHidup)
+          ? 'jadwal umum tutup, tapi candle + tick segar — bukti hidup mengalahkan jadwal'
+          : 'pasar tutup menurut jadwal umum (' + pasarJadwal.jenis + '), bukti hidup tidak cukup',
+      jalur: segarJalur };
+    const sebabPasarTutup = (tf) => (!pasarJadwal.buka && !segarJalur[tf].buktiHidup)
+      ? 'pasar tutup (' + pasarJadwal.jenis + ') — ' + pasarJadwal.sebab + '; sekarang ' + pasarJadwal.jamNewYork
+        + (pasarJadwal.berubahWib ? ', buka lagi ' + pasarJadwal.berubahWib + ' menurut jadwal umum' : '')
+        + '. Entry baru ditahan; posisi jalan tetap dipantau tick yang ada'
+      : null;
     const potret = (p) => p ? { kapan: p.tutupWib, tf: p.tf, sisi: p.sisi, jenisZona: p.jenisZona, sentuhan: p.sentuhan,
       sebabTutup: p.sebabTutup, r: p.r, pnl: p.pnl, entry: bulat(p.entry, 2), hargaKeluar: bulat(p.hargaKeluar, 2) } : null;
     const posisiJalan = state.posisi.map((p) => Object.assign({}, p, pnlJalanPosisi(p, t)));
@@ -1660,6 +1888,7 @@ function buatBotKertas(deps) {
       status: state.putaran.selesai ? state.putaran.selesai.jenis : state.hidup ? 'jalan otomatis' : 'berhenti (saklar Restu)',
       pagarAktif: pagarAktif(now), kalenderGalat: state.kalenderGalat, galat: state.galat,
       volatilitas: modeVolJalur,
+      pasarDanKesegaran,
       evaluasiTerakhir: state.evaluasiTerakhir,
       tick: tickPublik(t),
       tandaKeadaan: tandaKeadaan(),
@@ -1684,9 +1913,10 @@ function buatBotKertas(deps) {
       rencanaBersenjata: state.rencana.map((r) => Object.assign({}, r, {
         jenisRencana: jenisRencanaDari(r),
         labelJenis: r.labelJenis || labelJenisRencana(jenisRencanaDari(r), r.sisi),
-        ditahanSebab: (modeVolJalur[r.tf] && modeVolJalur[r.tf].aktif
-          ? 'mode volatilitas ' + r.tf + ' — ' + modeVolJalur[r.tf].sebab + '. Posisi baru ditahan; posisi jalan tetap dipantau TP/SL-nya'
-          : sebabDitahan(r)),
+        ditahanSebab: (sebabPasarTutup(r.tf)
+          || (modeVolJalur[r.tf] && modeVolJalur[r.tf].aktif
+            ? 'mode volatilitas ' + r.tf + ' — ' + modeVolJalur[r.tf].sebab + '. Posisi baru ditahan; posisi jalan tetap dipantau TP/SL-nya'
+            : sebabDitahan(r))),
         peranBilaMasuk: peranEntryDari(r), labelPeranBilaMasuk: labelPeranEntry(peranEntryDari(r)),
         jarakKeEntry: t ? bulat(Math.abs(t.mid - r.entry), 2) : null,
         jarakKeEntryAtr: t && r.atr > 0 ? bulat(Math.abs(t.mid - r.entry) / r.atr, 2) : null,
@@ -2316,6 +2546,29 @@ function gambarGrafik(){
 }
 
 /* RAK 29a: mode volatilitas per jalur, angka server apa adanya. */
+function umurDtk(ms){if(ms==null||!isFinite(ms))return '—';var d=ms/1000;if(Math.abs(d)<120)return n(d,1)+' dtk';if(Math.abs(d)<7200)return n(d/60,1)+' menit';return n(d/3600,1)+' jam';}
+function isiPasarKesegaran(d){
+ var pk=d.pasarDanKesegaran; if(!pk)return '<p class="kosong">Keadaan jam pasar belum tersedia dari server ini.</p>';
+ var j=pk.jadwal||{};
+ return '<p class="kecil2">'+esc(pk.definisi)+' <b>'+esc(pk.catatanPrimeXbt)+'</b></p>'
+  +'<div class="baris"><div><b>'+(j.buka?'Pasar buka':'<span class="merah">Pasar tutup menurut jadwal umum ('+esc(j.jenis)+')</span>')+'</b>'
+  +'<small>'+esc(pk.status)+'.<br>Sekarang '+esc(j.jamNewYork)+' · '+esc(j.sebab)
+  +(j.berubahWib?'<br>'+(j.berubahJadi==='buka'?'Buka lagi':'Tutup')+' <b>'+esc(j.berubahWib)+'</b> menurut jadwal umum.':'')
+  +'<br>Tick terakhir berumur <b>'+umurDtk(pk.umurTickMs)+'</b>. Saat tutup entry baru ditahan berlabel dan rencana tidak dikarang dari candle basi; posisi yang jalan tetap dipantau TP/SL-nya dari tick yang ada. <b>Bukti hidup mengalahkan jadwal hanya bila candle pemicu yang barusan tutup DAN tick sama-sama segar</b> — tick segar sendirian bisa kutipan beku yang diulang feed akhir pekan.</small></div>'
+  +(j.buka?'':'<span class="lencana mati">TUTUP</span>')+'</div>'
+  +['M1','M5'].map(function(tf){
+    var g=(pk.jalur||{})[tf]; if(!g)return '';
+    var c=g.cache;
+    return '<div class="baris"><div><b>'+tf+' · kesegaran entry</b><small>'
+     +'candle tertutup terakhir '+(g.candleTertutupTerakhirT?waktuWib(g.candleTertutupTerakhirT):'—')+' · berumur <b>'+umurDtk(g.umurCandleMs)+'</b> sesudah tutupnya (pemicu wajib ≤'+umurDtk(g.ambangCandleMs)+') · tick wajib ≤'+umurDtk(g.ambangTickMs)+' · bukti hidup jalur ini <b>'+(g.buktiHidup?'ada':'tidak cukup')+'</b>'
+     +(c?'<br>Cache candle bersama: diambil '+(c.diambilAt?waktuWib(c.diambilAt):'belum')+' · umur cache '+umurDtk(c.umurCacheMs)+' · berlaku sampai '+(c.berlakuSampai?waktuWib(c.berlakuSampai):'—')+' ('+esc(c.sebabBerlaku||'')+')'
+       +'<br>Jeda tutup candle → cache yang <b>sungguhan terukur</b>: terakhir <b>'+umurDtk(c.jedaTutupKeCacheTerakhirMs)+'</b> · median '+umurDtk(c.jedaTutupKeCacheMedianMs)+' · maks '+umurDtk(c.jedaTutupKeCacheMaksMs)+' dari '+c.sampelJeda+' candle berurutan sejak server jalan'
+       +' · ambelan ke biquote '+c.panggilanMenitTerakhir+' semenit terakhir, '+c.panggilan5Menit+' dalam 5 menit (satu cache bersama grafik, agen, dan bot; single-flight)'
+       +(c.galatTerakhir?'<br><b>Galat sumber terakhir:</b> '+esc(c.galatTerakhir):'')
+      :'<br>Jeda cache belum dipajang server ini.')
+     +'</small></div></div>';}).join('')
+  +'<p class="kecil2">Cache tidak lagi TTL buta: masa berlakunya pagar umur lama (M1 15 dtk, M5 30 dtk — grafik tidak pernah lebih basi dari dulu) <b>dipotong batas tutup candle berikutnya + jeda sumber 1,5 dtk</b>, isinya diperiksa (candle barusan tutup hilang persis satu = ulangan cepat maks 3×; tertinggal jauh akhir pekan = tidak dikejar), galat sumber diberi jeda 5 dtk. Ambang segar dari rekaman nyata: celah tick hidup maks 1,6 dtk, jadi tick belasan detik itu feed tersendat, bukan harga yang boleh dibayar.</p>';
+}
 function isiVolatilitas(d){
  var v=d.volatilitas||{};
  return '<p class="kecil2">Harga panik sekarang <b>tetap terlihat</b>: tick spread di atas $10 tidak lagi dibuang membabi buta — yang harga tengahnya masih masuk akal masuk <b>berlabel spread lebar/panik</b> supaya grafik dan TP/SL tidak buta, yang rusak sungguhan (harga nol/negatif, ask di bawah bid, lompatan mustahil dari tick terakhir, spread absurd) tetap ditolak. Tapi bot <b>tidak membuka posisi baru di tengah ledakan</b>: mode ini aktif per jalur bila ATR14 kini ≥1,6× ATR khas jalurnya sendiri (median ATR14 sebelum 14 candle kini; ambang dikalibrasi candle biquote sungguhan 11 Des 2026 — hari turun ±2,95% rentang $99 itu rasio maksnya 1,87, dan ≥1,6× hanya muncul di satu episode ledakan; lot tetap 0,10 berarti risiko SL ikut ±1,6×) <b>atau</b> spread efektif ≥$1,05 (3× lantai $0,35 bukti MT5). Posisi yang sudah jalan tetap dipantau TP/SL-nya persis semula, SL tidak dipersempit, lot tidak berubah, dan semua gerbang lama tetap. Di MT5 SL long kena di BID, jadi spread panik yang melebar memang bisa mengenai SL walau harga tengah belum sampai — dicatat berlabel, bukan disembunyikan.</p>'
@@ -2337,6 +2590,8 @@ function render(){
  if(d.berkasPeringatan)h+='<div class="awas">'+esc(d.berkasPeringatan)+'</div>';
  (d.pagarAktif||[]).forEach(function(p){h+='<div class="awas"><b>Pagar aktif — '+esc(p.nama)+'.</b> '+esc(p.sebab)+'</div>';});
  ['M1','M5'].forEach(function(tf){var m=(d.volatilitas||{})[tf];if(m&&m.aktif)h+='<div class="awas"><b>Mode volatilitas '+tf+' aktif — posisi baru jalur ini ditahan.</b> '+esc(m.sebab)+'. Posisi yang sudah jalan tetap dipantau TP/SL-nya; SL tidak dipersempit, lot tidak berubah.</div>';});
+ var pkTop=d.pasarDanKesegaran;
+ if(pkTop&&pkTop.jadwal&&!pkTop.jadwal.buka)h+='<div class="awas"><b>'+esc(pkTop.status)+'.</b> '+esc(pkTop.jadwal.jamNewYork)+(pkTop.jadwal.berubahWib?' · buka lagi '+esc(pkTop.jadwal.berubahWib)+' menurut jadwal umum':'')+'. Entry baru ditahan berlabel; posisi yang jalan tetap dipantau tick yang ada. Rinciannya di panel Jam pasar, kesegaran &amp; jeda cache.</div>';
  if(d.kalenderGalat)h+='<div class="awas">Kalender berita tidak terbaca ('+esc(d.kalenderGalat)+') — entry baru ditahan sampai kalender kembali, karena tidak tahu bukan berarti aman.</div>';
  var selesai=d.putaran.selesai;
  var tombol;
@@ -2442,7 +2697,7 @@ function render(){
   '<ul><li><b>Terbukti dari MT5 Restu sendiri</b> (panel bukti): cent Metals 1:2000 · fee 0% · stop-out 0% · 1 lot cent = 1 ons · lot 0,01 dipakai · spread nyata $0,35 pada 22.54 WIB. Resmi PrimeXBT: $10 = 1.000 USC, 1:2000 XAU/USD selama ekuitas di bawah $1.000.</li>'
   +'<li><b>Yang masih perkiraan/konvensi, berlabel:</b> langkah lot 0,01 (bukti hanya menunjukkan 0,01 dipakai) dan selisih eksekusi $0,05/ons/sisi (tidak ada di bukti). Baris sell 0,00 USC anomali tak terjelaskan, tidak dikarang sebabnya.</li>'
   +'<li>Uang bohongan $10 = 1.000 USC bersama, target $20 = 2.000 USC, ukuran <b>dasar 0,10 lot cent = 0,1 ons tetap</b> (keputusan Restu), <b>tanpa martingale</b>. Leverage 1:2000 hanya mengecilkan margin (±$0,19), <b>tidak</b> membesarkan untung atau risiko — risiko = jarak SL × 0,1 ons, dan pagar sisa jatah rugi harian menolak entry yang kelewat (panel ukuran). Ini bukan anjuran ukuran uang sungguhan.</li>'
-  +'<li>Cepat secepat data nyata: evaluasi candle tiap 2 detik, TP/SL dipantau tick tiap 250 ms di sisi keluar nyata, gap apa adanya. Entry tetap hanya candle pemicu <b>tertutup</b> di tick hidup ≤30 detik — long bayar ASK efektif, short jual BID efektif. Candle sumber sendiri ber-cache belasan detik di server, jadi pemicu ketahuan sesudah candle tutup + jeda sumber itu; tidak dikarang lebih cepat.</li>'
+  +'<li>Cepat secepat data nyata: evaluasi candle tiap 2 detik, TP/SL dipantau tick tiap 250 ms di sisi keluar nyata, gap apa adanya. Entry tetap hanya candle pemicu <b>tertutup dan segar</b> (M1 ≤30 dtk, M5 ≤90 dtk sesudah tutupnya) di tick segar (M1 ≤10 dtk, M5 ≤15 dtk) pada jam pasar — long bayar ASK efektif, short jual BID efektif. Cache candle sadar batas tutup (panel jam pasar), jeda tutup→cache-nya terukur dan dipajang, tidak dikarang lebih cepat. TP/SL posisi jalan tetap dari tick yang ada dengan pagar pantau 30 detik.</li>'
   +'<li>Harga tengah tick biquote, spread efektif maks(mentah, lantai $0,35 bukti satu tangkapan New York) — bukan feed PrimeXBT, spread sungguhan berubah per sesi/berita. Swap/bunga inap tidak dimodelkan (M1 maks 60 menit, M5 maks 4 jam).</li>'
   +'<li>Berita USD berdampak tinggi menahan entry 30 menit sebelum / 15 menit sesudah. Spread efektif &gt;0,15×ATR dilewati (lantai $0,35 butuh ATR ≥2,33). Tidak ada buku order XAU dari sumber kita.</li>'
   +'<li>Pagar: maks '+(d.maksPosisiTerbuka||6)+' posisi jalan total (bukan janji tercapai) · tambahan searah hanya zona baru + pemicu baru (minus tidak dibaca gerbang) · maks 1 lawan-pendek TP maks 1,5×ATR + pembatal · zona searah sama tidak dibuka dua kali · risiko baru + terbuka ≤ sisa jatah rugi harian · margin bebas wajib cukup · stop-out 0% · rugi harian 20% berhenti sisa hari · 4 SL beruntun jeda 2 jam · ekuitas ≤$0,50 modal habis · ≥$20 target tercapai. Putaran lama dibekukan utuh di arsip. Tidak ada klaim profit atau jaminan.</li></ul>'
@@ -2456,7 +2711,9 @@ function render(){
  /* Urutan Restu: penting di atas, rincian dilipat di bawahnya. */
  var volAktif=['M1','M5'].filter(function(tf){return (d.volatilitas||{})[tf]&&(d.volatilitas||{})[tf].aktif;});
  var blokVolatil=kartuLipat('volatilitas',volAktif.length?('AKTIF '+volAktif.join(' + ')+' · posisi baru ditahan'):'tidak aktif · ATR kini vs khas',volAktif.length>0)('Mode volatilitas & tick panik', isiVolatilitas(d));
- h+=blokGrafik+blokPosisi+blokRencana+blokVolatil+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
+ var pkBlok=d.pasarDanKesegaran||{};
+ var blokPasar=kartuLipat('jam-pasar',pkBlok.jadwal?(pkBlok.jadwal.buka?'pasar buka · tick '+umurDtk(pkBlok.umurTickMs):'TUTUP '+pkBlok.jadwal.jenis+' · entry ditahan'):'jam pasar + cache',!!(pkBlok.jadwal&&!pkBlok.jadwal.buka))('Jam pasar, kesegaran & jeda cache', isiPasarKesegaran(d));
+ h+=blokGrafik+blokPosisi+blokRencana+blokPasar+blokVolatil+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
  el.innerHTML=h;
  Array.prototype.forEach.call(el.querySelectorAll('[data-grafik-tf]'),function(t){
   t.addEventListener('click',function(){
@@ -2605,9 +2862,9 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
         return r;
       },
       lupakanKalender: () => { kalenderCache = { at: 0, events: null, galat: '' }; },
-      spreadEfektif, pnlHarga, ukurVolatilitas, modeVolatilitasDari, modeVolatilitas, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan,
+      spreadEfektif, pnlHarga, ukurVolatilitas, modeVolatilitasDari, modeVolatilitas, jadwalPasarEmas, gerbangSegarEntry, umurTeks, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan,
       keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
-      tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS }, migrasiBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
+      tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
     },
   };
 }
