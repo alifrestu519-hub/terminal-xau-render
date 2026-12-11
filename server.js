@@ -4158,15 +4158,55 @@ function tanganiUndanganPemilik(req, res, url) {
    perintah ke bursa/dompet, tidak ada kunci apa pun. Tamu dibalas 404
    di halaman dan API — rutenya diperiksa SEBELUM gerbang hanya-baca
    tamu supaya POST tamu pun 404, bukan 403 yang mengakui rutenya ada. */
-const botKertas = require('./bot-kertas.js').buatBotKertas({
-  ambilCandle: (tf) => askXauCandles(tf),
-  tick: () => (state.tick ? { ...state.tick, receivedAt: Date.parse(state.tick.receivedAt) || 0 } : null),
-  kalender: () => economicCalendar(),
-  sessionRole, sameOrigin, sendJson, bacaBadanKecil,
-  halaman: halamanUndangan, kirimHalaman: kirimHalamanUndangan,
-  dataDir: DATA_DIR, awet: DATA_AWET,
-  otomatis: process.env.TERMINAL_BOT_KERTAS !== 'mati',
-});
+/* PAGAR PISAH BOT (11 Des 2026 23.15 WIB, aturan tetap Restu sesudah
+   email Railway "deployment crashed" ±23.05): bot jatuh TIDAK BOLEH
+   menjatuhkan website. Dulu require+buatBotKertas telanjang di tingkat
+   atas SEBELUM server mendengarkan — satu galat berkas/keadaan bot di
+   situ fatal bagi seluruh proses (penjaga proses memang exit 1 sebelum
+   listen), dan galat di tangani() bisa menggantung permintaan.
+   Kini: (1) pembuatan bot dibungkus — gagal = bot mati berlabel di log
+   + diag, website naik seperti biasa; (2) tiap panggilan rute bot
+   dibungkus — galat dibalas 500 hanya untuk pemilik di rute bot,
+   selebihnya 404 seperti semula; (3) timer evaluasi/tick bot sudah
+   menangkap galatnya sendiri di bot-kertas.js. Akses tidak berubah:
+   rute pemilik tetap pemilik saja, tamu/tanpa sesi tidak melihat
+   apa pun, termasuk saat botnya mati. */
+const RUTE_BOT_KERTAS = ['/pemilik', '/api/pemilik/bot', '/api/pemilik/bot/grafik',
+  '/api/pemilik/bot/saklar', '/api/pemilik/bot/evaluasi'];
+let botKertas;
+try {
+  botKertas = require('./bot-kertas.js').buatBotKertas({
+    ambilCandle: (tf) => askXauCandles(tf),
+    tick: () => (state.tick ? { ...state.tick, receivedAt: Date.parse(state.tick.receivedAt) || 0 } : null),
+    kalender: () => economicCalendar(),
+    sessionRole, sameOrigin, sendJson, bacaBadanKecil,
+    halaman: halamanUndangan, kirimHalaman: kirimHalamanUndangan,
+    dataDir: DATA_DIR, awet: DATA_AWET,
+    otomatis: process.env.TERMINAL_BOT_KERTAS !== 'mati',
+  });
+} catch (e) {
+  console.error('[bot-kertas] GAGAL MULAI, website tetap jalan tanpa bot:', (e && e.stack) || e);
+  pushDiag('bot kertas gagal mulai: ' + String(e && e.message || e).slice(0, 200));
+  botKertas = { tangani(req, res, url) {
+    if (!RUTE_BOT_KERTAS.includes(url.pathname)) return false;
+    req.resume();
+    if (sessionRole(req) !== 'pemilik') { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return true; }
+    sendJson(res, 503, { ok: false, error: 'Bot kertas sedang mati (galat saat mulai, tercatat di log server). Website dan data lain tetap jalan.' });
+    return true;
+  } };
+}
+function tanganiBotKertasAman(req, res, url) {
+  try { return botKertas.tangani(req, res, url); } catch (e) {
+    console.error('[bot-kertas] galat rute, website tetap jalan:', (e && e.stack) || e);
+    pushDiag('galat rute bot kertas: ' + String(e && e.message || e).slice(0, 200));
+    if (res.headersSent || res.writableEnded) { try { res.end(); } catch (_) {} return true; }
+    req.resume();
+    if (RUTE_BOT_KERTAS.includes(url.pathname) && sessionRole(req) === 'pemilik')
+      sendJson(res, 500, { ok: false, error: 'Bot kertas galat di permintaan ini (tercatat di log server). Website tetap jalan.' });
+    else sendJson(res, 404, { ok: false, error: 'tidak ditemukan' });
+    return true;
+  }
+}
 
 function isHttps(req) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
@@ -5097,7 +5137,7 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
     return;
   }
 
-  if (botKertas.tangani(req, res, url)) return; /* RAK 28: pemilik saja, tamu 404 */
+  if (tanganiBotKertasAman(req, res, url)) return; /* RAK 28: pemilik saja, tamu 404; pagar pisah: galat bot tidak menjatuhkan website */
 
   /* RAK 25: tamu HANYA BACA di server. Satu-satunya POST yang boleh
      adalah bertanya ke tim agen (hanya membaca data) dan Keluar (sudah

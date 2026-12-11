@@ -983,6 +983,48 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   tangkapan `uji/rak16c-menu-*.png` diperiksa mata.
 - Perintah: "panjang", "kurang lebar", "lebar seperti menu utama".
 
+### RAK 28e — Pagar pisah bot + aturan tetap naik aman (11 Des 2026 23.15 WIB, aturan tetap Restu)
+- Kejadian: email Railway "deployment crashed" ±23.05 WIB, sesudah
+  commit bot RAK 28d (23.04). Produksi dicek 23.10-23.16 WIB sudah
+  membalas lagi: /healthz 200 {"ok":true} berulang, /login 200 utuh,
+  /pemilik tanpa sesi 401. SEBAB crash 23.05 TIDAK TERBUKTI: log
+  Railway tidak bisa dibaca dari sini, dan reproduksi lokal TIDAK
+  jatuh (server penuh + volume disimulasikan + keadaan bot model lama
+  dengan posisi M1 long terbuka menunggu migrasi seperti tangkapan
+  produksi 22.58 + bot otomatis + halaman/API/grafik pemilik
+  berulang, RSS ~138 MB; bot dengan tick hidup bergerak, posisi lama
+  tutup batas waktu, migrasi ke cent-2000-mt5 bersih). Jangan pernah
+  menyebut sebabnya ketemu tanpa log Railway; yang di bawah ini
+  penguatan pagar, bukan vonis sebab.
+- Celah nyata yang ketemu saat memeriksa: require+buatBotKertas
+  telanjang di tingkat atas server.js SEBELUM listen — galat bot di
+  situ fatal bagi seluruh website (penjaga proses exit 1 sebelum
+  listen); galat tangani() bisa menggantung permintaan. Kini PAGAR
+  PISAH: pembuatan bot dibungkus (gagal = bot mati berlabel log+diag,
+  website naik; pemilik di rute bot 503 berlabel, tamu 404, tanpa
+  sesi 401), tiap panggilan rute bot lewat tanganiBotKertasAman
+  (galat = 500 hanya pemilik di rute bot, selebihnya 404), timer
+  evaluasi/tick sudah menangkap galat sendiri. Akses tidak berubah.
+- Berkas: `server.js` penanda "PAGAR PISAH BOT" + RUTE_BOT_KERTAS +
+  tanganiBotKertasAman; bot-kertas.js tidak disentuh paket ini.
+- Uji: bot meledak saat dimuat -> website naik, healthz/login 200,
+  pemilik 503, tamu 404, tanpa sesi 401; bot galat tiap rute ->
+  pemilik 500, tamu 404, website tetap hidup; keadaan produksi
+  sungguhan (posisi lama terbuka) jalan normal sesudah pagar.
+- ATURAN TETAP RESTU (11 Des 2026 23.15 WIB), berlaku tiap naik:
+  1. Uji keadaan produksi sungguhan sebelum naik, termasuk posisi
+     terbuka dan data/keadaan lama yang akan ditemui kode baru —
+     bukan hanya keadaan kosong/sintetis.
+  2. Bot (atau mesin sampingan mana pun) jatuh TIDAK BOLEH
+     menjatuhkan website: pagar pisah wajib, website inti didahulukan.
+  3. Sesudah naik langsung cek kesehatan produksi (/healthz, /login,
+     rute yang disentuh); jatuh = kembali ke versi sehat terakhir
+     dulu, baru bedah sebabnya.
+  4. Satu perubahan besar sekali naik, supaya biang crash langsung
+     ketahuan dan kembali versi sehat itu murah.
+- Perintah: "bagus, aturan tetap".
+
+
 ## Aturan menambah rak baru
 
 1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 29, 30, …).
