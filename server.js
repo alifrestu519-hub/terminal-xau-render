@@ -4253,6 +4253,16 @@ function recordAuthFailure(ip, now) {
 // memegang referensi window yang bisa dipakai tabnabbing/XS-Leaks.
 // Aman di sini: halaman tidak memakai window.open/popup/OAuth sama
 // sekali (terverifikasi grep), jadi tidak ada alur yang putus.
+// CORP (11 Des 2026, OWASP/MDN): Cross-Origin-Resource-Policy
+// same-origin melarang situs lain menanam sumber daya terminal
+// (halaman, API JSON, ikon, manifest) sebagai sub-sumber daya
+// no-cors di halamannya — menutup kebocoran lintas-asal, XS-Leaks
+// waktu muat, dan penyisipan skrip lintas-situs (XSSI). Tanpa
+// header ini perilaku bawaan browser = boleh ditanam siapa pun.
+// Aman di sini: semua pemakaian sumber daya kita se-asal (halaman
+// login + terminal mengambil merek/manifest/API dari origin yang
+// sama), tidak ada aset yang memang untuk ditanam situs lain, dan
+// navigasi tingkat-atas tidak terpengaruh header ini.
 // HSTS bertahap (11 Des 2026, OWASP/MDN): browser yang pernah menerima
 // header ini lewat HTTPS menolak membuka host yang sama lewat HTTP polos
 // selama max-age, menutup serangan penurunan HTTPS->HTTP di jaringan umum.
@@ -4281,6 +4291,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
 }
