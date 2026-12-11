@@ -274,6 +274,28 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 - Uji: headless 390px Beranda diperiksa mata, dokumen 390, nol error.
 - Perintah: "pucat", "corak", "seimbangkan warna", "hidup".
 
+### RAK 11g — Palet 7 Apple OLED (11 Des 2026 malam, pilihan Restu)
+- Fungsi: perintah "jangan ngarang, cari referensi dulu, termasuk warna"
+  → 8 palet nyata di `merek/SUMBER-WARNA.md` + `merek/papan-warna-asli.jpg`;
+  Restu memilih nomor 7 ("Pakai yang 7 kawan apel OLED") sesudah "Kok ada
+  warna ungu" — lavender paus HANYA sentuhan kecil.
+- Nilai persis papan: latar `#000000`, panel `#1C1C1E`, panel2 `#2C2C2E`,
+  garis `#3A3A3C`, teks `#FFFFFF`, redup `#AEAEB2`, paus `#B0A0C0`,
+  sampanye `#D6B25E` (hanya spread/EMA9/skor/ikon kecil), naik `#30D158`,
+  turun `#FF453A`; turunan hanya opasitasnya, oranye peringatan sistem
+  Apple `#FF9F0A`, EMA21 biru sistem `#0A84FF`. Aktif = `#3A3A3C` +
+  garis paus tipis; tombol utama putih; panel tegas 11e tetap.
+- Berkas: `index.html` blok `RAK 11g` lapisan CSS TERAKHIR + seluruh CSS
+  lama dipetakan ke nilai di atas (11 nilai saja tersisa); 11 baris warna
+  JS (candle, S/R, TP/SL, futures, favikon, heatmap likuidasi); login
+  `server.js` blok `RAK 11g`. Warna gambar tangan Restu tidak disentuh.
+- Jangan disentuh: jangan kembalikan violet menyebar, emas memenuhi
+  layar, atau palet karangan — warna baru wajib referensi + pilihan Restu.
+- Uji: headless 390px semua halaman/popup 0 temuan, tangkapan Beranda/
+  menu/Analisis/login diperiksa mata (latar rgb 0,0,0, kartu 28,28,30),
+  5 skrip + server.js sintaks OK, 259 ID unik.
+- Perintah: "apel OLED", "warna ungu", "referensi dulu", "jangan ngarang".
+
 ## Aturan menambah rak baru
 
 1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 23, 24, …).
