@@ -454,32 +454,93 @@ function acceptsEncoding(req, token) {
   return false;
 }
 
-// Basic Auth: aktif hanya bila TERMINAL_PASSWORD terisi di env hosting.
-// Username bebas (mis. restu), yang diperiksa kata sandinya. Bila env
-// kosong, web tetap terbuka seperti sebelumnya agar tidak terkunci
-// sebelum kata sandi diisi. Kata sandi tidak ditanam di kode.
-function authorized(req) {
-  if (!TERMINAL_PASSWORD) return true;
-  const header = req.headers.authorization || '';
-  if (!header.startsWith('Basic ')) return false;
-  let decoded;
-  try {
-    decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
-  } catch (_) {
-    return false;
-  }
-  const idx = decoded.indexOf(':');
-  if (idx < 0) return false;
-  const password = decoded.slice(idx + 1);
-  const a = crypto.createHash('sha256').update(password).digest();
+// ===== Login khusus RGJPROJECT (11 Des 2026) =====
+// Menggantikan kotak Basic Auth bawaan browser dengan halaman /login +
+// sesi cookie. Aktif hanya bila TERMINAL_PASSWORD terisi di env hosting;
+// bila kosong, web tetap terbuka seperti sebelumnya (uji lokal tidak
+// terkunci). Username bebas (terisi restu), yang diperiksa kata sandinya.
+// Kata sandi tidak ditanam di kode dan tidak pernah masuk cookie.
+//
+// Sesi 30 HARI di perangkat yang sama (keputusan Restu 11 Des 2026 agar
+// tidak masuk ulang tiap membuka terminal), tetap bisa keluar manual
+// lewat tombol Keluar. Token stateless bertanda tangan HMAC-SHA256:
+// kunci penandatangan DITURUNKAN dari kata sandi env lewat scrypt dengan
+// garam tetap, jadi sesi TIDAK gugur saat server deploy/restart (server
+// ini deploy berkali-kali sehari — rahasia acak per-proses akan memaksa
+// login ulang tiap deploy), tetapi otomatis gugur bila kata sandi di
+// Railway diganti. Cookie HttpOnly (tidak terbaca skrip), SameSite=Lax,
+// Secure saat permintaan datang lewat HTTPS, Path=/ agar SSE dan API
+// ikut terbawa. Token hanya memuat waktu kedaluwarsa + nonce acak.
+const SESSION_COOKIE = 'rgj_session';
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_KEY = TERMINAL_PASSWORD
+  ? crypto.scryptSync(TERMINAL_PASSWORD, 'rgjproject-terminal-session-v1', 32)
+  : null;
+
+function passwordMatches(candidate) {
+  const a = crypto.createHash('sha256').update(String(candidate || '')).digest();
   const b = crypto.createHash('sha256').update(TERMINAL_PASSWORD).digest();
   return crypto.timingSafeEqual(a, b);
 }
 
+function makeSessionToken(now) {
+  const payload = 'v1.' + (now + SESSION_MS) + '.' + crypto.randomBytes(16).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_KEY).update(payload).digest('base64url');
+  return payload + '.' + sig;
+}
+
+function validSessionToken(token, now) {
+  if (!SESSION_KEY || typeof token !== 'string' || token.length > 200) return false;
+  const parts = token.split('.');
+  if (parts.length !== 4 || parts[0] !== 'v1') return false;
+  const exp = Number(parts[1]);
+  if (!Number.isFinite(exp) || exp <= now || exp > now + SESSION_MS + 60000) return false;
+  const payload = parts.slice(0, 3).join('.');
+  const expected = crypto.createHmac('sha256', SESSION_KEY).update(payload).digest();
+  let given;
+  try { given = Buffer.from(parts[3], 'base64url'); } catch (_) { return false; }
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
+
+function cookieValue(req, name) {
+  const header = String(req.headers.cookie || '');
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx < 0) continue;
+    if (part.slice(0, idx).trim() === name) return part.slice(idx + 1).trim();
+  }
+  return '';
+}
+
+function authorized(req) {
+  if (!TERMINAL_PASSWORD) return true;
+  return validSessionToken(cookieValue(req, SESSION_COOKIE), Date.now());
+}
+
+function isHttps(req) {
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return proto === 'https' || Boolean(req.socket && req.socket.encrypted);
+}
+
+function sessionCookieHeader(req, token, maxAgeSeconds) {
+  return SESSION_COOKIE + '=' + token
+    + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + maxAgeSeconds
+    + '; Expires=' + new Date(Date.now() + maxAgeSeconds * 1000).toUTCString()
+    + (isHttps(req) ? '; Secure' : '');
+}
+
+// Tolak POST lintas-situs yang terang-terangan: bila browser mengirim
+// Origin, host-nya wajib sama dengan Host permintaan. SameSite=Lax sudah
+// menahan cookie di POST lintas-situs; ini lapisan kedua untuk /login.
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try { return new URL(origin).host === req.headers.host; } catch (_) { return false; }
+}
+
 // Rem tebakan kata sandi (11 Des 2026, OWASP ASVS V2.2.1: anti-brute-force,
-// maks ±100 gagal/jam/akun). Hanya kegagalan yang MEMBAWA kredensial yang
-// dihitung — kunjungan pertama tanpa header Authorization adalah tantangan
-// normal browser, bukan tebakan. 20 gagal dalam 10 menit dari satu IP →
+// maks ±100 gagal/jam/akun). Hanya kiriman formulir login yang salah yang
+// dihitung — membuka halaman login bukan tebakan. 20 gagal dalam 10 menit dari satu IP →
 // IP itu diblokir 10 menit (429 + Retry-After, tanpa prompt ulang);
 // login benar mengosongkan hitungan IP tersebut. Kunci IP memakai
 // X-Real-IP: edge publik Railway MENIMPA header itu dengan IP klien asli
@@ -564,36 +625,297 @@ function setSecurityHeaders(req, res) {
   res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
 }
 
-const server = http.createServer((req, res) => {
-  setSecurityHeaders(req, res);
-  if (TERMINAL_PASSWORD) {
-    const ip = clientIp(req);
-    const retryAfter = authBlockedSeconds(ip, Date.now());
-    if (retryAfter > 0) {
-      res.writeHead(429, {
-        'Retry-After': String(retryAfter),
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'no-store',
-      });
-      res.end('Terlalu banyak kata sandi salah. Coba lagi dalam ' + Math.ceil(retryAfter / 60) + ' menit.');
-      return;
-    }
-    if (!authorized(req)) {
-      if (String(req.headers.authorization || '').startsWith('Basic ')) {
-        recordAuthFailure(ip, Date.now());
+// Halaman login: satu berkas inline penuh (tanpa aset luar, jadi tidak ada
+// rute publik tambahan selain /login sendiri). Ruang angkasa obsidian-emas
+// sejalan terminal, watermark RGJPROJECT besar transparan di belakang,
+// bintang ringan yang menghormati pengaturan gerak dikurangi di HP.
+function loginPage(errorText) {
+  const errorHtml = errorText
+    ? '<div class="error" role="alert">' + errorText + '</div>'
+    : '';
+  return `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, nofollow">
+<title>RGJPROJECT · Terminal XAU</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gold:#c9a96a;--gold2:#e8d29e;--gold-deep:#8a7143;--text:#ece6d4;--muted:#9aa0b4;
+--serif:Georgia,'Times New Roman',serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace}
+html,body{min-height:100%}
+body{font-family:var(--sans);color:var(--text);overflow-x:hidden;
+min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;
+padding:28px 18px calc(28px + env(safe-area-inset-bottom));
+background:
+radial-gradient(1100px 560px at 50% -12%,rgba(201,169,106,.16),transparent 62%),
+radial-gradient(900px 700px at 88% 18%,rgba(38,52,110,.38),transparent 65%),
+radial-gradient(800px 640px at 6% 88%,rgba(64,38,96,.30),transparent 65%),
+radial-gradient(600px 420px at 50% 112%,rgba(201,169,106,.08),transparent 70%),
+linear-gradient(180deg,#070a16 0%,#05070f 46%,#03040a 100%)}
+#stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.watermark{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:0;
+font-family:var(--serif);font-weight:700;font-size:clamp(54px,13.5vw,190px);letter-spacing:.08em;
+white-space:nowrap;pointer-events:none;user-select:none;color:transparent;
+-webkit-text-stroke:1.5px rgba(201,169,106,.32)}
+.horizon{position:fixed;left:50%;bottom:-46vw;transform:translateX(-50%);width:130vw;height:60vw;
+border-radius:50%;pointer-events:none;z-index:0;
+background:radial-gradient(closest-side,rgba(20,26,52,.9) 78%,rgba(201,169,106,.35) 92%,transparent 100%);
+box-shadow:0 -30px 120px rgba(201,169,106,.12)}
+.card{position:relative;z-index:1;width:min(424px,100%);padding:38px 34px 30px;border-radius:26px;
+background:linear-gradient(168deg,rgba(26,30,50,.80),rgba(7,9,17,.90) 58%,rgba(4,5,11,.94));
+border:1px solid rgba(201,169,106,.36);
+box-shadow:0 44px 110px rgba(0,0,0,.78),0 6px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,248,225,.14);
+backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15);overflow:hidden}
+.card:before{content:"";position:absolute;inset:0 0 auto;height:2px;
+background:linear-gradient(90deg,transparent,var(--gold-deep) 18%,var(--gold2) 50%,var(--gold-deep) 82%,transparent)}
+.crest{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0}
+.ring{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;position:relative;
+font-family:var(--serif);font-size:25px;font-weight:700;letter-spacing:.04em;color:var(--gold2);
+background:radial-gradient(circle at 34% 28%,rgba(232,210,158,.22),rgba(10,12,22,.95) 68%);
+border:1px solid rgba(201,169,106,.75);
+box-shadow:0 0 0 5px rgba(201,169,106,.08),0 0 44px rgba(201,169,106,.22),inset 0 1px 0 rgba(255,248,225,.3)}
+.ring:after{content:"";position:absolute;inset:5px;border-radius:50%;border:1px solid rgba(201,169,106,.34)}
+h1{font-family:var(--serif);font-size:27px;font-weight:700;letter-spacing:.24em;margin:20px 0 0 .24em;
+background:linear-gradient(180deg,#f4e7c3,var(--gold) 62%,var(--gold-deep));
+-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin-top:9px;font-size:10px;font-weight:800;letter-spacing:.34em;text-transform:uppercase;color:#a99a76}
+.rule{display:flex;align-items:center;gap:12px;margin:24px 4px 22px}
+.rule:before,.rule:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,169,106,.5))}
+.rule:after{background:linear-gradient(90deg,rgba(201,169,106,.5),transparent)}
+.rule span{width:6px;height:6px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 12px rgba(232,210,158,.9)}
+.error{margin-bottom:16px;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.55;
+color:#f2b8b4;background:rgba(150,44,40,.16);border:1px solid rgba(224,99,95,.45)}
+label{display:block;font-size:10px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;
+color:#b7a67f;margin:0 2px 8px}
+.field{position:relative;margin-bottom:16px}
+input{width:100%;min-height:54px;padding:14px 16px;border-radius:15px;outline:none;
+background:rgba(3,5,10,.82);color:var(--text);font-size:16px;font-family:var(--sans);
+border:1px solid rgba(201,169,106,.28);box-shadow:inset 0 2px 10px rgba(0,0,0,.55);
+transition:border-color .16s ease,box-shadow .16s ease}
+input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,169,106,.15),inset 0 2px 10px rgba(0,0,0,.55)}
+input::placeholder{color:#5d6378}
+#password{padding-right:86px;font-family:var(--mono)}
+.peek{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:42px;padding:0 14px;
+border:0;border-radius:11px;background:rgba(201,169,106,.10);color:var(--gold2);cursor:pointer;
+font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-family:var(--sans)}
+.hint{font-size:11.5px;color:#7d8398;line-height:1.6;margin:-6px 2px 18px}
+.enter{width:100%;min-height:56px;border:0;border-radius:16px;cursor:pointer;
+font-family:var(--sans);font-size:13px;font-weight:900;letter-spacing:.26em;text-transform:uppercase;color:#1c1405;
+background:linear-gradient(180deg,#f0dcab,var(--gold) 55%,#a9884e);
+box-shadow:0 16px 38px rgba(201,169,106,.26),inset 0 1px 0 rgba(255,250,230,.85),inset 0 -1px 0 rgba(90,68,28,.55);
+transition:filter .16s ease,transform .16s ease}
+.enter:hover{filter:brightness(1.07)}
+.enter:active{transform:translateY(1px)}
+.enter[disabled]{opacity:.65;cursor:wait}
+.foot{margin-top:22px;text-align:center;font-size:11px;line-height:1.7;color:#7d8398}
+.foot b{color:#cbbd97;font-weight:700}
+.lock{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:7px 13px;border-radius:999px;
+border:1px solid rgba(201,169,106,.30);background:rgba(201,169,106,.07);
+font-size:9.5px;font-weight:800;letter-spacing:.20em;text-transform:uppercase;color:#cbbd97}
+.lock i{width:6px;height:6px;border-radius:50%;background:#34c58e;box-shadow:0 0 10px rgba(52,197,142,.95)}
+@media(max-width:480px){.card{padding:32px 22px 26px;border-radius:22px}h1{font-size:22px}
+.watermark{font-size:17.5vw}.ring{width:66px;height:66px;font-size:22px}}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="watermark" aria-hidden="true">RGJPROJECT</div>
+<div class="horizon" aria-hidden="true"></div>
+<main class="card">
+  <div class="crest">
+    <div class="ring" aria-hidden="true">RG</div>
+    <h1>RGJPROJECT</h1>
+    <div class="sub">Terminal XAU · Akses Pribadi</div>
+  </div>
+  <div class="rule" aria-hidden="true"><span></span></div>
+  ${errorHtml}
+  <form method="post" action="/login" id="loginForm">
+    <label for="username">Nama pengguna</label>
+    <div class="field"><input id="username" name="username" type="text" value="restu" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+    <label for="password">Kata sandi</label>
+    <div class="field">
+      <input id="password" name="password" type="password" autocomplete="current-password" required autofocus placeholder="Kata sandi terminal">
+      <button class="peek" type="button" id="peek" aria-label="Tampilkan kata sandi">Lihat</button>
+    </div>
+    <p class="hint">Nama pengguna bebas — yang diperiksa kata sandi terminalmu.</p>
+    <button class="enter" type="submit" id="enter">Masuk Terminal</button>
+  </form>
+  <div class="foot">
+    Sekali masuk, <b>sesi aman 30 hari</b> di perangkat ini.<br>
+    Bisa keluar kapan pun dari dalam terminal.
+    <br><span class="lock"><i></i>Sambungan terenkripsi</span>
+  </div>
+</main>
+<script>
+(function(){
+  var pw=document.getElementById('password'),peek=document.getElementById('peek');
+  peek.addEventListener('click',function(){
+    var show=pw.type==='password';
+    pw.type=show?'text':'password';
+    peek.textContent=show?'Sembunyi':'Lihat';
+    peek.setAttribute('aria-label',show?'Sembunyikan kata sandi':'Tampilkan kata sandi');
+    pw.focus();
+  });
+  document.getElementById('loginForm').addEventListener('submit',function(){
+    var b=document.getElementById('enter');b.disabled=true;b.textContent='Memeriksa…';
+  });
+  var c=document.getElementById('stars'),x=c.getContext('2d'),stars=[],W=0,H=0;
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size(){
+    var d=Math.min(2,window.devicePixelRatio||1);
+    W=window.innerWidth;H=window.innerHeight;
+    c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+    stars=[];
+    var n=Math.min(260,Math.round(W*H/6200));
+    for(var i=0;i<n;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:.5+Math.random()*1.35,
+      a:.25+Math.random()*.75,p:Math.random()*6.283,s:.4+Math.random()*1.1,g:Math.random()<.16});
+  }
+  function draw(t){
+    x.clearRect(0,0,W,H);
+    for(var i=0;i<stars.length;i++){var s=stars[i];
+      var a=s.a*(reduced?1:(.72+.28*Math.sin(t/1400*s.s+s.p)));
+      x.beginPath();x.arc(s.x,s.y,s.r,0,6.283);
+      x.fillStyle=s.g?'rgba(232,210,158,'+a+')':'rgba(205,216,255,'+a+')';x.fill();}
+  }
+  size();draw(0);
+  var lastW=window.innerWidth;
+  window.addEventListener('resize',function(){
+    if(window.innerWidth===lastW)return;lastW=window.innerWidth;size();draw(performance.now());
+  });
+  if(!reduced){
+    var last=0;
+    (function loop(t){
+      requestAnimationFrame(loop);
+      if(document.hidden||t-last<50)return;last=t;draw(t);
+    })(0);
+  }
+})();
+</script>
+</body>
+</html>`;
+}
+
+function sendLogin(req, res, status, errorText, extraHeaders) {
+  const body = Buffer.from(loginPage(errorText), 'utf8');
+  res.writeHead(status, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Content-Length': body.length,
+    ...(extraHeaders || {}),
+  });
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+function handleLoginPost(req, res) {
+  const ip = clientIp(req);
+  const blocked = authBlockedSeconds(ip, Date.now());
+  if (blocked > 0) {
+    sendLogin(req, res, 429,
+      'Terlalu banyak kata sandi salah. Coba lagi dalam ' + Math.ceil(blocked / 60) + ' menit.',
+      { 'Retry-After': String(blocked) });
+    return;
+  }
+  if (!sameOrigin(req)) {
+    sendLogin(req, res, 403, 'Permintaan ditolak. Buka halaman login ini langsung, lalu coba lagi.');
+    return;
+  }
+  let size = 0;
+  const chunks = [];
+  let tooBig = false;
+  req.on('data', (chunk) => {
+    size += chunk.length;
+    if (size > 4096) { tooBig = true; return; }
+    chunks.push(chunk);
+  });
+  req.on('end', () => {
+    if (tooBig) { sendLogin(req, res, 413, 'Kiriman terlalu besar.'); return; }
+    let password = '';
+    try {
+      password = new URLSearchParams(Buffer.concat(chunks).toString('utf8')).get('password') || '';
+    } catch (_) { password = ''; }
+    if (!passwordMatches(password)) {
+      recordAuthFailure(ip, Date.now());
+      const nowBlocked = authBlockedSeconds(ip, Date.now());
+      if (nowBlocked > 0) {
+        sendLogin(req, res, 429,
+          'Terlalu banyak kata sandi salah. Coba lagi dalam ' + Math.ceil(nowBlocked / 60) + ' menit.',
+          { 'Retry-After': String(nowBlocked) });
+        return;
       }
-      res.writeHead(401, {
-        'WWW-Authenticate': 'Basic realm="Terminal XAU", charset="UTF-8"',
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'no-store',
-      });
-      res.end('Wajib kata sandi.');
+      // Pesan umum: tidak membocorkan bagian mana yang salah.
+      sendLogin(req, res, 401, 'Kata sandi belum tepat. Periksa lagi, lalu coba sekali lagi.');
       return;
     }
     authFails.delete(ip); // login benar mengosongkan hitungan gagal IP ini
+    res.writeHead(303, {
+      Location: '/',
+      'Cache-Control': 'no-store',
+      'Set-Cookie': sessionCookieHeader(req, makeSessionToken(Date.now()), SESSION_MS / 1000),
+    });
+    res.end();
+  });
+}
+
+const server = http.createServer((req, res) => {
+  setSecurityHeaders(req, res);
+  let url;
+  try {
+    url = new URL(req.url, 'http://localhost');
+  } catch (_) {
+    sendJson(res, 400, { ok: false, error: 'alamat rusak' });
+    return;
   }
 
-  const url = new URL(req.url, 'http://localhost');
+  if (TERMINAL_PASSWORD) {
+    if (url.pathname === '/login') {
+      if (req.method === 'POST') { handleLoginPost(req, res); return; }
+      if (authorized(req)) {
+        res.writeHead(303, { Location: '/', 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      const blocked = authBlockedSeconds(clientIp(req), Date.now());
+      sendLogin(req, res, blocked > 0 ? 429 : 200,
+        blocked > 0 ? 'Terlalu banyak kata sandi salah. Coba lagi dalam ' + Math.ceil(blocked / 60) + ' menit.' : '',
+        blocked > 0 ? { 'Retry-After': String(blocked) } : null);
+      return;
+    }
+    if (url.pathname === '/logout' && req.method === 'POST') {
+      // Keluar manual: cookie sesi dihapus di perangkat ini. POST saja +
+      // SameSite=Lax agar situs lain tidak bisa mengeluarkan Restu diam-diam.
+      req.resume();
+      res.writeHead(303, {
+        Location: '/login',
+        'Cache-Control': 'no-store',
+        'Set-Cookie': sessionCookieHeader(req, '', 0),
+      });
+      res.end();
+      return;
+    }
+    if (!authorized(req)) {
+      // Semua rute lain terkunci: halaman dialihkan ke login, data dan
+      // streaming dibalas 401 agar tidak ada angka yang bocor.
+      if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+        res.writeHead(303, { Location: '/login', 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      sendJson(res, 401, { ok: false, error: 'wajib masuk' });
+      return;
+    }
+  } else if (url.pathname === '/login' || url.pathname === '/logout') {
+    // Tanpa kata sandi env web terbuka seperti semula; tidak ada yang
+    // perlu dimasuki atau dikeluarkan.
+    req.resume();
+    res.writeHead(303, { Location: '/', 'Cache-Control': 'no-store' });
+    res.end();
+    return;
+  }
 
   if (url.pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'application/json' });

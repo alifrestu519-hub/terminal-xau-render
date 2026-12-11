@@ -30,7 +30,10 @@ h1{font-size:19px;margin:0;letter-spacing:.03em;white-space:nowrap}
 h1 span{color:var(--gold2)}
 .source{color:var(--muted);font-size:11.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ticker{display:flex;align-items:stretch;gap:8px;margin-left:auto;flex-wrap:wrap}
-.tickbox{background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:5px 14px;text-align:center;min-width:104px}
+.tickbox{background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:5px 14px;text-align:center;min-width:104px;transition:background-color .45s ease,border-color .45s ease}
+/* Kilat tick Bid/Ask: latar menandai arah gerakan harga sesaat, lalu kembali tenang. */
+.tickbox.flash-up{background:rgba(47,214,143,.16);border-color:rgba(47,214,143,.55)}
+.tickbox.flash-down{background:rgba(255,107,107,.16);border-color:rgba(255,107,107,.55)}
 .label{font-size:10px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;font-weight:700}
 .price{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
 .bid{color:var(--red)}.ask{color:var(--green)}
@@ -752,6 +755,24 @@ border-radius:14px;padding:11px 13px;font-family:var(--mono);font-size:14px;outl
 .pos-pnl{font-size:31px}.pos-roi{font-size:21px}
 .pos-badge{margin-left:0}
 }
+
+/* ===== tombol Keluar sesi RGJPROJECT (11 Des 2026) =====
+   Sesi 30 hari di HP yang sama; tombol ini jalan keluar manualnya.
+   Di HP naik sebaris merek (grafik harga tetap utuh di bawahnya). */
+.logout{position:relative;z-index:1;flex:none}
+.logout button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 14px;
+border-radius:999px;border:1px solid rgba(201,169,106,.42);background:rgba(201,169,106,.08);
+color:var(--gold2);font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;
+cursor:pointer;box-shadow:none;transition:background-color .16s ease,border-color .16s ease}
+.logout button:hover{background:rgba(201,169,106,.16);border-color:rgba(201,169,106,.7)}
+.logout svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:760px){
+.topbar .brand{order:1}
+.topbar .logout{order:2;margin-left:auto}
+.topbar .ticker{order:3}
+.topbar .badge{order:4}
+.logout button{min-height:38px;padding:7px 12px}
+}
 </style>
 </head>
 <body>
@@ -772,6 +793,9 @@ border-radius:14px;padding:11px 13px;font-family:var(--mono);font-size:14px;outl
       <div class="spreadline">Spread <b id="spread">—</b></div></div>
     </div>
     <span class="badge">LIVE</span>
+    <form class="logout" method="post" action="/logout" onsubmit="return confirm('Keluar dari terminal di HP ini? Nanti masuk lagi pakai kata sandi.')">
+      <button type="submit" aria-label="Keluar dari terminal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Keluar</button>
+    </form>
   </header>
 
   <div class="status" id="statusBox">Menyambung ke server terminal…</div>
@@ -1575,9 +1599,27 @@ function verdict(e9v, e21v, rsi) {
   return set('wait', 'NETRAL', 'Harga tengah ' + fmt(last.mid) + ', EMA9 ' + fmt(e9v) + ', EMA21 ' + fmt(e21v) + (rsi == null ? ', RSI14 belum cukup data.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
 }
 
+var prevBid = null, prevAsk = null;
+function flashTick(id, val, prev) {
+  if (val == null || prev == null || val === prev) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var el = document.getElementById(id);
+  var box = el && el.parentElement;
+  if (!box) return;
+  box.classList.remove('flash-up', 'flash-down');
+  void box.offsetWidth;
+  box.classList.add(val > prev ? 'flash-up' : 'flash-down');
+  clearTimeout(box._flashT);
+  box._flashT = setTimeout(function () { box.classList.remove('flash-up', 'flash-down'); }, 450);
+}
+
 function render(d) {
   last = d;
   onTick(d);
+  flashTick('bid', d.bid, prevBid);
+  flashTick('ask', d.ask, prevAsk);
+  if (d.bid != null) prevBid = d.bid;
+  if (d.ask != null) prevAsk = d.ask;
   document.getElementById('bid').textContent = fmt(d.bid);
   document.getElementById('ask').textContent = fmt(d.ask);
   document.getElementById('mid').textContent = d.mid == null ? 'Menunggu tick…' : 'Harga tengah ' + fmt(d.mid);
