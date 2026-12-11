@@ -86,6 +86,15 @@ border-bottom:1px solid rgba(255,255,255,.07);font-size:13px;color:#d8dcea}
 #news .row b{text-align:left;font-size:13.5px}
 #news .row span{color:var(--muted);font-size:11.5px}
 .stale{color:#ffc94d;font-weight:800}.fresh{color:var(--green);font-weight:800}
+/* Banner koneksi HP putus: hanya tampil saat browser PASTI offline
+   (navigator.onLine=false). onLine=true tidak menjamin internet (MDN),
+   jadi tidak ada label "online" — kesegaran tetap dibaca dari umur tick. */
+.offline-bar{display:flex;align-items:center;gap:9px;padding:11px 14px;border-radius:14px;
+border:1px solid rgba(255,201,77,.55);background:linear-gradient(135deg,rgba(255,201,77,.16),rgba(255,107,107,.10));
+color:#ffe9b0;font-size:13px;font-weight:700;line-height:1.55}
+.offline-bar[hidden]{display:none}
+.offline-bar .dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#ffc94d;
+box-shadow:0 0 10px rgba(255,201,77,.8)}
 .zone-form{display:flex;gap:7px;flex-wrap:wrap}
 .zone-form input{flex:1;min-width:100px;background:#0a0f22;color:var(--text);
 border:1px solid rgba(212,175,55,.3);border-radius:999px;padding:10px 14px;font-size:14px;outline:none}
@@ -889,6 +898,156 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
 .ask-busy{color:var(--muted);font-size:12.5px;padding:10px 2px;letter-spacing:.03em}
 .ask-err{padding:12px 14px;border-radius:14px;border:1px solid rgba(255,120,110,.4);color:#ffb3ab;font-size:12.5px;line-height:1.65}
 .ask-clear{margin-top:8px;background:none;border:0;color:var(--muted);font-size:11px;cursor:pointer;padding:6px 2px;text-decoration:underline}
+
+/* ===== Tanya AI balon obrolan mengambang (11 Des 2026) =====
+   Obrolan tidak lagi menumpuk di halaman Analisis: balon tetap di kanan
+   bawah DI ATAS menu bawah (menu mulai ±86px dari bawah, balon 98px),
+   panel terpisah mengambang dengan guliran sendiri. Halaman belakang
+   dikunci selagi panel terbuka agar tidak ikut bergeser di bawah jari. */
+html.ask-lock,body.ask-lock{overflow:hidden;overscroll-behavior:none}
+.ask-bubble{position:fixed;right:14px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:80;
+width:62px;height:62px;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+color:var(--gold2);border:1px solid rgba(201,169,106,.65);
+background:radial-gradient(circle at 32% 26%,rgba(201,169,106,.38),rgba(24,27,42,.96) 52%,rgba(4,6,12,.98));
+box-shadow:0 18px 44px rgba(0,0,0,.65),0 3px 12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,248,225,.22),0 0 0 5px rgba(201,169,106,.07);
+transition:transform .2s ease,opacity .2s ease,box-shadow .2s ease}
+.ask-bubble:hover{transform:translateY(-2px);box-shadow:0 22px 50px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,248,225,.25),0 0 22px rgba(201,169,106,.28)}
+.ask-bubble:active{transform:scale(.96)}
+.ask-bubble svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ask-bubble .ask-bubble-ai{position:absolute;right:-2px;bottom:2px;padding:2px 7px;border-radius:999px;
+font-size:9.5px;font-weight:900;letter-spacing:.14em;color:#211806;
+background:linear-gradient(180deg,#e8d29e,#c9a96a 58%,#a9884e);box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.ask-bubble-dot{position:absolute;top:3px;right:5px;width:12px;height:12px;border-radius:50%;
+background:#52c78e;border:2px solid #0a0d18;box-shadow:0 0 12px rgba(82,199,142,.9)}
+.ask-bubble[hidden],.ask-bubble-dot[hidden]{display:none!important}
+.ask-panel{position:fixed;right:18px;bottom:18px;z-index:120;width:440px;max-width:calc(100vw - 24px);
+height:min(740px,calc(100vh - 36px));height:min(740px,calc(100svh - 36px));
+display:flex;flex-direction:column;overflow:hidden;border-radius:24px;
+border:1px solid rgba(201,169,106,.45);color:var(--text);
+background:linear-gradient(170deg,rgba(26,30,48,.98),rgba(8,10,19,.99) 42%,rgba(4,6,12,.995));
+box-shadow:0 40px 110px rgba(0,0,0,.78),0 6px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,248,225,.14);
+opacity:0;transform:translateY(18px) scale(.975);transform-origin:bottom right;pointer-events:none;
+transition:opacity .22s ease,transform .22s cubic-bezier(.2,.9,.25,1)}
+.ask-panel[hidden]{display:none!important}
+.ask-panel.open{opacity:1;transform:none;pointer-events:auto}
+.ask-panel:before{content:"";position:absolute;inset:0 0 auto;height:2px;z-index:2;
+background:linear-gradient(90deg,transparent,var(--gold-deep) 18%,var(--gold2) 50%,var(--gold-deep) 82%,transparent)}
+.ask-panel-head{flex:none;display:flex;align-items:center;gap:11px;padding:14px 14px 11px;
+border-bottom:1px solid rgba(201,169,106,.20);
+background:radial-gradient(340px 120px at 12% -40px,rgba(201,169,106,.20),transparent 65%),rgba(255,248,225,.025)}
+.ask-panel-logo{flex:0 0 auto;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+font-family:var(--serif,serif);font-size:15px;color:var(--gold2);border:1px solid rgba(201,169,106,.6);
+background:radial-gradient(circle at 35% 30%,rgba(201,169,106,.32),rgba(3,5,10,.94));box-shadow:0 0 18px rgba(201,169,106,.18)}
+.ask-panel-title{flex:1;min-width:0}
+.ask-panel-title h2{font-family:var(--serif,serif);font-size:16.5px;font-weight:600;letter-spacing:.01em;text-transform:none;white-space:nowrap}
+.ask-panel-title p{margin:2px 0 0;color:var(--muted);font-size:10.5px;line-height:1.45;letter-spacing:.03em}
+.ask-panel-title .ask-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#52c78e;box-shadow:0 0 8px rgba(82,199,142,.9);margin-right:5px;vertical-align:1px}
+.ask-panel-btn{flex:0 0 auto;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;
+background:rgba(255,255,255,.05);color:#cfc7ae;border:1px solid rgba(201,169,106,.28);box-shadow:none;font-size:16px;cursor:pointer}
+.ask-panel-btn:hover{color:var(--gold2);border-color:rgba(201,169,106,.55)}
+.ask-controls{flex:none;padding:9px 12px 8px;border-bottom:1px solid rgba(232,225,205,.08);background:rgba(3,5,10,.35)}
+.ask-panel .ask-team{margin:0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ask-panel .ask-team::-webkit-scrollbar,.ask-quick::-webkit-scrollbar{display:none}
+.ask-panel .ask-team button{flex:0 0 auto;min-height:36px;padding:7px 11px}
+.ask-quick{display:flex;gap:6px;overflow-x:auto;margin-top:7px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ask-quick button{flex:0 0 auto;padding:7px 11px;border-radius:999px;border:1px solid var(--line-soft,rgba(232,225,205,.12));
+background:rgba(255,255,255,.045);color:var(--muted);font-size:11.5px;font-weight:750;cursor:pointer;box-shadow:none;min-height:36px}
+.ask-quick button:hover{color:var(--gold2);border-color:rgba(201,169,106,.45)}
+.ask-examples{margin-top:6px}
+.ask-examples summary{cursor:pointer;list-style:none;color:var(--gold2);font-size:11px;font-weight:850;
+letter-spacing:.10em;text-transform:uppercase;padding:6px 2px}
+.ask-examples summary::-webkit-details-marker{display:none}
+.ask-examples summary:after{content:"  ▾";color:#a99a76}
+.ask-examples[open] summary:after{content:"  ▴"}
+.ask-examples-body{max-height:32vh;max-height:32svh;overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 8px;scrollbar-width:thin}
+.ask-ex-group{margin-top:8px}
+.ask-ex-group h3{margin:0 0 6px;font-size:9.5px;font-weight:900;letter-spacing:.20em;text-transform:uppercase;color:#a99a76}
+.ask-ex-group .ask-ai-examples{margin:0}
+.ask-ex-group .ask-ai-examples button{min-height:36px}
+.ask-panel .ask-chat{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;
+padding:14px 12px 16px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;
+background:radial-gradient(420px 220px at 85% -60px,rgba(201,169,106,.07),transparent 65%)}
+.ask-panel .ask-chat:empty:before{content:"Tim agen siap. Tanya emas mendalam, dolar dan yield, berita besar, kripto, posisi EVAA, atau risiko — data nyata diambil saat kau tanya, sumber dan umurnya disebut. Contoh lengkap ada di atas.";
+display:block;padding:16px;border:1px solid rgba(201,169,106,.24);border-radius:16px;color:#c9c2ab;
+background:linear-gradient(165deg,rgba(201,169,106,.09),rgba(5,7,13,.85));font-size:13px;line-height:1.75}
+.ask-composer{flex:none;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+border-top:1px solid rgba(201,169,106,.20);background:rgba(5,7,13,.92)}
+.ask-panel .ask-ai-form{margin:0}
+.ask-panel .ask-ai-form input{font-size:16px;min-height:48px;border-radius:15px;padding:11px 14px}
+.ask-panel .ask-ai-form button{min-height:48px;border-radius:15px;padding:0 18px}
+.ask-composer-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.ask-composer-foot span{color:#777f95;font-size:10px;line-height:1.4}
+.ask-panel .ask-clear{flex:0 0 auto;margin:0;padding:6px 2px;background:none;border:0;box-shadow:none;border-radius:0}
+.ask-card-launch{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ask-card-launch .ask-panel-logo{width:48px;height:48px;font-size:17px}
+.ask-card-launch>div{flex:1;min-width:200px}
+.ask-card-launch .note{margin-top:4px}
+.ask-open-btn{flex:0 0 auto;min-height:48px;padding:11px 20px}
+@media(max-width:640px){
+.ask-bubble{right:12px;width:60px;height:60px}
+.ask-panel{left:8px;right:8px;top:8px;bottom:8px;width:auto;max-width:none;
+height:auto;border-radius:22px;transform-origin:bottom right}
+.ask-panel-head{padding:12px 12px 10px}
+.ask-panel-title h2{font-size:17px}
+.ask-examples-body{max-height:36vh;max-height:36svh}
+}
+@media(prefers-reduced-motion:reduce){
+.ask-panel,.ask-bubble{transition:none!important}
+.ask-panel{transform:none}
+}
+
+/* ===== pemilih simbol grafik utama (11 Des 2026) ===== */
+.topbar{position:relative;z-index:60}
+.topbar.sym-open{overflow:visible} /* overflow:hidden hiasan kepala memotong popup */
+.brand{flex-direction:column;align-items:flex-start;gap:3px}
+.sym-btn{display:flex;align-items:center;gap:11px;padding:4px 12px 4px 4px;border-radius:999px;
+background:rgba(255,248,225,.035);border:1px solid rgba(201,169,106,.28);color:var(--text);
+box-shadow:inset 0 1px 0 rgba(255,248,225,.10);cursor:pointer;text-align:left}
+.sym-btn:hover{border-color:rgba(201,169,106,.6)}
+.sym-btn .logo{width:42px;height:42px;flex:0 0 42px}
+.sym-text{display:flex;flex-direction:column;min-width:0}
+.sym-text b{font-family:var(--serif,serif);font-size:19px;font-weight:600;letter-spacing:.02em;line-height:1.15;white-space:nowrap}
+.sym-text b span{color:var(--gold2)}
+.sym-text small{color:var(--muted);font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.sym-chev{color:var(--gold2);font-size:14px;transition:transform .2s ease}
+.sym-btn[aria-expanded="true"] .sym-chev{transform:rotate(180deg)}
+.sym-backdrop{position:fixed;inset:0;z-index:58;background:rgba(2,4,9,.55);backdrop-filter:blur(2px)}
+.sym-backdrop[hidden],.sym-pop[hidden]{display:none!important}
+.sym-pop{position:absolute;left:10px;top:calc(100% + 8px);z-index:70;width:min(430px,calc(100vw - 20px));
+border-radius:22px;overflow:hidden;border:1px solid rgba(201,169,106,.5);
+background:linear-gradient(170deg,rgba(27,31,50,.99),rgba(7,9,17,.995) 45%,rgba(4,6,12,.995));
+box-shadow:0 38px 100px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,248,225,.14);
+opacity:0;transform:translateY(-8px) scale(.985);transform-origin:top left;pointer-events:none;
+transition:opacity .2s ease,transform .2s cubic-bezier(.2,.9,.25,1)}
+.sym-pop.open{opacity:1;transform:none;pointer-events:auto}
+.sym-pop-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid rgba(201,169,106,.2)}
+.sym-pop-head h2{flex:1;font-family:var(--serif,serif);font-size:17px;text-transform:none;letter-spacing:.02em}
+.sym-pop-head h2:before{display:none}
+.sym-pop-head span{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.sym-list{display:flex;flex-direction:column;padding:7px}
+.sym-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 11px;border-radius:16px;
+background:transparent;border:1px solid transparent;color:var(--text);box-shadow:none;cursor:pointer;text-align:left}
+.sym-row:hover{background:rgba(255,248,225,.05)}
+.sym-row.active{background:linear-gradient(180deg,rgba(201,169,106,.20),rgba(201,169,106,.08));border-color:rgba(201,169,106,.5)}
+.sym-row .coin-logo,.sym-row .logo{width:40px;height:40px;flex:0 0 40px;font-size:18px}
+.sym-row .logo{font-size:15px}
+.sym-id{flex:1;min-width:0;display:flex;flex-direction:column}
+.sym-id b{font-size:15px;letter-spacing:.04em}
+.sym-id b em{font-style:normal;color:var(--gold2);font-size:9.5px;font-weight:900;letter-spacing:.14em;margin-left:7px}
+.sym-id small{color:var(--muted);font-size:10.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sym-px{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.sym-px b{font-family:var(--mono,monospace);font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sym-px span{font-family:var(--mono,monospace);font-size:11px;font-weight:800;white-space:nowrap}
+.sym-px .pos{color:#52c78e}.sym-px .neg{color:#f09a8a}.sym-px .dim{color:var(--muted)}
+.sym-check{width:18px;flex:0 0 18px;color:var(--gold2);font-weight:900;text-align:center}
+.sym-pop-foot{padding:9px 16px 13px;color:var(--muted);font-size:10.5px;line-height:1.6;border-top:1px solid rgba(232,225,205,.08)}
+@media(max-width:640px){
+.sym-text b{font-size:17px}
+.sym-pop{left:0;width:calc(100vw - 20px)}
+.sym-row{padding:9px 9px}
+.sym-px b{font-size:13.5px}
+}
+@media(prefers-reduced-motion:reduce){.sym-pop,.sym-chev{transition:none!important}.sym-pop{transform:none}}
 </style>
 </head>
 <body>
@@ -898,9 +1057,17 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
  <div class="page active" id="pageBeranda">
   <header class="topbar">
     <div class="brand">
-      <div class="logo">Au</div>
-      <div><h1>XAU/USD <span>Terminal</span></h1>
-      <div class="source"><span id="sourceLabel">Streaming tick asli</span></div></div>
+      <button type="button" class="sym-btn" id="symBtn" aria-haspopup="listbox" aria-expanded="false" title="Ketuk untuk ganti simbol grafik">
+        <span class="logo" id="symLogo" aria-hidden="true">Au</span>
+        <span class="sym-text"><b id="symName">XAU/USD <span>Terminal</span></b><small id="symSub">Ketuk · ganti simbol</small></span>
+        <span class="sym-chev" aria-hidden="true">▾</span>
+      </button>
+      <div class="source"><span id="sourceLabel">Streaming tick asli</span></div>
+    </div>
+    <div class="sym-pop" id="symPop" role="listbox" aria-label="Pilih simbol grafik utama" hidden>
+      <div class="sym-pop-head"><h2>Pilih Simbol <span class="gold">· grafik utama</span></h2><span id="symPopStatus">harga nyata</span></div>
+      <div class="sym-list" id="symList"></div>
+      <div class="sym-pop-foot">XAU streaming tick biquote MT5 · BTC–HYPE OKX perpetual · EVAA Gate perpetual. Perpetual bukan spot. Gambar tiap simbol tersimpan terpisah di HP ini.</div>
     </div>
     <div class="ticker">
       <div class="tickbox"><div class="label">Bid</div><div class="price bid" id="bid">—</div></div>
@@ -914,7 +1081,9 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
     </form>
   </header>
 
+  <div class="sym-backdrop" id="symBackdrop" hidden></div>
   <div class="status" id="statusBox">Menyambung ke server terminal…</div>
+  <div class="offline-bar" id="offlineBar" role="status" hidden><span class="dot" aria-hidden="true"></span><span>Koneksi HP terputus menurut browser — harga di layar berhenti bergerak. Jangan entry dari harga ini; tunggu sambungan kembali, lalu cek umur data sebelum bertindak.</span></div>
   <div class="waspada" id="waspadaBanner" role="alert" hidden></div>
 
   <nav class="panel-menu" id="panelMenu" aria-label="Menu panel terminal">
@@ -928,7 +1097,7 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
   <main class="layout">
     <section class="card chart-card">
       <div class="chart-head">
-        <h2>Grafik candle <span class="gold">· EMA9 / EMA21</span></h2>
+        <h2 id="chartTitle">Grafik candle <span class="gold">· EMA9 / EMA21</span></h2>
         <div id="tfBtns"></div>
       </div>
       <div class="chart-body">
@@ -994,7 +1163,7 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
       <div class="card verdict" data-menu-panel="pasar">
         <div class="verdict-main">
           <div class="verdict-text">
-            <div class="label">Analisis Pasar · XAUUSD</div>
+            <div class="label" id="verdictLabel">Analisis Pasar · XAUUSD</div>
             <div class="big wait" id="verdict">NETRAL</div>
             <div class="why" id="verdictWhy">Menunggu tick asli.</div>
             <div class="note">Panel ini hanya menampilkan data EMA/RSI, tanpa vonis arah atau perintah entry.</div>
@@ -1013,7 +1182,7 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
       </div>
 
       <div class="card" data-menu-panel="pasar">
-        <h2>Matriks Multi-Timeframe <span class="gold">· candle tertutup</span></h2>
+        <h2>Matriks Multi-Timeframe <span class="gold">· khusus XAUUSD</span></h2>
         <div class="mtf-wrap"><table class="mtf" aria-label="Matriks multi timeframe">
           <thead><tr><th>TF</th><th>Tutup</th><th>%</th><th>EMA9</th><th>EMA21</th><th>RSI</th><th>ATR</th></tr></thead>
           <tbody id="mtfBody"></tbody>
@@ -1033,7 +1202,7 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
       </div>
 
       <div class="card plan" data-menu-panel="rencana">
-        <h2>Rencana Entry <span class="gold">· dari candle tampil</span></h2>
+        <h2 id="planTitle">Rencana Entry <span class="gold">· dari candle tampil</span></h2>
         <div class="row"><span>Arah rencana</span><b class="dir wait" id="planDir">MENUNGGU</b></div>
         <div class="row"><span>Entry (harga tengah)</span><b id="planEntry">—</b></div>
         <div class="row"><span>Stop Loss</span><b id="planSL">—</b></div>
@@ -1237,31 +1406,14 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
       <div class="feed-status" id="analysisFeedStatus">Kalender biquote · kepentingan menengah ke atas.</div>
     </section>
     <section class="card ask-ai" aria-label="Tanya AI tim agen analisis terminal">
-      <h2>Tanya AI <span class="gold">· tim agen RGJPROJECT</span></h2>
-      <p class="note">Lima agen analisis terminal kita sendiri plus Koordinator — bukan manusia, bukan AI luar. Tiap agen mengambil data nyata saat ditanya: emas dan candle, dolar DXY, yield Treasury AS, perak, minyak, bursa, kalender, berita Fed/FXStreet/Investing, OKX, Gate, sentimen kripto. Penjaga Data memeriksa sumber dan menolak data basi disebut segar. Data dan hitungan saja, tanpa ramalan dan tanpa perintah entry.</p>
-      <div class="ask-team" id="askAiTeam" role="group" aria-label="Pilih agen">
-        <button type="button" data-agent="semua" class="active">Semua Agen</button>
-        <button type="button" data-agent="emas">Au · Emas</button>
-        <button type="button" data-agent="berita">▦ · Berita</button>
-        <button type="button" data-agent="kripto">₿ · Kripto</button>
-        <button type="button" data-agent="risiko">⚖ · Risiko</button>
-        <button type="button" data-agent="penjaga">⛨ · Penjaga</button>
+      <div class="ask-card-launch">
+        <div class="ask-panel-logo" aria-hidden="true">RG</div>
+        <div>
+          <h2>Tanya AI <span class="gold">· tim agen RGJPROJECT</span></h2>
+          <p class="note">Emas mendalam, dolar dan yield, berita, kripto, posisi, risiko — sekarang di balon obrolan mengambang, bisa dibuka dari halaman mana pun dan ditutup bersih. Data nyata saat ditanya, tanpa ramalan dan tanpa perintah entry.</p>
+        </div>
+        <button type="button" class="ask-open-btn" id="askAiOpenCard">✦ Buka Tim Agen</button>
       </div>
-      <div class="ask-ai-form"><input id="askAiInput" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Tanya dengan bahasamu: tren M15? dolar gimana? posisi EVAA ku?"><button type="button" id="askAiBtn">Tanya</button></div>
-      <div class="ask-ai-examples" id="askAiExamples">
-        <button type="button" data-q="Ringkas pasar lengkap">Ringkas lengkap</button>
-        <button type="button" data-q="Emas sekarang bagaimana?">Emas</button>
-        <button type="button" data-q="Tren M15 dan support resistennya?">Tren M15</button>
-        <button type="button" data-q="Dolar, yield, perak, minyak, bursa bagaimana?">Data luar</button>
-        <button type="button" data-q="Kenapa emas bergerak begini?">Kenapa emas begini?</button>
-        <button type="button" data-q="Berita besar berikutnya apa?">Berita besar</button>
-        <button type="button" data-q="Bandingkan BTC ETH SOL DOGE HYPE">Kripto</button>
-        <button type="button" data-q="Posisi EVAA ku gimana?">Posisi EVAA</button>
-        <button type="button" data-q="Apa yang berubah?">Apa yang berubah?</button>
-        <button type="button" data-q="Cek data, ada yang basi?">Cek data</button>
-      </div>
-      <div class="ask-chat" id="askAiChat" aria-live="polite"></div>
-      <button type="button" class="ask-clear" id="askAiClear">Bersihkan obrolan</button>
     </section>
   </div>
   <div class="analysis-grid" id="analysisGrid"></div>
@@ -1321,6 +1473,97 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
   </button>
 </nav>
 
+<!-- Balon + panel Tanya AI mengambang: di luar .app dan di luar semua
+     halaman, jadi bisa dibuka dari Beranda/Futures/Analisis/Kalender/Jurnal.
+     ID tim agen yang sama seperti panel lama — mesin, data, dan keamanan
+     /api/ask tidak berubah, hanya rumahnya yang pindah. -->
+<button type="button" class="ask-bubble" id="askAiBubble" aria-label="Buka Tanya AI tim agen" aria-haspopup="dialog" aria-expanded="false" title="Tanya AI · tim agen">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H12l-4.6 4v-4H6.5A2.5 2.5 0 0 1 4 13.5Z"/><path d="M8 8h8M8 11.5h5"/></svg>
+  <span class="ask-bubble-ai" aria-hidden="true">AI</span>
+  <span class="ask-bubble-dot" id="askAiDot" hidden aria-hidden="true"></span>
+</button>
+<section class="ask-panel" id="askAiPanel" role="dialog" aria-modal="true" aria-label="Tanya AI tim agen analisis terminal" hidden>
+  <div class="ask-panel-head">
+    <div class="ask-panel-logo" aria-hidden="true">RG</div>
+    <div class="ask-panel-title">
+      <h2>Tanya AI <span class="gold">· Tim Agen</span></h2>
+      <p><span class="ask-live-dot" aria-hidden="true"></span>Emas · Berita · Kripto · Risiko · Penjaga Data — agen terminal kita, bukan AI luar</p>
+    </div>
+    <button type="button" class="ask-panel-btn" id="askAiMin" aria-label="Kecilkan obrolan" title="Kecilkan">—</button>
+    <button type="button" class="ask-panel-btn" id="askAiClose" aria-label="Tutup obrolan" title="Tutup">✕</button>
+  </div>
+  <div class="ask-controls">
+    <div class="ask-team" id="askAiTeam" role="group" aria-label="Pilih agen">
+      <button type="button" data-agent="semua" class="active">Semua Agen</button>
+      <button type="button" data-agent="emas">Au · Emas</button>
+      <button type="button" data-agent="berita">▦ · Berita</button>
+      <button type="button" data-agent="kripto">₿ · Kripto</button>
+      <button type="button" data-agent="risiko">⚖ · Risiko</button>
+      <button type="button" data-agent="penjaga">⛨ · Penjaga</button>
+    </div>
+    <div class="ask-quick" id="askAiQuick">
+      <button type="button" data-q="Analisis mendalam emas semua timeframe">Emas mendalam</button>
+      <button type="button" data-q="Apa yang harus diwaspadai hari ini?">Waspada hari ini</button>
+      <button type="button" data-q="Ringkas pasar lengkap">Ringkas lengkap</button>
+      <button type="button" data-q="Posisi EVAA ku dan skenario naik turunnya?">Posisi EVAA</button>
+      <button type="button" data-q="Berita besar berikutnya apa?">Berita besar</button>
+    </div>
+    <details class="ask-examples" id="askAiExamples">
+      <summary>Contoh pertanyaan mendalam</summary>
+      <div class="ask-examples-body">
+        <div class="ask-ex-group"><h3>Emas mendalam</h3><div class="ask-ai-examples">
+          <button type="button" data-q="Analisis mendalam emas semua timeframe">Mendalam semua TF</button>
+          <button type="button" data-q="Struktur swing H1 bagaimana?">Struktur swing H1</button>
+          <button type="button" data-q="Skenario level M15 bila harga tembus atau jebol">Skenario level M15</button>
+          <button type="button" data-q="Volatilitas emas sekarang dibanding normalnya?">Volatilitas vs normal</button>
+          <button type="button" data-q="Support resisten H1?">Support resisten</button>
+          <button type="button" data-q="RSI EMA ATR H1?">RSI · EMA · ATR H1</button>
+          <button type="button" data-q="Emas sudah gerak berapa hari ini dan rentangnya?">Gerak + rentang hari</button>
+          <button type="button" data-q="Matriks semua timeframe">Matriks TF</button>
+        </div></div>
+        <div class="ask-ex-group"><h3>Sesi dan kewaspadaan</h3><div class="ask-ai-examples">
+          <button type="button" data-q="Apa yang harus diwaspadai hari ini?">Waspada hari ini</button>
+          <button type="button" data-q="Briefing sebelum London">Sebelum London</button>
+          <button type="button" data-q="Briefing sebelum New York">Sebelum New York</button>
+          <button type="button" data-q="Bandingkan sesi Asia London New York">Bandingkan sesi</button>
+          <button type="button" data-q="Sesi apa yang hidup sekarang?">Sesi yang hidup</button>
+          <button type="button" data-q="Apa yang berubah?">Apa yang berubah?</button>
+        </div></div>
+        <div class="ask-ex-group"><h3>Dolar, dunia, dan berita</h3><div class="ask-ai-examples">
+          <button type="button" data-q="Korelasi emas dengan dolar perak minyak dan bursa?">Korelasi emas</button>
+          <button type="button" data-q="Dolar, yield, perak, minyak, bursa bagaimana?">Data luar lengkap</button>
+          <button type="button" data-q="Kenapa emas bergerak begini?">Kenapa emas begini?</button>
+          <button type="button" data-q="Berita besar minggu ini apa saja?">Berita besar minggu ini</button>
+          <button type="button" data-q="Berita besar berikutnya apa?">Berita besar berikutnya</button>
+          <button type="button" data-q="Berita Fed terbaru">Berita Fed</button>
+          <button type="button" data-q="Berita emas terbaru">Berita emas</button>
+        </div></div>
+        <div class="ask-ex-group"><h3>Kripto</h3><div class="ask-ai-examples">
+          <button type="button" data-q="Analisis mendalam kripto 5 koin">Kripto mendalam</button>
+          <button type="button" data-q="Analisis mendalam BTC">BTC mendalam</button>
+          <button type="button" data-q="Bandingkan BTC ETH SOL DOGE HYPE">Bandingkan 5 koin</button>
+          <button type="button" data-q="Funding dan open interest kripto bagaimana?">Funding + OI</button>
+          <button type="button" data-q="Sentimen kripto bagaimana?">Sentimen</button>
+          <button type="button" data-q="Koin terkuat dan terlemah?">Terkuat / terlemah</button>
+        </div></div>
+        <div class="ask-ex-group"><h3>Posisi dan risiko</h3><div class="ask-ai-examples">
+          <button type="button" data-q="Posisi EVAA ku dan skenario naik turunnya?">EVAA + skenario</button>
+          <button type="button" data-q="Risiko berdasarkan ATR, saldo 1000 risiko 1%">Risiko dari ATR</button>
+          <button type="button" data-q="Saldo 1000 risiko 1% SL 8, lot berapa?">Hitung lot</button>
+          <button type="button" data-q="Lot 0,01 SL 10 rugi berapa?">Rugi lot 0,01</button>
+          <button type="button" data-q="Ringkas pasar lengkap">Ringkas lengkap</button>
+          <button type="button" data-q="Cek data, ada yang basi?">Cek data</button>
+        </div></div>
+      </div>
+    </details>
+  </div>
+  <div class="ask-chat" id="askAiChat" aria-live="polite"></div>
+  <div class="ask-composer">
+    <div class="ask-ai-form"><input id="askAiInput" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Tanya dengan bahasamu…"><button type="button" id="askAiBtn">Tanya</button></div>
+    <div class="ask-composer-foot"><span>Data dan hitungan saja · bukan ramalan · bukan perintah entry</span><button type="button" class="ask-clear" id="askAiClear">Bersihkan obrolan</button></div>
+  </div>
+</section>
+
 <script>
 'use strict';
 var last = null;
@@ -1334,6 +1577,28 @@ var lastPlan = null;
 var lastPlanAt = 0;   // waktu hitung rencana terakhir (ms)
 var lastPlanKey = ''; // timeframe + candle terakhir saat rencana dihitung
 
+
+/* Simbol grafik utama: XAU bawaan persis seperti semula (streaming tick),
+   kripto dari proxy server yang sama dengan Futures (OKX/Gate). Tick XAU
+   tetap diterima di belakang selagi kripto tampil, tapi tidak pernah
+   menyentuh candle/header kripto — kembali ke XAU langsung hidup lagi. */
+var chartSym = 'XAU';
+var chartQuote = null;   /* kutipan kripto aktif {bid,ask,price,chg,at,source,stale} */
+var chartSR = null;      /* swing simbol kripto aktif untuk garis S/R */
+var SYM_CFG = {
+  XAU:  { nama: 'XAU/USD', sub: 'Emas · biquote MT5', logo: 'Au', logoCls: 'logo', dec: 2, sumber: 'biquote MT5' },
+  BTC:  { nama: 'BTC/USDT', sub: 'Bitcoin · OKX Perp', logo: '₿', logoCls: 'coin-logo', dec: 1, inst: 'BTC-USDT-SWAP', sumber: 'OKX Perp' },
+  ETH:  { nama: 'ETH/USDT', sub: 'Ethereum · OKX Perp', logo: 'Ξ', logoCls: 'coin-logo eth', dec: 2, inst: 'ETH-USDT-SWAP', sumber: 'OKX Perp' },
+  SOL:  { nama: 'SOL/USDT', sub: 'Solana · OKX Perp', logo: '◎', logoCls: 'coin-logo sol', dec: 2, inst: 'SOL-USDT-SWAP', sumber: 'OKX Perp' },
+  DOGE: { nama: 'DOGE/USDT', sub: 'Dogecoin · OKX Perp', logo: 'Ð', logoCls: 'coin-logo doge', dec: 5, inst: 'DOGE-USDT-SWAP', sumber: 'OKX Perp' },
+  HYPE: { nama: 'HYPE/USDT', sub: 'Hyperliquid · OKX Perp', logo: 'H', logoCls: 'coin-logo hype', dec: 2, inst: 'HYPE-USDT-SWAP', sumber: 'OKX Perp' },
+  EVAA: { nama: 'EVAA/USDT', sub: 'EVAA · Gate Perp', logo: 'EV', logoCls: 'coin-logo evaa', dec: 4, gate: true, sumber: 'Gate.io Perp' }
+};
+function fmtSym(n, sym) { return fmt(n, (SYM_CFG[sym || chartSym] || {}).dec == null ? 2 : SYM_CFG[sym || chartSym].dec); }
+function chartPrice() {
+  return chartSym === 'XAU' ? (last && last.mid != null ? last.mid : null)
+    : (chartQuote && chartQuote.price != null ? chartQuote.price : null);
+}
 function fmt(n, d) { return n == null || !isFinite(n) ? '—'
   : Number(n).toLocaleString('id-ID', { minimumFractionDigits: d == null ? 2 : d,
     maximumFractionDigits: d == null ? 2 : d }); }
@@ -1345,6 +1610,7 @@ function setText(id, val) {
 }
 
 function onTick(d) {
+  if (chartSym !== 'XAU') return; /* candle kripto tidak boleh ditimpa tick emas */
   if (d.mid == null || !d.receivedAt) return;
   if (typeof TF !== 'undefined' && TF && TF !== '1m') return; // candle live hanya untuk M1, TF lain dari riwayat
   var t = Date.parse(d.receivedAt);
@@ -1477,6 +1743,7 @@ function planKey() {
 // Rencana TIDAK dihitung ulang tiap tick: paling cepat tiap 5 detik,
 // kecuali candle baru / timeframe berubah, atau dipaksa (force) oleh aksi pengguna.
 function renderPlan(force) {
+  if (chartSym !== 'XAU') return; /* panel rencana kripto diisi jalur simbol */
   var now = Date.now();
   var key = planKey();
   if (!force && lastPlanAt && key === lastPlanKey && now - lastPlanAt < 5000) return;
@@ -1604,12 +1871,12 @@ function drawChart() {
   var note = document.getElementById('chartNote');
   if (!candles.length) {
     ctx.fillStyle = '#8b98c9'; ctx.font = '14px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText('Menunggu tick asli…', w / 2, h / 2);
-    note.textContent = 'Menunggu tick — candle terbentuk hanya dari tick asli yang diterima halaman ini.';
+    ctx.fillText('Memuat ' + SYM_CFG[chartSym].nama + '…', w / 2, h / 2);
+    note.textContent = 'Memuat candle ' + SYM_CFG[chartSym].nama + ' dari ' + SYM_CFG[chartSym].sumber + ' — tidak ada candle karangan.';
     var tip0 = document.getElementById('chartTip'); if (tip0) tip0.style.display = 'none';
     return;
   }
-  note.textContent = candles.length + ' candle ' + (typeof TF !== 'undefined' && TF ? TF.toUpperCase() : 'M1') + ' dari data asli. Garis: EMA9 (emas), EMA21 (biru), zona (ungu putus-putus).';
+  note.textContent = candles.length + ' candle ' + (typeof TF !== 'undefined' && TF ? TF.toUpperCase() : 'M1') + ' ' + SYM_CFG[chartSym].nama + ' dari ' + SYM_CFG[chartSym].sumber + '. Garis: EMA9 (emas), EMA21 (biru)' + (chartSym === 'XAU' ? ', zona (ungu putus-putus)' : '') + '. Seret untuk geser, cubit untuk zoom.';
   var zoomN = Math.max(10, Math.min(300, window.__zoom || 60));
   var maxPan = Math.max(0, candles.length - 10);
   window.__panX = Math.max(0, Math.min(maxPan, window.__panX || 0));
@@ -1619,7 +1886,7 @@ function drawChart() {
   var e9 = emaSeries(9).slice(startIdx, endIdx), e21 = emaSeries(21).slice(startIdx, endIdx);
   var hi = -Infinity, lo = Infinity, i;
   for (i = 0; i < view.length; i++) { hi = Math.max(hi, view[i].h); lo = Math.min(lo, view[i].l); }
-  zones.forEach(function (z) { hi = Math.max(hi, z.price); lo = Math.min(lo, z.price); });
+  if (chartSym === 'XAU') zones.forEach(function (z) { hi = Math.max(hi, z.price); lo = Math.min(lo, z.price); });
   if (hi === lo) { hi += 1; lo -= 1; }
   var pad = (hi - lo) * 0.08; hi += pad; lo -= pad;
   var plotW = w - 64, plotH = h - 24;
@@ -1635,7 +1902,7 @@ function drawChart() {
   for (i = 0; i <= 4; i++) {
     var p = lo + (hi - lo) * i / 4, y = Y(p);
     ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(8 + plotW, y); ctx.stroke();
-    ctx.fillText(fmt(p), 12 + plotW, y + 4);
+    ctx.fillText(fmtSym(p), 12 + plotW, y + 4);
   }
   var bw = Math.max(2, candleW / Math.max(view.length, 1) * 0.6);
   view.forEach(function (c, idx) {
@@ -1657,19 +1924,20 @@ function drawChart() {
   }
   if (window.__showEma !== false) { line(e9, '#f5c542'); line(e21, '#5b8cff'); }
   ctx.strokeStyle = '#c792ff'; ctx.setLineDash([5, 4]);
-  zones.forEach(function (z) {
+  (chartSym === 'XAU' ? zones : []).forEach(function (z) {
     ctx.beginPath(); ctx.moveTo(8, Y(z.price)); ctx.lineTo(8 + plotW, Y(z.price)); ctx.stroke();
   });
   ctx.setLineDash([]);
-  if (window.__showSR !== false && lastPlan) {
-    [['S', lastPlan.support, '#2fd68f'], ['R', lastPlan.resist, '#ff6b6b']].forEach(function (cfg) {
+  var srAktif = chartSym === 'XAU' ? lastPlan : chartSR;
+  if (window.__showSR !== false && srAktif) {
+    [['S', srAktif.support, '#2fd68f'], ['R', srAktif.resist, '#ff6b6b']].forEach(function (cfg) {
       if (cfg[1] == null || !isFinite(cfg[1])) return;
       var sy = Y(cfg[1]);
       if (sy < 8 || sy > 8 + plotH) return;
       ctx.strokeStyle = cfg[2]; ctx.fillStyle = cfg[2]; ctx.setLineDash([7, 5]);
       ctx.beginPath(); ctx.moveTo(8, sy); ctx.lineTo(8 + plotW, sy); ctx.stroke();
       ctx.setLineDash([]); ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'left';
-      ctx.fillText(cfg[0] + ' ' + fmt(cfg[1]), 12, sy - 4);
+      ctx.fillText(cfg[0] + ' ' + fmtSym(cfg[1]), 12, sy - 4);
     });
   }
   if (window.__drawUserDrawings) window.__drawUserDrawings(ctx, window.__chartGeom);
@@ -1704,7 +1972,7 @@ function drawCrosshair(ctx, X, Y, view, startIdx, plotW, plotH, w, h) {
   ctx.fillStyle = '#d4af37';
   ctx.fillRect(10 + plotW, y - 9, 52, 18);
   ctx.fillStyle = '#141005'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left';
-  ctx.fillText(fmt(cr.price), 14 + plotW, y + 4);
+  ctx.fillText(fmtSym(cr.price), 14 + plotW, y + 4);
   // label waktu di bawah
   var tlabel = fmtCandleTime(c.t);
   ctx.font = 'bold 10.5px system-ui';
@@ -1718,8 +1986,8 @@ function drawCrosshair(ctx, X, Y, view, startIdx, plotW, plotH, w, h) {
     var up = c.c >= c.o;
     var chg = c.o ? (c.c - c.o) / c.o * 100 : 0;
     tip.innerHTML = '<div class="tt-time">' + tlabel + ' · ' + (typeof TF !== 'undefined' ? TF.toUpperCase() : 'M1') + '</div>'
-      + '<span class="tt-k">O</span>' + fmt(c.o) + ' &nbsp;<span class="tt-k">H</span>' + fmt(c.h) + '<br>'
-      + '<span class="tt-k">L</span>' + fmt(c.l) + ' &nbsp;<span class="tt-k">C</span>' + fmt(c.c) + '<br>'
+      + '<span class="tt-k">O</span>' + fmtSym(c.o) + ' &nbsp;<span class="tt-k">H</span>' + fmtSym(c.h) + '<br>'
+      + '<span class="tt-k">L</span>' + fmtSym(c.l) + ' &nbsp;<span class="tt-k">C</span>' + fmtSym(c.c) + '<br>'
       + '<span style="color:' + (up ? '#2fd68f' : '#ff6b6b') + ';font-weight:800">'
       + (chg >= 0 ? '+' : '') + fmt(chg) + '%</span>';
     tip.style.display = 'block';
@@ -1781,13 +2049,17 @@ renderZones(); drawChart();
 
 function verdict(e9v, e21v, rsi) {
   var big = document.getElementById('verdict'), why = document.getElementById('verdictWhy');
-  var age = last && last.receivedAt ? (Date.now() - Date.parse(last.receivedAt)) / 1000 : null;
   function set(cls, text, reason) { big.className = 'big ' + cls; big.textContent = text; why.textContent = reason; }
-  if (!last || last.mid == null) return set('wait', 'NETRAL', 'Menunggu tick asli.');
-  if (age != null && age > 5) return set('wait', 'BASI', 'Harga basi (' + fmt(age, 1) + ' detik). Jangan entry dari harga basi.');
+  var price = chartPrice();
+  var at = chartSym === 'XAU' ? (last && last.receivedAt ? Date.parse(last.receivedAt) : null)
+    : (chartQuote ? chartQuote.at : null);
+  var batas = chartSym === 'XAU' ? 5 : 20;
+  var age = at ? (Date.now() - at) / 1000 : null;
+  if (price == null) return set('wait', 'NETRAL', 'Menunggu harga asli ' + SYM_CFG[chartSym].nama + '.');
+  if (age != null && age > batas) return set('wait', 'BASI', 'Harga ' + chartSym + ' basi (' + fmt(age, 1) + ' detik). Jangan entry dari harga basi.');
   if (e9v == null || e21v == null)
     return set('wait', 'NETRAL', 'Data EMA belum lengkap: candle ' + candles.length + '/21. Menunggu data asli terkumpul.');
-  return set('wait', 'NETRAL', 'Harga tengah ' + fmt(last.mid) + ', EMA9 ' + fmt(e9v) + ', EMA21 ' + fmt(e21v) + (rsi == null ? ', RSI14 belum cukup data.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
+  return set('wait', 'NETRAL', (chartSym === 'XAU' ? 'Harga tengah ' : 'Harga terakhir ') + fmtSym(price) + ', EMA9 ' + fmtSym(e9v) + ', EMA21 ' + fmtSym(e21v) + (rsi == null ? ', RSI14 belum cukup data.' : ', RSI14 ' + fmt(rsi, 1) + '.'));
 }
 
 var prevBid = null, prevAsk = null;
@@ -1806,6 +2078,7 @@ function flashTick(id, val, prev) {
 
 function render(d) {
   last = d;
+  if (chartSym !== 'XAU') return; /* streaming emas tetap hidup di belakang */
   onTick(d);
   flashTick('bid', d.bid, prevBid);
   flashTick('ask', d.ask, prevAsk);
@@ -1837,12 +2110,16 @@ function render(d) {
 
 function tickAge() {
   var el = document.getElementById('age');
-  if (!last || !last.receivedAt) { el.textContent = '—'; return; }
-  var age = Math.max(0, (Date.now() - Date.parse(last.receivedAt)) / 1000);
-  el.textContent = fmt(age, 1) + ' detik' + (age > 5 ? ' — BASI' : '');
-  el.className = age > 5 ? 'stale' : 'fresh';
+  var at = chartSym === 'XAU' ? (last && last.receivedAt ? Date.parse(last.receivedAt) : null)
+    : (chartQuote ? chartQuote.at : null);
+  if (!at) { el.textContent = '—'; return; }
+  var batas = chartSym === 'XAU' ? 5 : 20;
+  var age = Math.max(0, (Date.now() - at) / 1000);
+  el.textContent = fmt(age, 1) + ' detik' + (age > batas ? ' — BASI' : '');
+  el.className = age > batas ? 'stale' : 'fresh';
 }
-setInterval(function () { tickAge(); renderPlan(); if (last) verdict(
+
+setInterval(function () { tickAge(); renderPlan(); if (chartPrice() != null) verdict(
   (emaSeries(9).slice(-1)[0] || null), (emaSeries(21).slice(-1)[0] || null), rsi14()); }, 1000);
 var __chartRsW = innerWidth;
 window.addEventListener('resize', function () {
@@ -1859,6 +2136,19 @@ es.onerror = function () {
   box.textContent = 'Sambungan ke server terminal terputus, menyambung ulang…';
   box.className = 'status gagal';
 };
+
+/* Banner offline jujur (MDN Navigator.onLine): false = pasti offline,
+   true = mungkin online (Wi-Fi tanpa internet tetap true). Karena itu
+   banner HANYA muncul saat false dan tidak mematikan fitur apa pun;
+   saat online banner hilang, vonis segar/basi tetap dari umur tick. */
+(function () {
+  var bar = document.getElementById('offlineBar');
+  if (!bar) return;
+  function sync() { bar.hidden = navigator.onLine !== false; }
+  window.addEventListener('offline', sync);
+  window.addEventListener('online', sync);
+  sync();
+})();
 
 /* Bintang latar dekoratif: hormati prefers-reduced-motion (gambar statis, tanpa loop). */
 (function(){
@@ -1913,7 +2203,8 @@ function bqFetchJson(url) {
     .catch(function (e) { if (timer) clearTimeout(timer); throw e; });
 }
 var TF='1m';
-function loadTF(tf){TF=tf;window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});bqFetchJson('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(d=>{candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan(true);}).catch(()=>{});}
+function loadTF(tf){TF=tf;window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});if(chartSym!=='XAU'){loadSymbolCandles();return;}bqFetchJson('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(d=>{if(chartSym!=='XAU'||TF!==tf)return;candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan(true);}).catch(()=>{/* biquote langsung gagal (jaringan HP/proxy): cadangan proxy server kita, candle yang sama */
+bqFetchJson('/api/xau/candles?tf='+tf).then(d=>{if(chartSym!=='XAU'||TF!==tf||!d.bars||!d.bars.length)return;candles=d.bars.map(b=>({t:b.t,o:b.o,h:b.h,l:b.l,c:b.c}));drawChart();renderPlan(true);}).catch(()=>{});});}
 ['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.dataset.tf=tf;b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
 loadTF('1m');
 
@@ -1947,7 +2238,10 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
    Mode gambar mencegat sentuhan grafik di fase capture pada induknya; mode mati
    tidak menyentuh apa pun, jadi zoom/geser/crosshair lama berjalan persis sama. */
 (function () {
-  var KEY = 'xau-drawings-v1', HKEY = 'xau-drawings-hidden-v1';
+  /* Gambar terpisah per simbol; XAU memakai kunci lama persis agar
+     gambar Restu yang sudah ada tidak pernah hilang. */
+  function KEY() { return chartSym === 'XAU' ? 'xau-drawings-v1' : 'drawings-v1-' + chartSym; }
+  function HKEY() { return chartSym === 'XAU' ? 'xau-drawings-hidden-v1' : 'drawings-hidden-v1-' + chartSym; }
   var TYPES = { tren: 1, mendatar: 1, kotak: 1, bebas: 1, fib: 1, panah: 1, ray: 1 };
   var TWO = { tren: 1, kotak: 1, fib: 1, panah: 1, ray: 1 }; /* alat dua titik */
   var FIB = [0, .236, .382, .5, .618, .786, 1];
@@ -1962,14 +2256,18 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
     pilih: '<b>Pilih/Geser:</b> seret badan gambar untuk memindahkannya, seret lingkaran pegangan untuk mengubah bentuknya.'
   };
   var drawings = [], hiddenAll = false;
-  try {
-    var saved = JSON.parse(localStorage.getItem(KEY) || '[]');
-    if (Array.isArray(saved)) drawings = saved.filter(function (d) {
-      return d && TYPES[d.type] && Array.isArray(d.pts) && d.pts.length
-        && d.pts.every(function (p) { return p && isFinite(p.t) && isFinite(p.p); });
-    }).slice(0, 300);
-    hiddenAll = localStorage.getItem(HKEY) === '1';
-  } catch (e) { drawings = []; }
+  function loadDrawings() {
+    drawings = []; hiddenAll = false;
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY()) || '[]');
+      if (Array.isArray(saved)) drawings = saved.filter(function (d) {
+        return d && TYPES[d.type] && Array.isArray(d.pts) && d.pts.length
+          && d.pts.every(function (p) { return p && isFinite(p.t) && isFinite(p.p); });
+      }).slice(0, 300);
+      hiddenAll = localStorage.getItem(HKEY()) === '1';
+    } catch (e) { drawings = []; }
+  }
+  loadDrawings();
   var mode = false, tool = 'tren', color = '#c9a96a', lineW = 2;
   var selectedId = null, draft = null, activeId = null, moved = false, edit = null;
   var bar = document.getElementById('drawBar');
@@ -1986,8 +2284,8 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
 
   function persist() {
     try {
-      localStorage.setItem(KEY, JSON.stringify(drawings));
-      localStorage.setItem(HKEY, hiddenAll ? '1' : '0');
+      localStorage.setItem(KEY(), JSON.stringify(drawings));
+      localStorage.setItem(HKEY(), hiddenAll ? '1' : '0');
     } catch (e) {}
   }
   function selected() { return drawings.filter(function (d) { return d.id === selectedId; })[0] || null; }
@@ -2089,7 +2387,7 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
     var bebas = drawings.filter(function (d) { return !d.locked; }).length;
     if (!bebas) return;
     var terkunci = drawings.length - bebas;
-    if (!window.confirm('Hapus ' + bebas + ' gambar di grafik XAU?' + (terkunci ? ' ' + terkunci + ' gambar terkunci tetap tinggal.' : ''))) return;
+    if (!window.confirm('Hapus ' + bebas + ' gambar di grafik ' + SYM_CFG[chartSym].nama + '?' + (terkunci ? ' ' + terkunci + ' gambar terkunci tetap tinggal.' : ''))) return;
     drawings = drawings.filter(function (d) { return d.locked; });
     selectedId = null; draft = null; edit = null;
     persist(); refreshBar(); drawChart();
@@ -2218,7 +2516,7 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
       var y = pts[0].y;
       ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(8 + g.plotW, y); ctx.stroke();
       ctx.setLineDash([]);
-      priceTag(ctx, g, 10, y, fmt(d.pts[0].p) + (d.locked ? ' 🔒' : ''), col);
+      priceTag(ctx, g, 10, y, fmtSym(d.pts[0].p) + (d.locked ? ' 🔒' : ''), col);
     } else if (d.type === 'kotak' && pts.length > 1) {
       var r = rectOf(d), x1 = tr.x(r.tL), x2 = tr.x(r.tR), y1 = tr.y(r.pT), y2 = tr.y(r.pB);
       ctx.fillStyle = rgba(col, sel ? 0.20 : 0.13);
@@ -2226,8 +2524,8 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
       ctx.strokeStyle = col; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
       ctx.setLineDash([]);
       ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = col;
-      ctx.fillText(fmt(r.pT) + (d.locked ? ' 🔒' : ''), x1 + 5, Math.max(18, y1 - 4));
-      ctx.fillText(fmt(r.pB), x1 + 5, Math.min(8 + g.plotH - 4, y2 + 12));
+      ctx.fillText(fmtSym(r.pT) + (d.locked ? ' 🔒' : ''), x1 + 5, Math.max(18, y1 - 4));
+      ctx.fillText(fmtSym(r.pB), x1 + 5, Math.min(8 + g.plotH - 4, y2 + 12));
     } else if (d.type === 'fib' && pts.length > 1) {
       var fx1 = Math.min(pts[0].x, pts[1].x), fx2 = Math.max(pts[0].x, pts[1].x);
       /* pita halus antar level, seperti TradingView */
@@ -2247,7 +2545,7 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
         ctx.lineWidth = kuat ? w + 0.4 : Math.max(1, w - 0.4);
         ctx.beginPath(); ctx.moveTo(fx1, ly); ctx.lineTo(fx2, ly); ctx.stroke();
         ctx.font = (kuat ? 'bold ' : '') + '10px system-ui'; ctx.fillStyle = col;
-        var label = String(Math.round(lvl * 1000) / 10).replace('.', ',') + '%  ' + fmt(p);
+        var label = String(Math.round(lvl * 1000) / 10).replace('.', ',') + '%  ' + fmtSym(p);
         ctx.textAlign = 'left';
         var lx = fx2 + 5;
         if (lx + ctx.measureText(label).width > 8 + g.plotW) lx = Math.max(10, fx1 + 5);
@@ -2276,7 +2574,7 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
         ctx.closePath(); ctx.fill();
       }
       if ((d.type === 'tren' || d.type === 'ray' || d.type === 'panah') && pts.length > 1)
-        priceTag(ctx, g, end.x + 8, end.y, fmt(d.pts[d.pts.length - 1].p) + (d.locked ? ' 🔒' : ''), col);
+        priceTag(ctx, g, end.x + 8, end.y, fmtSym(d.pts[d.pts.length - 1].p) + (d.locked ? ' 🔒' : ''), col);
     }
     if (sel || isDraft) handlesOf(d, tr).forEach(function (h) { handle(ctx, h.x, h.y, col, d.locked); });
     ctx.restore();
@@ -2468,9 +2766,277 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
   /* roda/cubit saat menggambar tidak boleh menggeser pandangan di bawah jari */
   main.addEventListener('touchmove', function (e) { if (mode && e.target === chartEl) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, passive: false });
 
+  window.__setDrawingSymbol = function () {
+    selectedId = null; draft = null; edit = null; activeId = null;
+    loadDrawings(); refreshBar();
+  };
   refreshBar();
   drawChart();
 })();
+
+
+/* ===== pemilih simbol grafik utama — popup di atas (11 Des 2026) =====
+   Ketuk nama simbol di kepala halaman -> menu melayang berisi logo,
+   simbol, harga dan perubahan 24 jam nyata -> ketuk satu, grafik utama
+   langsung berganti dan popup tertutup. XAU streaming biquote persis
+   seperti semula; BTC-HYPE OKX Perp dan EVAA Gate Perp lewat proxy
+   server yang sama dengan halaman Futures (whitelist, cache, timeout).
+   Harga kripto disegarkan tiap 2,5 detik, candle tiap 15 detik; gagal =
+   data terakhir dipertahankan dan umur jujur, tidak dikarang. Panel
+   khusus emas (rencana BUY/SELL + jurnal, zona, kalkulator lot XAU,
+   matriks XAUUSD) diberi label jelas saat kripto tampil; EMA/RSI/ATR,
+   support/resisten swing, gambar, dan grafik mengikuti simbol aktif. */
+var SYM_ORDER = ['XAU', 'BTC', 'ETH', 'SOL', 'DOGE', 'HYPE', 'EVAA'];
+var symQuotes = {};      /* kutipan terakhir tiap simbol untuk popup */
+var symSeq = 0;          /* permintaan candle lama tidak boleh menimpa simbol baru */
+var symQuoteTimer = null, symCandleTimer = null, symPopTimer = null;
+var symXauChg = null;
+
+function symFetch(url) { return bqFetchJson(url); } /* timeout 10 dtk yang sama */
+function symBar() { return TF === '1h' ? '1H' : TF === '1d' ? '1D' : TF; }
+function symStepMs() {
+  return { '1m': 60000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '1d': 86400000 }[TF] || 60000;
+}
+function symQuoteDariOkx(d, at) {
+  var price = parseFloat(d.last), open = parseFloat(d.open24h);
+  if (!isFinite(price) || price <= 0) return null;
+  return { price: price, bid: parseFloat(d.bidPx), ask: parseFloat(d.askPx),
+    chg: isFinite(open) && open > 0 ? (price - open) / open * 100 : null,
+    at: at, ts: parseFloat(d.ts) || null, sumber: 'OKX Perp via server' };
+}
+function symMuatKutipanSemua() {
+  var tugas = [];
+  if (last && last.mid != null) {
+    symQuotes.XAU = { price: last.mid, bid: last.bid, ask: last.ask, chg: symXauChg,
+      at: last.receivedAt ? Date.parse(last.receivedAt) : Date.now(), sumber: 'biquote MT5 streaming' };
+  }
+  if (symXauChg == null) tugas.push(symFetch('/api/xau/daily').then(function (j) {
+    var b0 = j && j.bars && j.bars[0];
+    if (b0 && b0.open > 0 && last && last.mid != null) {
+      symXauChg = (last.mid - b0.open) / b0.open * 100;
+      if (symQuotes.XAU) symQuotes.XAU.chg = symXauChg;
+    }
+  }).catch(function () {}));
+  tugas.push(symFetch('/api/futures/tickers').then(function (j) {
+    var at = Date.parse(j && j.fetchedAt) || Date.now();
+    (j && j.data || []).forEach(function (d) {
+      var sym = SYM_ORDER.filter(function (x) { return SYM_CFG[x].inst === d.instId; })[0];
+      var q = sym && symQuoteDariOkx(d, at);
+      if (q) symQuotes[sym] = q;
+    });
+  }).catch(function () {}));
+  tugas.push(symFetch('/api/futures/evaa').then(function (j) {
+    var d = j && j.data; if (!d) return;
+    var price = parseFloat(d.last);
+    if (!isFinite(price) || price <= 0) return;
+    symQuotes.EVAA = { price: price, bid: parseFloat(d.bidPx), ask: parseFloat(d.askPx),
+      mark: parseFloat(d.markPx), chg: isFinite(parseFloat(d.changePct)) ? parseFloat(d.changePct) : null,
+      at: Date.parse(j.fetchedAt) || Date.now(), ts: isFinite(parseFloat(d.ts)) ? (parseFloat(d.ts) < 1e12 ? parseFloat(d.ts) * 1000 : parseFloat(d.ts)) : null, sumber: 'Gate.io Perp via server' };
+  }).catch(function () {}));
+  return Promise.all(tugas);
+}
+
+function symRenderPopup() {
+  var list = document.getElementById('symList');
+  list.innerHTML = '';
+  SYM_ORDER.forEach(function (sym) {
+    var cfg = SYM_CFG[sym], q = symQuotes[sym];
+    var row = document.createElement('button');
+    row.type = 'button'; row.className = 'sym-row' + (sym === chartSym ? ' active' : '');
+    row.dataset.sym = sym; row.setAttribute('role', 'option');
+    row.setAttribute('aria-selected', sym === chartSym ? 'true' : 'false');
+    var logo = document.createElement('span');
+    logo.className = cfg.logoCls; logo.textContent = cfg.logo; logo.setAttribute('aria-hidden', 'true');
+    var id = document.createElement('span'); id.className = 'sym-id';
+    var b = document.createElement('b'); b.textContent = sym;
+    var em = document.createElement('em'); em.textContent = sym === 'XAU' ? 'EMAS · STREAMING' : 'USDT PERP';
+    b.appendChild(em);
+    var small = document.createElement('small'); small.textContent = cfg.sub;
+    id.appendChild(b); id.appendChild(small);
+    var px = document.createElement('span'); px.className = 'sym-px';
+    var pb = document.createElement('b'); pb.textContent = q ? fmtSym(q.price, sym) : '…';
+    var pc = document.createElement('span');
+    if (q && q.chg != null && isFinite(q.chg)) {
+      pc.className = q.chg >= 0 ? 'pos' : 'neg';
+      pc.textContent = (q.chg >= 0 ? '▲ +' : '▼ ') + fmt(q.chg) + '% ' + (sym === 'XAU' ? 'hari ini' : '24j');
+    } else { pc.className = 'dim'; pc.textContent = q ? '—' : 'memuat'; }
+    px.appendChild(pb); px.appendChild(pc);
+    var cek = document.createElement('span'); cek.className = 'sym-check';
+    cek.textContent = sym === chartSym ? '✓' : '';
+    row.appendChild(logo); row.appendChild(id); row.appendChild(px); row.appendChild(cek);
+    row.onclick = function () { symTutupPopup(); pilihSimbol(sym); };
+    list.appendChild(row);
+  });
+}
+function symBukaPopup() {
+  var pop = document.getElementById('symPop'), bd = document.getElementById('symBackdrop');
+  symRenderPopup();
+  pop.hidden = false; bd.hidden = false;
+  document.querySelector('.topbar').classList.add('sym-open');
+  document.getElementById('symBtn').setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(function () { pop.classList.add('open'); });
+  var segarkan = function () {
+    symMuatKutipanSemua().then(function () {
+      if (!pop.hidden) {
+        symRenderPopup();
+        document.getElementById('symPopStatus').textContent =
+          'harga ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+      }
+    });
+  };
+  segarkan();
+  clearInterval(symPopTimer); symPopTimer = setInterval(segarkan, 5000);
+}
+function symTutupPopup() {
+  var pop = document.getElementById('symPop'), bd = document.getElementById('symBackdrop');
+  pop.classList.remove('open'); pop.hidden = true; bd.hidden = true;
+  document.querySelector('.topbar').classList.remove('sym-open');
+  document.getElementById('symBtn').setAttribute('aria-expanded', 'false');
+  clearInterval(symPopTimer); symPopTimer = null;
+}
+document.getElementById('symBtn').onclick = function () {
+  if (document.getElementById('symPop').hidden) symBukaPopup(); else symTutupPopup();
+};
+document.getElementById('symBackdrop').onclick = symTutupPopup;
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !document.getElementById('symPop').hidden) symTutupPopup();
+});
+
+function symUpdateIndikator() {
+  var e9 = emaSeries(9), e21 = emaSeries(21);
+  var e9v = e9.length ? e9[e9.length - 1] : null;
+  var e21v = e21.length ? e21[e21.length - 1] : null;
+  var rsi = rsi14();
+  setText('ema9', e9v == null ? 'menunggu ' + candles.length + '/9' : fmtSym(e9v));
+  setText('ema21', e21v == null ? 'menunggu ' + candles.length + '/21' : fmtSym(e21v));
+  setText('rsi', rsi == null ? 'menunggu ' + candles.length + '/15' : fmt(rsi, 1));
+  setText('candleCount', String(candles.length));
+  verdict(e9v, e21v, rsi);
+  if (chartSym !== 'XAU') {
+    var price = chartPrice();
+    chartSR = price != null && candles.length > 6 ? swingLevels(price) : chartSR;
+    var atr = atr14();
+    setText('planSupport', chartSR ? fmtSym(chartSR.support) : '—');
+    setText('planResist', chartSR ? fmtSym(chartSR.resist) : '—');
+    setText('planAtr', atr == null ? '—' : fmtSym(atr));
+    setText('planWhy', 'Support/resisten swing dan ATR14 di atas dari candle ' + SYM_CFG[chartSym].nama + ' ' + TF.toUpperCase()
+      + ' yang tampil. Rencana BUY/SELL, jurnal, zona, dan kalkulator lot khusus XAUUSD — kembali ke XAU untuk memakainya. Data saja, bukan perintah entry.');
+  }
+}
+function symRenderQuote() {
+  if (chartSym === 'XAU' || !chartQuote) return;
+  var q = chartQuote, cfg = SYM_CFG[chartSym];
+  flashTick('bid', q.bid, prevBid); flashTick('ask', q.ask, prevAsk);
+  if (isFinite(q.bid)) prevBid = q.bid;
+  if (isFinite(q.ask)) prevAsk = q.ask;
+  setText('bid', fmtSym(q.bid)); setText('ask', fmtSym(q.ask));
+  setText('mid', 'Harga terakhir ' + fmtSym(q.price)
+    + (q.chg != null ? ' · ' + (q.chg >= 0 ? '+' : '') + fmt(q.chg) + '% 24j' : '')
+    + (chartSym === 'EVAA' && isFinite(q.mark) ? ' · mark ' + fmtSym(q.mark) : ''));
+  setText('spread', isFinite(q.bid) && isFinite(q.ask) ? fmtSym(q.ask - q.bid) : '—');
+  setText('sourceLabel', cfg.sub + ' · harga tiap 2,5 dtk, candle 15 dtk');
+  setText('brokerTime', q.ts ? new Date(q.ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' : '—');
+  setText('receivedAt', new Date(q.at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB');
+  setText('conn', 'hidup · ' + q.sumber);
+  var box = document.getElementById('statusBox');
+  box.textContent = cfg.nama + ' perpetual dari ' + q.sumber + ' — bukan spot. Streaming emas tetap hidup di belakang; ketuk nama simbol untuk kembali ke XAU.';
+  box.className = 'status hidup';
+  /* candle berjalan mengikuti harga terakhir nyata di antara muat ulang */
+  var c = candles[candles.length - 1], now = Date.now();
+  if (c && now >= c.t && now < c.t + symStepMs()) {
+    c.c = q.price; c.h = Math.max(c.h, q.price); c.l = Math.min(c.l, q.price);
+  }
+  symUpdateIndikator(); drawChart(); tickAge();
+}
+function symSegarkanQuote() {
+  if (chartSym === 'XAU') return;
+  var sym = chartSym;
+  symMuatKutipanSemua().then(function () {
+    if (chartSym !== sym) return;
+    if (symQuotes[sym]) { chartQuote = symQuotes[sym]; symRenderQuote(); }
+  }).catch(function () {});
+}
+function loadSymbolCandles() {
+  if (chartSym === 'XAU') return;
+  var sym = chartSym, tf = TF, cfg = SYM_CFG[sym], seq = ++symSeq;
+  var url = cfg.gate ? '/api/futures/evaa/candles?bar=' + encodeURIComponent(symBar())
+    : '/api/futures/candles?instId=' + encodeURIComponent(cfg.inst) + '&bar=' + encodeURIComponent(symBar());
+  symFetch(url).then(function (j) {
+    if (seq !== symSeq || chartSym !== sym || TF !== tf) return;
+    var rows = (j && j.data || []).map(function (r) {
+      return { t: parseFloat(r[0]), o: parseFloat(r[1]), h: parseFloat(r[2]), l: parseFloat(r[3]), c: parseFloat(r[4]) };
+    }).filter(function (c) {
+      return isFinite(c.t) && isFinite(c.o) && isFinite(c.h) && isFinite(c.l) && isFinite(c.c) && c.c > 0;
+    }).reverse();
+    if (rows.length < 2) throw new Error('candle kosong');
+    candles = rows;
+    if (chartQuote) symRenderQuote(); else { symUpdateIndikator(); drawChart(); }
+  }).catch(function () {
+    if (seq !== symSeq || chartSym !== sym) return;
+    var box = document.getElementById('statusBox');
+    box.textContent = 'Candle ' + cfg.nama + ' gagal dimuat dari ' + cfg.sumber
+      + (candles.length ? ' — candle terakhir dipertahankan, mencoba lagi otomatis.' : ' — mencoba lagi otomatis, tidak ada data karangan.');
+    box.className = 'status gagal';
+  });
+}
+
+function pilihSimbol(sym) {
+  if (!SYM_CFG[sym] || sym === chartSym) { if (sym === chartSym) return; return; }
+  chartSym = sym;
+  symSeq++;
+  clearInterval(symQuoteTimer); clearInterval(symCandleTimer);
+  symQuoteTimer = symCandleTimer = null;
+  chartQuote = sym === 'XAU' ? null : (symQuotes[sym] || null);
+  chartSR = null;
+  candles = [];
+  window.__panX = 0; window.__panY = 0; window.__cross = null; window.__zoom = 60;
+  prevBid = prevAsk = null;
+  var cfg = SYM_CFG[sym];
+  var logo = document.getElementById('symLogo');
+  logo.className = cfg.logoCls; logo.textContent = cfg.logo;
+  document.getElementById('symName').innerHTML = '';
+  document.getElementById('symName').appendChild(document.createTextNode(cfg.nama + ' '));
+  var sp = document.createElement('span'); sp.textContent = 'Terminal';
+  document.getElementById('symName').appendChild(sp);
+  setText('symSub', cfg.sub + ' · ketuk ganti');
+  setText('verdictLabel', 'Analisis Pasar · ' + cfg.nama);
+  document.getElementById('chartTitle').innerHTML = '';
+  document.getElementById('chartTitle').appendChild(document.createTextNode('Grafik ' + sym + ' '));
+  var g = document.createElement('span'); g.className = 'gold'; g.textContent = '· EMA9 / EMA21';
+  document.getElementById('chartTitle').appendChild(g);
+  document.getElementById('planTitle').innerHTML = '';
+  document.getElementById('planTitle').appendChild(document.createTextNode(sym === 'XAU' ? 'Rencana Entry ' : 'Level ' + sym + ' '));
+  var pg = document.createElement('span'); pg.className = 'gold';
+  pg.textContent = sym === 'XAU' ? '· dari candle tampil' : '· swing + ATR · rencana khusus XAU';
+  document.getElementById('planTitle').appendChild(pg);
+  if (window.__setDrawingSymbol) window.__setDrawingSymbol();
+  if (sym === 'XAU') {
+    setText('sourceLabel', last && last.source ? last.source : 'Streaming tick asli');
+    loadTF(TF);                 /* candle emas segar dari biquote */
+    if (last) render(last);     /* tick streaming terakhir langsung tampil */
+    renderPlan(true);
+    return;
+  }
+  /* panel khusus emas dikosongkan jujur, tidak menampilkan angka XAU
+     seolah milik koin */
+  var dir = document.getElementById('planDir');
+  dir.textContent = 'KHUSUS XAU'; dir.className = 'dir wait';
+  ['planEntry', 'planSL', 'planTP', 'planRR', 'planSupport', 'planResist', 'planAtr'].forEach(function (id) { setText(id, '—'); });
+  setText('planWhy', 'Memuat level ' + cfg.nama + '… Rencana BUY/SELL, jurnal, zona, dan kalkulator lot khusus XAUUSD.');
+  var saveBtn = document.getElementById('journalSave');
+  if (saveBtn) saveBtn.disabled = true;
+  setText('journalSaveNote', 'Jurnal rencana khusus XAUUSD. Kembali ke XAU untuk menyimpan rencana; hasil tetap ditandai manual olehmu.');
+  setText('bid', '—'); setText('ask', '—'); setText('spread', '—');
+  setText('mid', 'Memuat ' + cfg.nama + '…');
+  setText('sourceLabel', cfg.sub);
+  setText('conn', 'memuat · ' + cfg.sumber);
+  drawChart();
+  symSegarkanQuote();
+  loadSymbolCandles();
+  symQuoteTimer = setInterval(symSegarkanQuote, 2500);
+  symCandleTimer = setInterval(loadSymbolCandles, 15000);
+}
+window.__pilihSimbol = pilihSimbol;
 
 /* Escape kecil lokal skrip 1: nama/mata uang/kepentingan berita datang dari
    API luar (biquote) dan disisipkan ke innerHTML — tanpa escape, satu nilai
@@ -2968,7 +3534,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       var chgCls = 'future-chg' + (chg > 0 ? ' pos' : (chg < 0 ? ' neg' : ''));
       if (chgEl.className !== chgCls) chgEl.className = chgCls;
     } /* open24h kosong: persen terakhir tetap tampil, tidak dihapus */
-    updateCoinIndex();
+  
+  updateCoinIndex();
     /* Field kosong/rusak pada satu tick tidak menghapus angka terakhir. */
     [['bidPx', coin.bid], ['askPx', coin.ask], ['high24h', coin.high], ['low24h', coin.low]].forEach(function (pair) {
       var v = parseFloat(d[pair[0]]);
@@ -3470,7 +4037,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     chat.appendChild(askEl('div', 'ask-q', q));
     var busy = askEl('div', 'ask-busy', 'Koordinator menugaskan agen dan mengambil data segar…');
     chat.appendChild(busy);
-    busy.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    askScrollChat(null);
     var posisi = null;
     try { posisi = { side: pos.side, mode: pos.mode, lev: pos.lev, size: pos.size, margin: pos.margin, entry: pos.entry, liq: pos.liq, tp: pos.tp, sl: pos.sl }; } catch (e) {}
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -3485,12 +4052,13 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         .then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || ('server menjawab ' + r.status)); return j; });
     }).then(function (j) {
       busy.remove();
+      var jawabanAwal = null;
       askContext = j.context || askContext;
       if (j.coordinator) {
         var coord = askEl('div', 'ask-coord');
         coord.appendChild(askEl('b', '', 'Koordinator'));
         coord.appendChild(document.createTextNode(String(j.coordinator)));
-        chat.appendChild(coord);
+        chat.appendChild(coord); jawabanAwal = coord;
       }
       (j.agents || []).forEach(function (a) {
         var card = askEl('section', 'ask-card');
@@ -3503,7 +4071,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         card.appendChild(head);
         if (a.dataUsed && a.dataUsed.length) card.appendChild(askEl('div', 'ask-data', 'DATA DIAMBIL · ' + a.dataUsed.join(' · ')));
         (a.blocks || []).forEach(function (b) { askRenderBlock(card, b); });
-        chat.appendChild(card);
+        chat.appendChild(card); if (!jawabanAwal) jawabanAwal = card;
       });
       if (j.followups && j.followups.length) {
         var follow = askEl('div', 'ask-follow');
@@ -3517,7 +4085,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       }
       var kaki = askEl('div', 'ask-busy', String(j.engine || '') + ' · ' + String(j.disclaimer || ''));
       chat.appendChild(kaki);
-      kaki.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      askScrollChat(jawabanAwal);
+      askTandaiJawaban();
     }).catch(function (err) {
       busy.remove();
       chat.appendChild(askEl('div', 'ask-err', err && err.name === 'AbortError'
@@ -3543,8 +4112,12 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       if (ev.key === 'Enter') { ev.preventDefault(); var v = askAiInput.value; askAiInput.value = ''; answerAskAi(v); }
     };
   }
-  document.querySelectorAll('#askAiExamples button').forEach(function (b) {
-    b.onclick = function () { answerAskAi(b.dataset.q); };
+  document.querySelectorAll('#askAiExamples button, #askAiQuick button').forEach(function (b) {
+    b.onclick = function () {
+      var ex = document.getElementById('askAiExamples');
+      if (ex) ex.open = false;
+      answerAskAi(b.dataset.q);
+    };
   });
   var askClearBtn = document.getElementById('askAiClear');
   if (askClearBtn) askClearBtn.onclick = function () {
@@ -3552,6 +4125,99 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (chat) chat.innerHTML = '';
     askContext = null;
   };
+  /* ===== Balon obrolan mengambang Tanya AI (11 Des 2026) =====
+     Panel terpisah dari halaman: obrolan menggulir di dalam panel,
+     kotak ketik tetap di bawah, halaman belakang dikunci selagi
+     terbuka. Tutup/kecilkan hanya menyembunyikan panel — obrolan
+     sesi ini tetap ada di DOM dan muncul lagi saat balon diketuk.
+     Di HP tinggi panel mengikuti visualViewport, jadi saat keyboard
+     naik panel menyusut di atasnya dan kotak ketik tetap terlihat. */
+  var askPanel = document.getElementById('askAiPanel');
+  var askBubble = document.getElementById('askAiBubble');
+  var askPanelOpen = false;
+  var askCloseTimer = null;
+  function askGerakDikurangi() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function askScrollChat(el) {
+    var chat = document.getElementById('askAiChat');
+    if (!chat) return;
+    var tujuan = el ? Math.max(0, el.offsetTop - chat.offsetTop - 10) : chat.scrollHeight;
+    try { chat.scrollTo({ top: tujuan, behavior: askGerakDikurangi() ? 'auto' : 'smooth' }); }
+    catch (e) { chat.scrollTop = tujuan; }
+  }
+  function askTandaiJawaban() {
+    var dot = document.getElementById('askAiDot');
+    if (dot && !askPanelOpen) dot.hidden = false;
+  }
+  function askSyncViewport() {
+    if (!askPanel || !askPanelOpen) return;
+    var vv = window.visualViewport;
+    if (!vv || window.innerWidth > 640) {
+      askPanel.style.top = ''; askPanel.style.height = ''; askPanel.style.bottom = '';
+      return;
+    }
+    askPanel.style.top = (vv.offsetTop + 8) + 'px';
+    askPanel.style.height = Math.max(280, vv.height - 16) + 'px';
+    askPanel.style.bottom = 'auto';
+  }
+  function askBukaPanel() {
+    if (!askPanel || askPanelOpen) return;
+    if (askCloseTimer) { clearTimeout(askCloseTimer); askCloseTimer = null; }
+    askPanelOpen = true;
+    askPanel.hidden = false;
+    if (askBubble) { askBubble.hidden = true; askBubble.setAttribute('aria-expanded', 'true'); }
+    var dot = document.getElementById('askAiDot');
+    if (dot) dot.hidden = true;
+    document.documentElement.classList.add('ask-lock');
+    document.body.classList.add('ask-lock');
+    askSyncViewport();
+    /* satu frame agar transisi buka benar jalan dari keadaan awal */
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (askPanelOpen) askPanel.classList.add('open');
+    }); });
+    var chat = document.getElementById('askAiChat');
+    if (chat && chat.children.length) askScrollChat(null);
+    /* Di HP jangan paksa keyboard naik; di desktop langsung bisa mengetik. */
+    if (askAiInput && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) {
+      setTimeout(function () { try { askAiInput.focus(); } catch (e) {} }, 240);
+    }
+  }
+  function askTutupPanel() {
+    if (!askPanel || !askPanelOpen) return;
+    askPanelOpen = false;
+    askPanel.classList.remove('open');
+    document.documentElement.classList.remove('ask-lock');
+    document.body.classList.remove('ask-lock');
+    if (askAiInput && document.activeElement === askAiInput) askAiInput.blur();
+    var selesai = function () {
+      askCloseTimer = null;
+      if (askPanelOpen) return;
+      askPanel.hidden = true;
+      askPanel.style.top = ''; askPanel.style.height = ''; askPanel.style.bottom = '';
+      if (askBubble) { askBubble.hidden = false; askBubble.setAttribute('aria-expanded', 'false'); }
+    };
+    if (askGerakDikurangi()) selesai();
+    else askCloseTimer = setTimeout(selesai, 230);
+  }
+  if (askBubble) askBubble.onclick = askBukaPanel;
+  var askOpenCard = document.getElementById('askAiOpenCard');
+  if (askOpenCard) askOpenCard.onclick = askBukaPanel;
+  var askCloseBtn = document.getElementById('askAiClose');
+  var askMinBtn = document.getElementById('askAiMin');
+  if (askCloseBtn) askCloseBtn.onclick = askTutupPanel;
+  if (askMinBtn) askMinBtn.onclick = askTutupPanel;
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && askPanelOpen) askTutupPanel();
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', askSyncViewport);
+    window.visualViewport.addEventListener('scroll', askSyncViewport);
+  }
+  window.addEventListener('resize', askSyncViewport);
+  if (askAiInput) askAiInput.addEventListener('focus', function () {
+    setTimeout(function () { askSyncViewport(); askScrollChat(null); }, 300);
+  });
   updateCoinIndex();
 
   /* ===== Chart candle koin (OKX public candles) ===== */
