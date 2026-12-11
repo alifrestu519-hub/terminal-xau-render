@@ -897,6 +897,21 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   gerbang sama), syarat persis + tick dibayar + zona/ATR/RSI/spread;
   rencana menampilkan data yang ditunggu. Uji
   `uji-pemilik-lipat.mjs` 19/19 320/390 + unit lama 15/15.
+- RAK 28c (11 Des 2026 22.49, Restu: akun PrimeXBT-ku cent 1:2000,
+  sesuaikan lalu trading cepat): model `cent-2000`. Resmi PrimeXBT
+  (halaman+blog cent): $10=1.000 USC, 1 lot cent=0,01 standar,
+  s.d. 1:2000 XAU (ekuitas <$1.000), Zero Stop Out, MT5 komisi $0.
+  PERKIRAAN berlabel (tak diterbitkan publik): standar XAU 100 ons
+  => 1 lot cent=1 ons, lot min/langkah 0,01, selisih $0,05/ons —
+  verifikasi di spesifikasi MT5 Restu. Risiko TETAP $0,20=20 USC:
+  lot dari jarak SL dibulatkan KE BAWAH 0,01 (risiko <=20 USC), lot
+  min kelewat (SL >$20) = entry dilewati berlabel angka, margin
+  nilai/2000 wajib muat bebas, stop-out ekuitas mengambang $0.
+  Cepat: evaluasi 2 dtk, pantau tick 250 ms, halaman 5 dtk; entry
+  tetap candle tertutup (cache candle server belasan detik jujur).
+  Migrasi `migrasiBilaSiap`: putaran lama diarsip UTUH (riwayat ikut),
+  menunggu posisi lama selesai. Tabel 45 kolom (lot cent+margin).
+  Uji unit 17/17 + lipat 19/19.
 
 ### RAK 16b — Menu samping profesional (11 Des 2026 malam, Restu dari tangkapan layar)
 - Fungsi: "tampilan menu itu bentuknya rapikan seperti profesional dan

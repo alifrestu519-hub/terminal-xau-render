@@ -26,9 +26,24 @@
    - Likuiditas/tekanan kripto TIDAK dipakai: tidak ada buku order XAU
      dari sumber kita, jadi tidak dikarang.
 
-   Modal kertas $10 BERSAMA untuk M1+M5, target $20. Risiko tetap
-   $0,20/posisi (2% modal awal, TIDAK berubah menang/kalah — tanpa
-   martingale), maks 0,10 ons, maks nilai posisi 20x ekuitas.
+   MODEL AKUN CENT 1:2000 (11 Des 2026 malam, Restu: akun PrimeXBT-nya
+   cent 1:2000). Resmi PrimeXBT (halaman cent + blog cent MT5, dicek
+   11 Des 2026): saldo USC ($10 = 1.000 USC), 1 lot cent = 0,01 lot
+   standar, leverage s.d. 1:2000 Forex+XAU/USD selama ekuitas < $1.000
+   (di atas itu margin posisi baru 10x — tak tercapai di latihan ini),
+   Zero Stop Out (0%), MT5 tanpa komisi (biaya di spread). TIDAK
+   diterbitkan di halaman publik resmi yang dicek, jadi PERKIRAAN
+   berlabel: kontrak standar XAU 100 ons (konvensi MT5; maka 1 lot cent
+   = 1 ons), lot min/langkah 0,01 lot cent, selisih eksekusi $0,05/ons.
+   Verifikasi pamungkasnya spesifikasi simbol di MT5 Restu sendiri.
+   Modal kertas $10 = 1.000 USC BERSAMA M1+M5, target $20 = 2.000 USC.
+   Risiko TETAP $0,20 = 20 USC/posisi (2% modal awal, tanpa martingale)
+   — leverage besar TIDAK menaikkan risiko: lot dihitung dari jarak SL
+   lalu dibulatkan KE BAWAH ke langkah 0,01 lot cent, jadi risiko nyata
+   selalu <= $0,20. Bila lot minimum saja sudah melebihi $0,20 (jarak SL
+   > $20), entry DILEWATI berlabel angkanya, bukan diam-diam dinaikkan.
+   Margin = nilai posisi/2000, wajib muat margin bebas; stop-out 0% =
+   semua posisi ditutup bila ekuitas mengambang <= $0.
    Pagar: rugi harian WIB 20% modal awal hari = berhenti sisa hari;
    4 SL beruntun = jeda 2 jam; ekuitas <=$0,50 = modal habis;
    ekuitas >=$20 = target tercapai. Sesudah target/habis bot TIDAK
@@ -45,11 +60,15 @@ const path = require('path');
 const MODAL_AWAL = 10;
 const TARGET = 20;
 const LANTAI_HABIS = 0.50;
-const RISIKO_DOLAR = 0.20;          /* tetap; tanpa martingale */
-const MAKS_ONS = 0.10;
-const MAKS_NILAI_X = 20;            /* x ekuitas */
+const RISIKO_DOLAR = 0.20;          /* = 20 USC, tetap; tanpa martingale */
+const MODEL_AKUN = 'cent-2000';
+const LEVERAGE = 2000;              /* resmi: s.d. 1:2000 XAU/USD cent, ekuitas < $1.000 */
+const ONS_PER_LOT_CENT = 1;         /* PERKIRAAN: 1 lot cent = 0,01 standar (resmi) x 100 ons standar (konvensi MT5, tak diterbitkan PrimeXBT di halaman publik) */
+const LOT_MIN = 0.01;               /* PERKIRAAN langkah MT5, tak diterbitkan resmi */
+const LOT_LANGKAH = 0.01;           /* PERKIRAAN yang sama */
+const STOP_OUT_PERSEN = 0;          /* resmi: Zero Stop Out */
 const SELISIH_PER_ONS = 0.05;       /* $/ons per sisi, PERKIRAAN */
-const KOMISI_PERSEN = 0.003;        /* % nilai posisi per sisi, PERKIRAAN */
+const KOMISI_PERSEN = 0;            /* resmi: MT5 tanpa komisi, biaya di spread */
 const TICK_SEGAR_MS = 30000;
 const SAMPEL_MIN = 20;
 const JALUR = {
@@ -280,15 +299,34 @@ function beritaDekat(events, now) {
   }) || null;
 }
 
-/* Ukuran: $0,20 tetap / jarak SL, dipagari 0,10 ons dan nilai 20x
-   ekuitas. Pagar yang menang dicatat; risiko nyata lalu lebih kecil. */
-function ukuranPosisi(jarakSL, hargaEntry, ekuitas) {
+/* Ukuran akun cent: risiko $0,20 (20 USC) tetap / jarak SL, lot cent
+   dibulatkan KE BAWAH ke langkah 0,01 supaya risiko nyata tidak pernah
+   melewati $0,20. Lot minimum yang sudah kelewat risiko = ditolak
+   berlabel (pemanggil mencatat angkanya). Margin 1:2000 wajib muat
+   margin bebas; bila tidak, lot dikecilkan per langkah. */
+function ukuranPosisi(jarakSL, hargaEntry, ekuitas, marginTerpakai) {
   if (!(jarakSL > 0) || !(hargaEntry > 0) || !(ekuitas > 0)) return null;
-  let ons = RISIKO_DOLAR / jarakSL; const pagar = [];
-  if (ons > MAKS_ONS) { ons = MAKS_ONS; pagar.push('maks 0,10 ons'); }
-  const maksNilai = (MAKS_NILAI_X * ekuitas) / hargaEntry;
-  if (ons > maksNilai) { ons = maksNilai; pagar.push('maks nilai posisi 20× ekuitas'); }
-  return { ons, risikoNyata: ons * jarakSL, nilaiPosisi: ons * hargaEntry, pagarUkuran: pagar };
+  const lotIdeal = RISIKO_DOLAR / (jarakSL * ONS_PER_LOT_CENT);
+  let langkah = Math.floor(lotIdeal / LOT_LANGKAH + 1e-9);
+  const pagar = [];
+  if (langkah * LOT_LANGKAH < LOT_MIN - 1e-9)
+    return { terlaluKecil: true, lotIdeal: bulat(lotIdeal, 4), lotMin: LOT_MIN,
+      risikoLotMin: bulat(LOT_MIN * ONS_PER_LOT_CENT * jarakSL, 4), jarakSL: bulat(jarakSL, 2) };
+  const bebas = ekuitas - (marginTerpakai || 0);
+  const marginPerLangkah = (LOT_LANGKAH * ONS_PER_LOT_CENT * hargaEntry) / LEVERAGE;
+  if (langkah * marginPerLangkah > bebas) {
+    langkah = Math.floor(bebas / marginPerLangkah + 1e-9);
+    pagar.push('margin bebas 1:2000');
+    if (langkah * LOT_LANGKAH < LOT_MIN - 1e-9)
+      return { marginKurang: true, marginBebas: bulat(bebas, 4),
+        marginLotMin: bulat((LOT_MIN * ONS_PER_LOT_CENT * hargaEntry) / LEVERAGE, 4) };
+  }
+  const lotCent = bulat(langkah * LOT_LANGKAH, 2);
+  const ons = lotCent * ONS_PER_LOT_CENT;
+  if (lotCent < lotIdeal - 1e-9) pagar.push('lot dibulatkan ke bawah ke langkah 0,01');
+  return { lotCent, ons, lotIdeal: bulat(lotIdeal, 4), risikoNyata: ons * jarakSL,
+    nilaiPosisi: ons * hargaEntry, margin: (ons * hargaEntry) / LEVERAGE,
+    leverage: LEVERAGE, leverageEfektif: bulat((ons * hargaEntry) / ekuitas, 2), pagarUkuran: pagar };
 }
 
 /* ---------- statistik murni ---------- */
@@ -373,14 +411,14 @@ function corongKosong() {
 }
 function keadaanAwal(now) {
   return { versi: 1, hidup: true, urutan: 0,
-    putaran: { nomor: 1, mulaiAt: now, modalAwal: MODAL_AWAL, target: TARGET, selesai: null },
+    putaran: { nomor: 1, mulaiAt: now, modalAwal: MODAL_AWAL, target: TARGET, selesai: null, model: MODEL_AKUN },
     arsip: [], ekuitas: MODAL_AWAL, puncakEkuitas: MODAL_AWAL, drawdownTerbesar: 0,
     hari: { tanggal: tanggalWib(now), modalAwal: MODAL_AWAL },
     jedaSampai: null, jedaSebab: '', slBeruntun: 0,
     rencana: [], posisi: [], tertutup: [], sinyal: [],
     corong: { M1: corongKosong(), M5: corongKosong() },
     entryTotal: { M1: 0, M5: 0 }, terakhirCandle: {}, jedaRencana: {},
-    analisis: {}, galat: {}, evaluasiTerakhir: null, kalenderGalat: '' };
+    analisis: {}, galat: {}, evaluasiTerakhir: null, kalenderGalat: '', migrasiCentMenunggu: false };
 }
 
 function buatBotKertas(deps) {
@@ -450,6 +488,7 @@ function buatBotKertas(deps) {
     const p = [];
     if (!state.hidup) p.push({ nama: 'saklar berhenti', sebab: 'Restu menghentikan bot: tidak ada sinyal/entry baru; posisi yang sudah jalan tetap dipantau sampai TP/SL/waktu supaya rapornya utuh.' });
     if (state.putaran.selesai) p.push({ nama: state.putaran.selesai.jenis, sebab: state.putaran.selesai.sebab });
+    if (state.migrasiCentMenunggu) p.push({ nama: 'menunggu ganti model cent', sebab: 'Posisi model lama masih terbuka; entry baru ditahan sampai selesai, lalu putaran lama diarsip utuh dan putaran cent 1:2000 mulai.' });
     if (rugiHarianKena()) p.push({ nama: 'pagar rugi harian', sebab: 'Rugi hari ini (WIB) sudah mencapai 20% modal awal hari ($' + f2(state.hari.modalAwal) + ' → $' + f2(state.ekuitas) + '); entry berhenti sisa hari ini.' });
     if (state.jedaSampai && now < state.jedaSampai) p.push({ nama: 'jeda 4 SL beruntun', sebab: state.jedaSebab + ' Jeda sampai ' + jamWib(state.jedaSampai) + '.' });
     return p;
@@ -480,7 +519,10 @@ function buatBotKertas(deps) {
       entryPerJalur: Object.assign({}, state.entryTotal), tertutup: s.n, menang: s.menang, kalah: s.kalah,
       impas: s.impas, persenAkurat: s.persenAkurat, rataR: s.rataR, totalR: s.totalR,
       pnlBersih: s.pnlBersih, drawdownTerbesar: bulat(state.drawdownTerbesar, 4),
-      corong: JSON.parse(JSON.stringify(state.corong)) };
+      corong: JSON.parse(JSON.stringify(state.corong)),
+      model: state.putaran.model || 'ons-desimal-lama',
+      /* Riwayat utuh ikut dibekukan, tidak pernah dihapus ganti putaran */
+      riwayatTertutup: state.tertutup, riwayatSinyal: state.sinyal };
   }
   function mulaiPutaranBaru(now) {
     state.arsip.push(ringkasanPutaran());
@@ -490,6 +532,24 @@ function buatBotKertas(deps) {
     state.putaran.nomor = nomor; state.arsip = arsip; state.urutan = urutan;
     state.analisis = analisis; state.terakhirCandle = terakhirCandle; state.hidup = true;
     simpan(true);
+  }
+  /* Ganti model ons-desimal lama -> cent 1:2000: putaran lama dibekukan
+     UTUH di arsip (riwayat tidak dihapus), putaran cent mulai $10 =
+     1.000 USC. Bila masih ada posisi model lama terbuka, migrasi
+     MENUNGGU posisinya selesai (entry baru ditahan pagar) supaya rapor
+     lamanya tidak terpotong di tengah. */
+  function migrasiBilaSiap(now) {
+    if (state.putaran.model === MODEL_AKUN) { state.migrasiCentMenunggu = false; return false; }
+    if (state.posisi.length) { state.migrasiCentMenunggu = true; return false; }
+    state.migrasiCentMenunggu = false;
+    if (!state.putaran.selesai)
+      state.putaran.selesai = { jenis: 'model diganti ke cent 1:2000',
+        sebab: 'Restu 11 Des 2026: bot disesuaikan akun cent PrimeXBT 1:2000. Putaran ons-desimal ini dibekukan utuh di arsip; putaran cent mulai $10 = 1.000 USC dengan risiko tetap $0,20 = 20 USC.',
+        at: now, jamWib: jamWib(now), ekuitasSaatItu: bulat(state.ekuitas, 4),
+        entryTotal: state.entryTotal.M1 + state.entryTotal.M5,
+        entryPerJalur: Object.assign({}, state.entryTotal), lamaMs: now - state.putaran.mulaiAt };
+    mulaiPutaranBaru(now);
+    return true;
   }
 
   function rencanaDari(a, sisi, now, events) {
@@ -546,7 +606,10 @@ function buatBotKertas(deps) {
     if (!(jarakSl > 0)) return lewati('harga sudah melewati SL rencana — entry nyata ' + f2(entry) + ' di luar SL ' + f2(r.sl));
     const rrNyata = jarakTp / jarakSl;
     if (!(rrNyata >= 1.0)) return lewati('RR nyata menyusut — sesudah harga entry sungguhan ' + f2(entry) + ' (spread+selisih) RR tinggal 1 : ' + f2(rrNyata) + ' (<1,0)');
-    const u = ukuranPosisi(jarakSl, entry, state.ekuitas);
+    const marginTerpakai = state.posisi.reduce((a, x) => a + (x.margin || 0), 0);
+    const u = ukuranPosisi(jarakSl, entry, state.ekuitas, marginTerpakai);
+    if (u && u.terlaluKecil) return lewati('lot minimum cent kelewat risiko — jarak SL $' + f2(u.jarakSL) + ' butuh ' + u.lotIdeal + ' lot cent, minimum 0,01 lot saja risikonya $' + f2(u.risikoLotMin) + ' (> $0,20 = 20 USC tetap); entry dilewati, risiko TIDAK dinaikkan diam-diam');
+    if (u && u.marginKurang) return lewati('margin bebas kurang — bebas $' + f2(u.marginBebas) + ', lot minimum cent 1:2000 butuh $' + f2(u.marginLotMin));
     if (!u || !(u.ons > 0)) return lewati('ukuran tidak bisa dihitung — ekuitas/jarak SL tidak sah');
     const posisi = Object.assign({}, r, {
       id: idBaru('posisi'), rencanaId: r.id, entryRencana: r.entry, entry,
@@ -559,7 +622,9 @@ function buatBotKertas(deps) {
       candlePemicu: { t: candlePemicu.t, o: bulat(candlePemicu.o, 2), h: bulat(candlePemicu.h, 2), l: bulat(candlePemicu.l, 2), c: bulat(candlePemicu.c, 2) },
       batasWaktuAt: now + JALUR[r.tf].batasPosisi,
       jarakSl, jarakTp, rrNyata: bulat(rrNyata, 3),
-      ons: u.ons, risikoDolar: u.risikoNyata, nilaiPosisi: u.nilaiPosisi, pagarUkuran: u.pagarUkuran,
+      ons: u.ons, lotCent: u.lotCent, lotIdeal: u.lotIdeal, margin: bulat(u.margin, 4),
+      leverage: u.leverage, leverageEfektif: u.leverageEfektif, modelAkun: MODEL_AKUN,
+      risikoDolar: u.risikoNyata, nilaiPosisi: u.nilaiPosisi, pagarUkuran: u.pagarUkuran,
       risikoDiminta: RISIKO_DOLAR, ekuitasSaatBuka: state.ekuitas,
       mfeJarak: 0, maeJarak: 0, hargaTerbaik: entry, hargaTerburuk: entry,
       biayaSpreadEntry: Math.abs(hargaTick - t.mid) * u.ons,
@@ -613,7 +678,7 @@ function buatBotKertas(deps) {
     return tertutup;
   }
 
-  /* Pantau tick tiap 1 detik: TP/SL di sisi keluar nyata (long bid,
+  /* Pantau tick tiap 250 ms (tick server yang sama dibaca ulang; TP/SL kena secepat tick tiba, bukan menunggu detik berikutnya): TP/SL di sisi keluar nyata (long bid,
      short ask), MFE/MAE, batas waktu, dan bayangan sesudah SL.
      Jalan juga saat saklar berhenti — rapor harus utuh. */
   function pantauTick(now) {
@@ -622,6 +687,22 @@ function buatBotKertas(deps) {
     const t = tickSegar(now);
     if (!t || !t.segar) return { tick: false };
     let berubah = false;
+    /* Zero Stop Out resmi cent: posisi hanya ditutup paksa bila ekuitas
+       mengambang (realisasi + PnL jalan di sisi keluar nyata, sesudah
+       selisih perkiraan) menyentuh $0. Dengan risiko 2% x maks 2 posisi
+       ini praktis hanya mungkin lewat gap raksasa — dicatat apa adanya. */
+    if (state.posisi.length) {
+      const mengambang = state.ekuitas + state.posisi.reduce((a, p) => {
+        const long = p.sisi === 'long', harga = long ? t.bid : t.ask;
+        const keluar = long ? harga - SELISIH_PER_ONS : harga + SELISIH_PER_ONS;
+        return a + (long ? keluar - p.entry : p.entry - keluar) * p.ons - (p.komisiEntry || 0);
+      }, 0);
+      if (mengambang <= 0) {
+        state.posisi.slice().forEach((p) => tutupPosisi(p, p.sisi === 'long' ? t.bid : t.ask, t, 'stop-out 0%', now));
+        migrasiBilaSiap(now);
+        return { tick: true, bid: t.bid, ask: t.ask, spread: t.spread, stopOut: true };
+      }
+    }
     state.posisi.slice().forEach((p) => {
       const long = p.sisi === 'long';
       const harga = long ? t.bid : t.ask;
@@ -640,6 +721,7 @@ function buatBotKertas(deps) {
       if (now >= p.batasWaktuAt) { p.bayanganAktif = false; berubah = true; }
     });
     if (berubah) simpan(false);
+    migrasiBilaSiap(now);
     return { tick: true, bid: t.bid, ask: t.ask, spread: t.spread };
   }
 
@@ -649,7 +731,7 @@ function buatBotKertas(deps) {
     if (evaluasiJalan) return { dilewati: 'evaluasi sebelumnya masih jalan (single-flight)' };
     evaluasiJalan = true;
     try {
-      segarkanHari(now); periksaAkhir(now);
+      segarkanHari(now); migrasiBilaSiap(now); periksaAkhir(now);
       const kal = await ambilKalender(now);
       for (const tf of Object.keys(JALUR)) {
         try {
@@ -799,7 +881,7 @@ function buatBotKertas(deps) {
         spread: bulat(state.tertutup.reduce((a, p) => a + (p.biayaSpread || 0), 0), 4),
         selisihPerkiraan: bulat(state.tertutup.reduce((a, p) => a + (p.biayaSelisih || 0), 0), 4),
         komisiPerkiraan: bulat(state.tertutup.reduce((a, p) => a + (p.biayaKomisi || 0), 0), 4),
-        catatan: 'Spread = jarak bid/ask nyata yang benar-benar dibayar (sudah di dalam harga entry/keluar). Selisih $0,05/ons/sisi dan komisi 0,003% nilai posisi/sisi adalah PERKIRAAN kami, bukan tarif broker Restu.',
+        catatan: 'Spread = jarak bid/ask nyata sumber harga kita (biquote, bukan PrimeXBT) yang benar-benar dibayar di harga entry/keluar. Komisi $0 sesuai resmi MT5 PrimeXBT (biaya di spread). Selisih eksekusi $0,05/ons/sisi PERKIRAAN kami.',
       },
       terbaik: potret(urutPnl[0]), terburuk: potret(urutPnl[urutPnl.length - 1]),
       laporanHarian, jumlahTertutup: state.tertutup.length, jumlahSinyal: state.sinyal.length,
@@ -807,8 +889,16 @@ function buatBotKertas(deps) {
          lengkapnya tanpa celah; simpanan sendiri berpagar 1.000 posisi. */
       riwayatPosisi: state.tertutup.slice().reverse(),
       riwayatSinyal: state.sinyal.slice(-40).reverse(),
+      akun: { model: MODEL_AKUN, leverage: LEVERAGE, stopOutPersen: STOP_OUT_PERSEN,
+        modalCent: MODAL_AWAL * 100, targetCent: TARGET * 100,
+        ekuitasCent: bulat(state.ekuitas * 100, 2), risikoCent: RISIKO_DOLAR * 100,
+        marginTerpakai: bulat(state.posisi.reduce((a, x) => a + (x.margin || 0), 0), 4),
+        marginBebas: bulat(state.ekuitas - state.posisi.reduce((a, x) => a + (x.margin || 0), 0), 4),
+        onsPerLotCent: ONS_PER_LOT_CENT, lotMin: LOT_MIN, lotLangkah: LOT_LANGKAH,
+        migrasiMenunggu: !!state.migrasiCentMenunggu },
       asumsi: {
-        risikoPerPosisi: RISIKO_DOLAR, maksOns: MAKS_ONS, maksNilaiX: MAKS_NILAI_X,
+        risikoPerPosisi: RISIKO_DOLAR, leverage: LEVERAGE, lotMin: LOT_MIN, lotLangkah: LOT_LANGKAH,
+        onsPerLotCent: ONS_PER_LOT_CENT, stopOutPersen: STOP_OUT_PERSEN,
         selisihPerOns: SELISIH_PER_ONS, komisiPersen: KOMISI_PERSEN, sampelMin: SAMPEL_MIN,
       },
       disclaimer: 'Ini bukan saran investasi, harap lakukan riset sendiri.',
@@ -820,7 +910,7 @@ function buatBotKertas(deps) {
     const isi = `
 <a class="kembali" href="/">‹ Kembali ke terminal</a>
 <h1>Ruang Pemilik</h1>
-<p class="sub">Bot <b>kertas</b> XAU — uang bohongan $10 menuju $20, diukur jujur supaya zonanya bisa diperbaiki. Tidak ada perintah ke bursa, MT5, dompet, atau kunci apa pun. <a href="/undangan">Panel undangan ›</a></p>
+<p class="sub">Bot <b>kertas</b> XAU akun <b>cent 1:2000</b> — uang bohongan $10 = 1.000 USC menuju $20 = 2.000 USC, diukur jujur supaya zonanya bisa diperbaiki. Tidak ada perintah ke bursa, MT5, dompet, atau kunci apa pun. <a href="/undangan">Panel undangan ›</a></p>
 <div id="isi"><div class="kartu"><p class="kosong">Memuat rapor bot kertas…</p></div></div>
 <p class="sub" style="font-size:13px">Ini bukan saran investasi, harap lakukan riset sendiri.</p>
 <style>
@@ -921,7 +1011,7 @@ function sel(x,cls){return '<td'+(cls?' class="'+cls+'"':'')+'>'+x+'</td>';}
    mesin, tidak ada yang dikarang; yang tidak ada ditulis —. */
 function tabelPosisi(daftar){
  if(!daftar.length)return '<p class="kosong">Belum ada posisi tertutup. Begitu ada, setiap posisi masuk tabel ini dengan semua kolomnya.</p>';
- var kepala=['#','Buka','Tutup','Lama','Jalur','Sisi','Peran','Zona','Rentang zona','Sentuhan','Sesi','RSI','ATR','Candle pemicu (O/H/L/C)','Entry rencana','Entry nyata','Bid/Ask entry','Spread entry','SL','TP','RR rencana','RR nyata','Jarak SL','Jarak TP','Lot (ons)','Nilai posisi','Risiko','Harga keluar','Sebab','Gap dari level','Spread keluar','PnL kotor harga','Biaya spread','Biaya selisih','Biaya komisi','PnL bersih','R','MFE','MAE','Harga terbaik','Harga terburuk','Ekuitas saat buka','Bayangan sesudah SL'];
+ var kepala=['#','Buka','Tutup','Lama','Jalur','Sisi','Peran','Zona','Rentang zona','Sentuhan','Sesi','RSI','ATR','Candle pemicu (O/H/L/C)','Entry rencana','Entry nyata','Bid/Ask entry','Spread entry','SL','TP','RR rencana','RR nyata','Jarak SL','Jarak TP','Lot cent','Ons','Margin 1:2000','Nilai posisi','Risiko','Harga keluar','Sebab','Gap dari level','Spread keluar','PnL kotor harga','Biaya spread','Biaya selisih','Biaya komisi','PnL bersih','R','MFE','MAE','Harga terbaik','Harga terburuk','Ekuitas saat buka','Bayangan sesudah SL'];
  var baris=daftar.map(function(p,i){
   var c=p.candlePemicu;
   return '<tr>'+sel(daftar.length-i)+sel(esc(p.bukaWib||waktuWib(p.bukaAt)))+sel(esc(p.tutupWib||waktuWib(p.tutupAt)))+sel(lama(p.lamaMs))
@@ -930,7 +1020,7 @@ function tabelPosisi(daftar){
    +sel(c?(n(c.o)+' / '+n(c.h)+' / '+n(c.l)+' / '+n(c.c)):'—')
    +sel(n(p.entryRencana))+sel(n(p.entry))+sel(n(p.bidEntry)+' / '+n(p.askEntry))+sel(n(p.spreadEntry,3))
    +sel(n(p.sl))+sel(n(p.tp))+sel('1 : '+n(p.rrRencana))+sel('1 : '+n(p.rrNyata))+sel(n(p.jarakSl))+sel(n(p.jarakTp))
-   +sel(n(p.ons,4))+sel(u(p.nilaiPosisi))+sel(u(p.risikoDolar,4))
+   +sel(p.lotCent==null?'—':n(p.lotCent,2))+sel(n(p.ons,4))+sel(p.margin==null?'—':u(p.margin,4))+sel(u(p.nilaiPosisi))+sel(u(p.risikoDolar,4))
    +sel(n(p.hargaKeluar))+sel(esc(p.sebabTutup))+sel(p.gapDariLevel==null?'—':n(p.gapDariLevel,3))+sel(n(p.spreadKeluar,3))
    +sel(u(p.pnlKotorHarga,4))+sel(u(p.biayaSpread,4))+sel(u(p.biayaSelisih,4))+sel(u(p.biayaKomisi,4))
    +sel(u(p.pnl,4),warna(p.pnl))+sel(tanda(p.r,3)+'R',warna(p.r))
@@ -939,7 +1029,7 @@ function tabelPosisi(daftar){
  }).join('');
  return '<p class="geser">'+daftar.length+' posisi · '+kepala.length+' kolom · geser tabel ke samping untuk semua kolom. Terbaru di atas.</p>'
   +'<div class="tabel-gulir"><table class="detail"><thead><tr>'+kepala.map(function(k){return '<th>'+k+'</th>';}).join('')+'</tr></thead><tbody>'+baris+'</tbody></table></div>'
-  +'<p class="kecil2">Lot dalam ons desimal kertas (di bawah lot minimum broker sungguhan). Biaya spread dari bid/ask nyata; selisih dan komisi perkiraan tertulis di panel asumsi. Kolom — berarti memang tidak dicatat pada posisi itu, bukan nol.</p>';
+  +'<p class="kecil2">Lot cent langkah 0,01 (1 lot cent = 1 ons perkiraan kontrak); komisi $0 resmi MT5, biaya spread bid/ask nyata sumber kita, selisih perkiraan di panel asumsi. Kolom — berarti memang tidak dicatat pada posisi itu, bukan nol.</p>';
 }
 function tabelHarian(d){
  var daftar=d.laporanHarian||[];
@@ -972,7 +1062,7 @@ function tabelTotal(d){
   ['PnL bersih',function(k){return u(k[1].pnlBersih,4);}],
   ['Biaya spread',function(k){return u(jumlah(k[2],'biayaSpread'),4);}],
   ['Biaya selisih (perkiraan)',function(k){return u(jumlah(k[2],'biayaSelisih'),4);}],
-  ['Biaya komisi (perkiraan)',function(k){return u(jumlah(k[2],'biayaKomisi'),4);}],
+  ['Biaya komisi ($0 resmi)',function(k){return u(jumlah(k[2],'biayaKomisi'),4);}],
   ['Rata-rata lama posisi',function(k){return k[2].length?lama(jumlah(k[2],'lamaMs')/k[2].length):'—';}],
   ['Rata-rata spread entry',function(k){return k[2].length?n(jumlah(k[2],'spreadEntry')/k[2].length,3):'—';}],
   ['Sampel',function(k){return k[1].sampelKecil?'kecil (n<20)':'cukup';}]];
@@ -1013,9 +1103,9 @@ function render(){
  h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor,
   '<p><span class="lencana '+(d.hidup&&!selesai?'hidup':'mati')+'">'+esc(d.status.toUpperCase())+'</span> '
   +(d.tick?'Bid '+n(d.tick.bid)+' · Ask '+n(d.tick.ask)+' · spread '+n(d.tick.spread,3)+(d.tick.segar?'':' · <b class="merah">tick basi</b>'):'tick belum ada')+'</p>'
-  +'<div class="ekuitas-besar">'+u(d.ekuitas)+' <small>dari $10 · target $20</small></div>'
+  +'<div class="ekuitas-besar">'+u(d.ekuitas)+' <small>= '+n(d.akun?d.akun.ekuitasCent:d.ekuitas*100,0)+' USC · dari 1.000 · target 2.000 USC · cent 1:2000</small></div>'
   +'<div class="bilah" role="progressbar" aria-valuenow="'+d.kemajuanPersen+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+Math.max(0,Math.min(100,d.kemajuanPersen))+'%"></i></div>'
-  +'<p class="kecil2">Kemajuan '+n(d.kemajuanPersen,1)+'% · sisa '+u(d.sisaKeTarget)+' ke target · puncak '+u(d.puncakEkuitas)+'. Risiko $0,20/posisi berarti target ini butuh ±50R bersih — bot tidak memaksa entry; yang dinilai duluan akurat/meleset dan R.</p>'
+  +'<p class="kecil2">Kemajuan '+n(d.kemajuanPersen,1)+'% · sisa '+u(d.sisaKeTarget)+' ke target · puncak '+u(d.puncakEkuitas)+'. Risiko tetap $0,20 = 20 USC/posisi (leverage 1:2000 hanya mengecilkan margin, lot tetap dari jarak SL) berarti target ini butuh ±50R bersih — bot tidak memaksa entry. Margin terpakai '+u(d.akun?d.akun.marginTerpakai:0,4)+' · bebas '+u(d.akun?d.akun.marginBebas:d.ekuitas,4)+' · stop-out 0%.</p>'
   +'<div class="angka">'
   +kotak('PnL bersih',u(d.statistik.gabungan.pnlBersih,4),'sesudah spread nyata + biaya perkiraan · drawdown terbesar '+u(d.drawdownTerbesar,4),warna(d.statistik.gabungan.pnlBersih))
   +kotak('Menang / kalah / impas',d.statistik.gabungan.menang+' / '+d.statistik.gabungan.kalah+' / '+d.statistik.gabungan.impas,(d.statistik.gabungan.persenAkurat==null?'belum ada posisi tertutup':n(d.statistik.gabungan.persenAkurat,1)+'% akurat · rata-rata '+tanda(d.statistik.gabungan.rataR,3)+'R'))
@@ -1028,7 +1118,7 @@ function render(){
   '<p>Gerbang RR/zona/pemicu/berita/spread tidak dilonggarkan demi banyak entry. Ini corong jujurnya, dinilai per candle tertutup baru:</p>'
   +corongBaris('Gabungan',d.corong.gabungan)+corongBaris('M1',d.corong.M1)+corongBaris('M5',d.corong.M5));
  var blokPosisi=kartuLipat('posisi',d.posisiJalan.length+' terbuka'+(d.posisiJalan.length?' · '+u(jumlah(d.posisiJalan,'pnlJalan'),4):''),true)('Posisi sedang jalan', d.posisiJalan.length?d.posisiJalan.map(function(p){
-   return '<div class="baris"><div><b>'+esc(p.tf)+' '+(p.sisi==='long'?'▲ long':'▼ short')+' · '+n(p.ons,4)+' ons</b><small>entry '+n(p.entry)+' ('+(p.sisi==='long'?'ASK':'BID')+' '+n(p.entryTick)+', spread '+n(p.spreadEntry,3)+') · harga kini '+n(p.hargaKini)+' · SL '+n(p.sl)+' · TP '+n(p.tp)+' · RR nyata 1 : '+n(p.rrNyata)+'<br>zona '+esc(p.jenisZona)+' '+n(p.zonaA)+'–'+n(p.zonaB)+' · '+p.sentuhan+' sentuhan · '+(p.utama?'utama':'lawan')+' · '+esc(p.sesi)+' · dibuka '+esc(p.bukaWib)+' · batas waktu '+waktuWib(p.batasWaktuAt)+'<br>risiko '+u(p.risikoDolar,4)+' · nilai posisi '+u(p.nilaiPosisi)+(p.pagarUkuran&&p.pagarUkuran.length?' (dipagari '+esc(p.pagarUkuran.join(', '))+')':'')+' · MFE '+n(p.mfeJarak)+' · MAE '+n(p.maeJarak)+'<br>Dasar SL: '+esc(p.dasarSL)+'<br>Dasar TP: '+esc(p.dasarTP)+'</small>'+buktiPemicu(p)+'</div><b class="'+warna(p.pnlJalan)+'">'+(p.pnlJalan==null?'—':u(p.pnlJalan,4)+'<br><small>'+tanda(p.rJalan,3)+'R</small>')+'</b></div>';
+   return '<div class="baris"><div><b>'+esc(p.tf)+' '+(p.sisi==='long'?'▲ long':'▼ short')+' · '+(p.lotCent!=null?n(p.lotCent,2)+' lot cent ('+n(p.ons,2)+' ons)':n(p.ons,4)+' ons lama')+'</b><small>entry '+n(p.entry)+' ('+(p.sisi==='long'?'ASK':'BID')+' '+n(p.entryTick)+', spread '+n(p.spreadEntry,3)+') · harga kini '+n(p.hargaKini)+' · SL '+n(p.sl)+' · TP '+n(p.tp)+' · RR nyata 1 : '+n(p.rrNyata)+'<br>zona '+esc(p.jenisZona)+' '+n(p.zonaA)+'–'+n(p.zonaB)+' · '+p.sentuhan+' sentuhan · '+(p.utama?'utama':'lawan')+' · '+esc(p.sesi)+' · dibuka '+esc(p.bukaWib)+' · batas waktu '+waktuWib(p.batasWaktuAt)+'<br>risiko '+u(p.risikoDolar,4)+' · nilai posisi '+u(p.nilaiPosisi)+(p.margin!=null?' · margin '+u(p.margin,4)+' (1:2000, efektif '+n(p.leverageEfektif,1)+'× modal)':'')+(p.pagarUkuran&&p.pagarUkuran.length?' (dipagari '+esc(p.pagarUkuran.join(', '))+')':'')+' · MFE '+n(p.mfeJarak)+' · MAE '+n(p.maeJarak)+'<br>Dasar SL: '+esc(p.dasarSL)+'<br>Dasar TP: '+esc(p.dasarTP)+'</small>'+buktiPemicu(p)+'</div><b class="'+warna(p.pnlJalan)+'">'+(p.pnlJalan==null?'—':u(p.pnlJalan,4)+'<br><small>'+tanda(p.rJalan,3)+'R</small>')+'</b></div>';
   }).join(''):'<p class="kosong">Tidak ada posisi terbuka. Bot menunggu data pemicu muncul, tidak menebak arah.</p>');
  var blokRencana=kartuLipat('rencana',d.rencanaBersenjata.length+' menunggu pemicu',false)('Rencana bersenjata — data yang ditunggu',
   d.rencanaBersenjata.length?d.rencanaBersenjata.map(function(r){
@@ -1061,7 +1151,7 @@ function render(){
  perjalanan+='<div class="angka">'
   +kotak('Spread dibayar total',u(d.biayaTotal.spread,4),'bid/ask nyata, sudah di harga')
   +kotak('Selisih perkiraan',u(d.biayaTotal.selisihPerkiraan,4),'$0,05/ons per sisi')
-  +kotak('Komisi perkiraan',u(d.biayaTotal.komisiPerkiraan,4),'0,003% nilai posisi per sisi')
+  +kotak('Komisi',u(d.biayaTotal.komisiPerkiraan,4),'$0 resmi MT5 PrimeXBT')
   +kotak('Semua biaya',u((d.biayaTotal.spread||0)+(d.biayaTotal.selisihPerkiraan||0)+(d.biayaTotal.komisiPerkiraan||0),4),'sudah dipotong dari PnL')
   +'</div><p class="kecil2">'+esc(d.biayaTotal.catatan)+'</p>'
   +potret('Posisi terbaik',d.terbaik)+potret('Posisi terburuk',d.terburuk);
@@ -1080,12 +1170,13 @@ function render(){
   }).join(''):'<p class="kosong">Belum ada sinyal.</p>')
   +'<p class="kecil2">Ditampilkan 40 sinyal terakhir dari '+(d.jumlahSinyal||d.riwayatSinyal.length)+' yang tercatat putaran ini; corong di atas menghitung semuanya.</p>');
  var blokAsumsi=kartuLipat('asumsi','aturan, biaya, pagar',false)('Aturan & asumsi jujur',
-  '<ul><li>Uang bohongan $10 bersama, target $20, risiko tetap $0,20/posisi (2% modal awal), menang atau kalah sama, <b>tanpa martingale</b>, tidak digandakan sesudah kalah. Maks 0,10 ons dan nilai posisi 20× ekuitas. Ini bukan anjuran ukuran uang sungguhan.</li>'
-  +'<li>Entry hanya dari candle pemicu tertutup, di tick hidup ≤30 detik: long bayar ASK, short jual BID. TP/SL dipantau tick tiap 1 detik di sisi keluar nyata; gap dicatat apa adanya.</li>'
-  +'<li>Selisih eksekusi $0,05/ons/sisi dan komisi 0,003%/sisi adalah <b>perkiraan</b>, bukan tarif broker Restu. Swap/bunga inap tidak dimodelkan (posisi M1 maks 60 menit, M5 maks 4 jam).</li>'
-  +'<li>0,01 lot XAU broker umumnya = 1 ons; ukuran kertas ini di bawah lot minimum sungguhan dan mengabaikannya demi pengukuran strategi.</li>'
+  '<ul><li><b>Model akun cent PrimeXBT 1:2000.</b> Resmi PrimeXBT (dicek 11 Des 2026): $10 = 1.000 USC · 1 lot cent = 0,01 lot standar · leverage s.d. 1:2000 XAU/USD selama ekuitas di bawah $1.000 · stop-out 0% · MT5 tanpa komisi, biaya di spread.</li>'
+  +'<li><b>Perkiraan berlabel</b> (tidak diterbitkan di halaman publik resmi yang dicek): kontrak standar XAU 100 ons sehingga 1 lot cent = 1 ons · lot minimum dan langkah 0,01 lot cent · selisih eksekusi $0,05/ons/sisi. Bukti pamungkasnya spesifikasi simbol XAUUSD di MT5 Restu — bila beda, angka ini yang disesuaikan.</li>'
+  +'<li>Uang bohongan $10 = 1.000 USC bersama, target $20 = 2.000 USC, risiko <b>tetap $0,20 = 20 USC/posisi</b> (2% modal awal), <b>tanpa martingale</b>. Leverage 1:2000 hanya mengecilkan margin (contoh posisi $190 marginnya $0,095), <b>tidak</b> membesarkan untung atau risiko — lot dihitung dari jarak SL lalu dibulatkan ke bawah ke 0,01 lot, jadi risiko nyata selalu ≤20 USC. Bila lot minimum saja kelewat (jarak SL di atas $20), entry dilewati dan angkanya dicatat di sinyal. Ini bukan anjuran ukuran uang sungguhan.</li>'
+  +'<li>Cepat secepat data nyata: evaluasi candle tiap 2 detik, TP/SL dipantau tick tiap 250 ms di sisi keluar nyata, gap apa adanya. Entry tetap hanya candle pemicu <b>tertutup</b> di tick hidup ≤30 detik — long bayar ASK, short jual BID. Candle sumber sendiri ber-cache belasan detik di server, jadi pemicu ketahuan sesudah candle tutup + jeda sumber itu; tidak dikarang lebih cepat.</li>'
+  +'<li>Spread yang dibayar spread biquote sumber harga kita, bukan spread PrimeXBT Restu — bisa beda tipis. Swap/bunga inap tidak dimodelkan (M1 maks 60 menit, M5 maks 4 jam).</li>'
   +'<li>Berita USD berdampak tinggi menahan entry 30 menit sebelum / 15 menit sesudah. Spread &gt;0,15×ATR dilewati. Tidak ada buku order XAU dari sumber kita.</li>'
-  +'<li>Pagar: rugi harian 20% modal awal hari berhenti sisa hari · 4 SL beruntun jeda 2 jam · ekuitas ≤$0,50 modal habis · ≥$20 target tercapai. Tidak ada klaim profit atau jaminan.</li></ul>'
+  +'<li>Pagar: margin bebas wajib cukup · stop-out 0% (semua ditutup bila ekuitas mengambang $0) · rugi harian 20% berhenti sisa hari · 4 SL beruntun jeda 2 jam · ekuitas ≤$0,50 modal habis · ≥$20 target tercapai. Putaran lama sebelum cent dibekukan utuh di arsip. Tidak ada klaim profit atau jaminan.</li></ul>'
   +'<p><b>'+esc(d.disclaimer)+'</b></p>');
  var blokHarian=kartuLipat('harian',(d.laporanHarian||[]).length+' hari',false)('Laporan harian (WIB)', tabelHarian(d));
  /* Urutan Restu: penting di atas, rincian dilipat di bawahnya. */
@@ -1115,7 +1206,7 @@ function muat(){
  .catch(function(){if(!data)el.innerHTML='<div class="galat">Server belum menjawab. Coba muat ulang.</div>';});
 }
 muat();
-setInterval(function(){if(!document.hidden&&!sibuk)muat();},10000);
+setInterval(function(){if(!document.hidden&&!sibuk)muat();},5000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)muat();});
 })();
 </script>`;
@@ -1160,8 +1251,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)muat
 
   if (deps.otomatis) {
     const awal = setTimeout(() => { evaluasi(Date.now()).catch((e) => console.log('[bot-kertas] evaluasi awal:', e.message)); }, 5000);
-    const tEval = setInterval(() => { evaluasi(Date.now()).catch((e) => console.log('[bot-kertas] evaluasi:', e.message)); }, 5000);
-    const tTick = setInterval(() => { try { pantauTick(Date.now()); } catch (e) { console.log('[bot-kertas] pantau tick:', e.message); } }, 1000);
+    const tEval = setInterval(() => { evaluasi(Date.now()).catch((e) => console.log('[bot-kertas] evaluasi:', e.message)); }, 2000);
+    const tTick = setInterval(() => { try { pantauTick(Date.now()); } catch (e) { console.log('[bot-kertas] pantau tick:', e.message); } }, 250);
     [awal, tEval, tTick].forEach((t) => t.unref && t.unref());
   }
 
@@ -1180,7 +1271,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)muat
         return r;
       },
       lupakanKalender: () => { kalenderCache = { at: 0, events: null, galat: '' }; },
-      tetapan: { MODAL_AWAL, TARGET, RISIKO_DOLAR, MAKS_ONS, MAKS_NILAI_X, JALUR },
+      tetapan: { MODAL_AWAL, TARGET, RISIKO_DOLAR, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR }, migrasiBilaSiap,
     },
   };
 }
