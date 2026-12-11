@@ -962,7 +962,7 @@ border-radius:14px;padding:11px 13px;font-family:var(--mono);font-size:14px;outl
         <label>Ukuran (EVAA)<input id="posInSize" inputmode="decimal" autocomplete="off"></label>
         <label>Margin Gate (USDT)<input id="posInMargin" inputmode="decimal" autocomplete="off"></label>
         <label>Harga Masuk<input id="posInEntry" inputmode="decimal" autocomplete="off"></label>
-        <label>Est. Likuidasi<input id="posInLiq" inputmode="decimal" autocomplete="off"></label>
+        <label>Est. Likuidasi (kosong = -- di Gate)<input id="posInLiq" inputmode="decimal" autocomplete="off"></label>
         <label>TP (kosong = tidak ada)<input id="posInTp" inputmode="decimal" autocomplete="off"></label>
         <label>SL (kosong = tidak ada)<input id="posInSl" inputmode="decimal" autocomplete="off"></label>
       </div>
@@ -970,7 +970,7 @@ border-radius:14px;padding:11px 13px;font-family:var(--mono);font-size:14px;outl
         <button type="submit" id="posSaveBtn">Simpan di HP Ini</button>
         <button type="button" class="pos-ghost" id="posResetBtn">Atur Ulang ke Data Layar Gate</button>
       </div>
-      <p class="note">Data awal dari tangkapan layar Gate 11 Desember 12.50 WIB. Ubah di sini bila posisi di Gate berubah; tersimpan hanya di HP ini.</p>
+      <p class="note">Data awal dari tangkapan layar Gate 11 Desember 12.57 WIB, sesudah posisi ditutup sebagian. Ubah di sini bila posisi di Gate berubah; tersimpan hanya di HP ini.</p>
     </form>
   </section>
   <div class="futures-grid">
@@ -2368,11 +2368,16 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var evaaMark = null, evaaMarkTs = 0, evaaFunding = null, evaaStale = false, evaaFailed = false;
   var evaaTimer = null, evaaBusy = false, evaaLastFetch = 0;
 
-  /* Data awal: tangkapan layar Gate Restu 11 Des 2026 12.50 WIB —
-     EVAAUSDT Perp Long Cross 10x, 3 EVAA, margin tampil 0,23 USDT,
-     masuk 0,5925, est. likuidasi 0,5406, TP 1,0000, SL kosong. */
+  /* Data awal: tangkapan layar Gate Restu 11 Des 2026 12.57 WIB, sesudah
+     posisi ditutup sebagian — sisa EVAAUSDT Perp Long Cross 10x, 1 EVAA,
+     margin tampil 0,08 USDT, masuk 0,5925, est. likuidasi -- di Gate
+     (kosong, tidak dikarang), TP 2,0000, SL kosong.
+     Versi data 2: simpanan HP lama (masih 3 EVAA dari layar 12.50)
+     diperbarui sekali ke data ini; penyesuaian yang disimpan sesudah
+     versi ini membawa v:2 dan tidak ditimpa lagi. */
   var posKey = 'xau-fut-position-v1';
-  var posDefault = { side: 'long', mode: 'Cross', lev: 10, size: 3, margin: 0.23, entry: 0.5925, liq: 0.5406, tp: 1, sl: null };
+  var posDataVersion = 2;
+  var posDefault = { v: posDataVersion, side: 'long', mode: 'Cross', lev: 10, size: 1, margin: 0.08, entry: 0.5925, liq: null, tp: 2, sl: null };
   var pos = loadPosition();
   function posNum(v, fallback) {
     var n = parseFloat(v);
@@ -2384,6 +2389,12 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     try {
       var saved = JSON.parse(localStorage.getItem(posKey) || 'null');
       if (saved && typeof saved === 'object') {
+        if (saved.v !== posDataVersion) {
+          /* Migrasi sekali: data lama sebelum tutup sebagian diganti data
+             layar 12.57 WIB, lalu disimpan berversi agar tidak berulang. */
+          localStorage.setItem(posKey, JSON.stringify(out));
+          return out;
+        }
         if (saved.side === 'long' || saved.side === 'short') out.side = saved.side;
         if (saved.mode === 'Cross' || saved.mode === 'Isolated') out.mode = saved.mode;
         ['lev', 'size', 'margin', 'entry', 'liq'].forEach(function (k) { out[k] = posNum(saved[k], out[k]); });
@@ -2398,7 +2409,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     return (n > 0 ? '+' : (n < 0 ? '−' : '')) + fmt(Math.abs(n), d == null ? 2 : d);
   }
   function posDistText(label, target, mark, isLiq) {
-    if (target == null || !isFinite(target)) return label + ' <b>tidak dipasang</b>';
+    if (target == null || !isFinite(target)) return isLiq
+      ? label + ' <b>--</b> · Gate tidak menampilkan estimasinya, tidak dikarang'
+      : label + ' <b>tidak dipasang</b>';
     if (mark == null || !isFinite(mark)) return label + ' <b>' + fmtPx(target) + '</b> · menunggu mark';
     var pct = (target - mark) / mark * 100;
     var arah = pct > 0 ? 'naik' : (pct < 0 ? 'turun' : 'tepat');
@@ -2418,13 +2431,14 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     setText('posEntry', fmtPx(pos.entry));
     setText('posSize', fmt(pos.size, pos.size % 1 ? 4 : 0) + ' EVAA');
     setText('posMargin', fmt(pos.margin, 2) + ' USDT');
-    setText('posLiq', fmtPx(pos.liq));
+    setText('posLiq', pos.liq == null ? '--' : fmtPx(pos.liq));
     setText('posTp', pos.tp == null ? '—' : fmtPx(pos.tp));
     setText('posSl', pos.sl == null ? '—' : fmtPx(pos.sl));
     setText('posFunding', evaaFunding != null && isFinite(evaaFunding) ? fmtSigned(evaaFunding * 100, 4) + '%' : '—');
-    /* ROI Gate: layar 12.50 WIB PnL +0,52 dengan ROI 293,49% — itu cocok
-       margin AWAL masuk×ukuran÷leverage (±0,1778), bukan margin cross
-       tampil 0,23. Keduanya ditampilkan apa adanya agar tidak menipu. */
+    /* ROI Gate: layar 12.57 WIB PnL +0,21 dengan ROI 357,32% — itu cocok
+       margin AWAL masuk×ukuran÷leverage (0,0593), bukan margin cross
+       tampil 0,08; selisih kecilnya fee/funding Gate. Keduanya
+       ditampilkan apa adanya agar tidak menipu. */
     var marginAwal = pos.entry * pos.size / pos.lev;
     setText('posMarginNote', 'Margin ' + fmt(pos.margin, 2) + ' USDT sama seperti yang tampil di Gate (' + pos.mode.toLowerCase() + '). ROI dihitung Gate dari margin awal ' + fmt(marginAwal, 4) + ' USDT (harga masuk × ukuran ÷ leverage), jadi persennya cocok dengan layar Gate.');
     var mark = evaaMark;
@@ -2534,13 +2548,14 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   if (posFormEl) posFormEl.onsubmit = function (ev) {
     ev.preventDefault();
     var next = {
+      v: posDataVersion,
       side: document.getElementById('posInSide').value === 'short' ? 'short' : 'long',
       mode: document.getElementById('posInMode').value === 'Isolated' ? 'Isolated' : 'Cross',
       lev: posParseInput('posInLev') || pos.lev,
       size: posParseInput('posInSize') || pos.size,
       margin: posParseInput('posInMargin') || pos.margin,
       entry: posParseInput('posInEntry') || pos.entry,
-      liq: posParseInput('posInLiq') || pos.liq,
+      liq: posParseInput('posInLiq'), /* kosong = -- seperti Gate, boleh dihapus */
       tp: posParseInput('posInTp'),
       sl: posParseInput('posInSl')
     };
