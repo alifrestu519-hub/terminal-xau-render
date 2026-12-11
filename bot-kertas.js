@@ -1041,6 +1041,155 @@ function kesimpulanFloating(tertutup) {
     catatan: 'TP/SL baru diketahui sesudahnya: baris ini rapor perjalanan yang dicatat saat floating, bukan sinyal mundur dan bukan bukti menimpa saat itu pasti untung. Timpa hanya pernah terjadi dari pemicu candle tertutup saat itu juga. n<20 = catatan, bukan pola; aturan tidak diubah otomatis dari sampel kecil.',
   };
 }
+/* RAK 29d — RAPOR SENSITIVITAS L461 (12 Des 2026, PAKET 4; Restu setuju
+   rapor yang sengaja dibuat lebih buruk). Pelajaran L461 Trenches:
+   kertas pump.fun $100 -> $1.152,50 lulus, tapi harga masuk 2x harga
+   lahir membalik jadi -$2.063,75 — yang membunuh harga masuk yang tak
+   akan pernah didapat nyata. Bot ini masuk di bid/ask biquote yang
+   dilebarkan lantai $0,35 + selisih eksekusi $0,05/ons/sisi PERKIRAAN;
+   harga PrimeXBT sungguhan belum pernah dibayar. Jadi posisi tertutup
+   yang SAMA dihitung ulang lebih buruk: entry $0,20/$0,50/$1,00 per ons
+   merugikan (long lebih mahal, short lebih murah; ini TAMBAHAN di atas
+   selisih $0,05 yang sudah dipotong), spread 2x, dan gabungan
+   $0,50 + spread 2x. RAPOR SAJA: tidak pernah jadi gerbang entry,
+   pengubah lot/pagar/aturan otomatis, atau sinyal.
+
+   RUMUS PERSIS, tanpa rumus PnL kedua. tutupPosisi mencatat
+   pnl = pnlHarga(sisi, entry, hargaKeluar, ons) - komisi, dan entry/
+   hargaKeluar tercatat SUDAH memuat sisi bid/ask efektif + selisih
+   $0,05/ons merugikan di tiap sisi. Skenario hanya menggeser harga
+   tercatat itu ke arah merugikan lalu memakai pnlHarga yang SAMA:
+     pnl' = pnl tercatat + [pnlHarga(entry', keluar') - pnlHarga(entry, keluar)]
+   Jadi komisi/biaya lama tidak dihitung ulang dari kolom bulat, dan
+   skenario nol = angka asli PERSIS (teruji kesetaraannya dengan
+   ringkasPosisi). Menang/kalah/impas juga ringkasPosisi yang sama
+   (ambang ±$0,005). R' = pnl' / risikoDolar terencana ASLI (pembaginya
+   sengaja tetap supaya sebanding; di dunia nyata entry lebih buruk
+   ikut mengubah jarak SL — lihat batas jujur). Ekuitas andaikata =
+   modal awal putaran + PnL skenario posisi tertutup yang tersimpan.
+
+   SPREAD 2x TIDAK DOBEL, TIDAK SETENGAH. PnL asli sudah membayar
+   SETENGAH spread efektif di entry (long di ask = mid + spread/2,
+   short di bid = mid - spread/2) dan SETENGAH spread keluar di sisi
+   keluar. Spread 2x di dua sisi dengan harga tengah tetap berarti
+   entry digeser merugikan spreadEntry/2 lagi dan keluar
+   spreadKeluar/2 lagi: tambahan biaya = (spreadEntry+spreadKeluar)/2
+   x ons. Bila dua-duanya $0,35, tambahannya $0,35/ons — persis biaya
+   spread total yang sudah tercatat (biayaSpread), bukan $0,70 (itu
+   mendobel dua kali) dan bukan $0,175 (itu cuma satu sisi). Spread
+   keluar yang panik ikut apa adanya dari kolomnya, tidak diganti
+   spread entry.
+
+   YANG TIDAK BISA BERLABEL TIDAK BISA. Skenario hanya dihitung bila
+   SEMUA posisi tertutup punya kolomnya (dasar: sisi/entry/hargaKeluar/
+   ons/pnl; spread: spread efektif entry + spread keluar tercatat).
+   Jumlah sebagian tidak dipajang sebagai total putaran, kolom warisan
+   yang hilang tidak ditebak nol/lantai. R tidak bisa bila ada posisi
+   tanpa risikoDolar. Posisi JALAN tidak ikut sama sekali. n<20 =
+   catatan, bukan vonis (SAMPEL_MIN yang sama). */
+const SKENARIO_SENSITIVITAS = [
+  { kunci: 'asli', nama: 'Asli tercatat (skenario nol)', entryBuruk: 0, spread2x: false,
+    penjelasan: 'Harga yang benar-benar dicatat bot: bid/ask efektif + selisih perkiraan $0,05/ons per sisi.' },
+  { kunci: 'entry-020', nama: 'Entry lebih buruk $0,20/ons', entryBuruk: 0.20, spread2x: false,
+    penjelasan: 'Pagar Restu: long masuk $0,20/ons lebih mahal, short $0,20/ons lebih murah, di atas selisih yang sudah dipotong. Di 0,1 ons = 2 USC per posisi.' },
+  { kunci: 'entry-050', nama: 'Entry lebih buruk $0,50/ons', entryBuruk: 0.50, spread2x: false,
+    penjelasan: 'Selisih masuk yang lebih kasar, mis. harga broker/eksekusi meleset lebih jauh dari biquote. Di 0,1 ons = 5 USC per posisi.' },
+  { kunci: 'entry-100', nama: 'Entry lebih buruk $1,00/ons', entryBuruk: 1.00, spread2x: false,
+    penjelasan: 'Ujung kasar: $1,00/ons lebih buruk tiap entry. Di 0,1 ons = 10 USC per posisi.' },
+  { kunci: 'spread-2x', nama: 'Spread 2× di dua sisi', entryBuruk: 0, spread2x: true,
+    penjelasan: 'Spread efektif tercatat tiap posisi digandakan di entry DAN keluar, harga tengah tetap: tambahan (spread entry + spread keluar)/2 × ons.' },
+  { kunci: 'gabungan-050-spread-2x', nama: 'Gabungan: entry $0,50/ons + spread 2×', entryBuruk: 0.50, spread2x: true,
+    penjelasan: 'Dua keburukan sekaligus. Berlabel gabungan supaya tidak dibaca sebagai skenario tunggal.' },
+];
+const RUMUS_SENSITIVITAS = 'PnL asli sudah membayar setengah spread efektif di entry (long di ask, short di bid) dan setengah spread keluar di sisi keluar, plus selisih perkiraan $0,05/ons per sisi. Skenario entry menggeser entry tercatat merugikan sebesar angkanya (long lebih mahal, short lebih murah). Spread 2× dengan harga tengah tetap menggeser entry spread-entry/2 dan keluar spread-keluar/2 lagi, jadi tambahan biayanya (spread entry + spread keluar)/2 × ons — bila dua-duanya $0,35, tambahannya $0,35/ons, persis biaya spread total yang sudah tercatat, bukan $0,70 dan bukan $0,175. Hitungannya memakai fungsi PnL bot yang sama di atas PnL tercatat, jadi skenario nol persis angka asli. R memakai risiko terencana asli sebagai pembagi. Ekuitas andaikata = modal awal putaran + PnL skenario posisi tertutup yang tersimpan (simpanan berpagar 1.000 posisi).';
+const CATATAN_JUJUR_SENSITIVITAS = 'Ini hitung ulang posisi yang SAMA, bukan simulasi broker: di dunia nyata harga yang lebih buruk juga mengubah entry mana yang lolos gerbang RR/spread/pagar, kapan SL/TP kena, gap, dan posisi mana yang lahir sama sekali. Jadi ini pagar bawah kasar untuk melihat seberapa tipis tepinya, bukan ramalan hasil PrimeXBT. Posisi yang sedang jalan tidak ikut (hanya tertutup). Rapor ini tidak mengubah gerbang, lot, pagar, atau aturan apa pun secara otomatis.';
+function sensitivitasL461(daftar, modalAwal) {
+  const semua = Array.isArray(daftar) ? daftar : [];
+  const n = semua.length;
+  const spreadEntryDari = (p) => (Number.isFinite(p.spreadEfektifEntry) ? p.spreadEfektifEntry : p.spreadEntry);
+  const dasarBisa = (p) => p && (p.sisi === 'long' || p.sisi === 'short')
+    && Number.isFinite(p.entry) && Number.isFinite(p.hargaKeluar)
+    && Number.isFinite(p.ons) && p.ons > 0 && Number.isFinite(p.pnl);
+  const spreadBisa = (p) => dasarBisa(p)
+    && Number.isFinite(spreadEntryDari(p)) && spreadEntryDari(p) >= 0
+    && Number.isFinite(p.spreadKeluar) && p.spreadKeluar >= 0;
+  const nDasar = semua.filter(dasarBisa).length;
+  const nSpread = semua.filter(spreadBisa).length;
+  const rBisa = n > 0 && semua.every((p) => Number.isFinite(p.risikoDolar) && p.risikoDolar > 0);
+  const pnlSkenario = (p, s) => {
+    const long = p.sisi === 'long';
+    const geserEntry = s.entryBuruk + (s.spread2x ? spreadEntryDari(p) / 2 : 0);
+    const geserKeluar = s.spread2x ? p.spreadKeluar / 2 : 0;
+    const entryBaru = long ? p.entry + geserEntry : p.entry - geserEntry;
+    const keluarBaru = long ? p.hargaKeluar - geserKeluar : p.hargaKeluar + geserKeluar;
+    return bulat(p.pnl + pnlHarga(p.sisi, entryBaru, keluarBaru, p.ons)
+      - pnlHarga(p.sisi, p.entry, p.hargaKeluar, p.ons), 4);
+  };
+  const asliPnl = nDasar === n && n > 0 ? bulat(semua.reduce((a, p) => a + p.pnl, 0), 4) : null;
+  let ringkasAsli = null;
+  const skenario = SKENARIO_SENSITIVITAS.map((s) => {
+    const nBisa = s.spread2x ? nSpread : nDasar;
+    const dasar = { kunci: s.kunci, nama: s.nama, penjelasan: s.penjelasan,
+      entryBurukPerOns: s.entryBuruk, spread2x: s.spread2x, n, nBisa, nTidakBisa: n - nBisa };
+    if (!n) return Object.assign(dasar, { bisa: false,
+      sebabTidakBisa: 'belum ada posisi tertutup', vonis: 'belum ada posisi tertutup' });
+    if (nBisa < n) return Object.assign(dasar, { bisa: false,
+      sebabTidakBisa: (n - nBisa) + ' dari ' + n + ' posisi tertutup tidak punya kolom '
+        + (s.spread2x && nDasar === n ? 'spread efektif entry/keluar tercatat' : 'dasar (sisi/entry/harga keluar/ons/PnL)')
+        + ' — total putaran tidak dikarang dari sebagian',
+      vonis: 'tidak bisa dihitung' });
+    const baris = semua.map((p) => {
+      const pnl = pnlSkenario(p, s);
+      return { pnl, pnlAsli: p.pnl,
+        /* Skenario nol memakai R tercatat bila ada, supaya persis asli. */
+        r: !rBisa ? null : (s.kunci === 'asli' && Number.isFinite(p.r) ? p.r : bulat(pnl / p.risikoDolar, 3)) };
+    });
+    const r = ringkasPosisi(baris);
+    if (s.kunci === 'asli') ringkasAsli = r;
+    const a = ringkasAsli || r;
+    const arahAngka = s.kunci === 'asli'
+      ? (r.pnlBersih > 0 ? 'positif tercatat' : r.pnlBersih < 0 ? 'negatif tercatat' : 'nol tercatat')
+      : (asliPnl > 0 && r.pnlBersih < 0 ? 'berbalik negatif'
+        : asliPnl > 0 && r.pnlBersih === 0 ? 'untung habis ke nol'
+        : r.pnlBersih > 0 ? 'tetap positif'
+        : 'asli sudah ' + (asliPnl < 0 ? 'negatif' : 'nol') + ', skenario ini hanya lebih buruk');
+    return Object.assign(dasar, { bisa: true, sebabTidakBisa: '',
+      pnlBersih: r.pnlBersih, pnlUsc: bulat(r.pnlBersih * 100, 2),
+      ekuitasAndaikan: Number.isFinite(modalAwal) ? bulat(modalAwal + r.pnlBersih, 4) : null,
+      ekuitasAndaikanUsc: Number.isFinite(modalAwal) ? bulat((modalAwal + r.pnlBersih) * 100, 2) : null,
+      menang: r.menang, kalah: r.kalah, impas: r.impas, persenAkurat: r.persenAkurat,
+      berubah: { menang: r.menang - a.menang, kalah: r.kalah - a.kalah, impas: r.impas - a.impas,
+        menangJadiKalah: baris.filter((x) => x.pnlAsli > 0.005 && x.pnl < -0.005).length,
+        menangJadiImpas: baris.filter((x) => x.pnlAsli > 0.005 && x.pnl >= -0.005 && x.pnl <= 0.005).length },
+      rataR: rBisa ? r.rataR : null, totalR: rBisa ? r.totalR : null,
+      rSebab: rBisa ? '' : 'R tidak bisa: ada posisi tertutup tanpa risikoDolar terencana tercatat',
+      arahAngka,
+      vonis: n < SAMPEL_MIN ? 'sampel terlalu kecil (n<' + SAMPEL_MIN + ') — catatan, bukan vonis' : arahAngka });
+  });
+  const cari = (k) => skenario.find((x) => x.kunci === k);
+  const s020 = cari('entry-020');
+  let kalimatRestu;
+  if (!n) kalimatRestu = 'Belum ada posisi tertutup, jadi belum ada yang bisa dibuat lebih buruk. Rapor ini terisi sendiri begitu posisi pertama tutup.';
+  else if (!s020.bisa) kalimatRestu = 'Rapor sensitivitas putaran ini tidak bisa dihitung utuh: ' + s020.sebabTidakBisa + '. Angka yang kurang tidak ditebak.';
+  else if (asliPnl <= 0) kalimatRestu = 'Rapor aslinya sendiri belum untung (' + f2(asliPnl * 100) + ' USC dari ' + n + ' posisi tertutup) — belum layak uang nyata; skenario buruk di bawah hanya menunjukkan seberapa lebih dalam bila harga nyata lebih jelek.';
+  else if (n < SAMPEL_MIN) kalimatRestu = 'Baru ' + n + ' posisi tertutup (butuh ' + SAMPEL_MIN + ') — ini catatan, bukan vonis, dan belum layak uang nyata.'
+    + (s020.pnlBersih < 0 ? ' Tanda bahaya awal: entry $0,20/ons lebih buruk saja sudah membalik catatannya jadi negatif (' + f2(s020.pnlUsc) + ' USC).'
+      : s020.pnlBersih === 0 ? ' Entry $0,20/ons lebih buruk saja sudah menghabiskan catatannya ke nol.'
+      : ' Catatan sementaranya masih positif sesudah entry $0,20/ons lebih buruk (' + f2(s020.pnlUsc) + ' USC), tapi sampel sekecil ini belum membuktikan apa-apa.');
+  else if (s020.pnlBersih < 0) kalimatRestu = 'BELUM LAYAK UANG NYATA: entry $0,20/ons lebih buruk saja sudah membalik hasilnya jadi negatif (' + f2(asliPnl * 100) + ' USC asli menjadi ' + f2(s020.pnlUsc) + ' USC), apa pun angka kertas aslinya. Tepi setipis itu hilang di selisih harga broker yang belum pernah kita bayar.';
+  else if (s020.pnlBersih === 0) kalimatRestu = 'BELUM LAYAK UANG NYATA: entry $0,20/ons lebih buruk saja menghabiskan seluruh untung kertasnya ke nol.';
+  else {
+    const berbalik = skenario.filter((x) => x.bisa && x.kunci !== 'asli' && x.kunci !== 'entry-020' && x.pnlBersih < 0);
+    const takBisa = skenario.filter((x) => !x.bisa);
+    kalimatRestu = 'Lolos pagar $0,20/ons (masih ' + f2(s020.pnlUsc) + ' USC dari ' + f2(asliPnl * 100) + ' USC asli, n=' + n + ')'
+      + (berbalik.length ? ', tapi berbalik negatif di: ' + berbalik.map((x) => x.nama.toLowerCase() + ' (' + f2(x.pnlUsc) + ' USC)').join(', ') + '. Tepinya ada, tapi tipis di skenario itu.'
+        : ' dan tetap positif di semua skenario yang bisa dihitung di bawah. Itu pagar bawah kasar yang lolos, bukan jaminan hasil broker.')
+      + (takBisa.length ? ' Skenario yang tidak bisa dihitung berlabel apa adanya, tidak dianggap lolos.' : '');
+  }
+  return { n, sampelKecil: n < SAMPEL_MIN, sampelMin: SAMPEL_MIN,
+    modalAwal: Number.isFinite(modalAwal) ? modalAwal : null,
+    skenario, kalimatRestu, rumus: RUMUS_SENSITIVITAS, catatanJujur: CATATAN_JUJUR_SENSITIVITAS };
+}
 /* Pelajaran HANYA dari sampel cukup (n>=20). n kecil tidak dikarang. */
 function pelajaran(tertutup) {
   const hasil = [];
@@ -2068,6 +2217,20 @@ function buatBotKertas(deps) {
       statistik: { gabungan: Object.assign(gab, { ekuitas: bulat(state.ekuitas, 4), drawdownTerbesar: bulat(state.drawdownTerbesar, 4) }),
         perJalur, potongan: potongan(state.tertutup) },
       diagnostik: diagnostik(state.tertutup), kesimpulanFloating: kesimpulanFloating(state.tertutup),
+      /* RAK 29d: rapor sensitivitas L461 putaran kini + tiap arsip yang
+         riwayat tertutupnya memang tersimpan. Putaran tidak pernah
+         dicampur (model/lot/spread arsip lama bisa lain); arsip tanpa
+         riwayat berlabel tidak bisa, bukan nol. Posisi jalan tidak ikut. */
+      sensitivitas: {
+        kini: Object.assign(sensitivitasL461(state.tertutup, MODAL_AWAL),
+          { nomor: state.putaran.nomor, model: state.putaran.model || 'ons-desimal-lama',
+            posisiJalanTidakIkut: state.posisi.length }),
+        arsip: state.arsip.map((a) => (Array.isArray(a.riwayatTertutup)
+          ? Object.assign(sensitivitasL461(a.riwayatTertutup, Number.isFinite(a.modalAwal) ? a.modalAwal : null),
+            { nomor: a.nomor, model: a.model || 'tidak tercatat', adaRiwayat: true, posisiJalanTidakIkut: 0 })
+          : { nomor: a.nomor, model: a.model || 'tidak tercatat', adaRiwayat: false,
+            sebab: 'arsip ini tidak menyimpan riwayat posisi tertutup, jadi skenarionya tidak bisa dihitung dari ringkasan saja' })),
+      },
       pelajaran: pelajaran(state.tertutup),
       biayaTotal: {
         spread: bulat(state.tertutup.reduce((a, p) => a + (p.biayaSpread || 0), 0), 4),
@@ -2347,6 +2510,56 @@ function isiKesimpulanFloating(d){
   +'<p class="kecil2">Perjalanan tiap posisi dicatat hidup: MFE/MAE + waktunya, dan tiap pemicu lain yang muncul selama ia floating lengkap dengan PnL jalannya saat itu juga. <b>Timpa searah/lawan hanya pernah dari pemicu data saat itu juga, bukan karena akhirnya TP</b> — TP baru diketahui sesudahnya, jadi "seandainya tadi ditimpa" tidak pernah dihitung sebagai strategi. Sesudah SL, analisis segar boleh entry lagi <b>hanya bila pemicu baru benar-benar muncul</b>; jeda 4 SL beruntun dan pagar harian tetap, tidak ada balas-dendam otomatis.</p>'
   +baris(k.tambahan)+baris(k.lawanPendek)+baris(k.sesudahSl)+akhir('TP',k.tp)+akhir('SL',k.sl)
   +'<p class="kecil2">'+esc(k.catatan)+'</p>';
+}
+/* RAK 29d: rapor sensitivitas L461 — semua angka + rumus + kalimat
+   vonis dari server (sensitivitasL461), halaman hanya menampilkan.
+   Yang tidak bisa dihitung tampil berlabel, bukan nol. */
+function isiSensitivitas(d){
+ var s=d.sensitivitas; if(!s||!s.kini)return '<p class="kosong">Rapor sensitivitas belum tersedia dari server ini.</p>';
+ function usc(x){return x==null||!isFinite(x)?'—':(x>0?'+':x<0?'−':'')+n(Math.abs(x),2)+' USC';}
+ function berubahTeks(x){
+  if(!x.berubah||x.kunci==='asli')return '';
+  var b=x.berubah, bagian=[];
+  if(b.menang)bagian.push('menang '+(b.menang>0?'+':'−')+Math.abs(b.menang));
+  if(b.kalah)bagian.push('kalah '+(b.kalah>0?'+':'−')+Math.abs(b.kalah));
+  if(b.impas)bagian.push('impas '+(b.impas>0?'+':'−')+Math.abs(b.impas));
+  if(b.menangJadiKalah)bagian.push('<b>'+b.menangJadiKalah+' untung tipis berbalik rugi</b>');
+  if(b.menangJadiImpas)bagian.push(b.menangJadiImpas+' menang jadi impas');
+  return bagian.length?' ('+bagian.join(' · ')+')':' (menang/kalah tidak berubah)';
+ }
+ /* Baris kartu, bukan tabel gulir: angka PnL wajib langsung terlihat
+    di HP tanpa menggeser (tangkapan uji pertama membuktikan tabel
+    detail menyembunyikan angkanya di luar layar 390px). */
+ function tabel(p){
+  return (p.skenario||[]).map(function(x){
+   if(!x.bisa)return '<div class="baris"><div><b>'+esc(x.nama)+'</b><small>'+esc(x.penjelasan)
+    +'<br><b class="merah">Tidak bisa dihitung:</b> '+esc(x.sebabTidakBisa)+'.</small></div>'
+    +'<b class="merah">—</b></div>';
+   return '<div class="baris"><div><b>'+esc(x.nama)+'</b><small>'+esc(x.penjelasan)
+    +'<br>ekuitas andaikata <b>'+(x.ekuitasAndaikan==null?'— (modal awal putaran tidak tercatat)':n(x.ekuitasAndaikanUsc,2)+' USC ('+u(x.ekuitasAndaikan,4)+')')+'</b>'
+    +' · menang/kalah/impas <b>'+x.menang+' / '+x.kalah+' / '+x.impas+'</b>'+berubahTeks(x)
+    +'<br>'+(x.rataR==null?esc(x.rSebab||'R tidak bisa'):'R rata-rata <b>'+tanda(x.rataR,3)+'R</b> · total '+tanda(x.totalR,3)+'R')
+    +' · <b class="'+(x.pnlBersih<0?'merah':x.pnlBersih>0?'hijau':'')+'">'+esc(x.arahAngka)+'</b>'
+    +(x.vonis!==x.arahAngka?' · '+esc(x.vonis):'')
+    +'</small></div><b class="'+warna(x.pnlBersih)+'">'+usc(x.pnlUsc)+'<br><small>'+u(x.pnlBersih,4)+'</small></b></div>';
+  }).join('');
+ }
+ function putaran(p,judul){
+  return '<p><b>'+esc(judul)+'</b> <span class="kecil2">'+p.n+' posisi tertutup'
+   +(p.sampelKecil?' · <b>sampel kecil (n&lt;'+p.sampelMin+') — catatan, bukan vonis</b>':'')
+   +(p.posisiJalanTidakIkut?' · '+p.posisiJalanTidakIkut+' posisi jalan tidak ikut':'')+'</span></p>'
+   +(p.model&&p.model!=='cent-2000-mt5'?'<p class="kecil2">Model putaran ini <b>'+esc(p.model)+'</b>: spread dan lot yang dipakai persis yang tercatat model itu (bukan lantai bukti MT5 putaran kini), dan putarannya tidak dicampur dengan putaran lain.</p>':'')
+   +'<div class="bukti"><b>Kalimat untuk Restu:</b> '+esc(p.kalimatRestu)+'</div>'+tabel(p);
+ }
+ var isi='<p class="kecil2">Pelajaran <b>L461 Trenches</b>: kertas $100 jadi $1.152,50 itu lulus, tapi harga masuk 2× harga lahir membaliknya jadi −$2.063,75 — yang membunuh <b>harga masuk yang tak akan pernah didapat nyata</b>. Bot ini masuk di bid/ask biquote dilebarkan lantai $0,35 + selisih eksekusi $0,05/ons <b>perkiraan</b>; harga PrimeXBT sungguhan <b>belum pernah dibayar</b>. Panel ini sengaja membuat rapornya lebih buruk sebelum ada yang percaya angkanya. <b>Pagarnya: bila entry $0,20/ons lebih buruk saja sudah berbalik negatif, belum layak uang nyata apa pun angka kertasnya.</b></p>'
+  +putaran(s.kini,'Putaran kini '+s.kini.nomor)
+  +'<p class="kecil2"><b>Rumus persis:</b> '+esc(s.kini.rumus)+'</p>'
+  +'<div class="bukti"><b>Batas jujur:</b> '+esc(s.kini.catatanJujur)+'</div>';
+ if(s.arsip&&s.arsip.length)isi+='<p><b>Putaran lama (arsip)</b></p>'+s.arsip.map(function(a){
+   return a.adaRiwayat?putaran(a,'Arsip putaran '+a.nomor)
+    :'<div class="baris"><div><b>Arsip putaran '+a.nomor+' — tidak bisa dihitung</b><small>'+esc(a.sebab)+' (model '+esc(a.model)+').</small></div></div>';
+  }).join('');
+ return isi;
 }
 function isiUkuran(d){
  var r=d.risikoLotDasar; if(!r)return '<p class="kosong">Angka ukuran belum terkirim server.</p>';
@@ -2809,6 +3022,12 @@ function render(){
   +kotak('Rata-rata MAE',n(dg.rataMaeR,3)+'R','gerak melawan terjauh per posisi')
   +'</div><p class="kecil2">'+esc(dg.catatan)+'</p>'
   +isiKesimpulanFloating(d));
+ /* RAK 29d: hitungan lipat menyebut pagar $0,20 apa adanya. */
+ var sensKini=(d.sensitivitas||{}).kini||{};
+ var sens020=(sensKini.skenario||[]).filter(function(x){return x.kunci==='entry-020';})[0];
+ var blokSensitivitas=kartuLipat('sensitivitas',(sensKini.n||0)+' tertutup · entry $0,20 lebih buruk: '
+  +(sens020&&sens020.bisa?(sens020.pnlUsc>0?'+':sens020.pnlUsc<0?'−':'')+n(Math.abs(sens020.pnlUsc),2)+' USC':'belum bisa dihitung')
+  +(sensKini.sampelKecil?' · n<20 catatan':''),false)('Rapor sensitivitas — andaikata harganya lebih buruk (L461)', isiSensitivitas(d));
  var blokPelajaran=kartuLipat('pelajaran',d.pelajaran.length+' catatan',false)('Pelajaran otomatis','<ul>'+d.pelajaran.map(function(p){return '<li>'+esc(p)+'</li>';}).join('')+'</ul>');
  function potret(judul,p){return p?'<div class="baris"><div><b>'+esc(judul)+'</b><small>'+esc(p.kapan)+' · '+esc(p.tf)+' '+esc(p.sisi)+' · zona '+esc(p.jenisZona)+' '+p.sentuhan+' sentuhan · kena '+esc(p.sebabTutup)+' · entry '+n(p.entry)+' → '+n(p.hargaKeluar)+'</small></div><b class="'+warna(p.pnl)+'">'+tanda(p.r,3)+'R<br><small>'+u(p.pnl,4)+'</small></b></div>':'';}
  var perjalanan='<p>Mulai <b>'+esc(d.putaran.mulaiWib)+'</b> · sudah berjalan <b>'+lama(d.putaran.sudahBerjalanMs)+'</b> · '+d.entryTotal+' entry (M1 '+d.entryPerJalur.M1+', M5 '+d.entryPerJalur.M5+') · modal $10 → ekuitas '+u(d.ekuitas)+' → target $20 (sisa '+u(d.sisaKeTarget)+').</p>';
@@ -2856,7 +3075,7 @@ function render(){
  var blokVolatil=kartuLipat('volatilitas',volAktif.length?('AKTIF '+volAktif.join(' + ')+' · posisi baru ditahan'):'tidak aktif · ATR kini vs khas',volAktif.length>0)('Mode volatilitas & tick panik', isiVolatilitas(d));
  var pkBlok=d.pasarDanKesegaran||{};
  var blokPasar=kartuLipat('jam-pasar',pkBlok.jadwal?(pkBlok.jadwal.buka?'pasar buka · tick '+umurDtk(pkBlok.umurTickMs):'TUTUP '+pkBlok.jadwal.jenis+' · entry ditahan'):'jam pasar + cache',!!(pkBlok.jadwal&&!pkBlok.jadwal.buka))('Jam pasar, kesegaran & jeda cache', isiPasarKesegaran(d));
- h+=blokGrafik+blokPosisi+blokRencana+blokPasar+blokVolatil+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
+ h+=blokGrafik+blokPosisi+blokRencana+blokPasar+blokVolatil+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokSensitivitas+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
  el.innerHTML=h;
  Array.prototype.forEach.call(el.querySelectorAll('[data-grafik-tf]'),function(t){
   t.addEventListener('click',function(){
@@ -2998,7 +3217,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
        batas waktu/restart; pantauTick idempoten untuk tick sama. */
     tickBaru: (now) => pantauTick(now),
     _uji: {
-      hitungAnalisis, statistik: ringkasPosisi, potongan, diagnostik, kesimpulanFloating, pelajaran,
+      hitungAnalisis, statistik: ringkasPosisi, potongan, diagnostik, kesimpulanFloating, sensitivitasL461, pelajaran,
       sesiWib, ukuranPosisi, beritaMenghadang, derauSumbu, rencanaDari, laporan,
       evaluasi, pantauTick, periksaAkhir, pagarAktif, mulaiPutaranBaru,
       keadaan: () => state,

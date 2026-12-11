@@ -48,6 +48,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | tick panik / spread lebar / SL buta / volatilitas / ATR melonjak / posisi baru ditahan / lompatan harga / tick rusak | RAK 29a | `RAK 29a`, `nilaiTick`, `pagarTick`, `ukurVolatilitas`, `modeVolatilitas`, `isiVolatilitas` |
 | cache candle lambat / pemicu telat / pasar tutup / akhir pekan / jeda harian / harga basi / tick basi / jeda cache / jam pasar | RAK 29b | `RAK 29b`, `buatCacheCandleCepat`, `cacheCandleCepat`, `jadwalPasarEmas`, `gerbangSegarEntry`, `AMBANG_SEGAR_ENTRY`, `isiPasarKesegaran` |
 | uji beban / banjir tick / gap SL TP / stop-out / candle rusak / restart bot / rencana mustahil / ATR kecil tidak masuk / spike hilang | RAK 29c | `RAK 29c`, `mustahilMasukSpread`, `ATR_MIN_SPREAD`, `dataDibuang`, `pendengarTickDiterima`, `tickBaru`, `mustahilSpread` |
+| sensitivitas / L461 / harga masuk lebih buruk / spread 2x / layak uang nyata / pagar $0,20 / rapor lebih buruk / tepi tipis | RAK 29d | `RAK 29d`, `sensitivitasL461`, `SKENARIO_SENSITIVITAS`, `isiSensitivitas`, `sensitivitas` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -1697,6 +1698,89 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   hitungan baru; ekuitas negatif jangan dipotong rapi.
 - Perintah: "uji beban", "banjir tick", "gap", "stop-out", "candle
   rusak", "rencana mustahil", "ATR kecil", "spike hilang".
+
+### RAK 29d — Rapor sensitivitas L461, sengaja dibuat lebih buruk (12 Des 2026, PAKET 4; satu perubahan besar sekali naik)
+- Di atas RAK 29c (potret `paket-29c-uji-beban/` tidak disentuh;
+  berkas utama diverifikasi identik potret itu sebelum mulai).
+  Berkas: `bot-kertas.js` penanda `RAK 29d` + berkas ini saja;
+  `server.js`/`index.html` tidak disentuh paket ini. Pelajaran L461
+  Trenches: kertas $100 -> $1.152,50 lulus, harga masuk 2x harga
+  lahir membalik jadi -$2.063,75. Bot ini masuk bid/ask biquote
+  lantai $0,35 + selisih $0,05/ons/sisi PERKIRAAN, harga PrimeXBT
+  belum pernah dibayar; Restu setuju rapor yang dibuat lebih buruk.
+  RAPOR SAJA: strategi, lot 0,10, maks 6, pagar, gerbang, jam
+  pasar/volatilitas/mustahil 29a-29c tidak diubah sama sekali (diff
+  vs 29c hanya tambahan rapor + urutan panel + pengait uji), dan
+  rapor tidak pernah jadi gerbang entry/pengubah aturan otomatis.
+  Kertas saja.
+- `sensitivitasL461(tertutup, modalAwal)` murni, di laporan sebagai
+  `sensitivitas.kini` + `sensitivitas.arsip[]`, panel lipat ke-18
+  `Rapor sensitivitas — andaikata harganya lebih buruk (L461)`
+  sesudah diagnostik (`isiSensitivitas`, baris kartu bukan tabel
+  gulir — tangkapan pertama membuktikan tabel detail menyembunyikan
+  angka PnL di luar layar 390px). Skenario: asli (nol), entry lebih
+  buruk $0,20/$0,50/$1,00 per ons (long lebih mahal, short lebih
+  murah, TAMBAHAN di atas selisih $0,05 yang sudah dipotong; di 0,1
+  ons 2/5/10 USC per posisi), spread 2x dua sisi, gabungan
+  $0,50 + spread 2x berlabel. Per skenario: PnL USC + $, ekuitas
+  andaikata (modal awal putaran + PnL tertutup tersimpan, simpanan
+  berpagar 1.000), menang/kalah/impas + berubahnya (termasuk untung
+  tipis berbalik rugi/jadi impas), R rata/total, arah angka + vonis.
+  n<20 = catatan bukan vonis; kalimat Restu per putaran, termasuk
+  pagarnya: n>=20 dan $0,20 saja berbalik negatif = BELUM LAYAK
+  UANG NYATA apa pun angka kertasnya.
+- RUMUS TANPA PnL KEDUA: entry/hargaKeluar tercatat sudah memuat
+  bid/ask efektif + selisih merugikan tiap sisi, jadi skenario
+  menggeser harga tercatat lalu `pnl' = pnl tercatat +
+  [pnlHarga(entry',keluar') - pnlHarga(entry,keluar)]` dengan
+  `pnlHarga` yang sama; komisi lama tidak dihitung ulang dari kolom
+  bulat, skenario nol persis `ringkasPosisi` asli (teruji PnL/
+  menang/R tercatat), menang/kalah ambang ±$0,005 yang sama. R' =
+  pnl' / risikoDolar terencana ASLI (pembagi tetap supaya sebanding,
+  berlabel). SPREAD 2x tidak dobel/tidak setengah: PnL asli sudah
+  membayar setengah spread entry + setengah spread keluar, 2x dua
+  sisi harga tengah tetap = entry digeser spreadEntry/2 dan keluar
+  spreadKeluar/2 lagi, tambahan (spreadEntry+spreadKeluar)/2 x ons
+  — dua-duanya $0,35 berarti +$0,35/ons, persis `biayaSpread`
+  tercatat (terbukti di posisi yang ditutup bot sungguhan: TP 47,25
+  USC, biaya spread 3,50, spread 2x 43,75; bukan $0,70/ons, bukan
+  $0,175). Spread keluar panik dipakai apa adanya dari kolomnya.
+- KEJUJURAN TERTULIS DI HALAMAN: hitung ulang posisi yang SAMA,
+  bukan simulasi broker — harga nyata yang lebih buruk juga mengubah
+  entry yang lolos RR/spread/pagar, kapan SL/TP kena, gap, dan
+  posisi yang lahir; ini pagar bawah kasar. Posisi JALAN tidak ikut
+  (jumlahnya disebut). Skenario hanya dihitung bila SEMUA tertutup
+  punya kolomnya: warisan tanpa spread keluar = spread 2x/gabungan
+  berlabel tidak bisa (entry tetap bisa), tanpa kolom dasar = semua
+  tidak bisa, tanpa risikoDolar = R tidak bisa, total sebagian tidak
+  dipajang dan tidak ada nol karangan. Arsip: `riwayatTertutup`
+  memang dibekukan utuh sejak ringkasan putaran, jadi arsip ber-
+  riwayat dihitung terpisah per putaran dengan model/lot/spread
+  tercatatnya (cent-2000 mentah bukan lantai MT5, tidak dicampur);
+  arsip ringkasan-saja berlabel tidak bisa.
+- Uji: `uji-sensitivitas-29d.js` 6/6 (tangan persis long+short:
+  asli 51 USC, $0,20 43 dengan 1 tipis berbalik, $0,50 31, $1,00 11,
+  spread 2x 32,75 termasuk keluar panik $1,20, gabungan 12,75, R
+  0,875 -> 0,668; nol = asli; TP bot sungguhan di atas; warisan/
+  risiko/modal; n<20, pagar $0,20 n=20 +20 -> -20 USC, tipis
+  80/40/-20/-120/10/-90, kuat, negatif, kosong; laporan jalan tidak
+  ikut + arsip + keadaan tidak diubah) +
+  `uji-pemilik-sensitivitas-29d.mjs` 17/17 (server sungguhan volume
+  simulasi jalan+4 tertutup+rencana+2 arsip, API persis, tamu 404
+  empat rute, tanpa sesi 401, 390/1280 nol luber/error
+  `uji/rak29d-*.png` diperiksa mata, bot otomatis evaluasi nyata
+  rapor utuh). Lama: unit 21/21, 28g 11/11, 28h 5/5, 28j 5/5, 28k
+  4/4, 29a 7/7 + server 15/15, 29b 7/7 + server 18/18 lari ini
+  (cek bersyarat candle nyata tidak dituntut lari ini), 29c 11/11 +
+  server 19/19, hidup 28f 38/38, lipat 58/58 (panel 17 -> 18,
+  diperbarui beralasan tertulis).
+- Jangan disentuh: jangan jadikan rapor ini gerbang entry, pengecil
+  lot, atau pengubah aturan otomatis; jangan campur putaran/arsip
+  atau tebak kolom warisan supaya skenario "bisa"; jangan hitung
+  spread 2x sebagai spread penuh dua kali atau satu sisi saja;
+  lolos semua skenario bukan janji hasil broker.
+- Perintah: "sensitivitas", "L461", "harga masuk lebih buruk",
+  "spread 2x", "layak uang nyata", "pagar $0,20".
 
 ## Aturan menambah rak baru
 
