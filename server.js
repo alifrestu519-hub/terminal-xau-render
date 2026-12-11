@@ -326,6 +326,86 @@ function futCandles(inst, bar) {
   });
 }
 
+/* ===== Proxy EVAA Gate.io same-origin =====
+   Posisi Futures Restu ada di Gate (EVAAUSDT Perp), jadi harga pemeriksa
+   posisinya wajib dari Gate sendiri — mark price Gate yang menentukan
+   PnL/likuidasi di sana, bukan bursa lain. API publik resmi Gate v4,
+   tanpa kunci, hanya baca. Whitelist kontrak tunggal + timeframe,
+   cache singkat + dedupe lewat futProxy yang sama, error jujur atau
+   cache lama ditandai stale. Jalur terpisah dari OKX: 5 koin lama dan
+   indeksnya tidak tersentuh. */
+const EVAA_BARS = { '1m': '1m', '5m': '5m', '15m': '15m', '1H': '1h' };
+
+function gateGetJson(pathname) {
+  return new Promise((resolve, reject) => {
+    const req = https.get({
+      hostname: 'api.gateio.ws',
+      path: pathname,
+      headers: { 'User-Agent': 'Mozilla/5.0 (Terminal XAU)', Accept: 'application/json' },
+      timeout: 6000,
+    }, (up) => {
+      let body = '';
+      up.setEncoding('utf8');
+      up.on('data', (chunk) => { body += chunk; if (body.length > 2_000_000) req.destroy(new Error('respons terlalu besar')); });
+      up.on('end', () => {
+        if (up.statusCode !== 200) return reject(new Error('Gate HTTP ' + up.statusCode));
+        try { resolve(JSON.parse(body)); } catch (_) { reject(new Error('Gate JSON rusak')); }
+      });
+    });
+    /* Batas keras: timeout soket tidak selalu menyala selagi sambungan
+       belum terbentuk (terbukti menggantung >10 dtk saat uji lokal). */
+    const deadline = setTimeout(() => req.destroy(new Error('Gate timeout')), 8000);
+    req.on('close', () => clearTimeout(deadline));
+    req.on('timeout', () => req.destroy(new Error('Gate timeout')));
+    req.on('error', reject);
+  });
+}
+
+function evaaTicker() {
+  return futProxy('evaa:ticker', 1500, async () => {
+    const j = await gateGetJson('/api/v4/futures/usdt/tickers?contract=EVAA_USDT');
+    const d = Array.isArray(j) && j[0];
+    if (!d || d.contract !== 'EVAA_USDT' || !Number.isFinite(Number(d.last)) || !Number.isFinite(Number(d.mark_price))) {
+      throw new Error('ticker EVAA kosong');
+    }
+    /* Dinormalkan ke nama field yang sama dengan ticker OKX agar halaman
+       memakai satu jalur render; markPx = mark price Gate asli. */
+    return {
+      ok: true,
+      source: 'Gate.io Perp via server',
+      fetchedAt: new Date().toISOString(),
+      data: {
+        instId: 'EVAA_USDT',
+        last: d.last,
+        markPx: d.mark_price,
+        indexPx: d.index_price,
+        bidPx: d.highest_bid,
+        askPx: d.lowest_ask,
+        high24h: d.high_24h,
+        low24h: d.low_24h,
+        changePct: d.change_percentage,
+        fundingRate: d.funding_rate,
+        ts: d.cur_time,
+      },
+    };
+  });
+}
+
+function evaaCandles(bar) {
+  return futProxy('evaa:candles:' + bar, 10000, async () => {
+    const j = await gateGetJson('/api/v4/futures/usdt/candlesticks?contract=EVAA_USDT&interval=' + EVAA_BARS[bar] + '&limit=120');
+    if (!Array.isArray(j) || j.length < 2) throw new Error('candle EVAA kosong');
+    /* Gate: {t detik, o,h,l,c} menaik. Halaman membaca baris OKX
+       [ts ms, o, h, l, c] menurun lalu membaliknya — samakan bentuknya. */
+    const rows = j
+      .filter((c) => c && Number.isFinite(Number(c.t)) && Number.isFinite(Number(c.c)))
+      .map((c) => [String(Number(c.t) * 1000), c.o, c.h, c.l, c.c])
+      .reverse();
+    if (rows.length < 2) throw new Error('candle EVAA kosong');
+    return { ok: true, source: 'Gate.io Perp via server', fetchedAt: new Date().toISOString(), instId: 'EVAA_USDT', bar, data: rows };
+  });
+}
+
 function sendJson(res, status, payload) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(payload));
@@ -573,6 +653,25 @@ const server = http.createServer((req, res) => {
     futCandles(inst, bar)
       .then((payload) => sendJson(res, 200, payload))
       .catch((err) => sendJson(res, 502, { ok: false, source: 'OKX Perp via server', error: String(err && err.message || err).slice(0, 160) }));
+    return;
+  }
+
+  if (url.pathname === '/api/futures/evaa') {
+    evaaTicker()
+      .then((payload) => sendJson(res, 200, payload))
+      .catch((err) => sendJson(res, 502, { ok: false, source: 'Gate.io Perp via server', error: String(err && err.message || err).slice(0, 160) }));
+    return;
+  }
+
+  if (url.pathname === '/api/futures/evaa/candles') {
+    const bar = url.searchParams.get('bar') || '';
+    if (!EVAA_BARS[bar]) {
+      sendJson(res, 400, { ok: false, error: 'bar tidak dikenal' });
+      return;
+    }
+    evaaCandles(bar)
+      .then((payload) => sendJson(res, 200, payload))
+      .catch((err) => sendJson(res, 502, { ok: false, source: 'Gate.io Perp via server', error: String(err && err.message || err).slice(0, 160) }));
     return;
   }
 

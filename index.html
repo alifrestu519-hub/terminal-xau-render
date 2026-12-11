@@ -709,6 +709,49 @@ body{background-attachment:scroll}
 .chart-card,.side{max-height:52vh;max-height:52svh}
 #chart{height:auto}
 }
+
+/* ===== EVAA Gate + panel Posisi Futures Ku (11 Des 2026) ===== */
+.coin-logo.evaa{background:linear-gradient(145deg,#e6dcff,#9a7fe0);color:#241148;box-shadow:0 7px 20px rgba(154,127,224,.22);font-size:15px;font-weight:900}
+.pos-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pos-badge{margin-left:auto;font-size:10.5px;font-weight:850;letter-spacing:.14em;padding:6px 12px;border-radius:999px;
+border:1px solid rgba(52,197,142,.5);background:rgba(52,197,142,.10);color:#7fe3bb;white-space:nowrap}
+.pos-badge.short{border-color:rgba(224,99,95,.55);background:rgba(224,99,95,.10);color:#f2a19d}
+.pos-main{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;margin:12px 0 4px}
+.pos-pnl-label{font-size:9.5px;font-weight:800;letter-spacing:.20em;text-transform:uppercase;color:#8b8fa3}
+.pos-pnl{font-family:var(--mono);font-size:36px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;color:#e9e2cf}
+.pos-pnl small{font-size:14px;color:var(--muted);font-weight:700}
+.pos-roi{font-family:var(--mono);font-size:24px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;color:#e9e2cf}
+.pos-pnl.pos,.pos-roi.pos{color:var(--green)}
+.pos-pnl.neg,.pos-roi.neg{color:var(--red)}
+.pos-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.pos-grid span{display:flex;flex-direction:column;gap:2px;min-width:0;padding:9px 10px;border:1px solid var(--line-soft);
+border-radius:14px;background:rgba(3,5,10,.6);color:#8b8fa3;font-size:8.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+.pos-grid b{color:#e9e2cf;font-family:var(--mono);font-size:14.5px;font-weight:800;letter-spacing:0;text-transform:none;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.pos-grid b.mark{color:var(--gold2)}
+.pos-grid b.liq{color:#e8a06a}
+.pos-dist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pos-dist div{padding:9px 12px;border:1px solid var(--line-soft);border-radius:14px;background:rgba(3,5,10,.6);
+font-size:12px;color:var(--muted);line-height:1.55;font-variant-numeric:tabular-nums}
+.pos-dist b{color:#e9e2cf;font-family:var(--mono)}
+.pos-status{font-size:11.5px;color:var(--muted);margin-top:10px;font-variant-numeric:tabular-nums;line-height:1.6}
+.pos-status.gagal{color:#f2a19d}
+.pos-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pos-actions button{min-height:44px}
+.pos-actions .pos-ghost{background:rgba(255,255,255,.05);color:var(--gold2);border:1px solid rgba(201,169,106,.45);box-shadow:none}
+.pos-form{margin-top:14px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.pos-form[hidden]{display:none!important}
+.pos-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pos-form label{display:flex;flex-direction:column;gap:5px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#b7a67f;font-weight:800}
+.pos-form input,.pos-form select{background:rgba(3,5,10,.78);color:var(--text);border:1px solid rgba(201,169,106,.26);
+border-radius:14px;padding:11px 13px;font-family:var(--mono);font-size:14px;outline:none;width:100%;min-height:44px}
+.pos-form input:focus,.pos-form select:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,169,106,.15)}
+@media(max-width:640px){
+.pos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pos-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pos-pnl{font-size:31px}.pos-roi{font-size:21px}
+.pos-badge{margin-left:0}
+}
 </style>
 </head>
 <body>
@@ -877,10 +920,59 @@ body{background-attachment:scroll}
  <section class="page" id="pageFutures" aria-label="Halaman Futures">
   <div class="page-head">
     <div class="logo">₿</div>
-    <h2>Futures <span class="gold">· BTC · ETH · SOL · DOGE · HYPE</span></h2>
+    <h2>Futures <span class="gold">· BTC · ETH · SOL · DOGE · HYPE · EVAA</span></h2>
     <span class="badge">LIVE</span>
-    <p class="note">OKX perpetual · USDT — streaming saat halaman terbuka. Ketuk koin untuk chart. Bukan spot, bukan saran investasi.</p>
+    <p class="note">BTC–HYPE OKX perpetual, EVAA Gate.io perpetual · USDT — segar saat halaman terbuka. Ketuk koin untuk chart. Bukan spot, bukan saran investasi.</p>
   </div>
+  <section class="card pos-card" aria-label="Posisi Futures ku">
+    <div class="pos-head">
+      <h2>Posisi Futures Ku <span class="gold">· EVAA · Gate</span></h2>
+      <span class="pos-badge" id="posBadge">LONG · Cross · 10x</span>
+    </div>
+    <div class="pos-main">
+      <div><div class="pos-pnl-label">PnL belum terealisasi</div><div class="pos-pnl" id="posPnl">—</div></div>
+      <div><div class="pos-pnl-label">ROI</div><div class="pos-roi" id="posRoi">—</div></div>
+    </div>
+    <div class="pos-grid">
+      <span>Harga Mark · Live<b class="mark" id="posMark">—</b></span>
+      <span>Harga Masuk<b id="posEntry">—</b></span>
+      <span>Ukuran<b id="posSize">—</b></span>
+      <span>Margin · Gate<b id="posMargin">—</b></span>
+      <span>Est. Likuidasi<b class="liq" id="posLiq">—</b></span>
+      <span>TP<b id="posTp">—</b></span>
+      <span>SL<b id="posSl">—</b></span>
+      <span>Funding Gate<b id="posFunding">—</b></span>
+    </div>
+    <div class="pos-dist">
+      <div id="posDistLiq">Jarak ke likuidasi —</div>
+      <div id="posDistTp">Jarak ke TP —</div>
+    </div>
+    <div class="pos-status" id="posStatus">Menunggu harga mark Gate…</div>
+    <p class="note" id="posMarginNote"></p>
+    <p class="note">Pemeriksa saja — tidak bisa membuka, menutup, atau mengubah posisi sungguhan. Angka resmi tetap di aplikasi Gate; PnL di sini dari mark price Gate, belum fee dan funding.</p>
+    <div class="pos-actions">
+      <button type="button" id="posChartBtn">Chart EVAA</button>
+      <button type="button" class="pos-ghost" id="posEditBtn" aria-expanded="false">Sesuaikan Posisi</button>
+    </div>
+    <form class="pos-form" id="posForm" hidden>
+      <div class="pos-form-grid">
+        <label>Arah<select id="posInSide"><option value="long">Long</option><option value="short">Short</option></select></label>
+        <label>Mode<select id="posInMode"><option value="Cross">Cross</option><option value="Isolated">Isolated</option></select></label>
+        <label>Leverage (x)<input id="posInLev" inputmode="decimal" autocomplete="off"></label>
+        <label>Ukuran (EVAA)<input id="posInSize" inputmode="decimal" autocomplete="off"></label>
+        <label>Margin Gate (USDT)<input id="posInMargin" inputmode="decimal" autocomplete="off"></label>
+        <label>Harga Masuk<input id="posInEntry" inputmode="decimal" autocomplete="off"></label>
+        <label>Est. Likuidasi<input id="posInLiq" inputmode="decimal" autocomplete="off"></label>
+        <label>TP (kosong = tidak ada)<input id="posInTp" inputmode="decimal" autocomplete="off"></label>
+        <label>SL (kosong = tidak ada)<input id="posInSl" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="pos-actions">
+        <button type="submit" id="posSaveBtn">Simpan di HP Ini</button>
+        <button type="button" class="pos-ghost" id="posResetBtn">Atur Ulang ke Data Layar Gate</button>
+      </div>
+      <p class="note">Data awal dari tangkapan layar Gate 11 Desember 12.50 WIB. Ubah di sini bila posisi di Gate berubah; tersimpan hanya di HP ini.</p>
+    </form>
+  </section>
   <div class="futures-grid">
     <div class="futures-head" aria-hidden="true"><span>Koin</span><span style="text-align:right">Harga · 24J</span><span>Bid · Ask · Tinggi · Rendah</span><span></span></div>
     <div class="card future-card" id="futCardBtc" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart BTC">
@@ -913,6 +1005,12 @@ body{background-attachment:scroll}
       <div class="fut-detail"><span>Bid<b id="futHypeBid">—</b></span><span>Ask<b id="futHypeAsk">—</b></span><span>Tinggi 24J<b id="futHypeHigh">—</b></span><span>Rendah 24J<b id="futHypeLow">—</b></span></div>
       <div class="future-tap" aria-hidden="true">›</div>
     </div>
+    <div class="card future-card" id="futCardEvaa" role="button" tabindex="0" aria-pressed="false" aria-label="Buka chart EVAA">
+      <div class="fut-main"><span class="coin-logo evaa" aria-hidden="true">EV</span><div class="fut-id"><h2 class="future-title"><span class="future-name">EVAA</span><span class="future-pair">USDT PERP · GATE</span></h2><div class="future-status" id="futEvaaStatus">Menunggu Gate…</div></div></div>
+      <div class="fut-price"><div class="future-micro">Harga terakhir · USDT</div><div class="future-last" id="futEvaaLast">—</div><div class="future-chg" id="futEvaaChg">—</div></div>
+      <div class="fut-detail"><span>Bid<b id="futEvaaBid">—</b></span><span>Ask<b id="futEvaaAsk">—</b></span><span>Tinggi 24J<b id="futEvaaHigh">—</b></span><span>Rendah 24J<b id="futEvaaLow">—</b></span></div>
+      <div class="future-tap" aria-hidden="true">›</div>
+    </div>
   </div>
   <div class="card fut-chart" id="futChartCard" hidden>
     <div class="fut-chart-head">
@@ -927,7 +1025,7 @@ body{background-attachment:scroll}
     </div>
     <canvas id="futChart" aria-label="Chart candle koin Futures"></canvas>
     <div class="fut-chart-status" id="futChartStatus">Pilih koin untuk melihat chart.</div>
-    <p class="note">OKX perpetual swap · data harga saja, bukan saran investasi.</p>
+    <p class="note">BTC–HYPE OKX perpetual · EVAA Gate.io perpetual · data harga saja, bukan saran investasi.</p>
   </div>
  </section>
 
@@ -2095,8 +2193,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       }, 900);
     }
     var chgEl = document.getElementById(coin.chg);
-    if (isFinite(last) && isFinite(open) && open > 0) {
-      var chg = (last - open) / open * 100;
+    var chgDirect = parseFloat(d.changePct); /* Gate memberi persen 24J resminya sendiri */
+    if (isFinite(chgDirect) || (isFinite(last) && isFinite(open) && open > 0)) {
+      var chg = isFinite(chgDirect) ? chgDirect : (last - open) / open * 100;
       coin.chgPct = chg;
       var chgText = (chg > 0 ? '↗ +' : (chg < 0 ? '↘ ' : '→ ')) + fmt(chg) + '% · 24J';
       if (chgEl.textContent !== chgText) chgEl.textContent = chgText;
@@ -2117,9 +2216,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       if (isFinite(ts) && ts > 0) {
         var age = Math.max(0, (nowMs - ts) / 1000);
         var when = new Date(ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        setStatus(coin, 'OKX Perp · ' + jalur + ' · ' + when + ' WIB · ' + fmt(age, 1) + ' dtk', false);
+        setStatus(coin, (coin.sourceName || 'OKX Perp') + ' · ' + jalur + ' · ' + when + ' WIB · ' + fmt(age, 1) + ' dtk', false);
       } else {
-        setStatus(coin, 'OKX Perp · ' + jalur + ' · waktu —', false);
+        setStatus(coin, (coin.sourceName || 'OKX Perp') + ' · ' + jalur + ' · waktu —', false);
       }
     }
   }
@@ -2257,6 +2356,210 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       try { ws.close(); } catch (e) {}
     }
   }
+
+  /* ===== EVAA Gate.io + Posisi Futures Ku =====
+     EVAA sengaja BUKAN anggota futCoins: indeks 5 koin, WebSocket OKX,
+     dan cadangan REST OKX tetap persis 5 koin lama. Harga EVAA dari
+     server sendiri (/api/futures/evaa, API publik resmi Gate v4) karena
+     posisi Restu di Gate — mark price Gate yang menentukan PnL di sana.
+     Panel posisi hanya pemeriksa: tidak ada tombol trading apa pun. */
+  var evaaCoin = { sym: 'EVAA', card: 'futCardEvaa', inst: 'EVAA_USDT', gate: true, sourceName: 'Gate.io Perp', last: 'futEvaaLast', chg: 'futEvaaChg', bid: 'futEvaaBid', ask: 'futEvaaAsk', high: 'futEvaaHigh', low: 'futEvaaLow', status: 'futEvaaStatus' };
+  function futAllCoins() { return futCoins.concat([evaaCoin]); }
+  var evaaMark = null, evaaMarkTs = 0, evaaFunding = null, evaaStale = false, evaaFailed = false;
+  var evaaTimer = null, evaaBusy = false, evaaLastFetch = 0;
+
+  /* Data awal: tangkapan layar Gate Restu 11 Des 2026 12.50 WIB —
+     EVAAUSDT Perp Long Cross 10x, 3 EVAA, margin tampil 0,23 USDT,
+     masuk 0,5925, est. likuidasi 0,5406, TP 1,0000, SL kosong. */
+  var posKey = 'xau-fut-position-v1';
+  var posDefault = { side: 'long', mode: 'Cross', lev: 10, size: 3, margin: 0.23, entry: 0.5925, liq: 0.5406, tp: 1, sl: null };
+  var pos = loadPosition();
+  function posNum(v, fallback) {
+    var n = parseFloat(v);
+    return isFinite(n) && n > 0 ? n : fallback;
+  }
+  function loadPosition() {
+    var out = {};
+    Object.keys(posDefault).forEach(function (k) { out[k] = posDefault[k]; });
+    try {
+      var saved = JSON.parse(localStorage.getItem(posKey) || 'null');
+      if (saved && typeof saved === 'object') {
+        if (saved.side === 'long' || saved.side === 'short') out.side = saved.side;
+        if (saved.mode === 'Cross' || saved.mode === 'Isolated') out.mode = saved.mode;
+        ['lev', 'size', 'margin', 'entry', 'liq'].forEach(function (k) { out[k] = posNum(saved[k], out[k]); });
+        ['tp', 'sl'].forEach(function (k) { out[k] = saved[k] == null ? null : posNum(saved[k], null); });
+      }
+    } catch (e) {}
+    return out;
+  }
+  function fmtPx(n) { return n == null || !isFinite(n) ? '—' : fmt(n, 4); }
+  function fmtSigned(n, d) {
+    if (n == null || !isFinite(n)) return '—';
+    return (n > 0 ? '+' : (n < 0 ? '−' : '')) + fmt(Math.abs(n), d == null ? 2 : d);
+  }
+  function posDistText(label, target, mark, isLiq) {
+    if (target == null || !isFinite(target)) return label + ' <b>tidak dipasang</b>';
+    if (mark == null || !isFinite(mark)) return label + ' <b>' + fmtPx(target) + '</b> · menunggu mark';
+    var pct = (target - mark) / mark * 100;
+    var arah = pct > 0 ? 'naik' : (pct < 0 ? 'turun' : 'tepat');
+    var lewat = isLiq
+      ? (pos.side === 'long' ? mark <= target : mark >= target)
+      : (pos.side === 'long' ? mark >= target : mark <= target);
+    if (lewat) return label + ' <b>' + fmtPx(target) + '</b> · mark sudah melewatinya — cek aplikasi Gate';
+    return label + ' <b>' + fmtPx(target) + '</b> · harga harus ' + arah + ' <b>' + fmt(Math.abs(pct), 1) + '%</b> lagi (' + fmt(Math.abs(target - mark), 4) + ')';
+  }
+  function renderPosition() {
+    var badge = document.getElementById('posBadge');
+    if (badge) {
+      var bt = (pos.side === 'long' ? 'LONG' : 'SHORT') + ' · ' + pos.mode + ' · ' + fmt(pos.lev, pos.lev % 1 ? 1 : 0) + 'x';
+      if (badge.textContent !== bt) badge.textContent = bt;
+      badge.classList.toggle('short', pos.side === 'short');
+    }
+    setText('posEntry', fmtPx(pos.entry));
+    setText('posSize', fmt(pos.size, pos.size % 1 ? 4 : 0) + ' EVAA');
+    setText('posMargin', fmt(pos.margin, 2) + ' USDT');
+    setText('posLiq', fmtPx(pos.liq));
+    setText('posTp', pos.tp == null ? '—' : fmtPx(pos.tp));
+    setText('posSl', pos.sl == null ? '—' : fmtPx(pos.sl));
+    setText('posFunding', evaaFunding != null && isFinite(evaaFunding) ? fmtSigned(evaaFunding * 100, 4) + '%' : '—');
+    /* ROI Gate: layar 12.50 WIB PnL +0,52 dengan ROI 293,49% — itu cocok
+       margin AWAL masuk×ukuran÷leverage (±0,1778), bukan margin cross
+       tampil 0,23. Keduanya ditampilkan apa adanya agar tidak menipu. */
+    var marginAwal = pos.entry * pos.size / pos.lev;
+    setText('posMarginNote', 'Margin ' + fmt(pos.margin, 2) + ' USDT sama seperti yang tampil di Gate (' + pos.mode.toLowerCase() + '). ROI dihitung Gate dari margin awal ' + fmt(marginAwal, 4) + ' USDT (harga masuk × ukuran ÷ leverage), jadi persennya cocok dengan layar Gate.');
+    var mark = evaaMark;
+    setText('posMark', mark != null && isFinite(mark) ? fmtPx(mark) : '—');
+    var pnlEl = document.getElementById('posPnl'), roiEl = document.getElementById('posRoi');
+    if (mark != null && isFinite(mark)) { /* isFinite(null) true: tanpa cek ini mark kosong jadi PnL palsu */
+      var pnl = (pos.side === 'long' ? mark - pos.entry : pos.entry - mark) * pos.size;
+      var roi = marginAwal > 0 ? pnl / marginAwal * 100 : null;
+      var cls = pnl > 0 ? ' pos' : (pnl < 0 ? ' neg' : '');
+      if (pnlEl) {
+        var ph = fmtSigned(pnl, 4) + ' <small>USDT</small>';
+        if (pnlEl.innerHTML !== ph) pnlEl.innerHTML = ph;
+        if (pnlEl.className !== 'pos-pnl' + cls) pnlEl.className = 'pos-pnl' + cls;
+      }
+      if (roiEl) {
+        setText('posRoi', roi != null && isFinite(roi) ? fmtSigned(roi, 2) + '%' : '—');
+        if (roiEl.className !== 'pos-roi' + cls) roiEl.className = 'pos-roi' + cls;
+      }
+    }
+    var dl = document.getElementById('posDistLiq'), dt = document.getElementById('posDistTp');
+    if (dl) { var lh = posDistText('Likuidasi', pos.liq, mark, true); if (dl.innerHTML !== lh) dl.innerHTML = lh; }
+    if (dt) { var th = posDistText('TP', pos.tp, mark, false); if (dt.innerHTML !== th) dt.innerHTML = th; }
+    var st = document.getElementById('posStatus');
+    if (st) {
+      var text, failed = false;
+      if (evaaMarkTs) {
+        var age = Math.max(0, (Date.now() - evaaMarkTs) / 1000);
+        var when = new Date(evaaMarkTs).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        text = 'Mark price Gate.io Perp via server · ' + when + ' WIB · umur ' + fmt(age, 1) + ' dtk' +
+          (age > 15 ? ' · BASI' : '') + (evaaStale ? ' · cache terakhir, Gate sedang gagal' : '') +
+          (evaaFailed ? ' · pengambilan terakhir gagal, angka terakhir dipertahankan' : '');
+        failed = age > 15 || evaaFailed;
+      } else {
+        text = evaaFailed ? 'Gate belum menjawab — PnL belum bisa dihitung, tidak dikarang.' : 'Menunggu harga mark Gate…';
+        failed = evaaFailed;
+      }
+      if (st.textContent !== text) st.textContent = text;
+      var sc = 'pos-status' + (failed ? ' gagal' : '');
+      if (st.className !== sc) st.className = sc;
+    }
+  }
+  function loadEvaa() {
+    if (evaaBusy || current !== 'futures') return;
+    evaaBusy = true;
+    evaaLastFetch = Date.now();
+    futFetchJson('/api/futures/evaa')
+      .then(function (j) {
+        var d = j && j.data;
+        if (!d || !isFinite(parseFloat(d.last))) throw new Error('data kosong');
+        evaaStale = !!j.stale;
+        evaaFailed = false;
+        renderFuture(evaaCoin, d, 'server');
+        var mark = parseFloat(d.markPx), ts = parseFloat(d.ts);
+        if (isFinite(mark) && mark > 0) {
+          evaaMark = mark;
+          evaaMarkTs = isFinite(ts) && ts > 0 ? Math.min(ts, Date.now()) : Date.now();
+        }
+        var fr = parseFloat(d.fundingRate);
+        if (isFinite(fr)) evaaFunding = fr;
+        renderPosition();
+      })
+      .catch(function () {
+        evaaFailed = true;
+        setStatus(evaaCoin, 'Gate terganggu · angka terakhir dipertahankan', true);
+        renderPosition();
+      })
+      .then(function () { evaaBusy = false; }, function () { evaaBusy = false; });
+  }
+  function startEvaa() {
+    renderPosition();
+    loadEvaa();
+    if (!evaaTimer) evaaTimer = setInterval(function () {
+      renderPosition(); /* umur harga terus jujur walau pengambilan gagal */
+      if (Date.now() - evaaLastFetch >= 2000) loadEvaa();
+    }, 1000);
+  }
+  function stopEvaa() {
+    if (evaaTimer) { clearInterval(evaaTimer); evaaTimer = null; }
+  }
+  /* Isian menerima koma maupun titik: 0,5925 dan 0.5925 sama-sama benar. */
+  function posParseInput(id) {
+    var el = document.getElementById(id);
+    var raw = el ? String(el.value || '').trim().replace(/\s+/g, '').replace(',', '.') : '';
+    if (!raw) return null;
+    var n = parseFloat(raw);
+    return isFinite(n) && n > 0 ? n : null;
+  }
+  function posFillForm() {
+    function put(id, v) {
+      var el = document.getElementById(id);
+      if (el) el.value = v == null ? '' : String(v).replace('.', ',');
+    }
+    document.getElementById('posInSide').value = pos.side;
+    document.getElementById('posInMode').value = pos.mode;
+    put('posInLev', pos.lev); put('posInSize', pos.size); put('posInMargin', pos.margin);
+    put('posInEntry', pos.entry); put('posInLiq', pos.liq); put('posInTp', pos.tp); put('posInSl', pos.sl);
+  }
+  var posFormEl = document.getElementById('posForm');
+  var posEditBtn = document.getElementById('posEditBtn');
+  if (posEditBtn && posFormEl) posEditBtn.onclick = function () {
+    var open = posFormEl.hidden;
+    if (open) posFillForm();
+    posFormEl.hidden = !open;
+    posEditBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    posEditBtn.textContent = open ? 'Tutup Sesuaikan' : 'Sesuaikan Posisi';
+  };
+  if (posFormEl) posFormEl.onsubmit = function (ev) {
+    ev.preventDefault();
+    var next = {
+      side: document.getElementById('posInSide').value === 'short' ? 'short' : 'long',
+      mode: document.getElementById('posInMode').value === 'Isolated' ? 'Isolated' : 'Cross',
+      lev: posParseInput('posInLev') || pos.lev,
+      size: posParseInput('posInSize') || pos.size,
+      margin: posParseInput('posInMargin') || pos.margin,
+      entry: posParseInput('posInEntry') || pos.entry,
+      liq: posParseInput('posInLiq') || pos.liq,
+      tp: posParseInput('posInTp'),
+      sl: posParseInput('posInSl')
+    };
+    pos = next;
+    try { localStorage.setItem(posKey, JSON.stringify(pos)); } catch (e) {}
+    posFormEl.hidden = true;
+    if (posEditBtn) { posEditBtn.setAttribute('aria-expanded', 'false'); posEditBtn.textContent = 'Sesuaikan Posisi'; }
+    renderPosition();
+  };
+  var posResetBtn = document.getElementById('posResetBtn');
+  if (posResetBtn) posResetBtn.onclick = function () {
+    pos = {};
+    Object.keys(posDefault).forEach(function (k) { pos[k] = posDefault[k]; });
+    try { localStorage.removeItem(posKey); } catch (e) {}
+    posFillForm();
+    renderPosition();
+  };
+  var posChartBtn = document.getElementById('posChartBtn');
+  if (posChartBtn) posChartBtn.onclick = function () { selectFutCoin(evaaCoin); };
 
   /* ===== Analisis: indeks 5 koin, feed berita, Tanya AI data terminal ===== */
   function updateCoinIndex() {
@@ -2443,8 +2746,12 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var seq = ++futChartSeq;
     setChartStatus('Memuat ' + coin.sym + ' · ' + label + '…', false);
     var viaServer = true;
-    futFetchJson('/api/futures/candles?instId=' + encodeURIComponent(coin.inst) + '&bar=' + encodeURIComponent(bar))
-      .catch(function () {
+    var chartUrl = coin.gate
+      ? '/api/futures/evaa/candles?bar=' + encodeURIComponent(bar)
+      : '/api/futures/candles?instId=' + encodeURIComponent(coin.inst) + '&bar=' + encodeURIComponent(bar);
+    futFetchJson(chartUrl)
+      .catch(function (e) {
+        if (coin.gate) throw e; /* EVAA hanya Gate; cadangan bursa lain akan menyesatkan posisi */
         viaServer = false;
         return futFetchJson('https://www.okx.com/api/v5/market/candles?instId=' + coin.inst + '&bar=' + bar + '&limit=120');
       })
@@ -2464,7 +2771,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
            punya lebar akhir pada gambar pertama sehingga canvas kosong. */
         requestAnimationFrame(function () { if (seq === futChartSeq) drawFutChart(); });
         var when = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        setChartStatus('OKX Perp · ' + (viaServer ? 'Server' : 'Cadangan') + ' · ' + coin.inst + ' · ' + data.length + ' candle · ' + when + ' WIB', false);
+        setChartStatus((coin.sourceName || 'OKX Perp') + ' · ' + (viaServer ? 'Server' : 'Cadangan') + ' · ' + coin.inst + ' · ' + data.length + ' candle · ' + when + ' WIB', false);
       })
       .catch(function () {
         if (seq !== futChartSeq) return;
@@ -2488,7 +2795,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     }
     futChartCoin = coin;
     saveFutChartChoice();
-    futCoins.forEach(function (c) {
+    futAllCoins().forEach(function (c) {
       var el = document.getElementById(c.card);
       if (!el) return;
       var on = c === coin;
@@ -2518,7 +2825,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     futChartData = [];
     futChartSeq++;
     if (futChartTimer) { clearInterval(futChartTimer); futChartTimer = null; }
-    futCoins.forEach(function (c) {
+    futAllCoins().forEach(function (c) {
       var el = document.getElementById(c.card);
       if (!el) return;
       el.classList.remove('selected');
@@ -2549,7 +2856,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (ev.key === 'Escape') setFutChartExpanded(false);
   });
 
-  futCoins.forEach(function (coin) {
+  futAllCoins().forEach(function (coin) {
     var el = document.getElementById(coin.card);
     if (!el) return;
     el.onclick = function () { selectFutCoin(coin); };
@@ -2582,6 +2889,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
 
   function startFutures() {
     futWsWanted = true;
+    startEvaa(); /* EVAA Gate + panel posisi, jalur sendiri */
     loadFutures(); /* isi awal lewat REST selagi WebSocket menyambung */
     connectFutWs();
     /* REST cadangan bila WebSocket tidak memberi tick asli, atau ada koin
@@ -2596,8 +2904,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       try {
         var savedChart = JSON.parse(localStorage.getItem(futChartKey) || 'null');
         if (savedChart && savedChart.sym) {
-          for (var ci = 0; ci < futCoins.length; ci++) {
-            if (futCoins[ci].sym === savedChart.sym) {
+          var allCoins = futAllCoins();
+          for (var ci = 0; ci < allCoins.length; ci++) {
+            if (allCoins[ci].sym === savedChart.sym) {
               if (savedChart.bar && savedChart.label) {
                 futChartBar = savedChart.bar;
                 futChartLabel = savedChart.label;
@@ -2607,7 +2916,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
                   x.setAttribute('aria-pressed', on ? 'true' : 'false');
                 });
               }
-              selectFutCoin(futCoins[ci], true);
+              selectFutCoin(allCoins[ci], true);
               restoredChart = true;
               break;
             }
@@ -2619,6 +2928,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (futChartCoin && !futChartTimer) futChartTimer = setInterval(loadFutChart, 15000);
   }
   function stopFutures() {
+    stopEvaa();
     stopFutWs();
     if (futTimer) { clearInterval(futTimer); futTimer = null; }
     if (futChartTimer) { clearInterval(futChartTimer); futChartTimer = null; }
@@ -2638,6 +2948,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     placePageCards(name);
     if (name === 'futures') startFutures();
     else if (name === 'analisis') {
+      stopEvaa();
       stopFutWs();
       if (futChartTimer) { clearInterval(futChartTimer); futChartTimer = null; }
       loadFutures();
