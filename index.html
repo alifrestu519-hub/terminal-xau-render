@@ -11,8 +11,11 @@
      apple-mobile-web-app-* membuat simpan-ke-layar-utama tampil
      standalone berjudul RGJPROJECT dengan bilah status hitam menyatu
      latar obsidian (Apple: Configuring Web Applications). Ikon PNG
-     apple-touch-icon belum ada — iOS memakai tangkapan layar; jangan
-     pakai SVG/data-URI, tidak didukung iOS untuk ikon ini. -->
+     apple-touch-icon paus 180 ada di bawah; manifest.webmanifest
+     (MDN/web.dev) membuat Android/Chrome menawarkan pasang sebagai
+     aplikasi standalone berikon paus 192+512 — purpose "any" saja,
+     paus melebar keluar zona aman maskable jadi jangan diklaim
+     maskable. -->
 <meta name="description" content="Terminal XAU RGJPROJECT — harga emas dan kripto live, grafik, berita ekonomi, zona, dan jurnal dalam satu terminal profesional.">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
@@ -34,6 +37,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/merek/ikon-paus-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/merek/ikon-paus-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/merek/ikon-paus-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <style>
 :root{color-scheme:dark;--bg:#000000;--panel:rgba(28,28,30,.82);--panel2:rgba(255,255,255,.04);--line:rgba(255,255,255,.20);
 --gold:#D6B25E;--gold2:#D6B25E;--text:#FFFFFF;--muted:#AEAEB2;--green:#30D158;--red:#FF453A}

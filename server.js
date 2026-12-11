@@ -2432,6 +2432,7 @@ function loginPage(errorText) {
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="RGJPROJECT">
 <link rel="icon" type="image/png" sizes="64x64" href="/merek/favikon-paus-64.png"><link rel="apple-touch-icon" sizes="180x180" href="/merek/ikon-paus-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>RGJPROJECT · Terminal XAU</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -2967,6 +2968,24 @@ const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
       const isi = fs.readFileSync(path.join(__dirname, 'merek', nama));
       res.writeHead(200, { 'Content-Type': MEREK[nama], 'Content-Length': isi.length,
         'Cache-Control': 'public, max-age=604800, immutable', 'X-Content-Type-Options': 'nosniff' });
+      res.end(req.method === 'HEAD' ? undefined : isi);
+    } catch (_) { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); }
+    return;
+  }
+
+  /* Manifest web app: publik seperti merek karena browser mengambilnya
+     sebelum sesi ada (tautan di halaman login + terminal) dan isinya
+     hanya nama/ikon/warna aplikasi — tanpa data pasar atau rahasia.
+     GET/HEAD saja; cache 1 jam agar perubahan nama/ikon cepat menyebar. */
+  if (url.pathname === '/manifest.webmanifest') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); req.resume(); return;
+    }
+    try {
+      const isi = fs.readFileSync(path.join(__dirname, 'manifest.webmanifest'));
+      res.writeHead(200, { 'Content-Type': 'application/manifest+json',
+        'Content-Length': isi.length, 'Cache-Control': 'public, max-age=3600',
+        'X-Content-Type-Options': 'nosniff' });
       res.end(req.method === 'HEAD' ? undefined : isi);
     } catch (_) { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); }
     return;
