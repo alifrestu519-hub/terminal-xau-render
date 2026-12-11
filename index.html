@@ -2398,6 +2398,8 @@ box-shadow:0 34px 90px rgba(0,0,0,.82),0 6px 24px rgba(0,0,0,.6),inset 0 1px 0 r
     <button type="button" class="rgj-isi-menu" data-tujuan="jurnal"><span class="ikon">✎</span><span><b>Jurnal &amp; Zona</b><small>Rencana, hasil, zona harga ku</small></span><span class="panah">›</span></button>
     <button type="button" class="rgj-isi-menu" data-tujuan="keamanan"><span class="ikon">⛨</span><span><b>Keamanan</b><small>Sesi, perlindungan aktif, batas jujurnya</small></span><span class="panah">›</span></button>
     <button type="button" class="rgj-isi-menu" id="rgjMenuAgen"><span class="ikon">✦</span><span><b>Tanya AI · Tim Agen</b><small>Emas, berita, kripto, risiko, data</small></span><span class="panah">›</span></button>
+    <!-- RAK 26: hanya dibuka server untuk pemilik; tamu tidak melihatnya dan rutenya 404 -->
+    <button type="button" class="rgj-isi-menu" id="rgjMenuUndangan" hidden><span class="ikon">✦</span><span><b>Undangan &amp; Akun</b><small>Buat kode sekali pakai, atur akun teman</small></span><span class="panah">›</span></button>
     <div class="rgj-grup">PEMULA</div>
     <button type="button" class="rgj-isi-menu" id="rgjMenuTur"><span class="ikon">◎</span><span><b>Panduan Pemula</b><small>Tur singkat satu-satu, bahasa sederhana</small></span><span class="panah">›</span></button>
     <button type="button" class="rgj-isi-menu" id="rgjMenuJelas"><span class="ikon">?</span><span><b>Jelaskan Halaman Ini</b><small>AI menerangkan halaman yang terbuka</small></span><span class="panah">›</span></button>
@@ -8293,6 +8295,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       ? 'Kau masuk sebagai tamu · hanya membaca, isianmu di HP ini'
       : peran === 'pemilik' ? 'Kau masuk sebagai pemilik terminal'
       : 'Peran belum terkonfirmasi server · panel pemilik tetap tertutup, muat ulang halaman');
+    var menuUndangan = el('rgjMenuUndangan'); /* RAK 26 */
+    if (menuUndangan) { menuUndangan.hidden = peran !== 'pemilik';
+      menuUndangan.onclick = function () { window.location.href = '/undangan'; }; }
     var kartuPemilik = el('posCardPemilik');
     if (kartuPemilik) kartuPemilik.hidden = peran !== 'pemilik';
     var kartuTamu = el('posCardTamu');

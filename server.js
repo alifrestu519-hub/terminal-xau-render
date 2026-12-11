@@ -2515,9 +2515,363 @@ function cookieValue(req, name) {
 
 function sessionRole(req) {
   if (!TERMINAL_PASSWORD) return 'pemilik'; /* tanpa kata sandi env: uji lokal terbuka seperti semula */
-  return sessionTokenRole(cookieValue(req, SESSION_COOKIE), Date.now());
+  const token = cookieValue(req, SESSION_COOKIE);
+  /* RAK 26: token akun v3 diperiksa ke daftar akun hidup, jadi akun
+     yang dimatikan pemilik gugur seketika walau cookienya belum tua. */
+  return akunDariToken(token, Date.now()) ? 'tamu' : sessionTokenRole(token, Date.now());
 }
 function authorized(req) { return sessionRole(req) !== null; }
+/* RAK 26 — UNDANGAN SEKALI PAKAI + AKUN SENDIRI (11 Des 2026 malam)
+   Restu: "kita buat itu aja nanti bila ada teman yang mau analisis" —
+   bot dan akun ganda ditahan TANPA pendaftaran bebas. Hanya pemilik
+   yang bisa menerbitkan kode RGJ-XXXX-XXXX (24 jam, sekali pakai,
+   bisa dicabut); teman menukarnya jadi akun sendiri (nama unik +
+   kata sandi sendiri, scrypt bergaram per akun) dengan peran TAMU —
+   posisi pribadi pemilik tetap tertutup persis seperti RAK 25.
+   Kode TIDAK disimpan mentah (hanya HMAC-nya), jadi berkas data yang
+   bocor tidak membocorkan kode yang masih hidup. Sesi akun token v3
+   membawa id + versi sesi; mematikan akun menaikkan versinya, jadi
+   sesi yang sedang jalan ikut gugur seketika, bukan menunggu 7 hari.
+   Kata sandi tamu bersama RAK 25 tetap jalan sebagai cadangan.
+
+   PENYIMPANAN JUJUR: akun tinggal di satu berkas JSON di folder data.
+   Urutan folder: env TERMINAL_DATA_DIR -> RAILWAY_VOLUME_MOUNT_PATH
+   (diisi Railway sendiri begitu volume ditempel) -> ./data-lokal.
+   Tanpa volume, cakram Railway itu SEMENTARA: akun dan undangan
+   HILANG tiap deploy/restart — panel pemilik memperingatkan itu
+   terang-terangan sampai volume terpasang. Tulis atomik (tmp+rename,
+   0600) supaya mati di tengah tulis tidak merusak daftar akun. */
+const UNDANGAN_MS = 24 * 60 * 60 * 1000;
+const AKUN_KEY = TERMINAL_PASSWORD
+  ? crypto.scryptSync(TERMINAL_PASSWORD, 'rgjproject-terminal-akun-v1', 32)
+  : null;
+const DATA_DIR = process.env.TERMINAL_DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH
+  || path.join(__dirname, 'data-lokal');
+const DATA_AWET = Boolean(process.env.RAILWAY_VOLUME_MOUNT_PATH)
+  || Boolean(process.env.TERMINAL_DATA_DIR && !process.env.RAILWAY_ENVIRONMENT && !process.env.RAILWAY_PROJECT_ID);
+const AKUN_BERKAS = path.join(DATA_DIR, 'akun-undangan.json');
+let akunData = { akun: [], undangan: [] };
+let akunDataGalat = '';
+try {
+  const mentah = fs.readFileSync(AKUN_BERKAS, 'utf8');
+  const j = JSON.parse(mentah);
+  if (j && Array.isArray(j.akun) && Array.isArray(j.undangan)) akunData = j;
+  else throw new Error('bentuk tidak dikenal');
+} catch (e) {
+  if (e.code !== 'ENOENT') {
+    /* Berkas rusak tidak ditimpa diam-diam: disingkirkan utuh supaya
+       masih bisa diselamatkan tangan, server mulai dari kosong. */
+    try { fs.renameSync(AKUN_BERKAS, AKUN_BERKAS + '.rusak-' + Date.now()); } catch (_) {}
+    akunDataGalat = 'Berkas akun lama rusak dan disingkirkan utuh; daftar mulai kosong.';
+    console.log('[akun] berkas rusak disingkirkan:', e.message);
+  }
+}
+function simpanAkunData() {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+    const tmp = AKUN_BERKAS + '.tmp-' + process.pid;
+    fs.writeFileSync(tmp, JSON.stringify(akunData, null, 1), { mode: 0o600 });
+    fs.renameSync(tmp, AKUN_BERKAS);
+    return true;
+  } catch (e) {
+    console.log('[akun] gagal menyimpan:', e.message);
+    return false;
+  }
+}
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const KODE_ABJAD = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; /* 31 huruf tanpa 0/O/1/I/L yang tertukar di HP */
+function kodeAcak() {
+  const b = crypto.randomBytes(16);
+  let s = '';
+  for (let i = 0; s.length < 8 && i < b.length; i++) {
+    if (b[i] < 248) s += KODE_ABJAD[b[i] % KODE_ABJAD.length]; /* tolak sisa agar rata */
+  }
+  while (s.length < 8) s += KODE_ABJAD[crypto.randomInt(KODE_ABJAD.length)];
+  return 'RGJ-' + s.slice(0, 4) + '-' + s.slice(4);
+}
+function normalKode(s) {
+  const bersih = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return /^RGJ[A-Z0-9]{8}$/.test(bersih) ? bersih : '';
+}
+function hashKode(kodeNormal) {
+  return crypto.createHmac('sha256', AKUN_KEY).update('undangan:' + kodeNormal).digest('base64url');
+}
+function scryptAsync(sandi, garam) {
+  return new Promise((selesai, gagal) => {
+    crypto.scrypt(String(sandi), garam, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 },
+      (e, kunci) => (e ? gagal(e) : selesai(kunci)));
+  });
+}
+const NAMA_DILARANG = new Set(['restu', 'pemilik', 'admin', 'rgjproject', 'tamu', 'terminal']);
+function normalNama(s) {
+  const n = String(s || '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9._-]{2,23}$/.test(n) && !NAMA_DILARANG.has(n) ? n : '';
+}
+async function periksaAkunLogin(namaMentah, sandi) {
+  const nama = String(namaMentah || '').trim().toLowerCase();
+  const akun = akunData.akun.find((a) => a.nama === nama) || null;
+  /* scrypt tetap dijalankan walau nama tidak ada, supaya lama jawaban
+     tidak membocorkan nama mana yang terdaftar. */
+  const garam = akun ? Buffer.from(akun.garam, 'base64url') : crypto.createHash('sha256').update('bayangan:' + nama).digest().slice(0, 16);
+  let kunci;
+  try { kunci = await scryptAsync(sandi, garam); } catch (_) { return null; }
+  if (!akun || !akun.aktif) return null;
+  const tersimpan = Buffer.from(akun.hash, 'base64url');
+  return tersimpan.length === kunci.length && crypto.timingSafeEqual(tersimpan, kunci) ? akun : null;
+}
+function makeAccountToken(now, akun) {
+  const payload = 'v3.' + (now + GUEST_SESSION_MS) + '.tamu.' + akun.id + '.' + akun.versiSesi
+    + '.' + crypto.randomBytes(16).toString('base64url');
+  return payload + '.' + crypto.createHmac('sha256', AKUN_KEY).update(payload).digest('base64url');
+}
+function akunDariToken(token, now) {
+  if (!AKUN_KEY || typeof token !== 'string' || token.length > 260) return null;
+  const p = token.split('.');
+  if (p.length !== 7 || p[0] !== 'v3' || p[2] !== 'tamu') return null;
+  const exp = Number(p[1]);
+  if (!Number.isFinite(exp) || exp <= now || exp > now + GUEST_SESSION_MS + 60000) return null;
+  if (!tandaSah(AKUN_KEY, p.slice(0, 6).join('.'), p[6])) return null;
+  const akun = akunData.akun.find((a) => a.id === p[3]);
+  return akun && akun.aktif && String(akun.versiSesi) === p[4] ? akun : null;
+}
+function sessionAccount(req) {
+  return TERMINAL_PASSWORD ? akunDariToken(cookieValue(req, SESSION_COOKIE), Date.now()) : null;
+}
+function bacaBadanKecil(req, res, lanjut) {
+  let size = 0; const chunks = []; let tooBig = false;
+  req.on('data', (chunk) => {
+    size += chunk.length;
+    if (size > 65536) { req.destroy(); return; }
+    if (size > 4096) { tooBig = true; return; }
+    chunks.push(chunk);
+  });
+  req.on('end', () => {
+    if (tooBig) { sendJson(res, 413, { ok: false, error: 'kiriman terlalu besar' }); return; }
+    lanjut(Buffer.concat(chunks).toString('utf8'));
+  });
+}
+const UNDANGAN_CSS = `
+@font-face{font-family:'Geist';font-style:normal;font-weight:100 900;font-display:swap;src:url('/merek/geist.woff2') format('woff2')}
+@font-face{font-family:'Geist Mono';font-style:normal;font-weight:100 900;font-display:swap;src:url('/merek/geist-mono.woff2') format('woff2')}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font-family:Geist,system-ui,sans-serif;padding:22px 16px 48px}
+main{max-width:560px;margin:0 auto}h1{font-size:27px;margin:8px 0 4px;letter-spacing:-.02em}
+.sub{color:#AEAEB2;font-size:15px;line-height:1.55;margin:0 0 20px}
+.kartu{background:#1C1C1E;border:1px solid #3A3A3C;border-radius:18px;padding:18px;margin:0 0 16px}
+.kartu h2{font-size:18px;margin:0 0 6px}.kartu p{color:#AEAEB2;font-size:14.5px;line-height:1.6;margin:0 0 12px}
+label{display:block;font-size:13px;color:#AEAEB2;margin:14px 0 6px;font-weight:600;letter-spacing:.04em}
+input,textarea{width:100%;min-height:56px;border-radius:12px;border:1px solid #3A3A3C;background:#000;color:#fff;
+font:600 17px Geist,system-ui,sans-serif;padding:12px 14px}
+input.kode{font-family:'Geist Mono',monospace;font-size:20px;letter-spacing:.08em;text-transform:uppercase;text-align:center}
+button{min-height:56px;border:0;border-radius:12px;padding:12px 18px;font:700 16px Geist,system-ui,sans-serif;cursor:pointer}
+.utama{width:100%;background:#D6B25E;color:#000;margin-top:18px}
+.kecil{min-height:48px;background:#2C2C2E;color:#fff;border:1px solid #3A3A3C;font-size:14.5px}
+.merah{color:#FF453A}.hijau{color:#30D158}
+.galat{background:rgba(255,69,58,.13);border:1px solid rgba(255,69,58,.55);color:#FFD7D3;border-radius:12px;padding:13px 15px;font-size:15px;line-height:1.55;margin:0 0 16px}
+.awas{background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.55);color:#FFE3B8;border-radius:12px;padding:13px 15px;font-size:14.5px;line-height:1.6;margin:0 0 16px}
+.baris{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid #2C2C2E}
+.baris:first-of-type{border-top:0}.baris b{font-size:16px;overflow-wrap:anywhere}
+.baris small{display:block;color:#AEAEB2;font-size:13px;line-height:1.5;margin-top:2px}
+.lencana{font-size:11.5px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:99px;border:1px solid #3A3A3C;color:#AEAEB2;white-space:nowrap}
+.lencana.hidup{color:#30D158;border-color:rgba(48,209,88,.5)}.lencana.mati{color:#FF453A;border-color:rgba(255,69,58,.5)}
+a{color:#D6B25E}.kembali{display:inline-flex;min-height:48px;align-items:center;font-weight:700;text-decoration:none}
+textarea.kodebaru{font-family:'Geist Mono',monospace;font-size:23px;letter-spacing:.08em;text-align:center;min-height:64px;resize:none}
+.kosong{color:#AEAEB2;font-size:14.5px;padding:8px 0}`;
+function halamanUndangan(judul, isi) {
+  return '<!doctype html><html lang="id"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+    + '<meta name="theme-color" content="#000000"><meta name="color-scheme" content="dark">'
+    + '<meta name="robots" content="noindex, nofollow">'
+    + '<link rel="icon" type="image/png" sizes="64x64" href="/merek/favikon-orca-64.png">'
+    + '<title>' + escHtml(judul) + ' · RGJPROJECT</title><style>' + UNDANGAN_CSS + '</style></head>'
+    + '<body><main>' + isi + '</main></body></html>';
+}
+function kirimHalamanUndangan(req, res, status, html) {
+  const body = Buffer.from(html, 'utf8');
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': body.length });
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+function daftarPage(galat) {
+  return halamanUndangan('Undangan', `
+<a class="kembali" href="/login">‹ Kembali ke login</a>
+<img src="/merek/logo-orca-280.webp" alt="" width="104" height="70" style="display:block;margin:6px 0 0">
+<h1>Punya kode undangan?</h1>
+<p class="sub">Tukar kode dari pemilik terminal jadi akunmu sendiri. Kode hanya bisa dipakai <b>satu kali</b> dan berlaku 24 jam. Kami tidak pernah meminta kata sandi bursa, kunci dompet, atau uangmu.</p>
+${galat ? '<div class="galat" role="alert">' + escHtml(galat) + '</div>' : ''}
+<form method="post" action="/undangan/daftar" class="kartu">
+  <label for="kode">KODE UNDANGAN</label>
+  <input class="kode" id="kode" name="kode" required autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="RGJ-XXXX-XXXX" maxlength="20">
+  <label for="nama">NAMA PENGGUNA PILIHANMU</label>
+  <input id="nama" name="nama" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="mis. doni.trader" maxlength="24">
+  <label for="sandi">KATA SANDI BARU (MINIMAL 8 HURUF)</label>
+  <input id="sandi" name="sandi" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+  <label for="ulangi">ULANGI KATA SANDI</label>
+  <input id="ulangi" name="ulangi" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+  <button class="utama" type="submit">Buat Akunku</button>
+  <p style="margin:14px 0 0">Akun ini hanya untuk membaca terminal dan mencatat posisimu sendiri di HP-mu. Terminal ini bukan bursa dan tidak bisa trading atau menarik dana. Ini bukan saran investasi, harap lakukan riset sendiri.</p>
+</form>`);
+}
+function handleDaftarPost(req, res) {
+  const ip = clientIp(req);
+  const blocked = authBlockedSeconds(ip, Date.now());
+  if (blocked > 0) { kirimHalamanUndangan(req, res, 429, daftarPage('Terlalu banyak percobaan. Coba lagi dalam ' + Math.ceil(blocked / 60) + ' menit.')); return; }
+  if (!sameOrigin(req)) { kirimHalamanUndangan(req, res, 403, daftarPage('Permintaan ditolak. Buka halaman ini langsung, lalu coba lagi.')); return; }
+  bacaBadanKecil(req, res, async (mentah) => {
+    const f = new URLSearchParams(mentah);
+    const kode = normalKode(f.get('kode'));
+    const nama = normalNama(f.get('nama'));
+    const sandi = String(f.get('sandi') || '');
+    const gagalUmum = () => {
+      /* Satu pesan untuk kode salah, hangus, kedaluwarsa, dan dicabut —
+         penebak tidak belajar apa pun dari bedanya. */
+      recordAuthFailure(ip, Date.now());
+      kirimHalamanUndangan(req, res, 401, daftarPage('Kode undangan belum bisa dipakai. Periksa lagi tulisannya, atau minta kode baru ke pemilik terminal.'));
+    };
+    if (!kode || !AKUN_KEY) { gagalUmum(); return; }
+    const now = Date.now();
+    const h = hashKode(kode);
+    const und = akunData.undangan.find((u) => u.hash === h && !u.dipakaiPada && !u.dicabutPada && u.kedaluwarsa > now);
+    if (!und) { gagalUmum(); return; }
+    if (!nama) { kirimHalamanUndangan(req, res, 400, daftarPage('Nama pengguna 3–24 huruf kecil, angka, titik, garis bawah, atau strip. Nama terminal dan pemilik tidak bisa dipakai.')); return; }
+    if (akunData.akun.some((a) => a.nama === nama)) { kirimHalamanUndangan(req, res, 400, daftarPage('Nama itu tidak bisa dipakai. Pilih nama lain — kodemu belum hangus.')); return; }
+    if (sandi.length < 8 || sandi.length > 128) { kirimHalamanUndangan(req, res, 400, daftarPage('Kata sandi minimal 8 huruf. Kodemu belum hangus.')); return; }
+    if (sandi !== String(f.get('ulangi') || '')) { kirimHalamanUndangan(req, res, 400, daftarPage('Dua kata sandinya belum sama. Kodemu belum hangus.')); return; }
+    const garam = crypto.randomBytes(16);
+    let hash;
+    try { hash = await scryptAsync(sandi, garam); } catch (_) { kirimHalamanUndangan(req, res, 500, daftarPage('Server sedang tersendat. Coba lagi sebentar — kodemu belum hangus.')); return; }
+    /* Periksa ulang sesudah scrypt yang lambat: kode yang sama tidak
+       boleh melahirkan dua akun dari dua kiriman bersamaan. */
+    if (und.dipakaiPada || und.dicabutPada || akunData.akun.some((a) => a.nama === nama)) { gagalUmum(); return; }
+    const akun = { id: crypto.randomBytes(9).toString('base64url'), nama, garam: garam.toString('base64url'),
+      hash: hash.toString('base64url'), aktif: true, versiSesi: 1, dibuatPada: now, terakhirMasuk: now, undanganId: und.id };
+    und.dipakaiPada = now; und.dipakaiOleh = nama;
+    akunData.akun.push(akun);
+    if (!simpanAkunData()) {
+      akunData.akun = akunData.akun.filter((a) => a.id !== akun.id);
+      und.dipakaiPada = 0; und.dipakaiOleh = '';
+      kirimHalamanUndangan(req, res, 500, daftarPage('Akun belum bisa disimpan server. Kabari pemilik terminal — kodemu belum hangus.'));
+      return;
+    }
+    authFails.delete(ip);
+    res.writeHead(303, { Location: '/', 'Cache-Control': 'no-store',
+      'Set-Cookie': sessionCookieHeader(req, makeAccountToken(now, akun), GUEST_SESSION_MS / 1000) });
+    res.end();
+  });
+}
+function statusUndangan(u, now) {
+  return u.dipakaiPada ? 'terpakai' : u.dicabutPada ? 'dicabut' : u.kedaluwarsa <= now ? 'kedaluwarsa' : 'aktif';
+}
+function keadaanUndangan() {
+  const now = Date.now();
+  return { ok: true, awet: DATA_AWET, galat: akunDataGalat,
+    akun: akunData.akun.map((a) => ({ id: a.id, nama: a.nama, aktif: a.aktif, dibuatPada: a.dibuatPada, terakhirMasuk: a.terakhirMasuk || 0 })),
+    undangan: akunData.undangan.slice(-30).reverse().map((u) => ({ id: u.id, catatan: u.catatan || '', dibuatPada: u.dibuatPada,
+      kedaluwarsa: u.kedaluwarsa, status: statusUndangan(u, now), dipakaiOleh: u.dipakaiOleh || '' })) };
+}
+function panelUndanganPage() {
+  return halamanUndangan('Undangan & Akun', `
+<a class="kembali" href="/">‹ Kembali ke terminal</a>
+<h1>Undangan &amp; Akun</h1>
+<p class="sub">Satu kode, satu orang, hangus sesudah dipakai. Hanya kamu yang bisa membuka halaman ini.</p>
+<div id="awas"></div>
+<section class="kartu"><h2>Buat undangan</h2>
+<p>Berlaku 24 jam. Kodenya hanya ditampilkan <b>satu kali</b> di sini — salin lalu kirim sendiri ke temanmu.</p>
+<label for="catatan">UNTUK SIAPA (BOLEH KOSONG)</label>
+<input id="catatan" maxlength="60" placeholder="mis. Doni bengkel sebelah">
+<button class="utama" id="buat" type="button">Buat Kode Undangan</button>
+<div id="kodeBaru"></div></section>
+<section class="kartu"><h2>Akun teman</h2><div id="daftarAkun" class="kosong">Memuat…</div></section>
+<section class="kartu"><h2>Undangan terakhir</h2><div id="daftarUndangan" class="kosong">Memuat…</div></section>
+<script>
+function el(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function jam(t){return t?new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB':'belum pernah'}
+function api(jalur,badan){return fetch(jalur,badan?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(badan)}:{})
+ .then(function(r){return r.json()})}
+function gambar(j){
+ el('awas').innerHTML=(j.awet?'':'<div class="awas"><b>Penyimpanan belum awet.</b> Volume Railway belum terpasang, jadi akun dan undangan bisa <b>hilang saat website di-deploy ulang</b>. Pasang volume dulu sebelum mengundang teman sungguhan.</div>')
+  +(j.galat?'<div class="galat">'+esc(j.galat)+'</div>':'');
+ el('daftarAkun').innerHTML=j.akun.length?j.akun.map(function(a){
+  return '<div class="baris"><div><b>'+esc(a.nama)+'</b> <span class="lencana '+(a.aktif?'hidup':'mati')+'">'+(a.aktif?'AKTIF':'DIMATIKAN')+'</span>'
+  +'<small>Masuk sejak '+jam(a.dibuatPada)+'<br>Terakhir masuk: '+jam(a.terakhirMasuk)+'</small></div>'
+  +'<button type="button" class="kecil '+(a.aktif?'merah':'hijau')+'" data-akun="'+esc(a.id)+'" data-aktif="'+(a.aktif?'0':'1')+'">'+(a.aktif?'Matikan':'Hidupkan')+'</button></div>'}).join('')
+  :'<div class="kosong">Belum ada teman yang masuk. Buat kode di atas bila ada yang mau analisis.</div>';
+ el('daftarUndangan').innerHTML=j.undangan.length?j.undangan.map(function(u){
+  var l=u.status==='aktif'?'hidup':(u.status==='terpakai'?'':'mati');
+  return '<div class="baris"><div><b>'+esc(u.catatan||'Tanpa catatan')+'</b> <span class="lencana '+l+'">'+u.status.toUpperCase()+'</span>'
+  +'<small>Dibuat '+jam(u.dibuatPada)+(u.status==='aktif'?'<br>Hangus '+jam(u.kedaluwarsa):'')+(u.dipakaiOleh?'<br>Jadi akun: '+esc(u.dipakaiOleh):'')+'</small></div>'
+  +(u.status==='aktif'?'<button type="button" class="kecil merah" data-cabut="'+esc(u.id)+'">Cabut</button>':'')+'</div>'}).join('')
+  :'<div class="kosong">Belum ada undangan.</div>';
+ document.querySelectorAll('[data-akun]').forEach(function(b){b.onclick=function(){
+  if(b.dataset.aktif==='0'&&!confirm('Matikan akun ini? Sesinya langsung gugur.'))return;
+  api('/api/undangan/akun',{id:b.dataset.akun,aktif:b.dataset.aktif==='1'}).then(gambar)}});
+ document.querySelectorAll('[data-cabut]').forEach(function(b){b.onclick=function(){
+  if(!confirm('Cabut kode ini? Yang memegangnya tidak bisa memakainya lagi.'))return;
+  api('/api/undangan/cabut',{id:b.dataset.cabut}).then(gambar)}});
+}
+el('buat').onclick=function(){el('buat').disabled=true;
+ api('/api/undangan/buat',{catatan:el('catatan').value}).then(function(j){
+  el('buat').disabled=false;if(!j.kode){alert(j.error||'Gagal membuat kode.');return}
+  el('catatan').value='';
+  el('kodeBaru').innerHTML='<label>KODE BARU — SALIN SEKARANG, TIDAK DITAMPILKAN LAGI</label>'
+   +'<textarea class="kodebaru" id="kodeTeks" readonly>'+esc(j.kode)+'</textarea>'
+   +'<button type="button" class="utama" id="salinKode">Salin Kode</button>'
+   +'<p style="margin-top:12px">Kirim ke temanmu. Dia membuka website, mengetuk <b>Punya kode undangan?</b>, lalu membuat nama dan kata sandinya sendiri. Hangus '+jam(j.kedaluwarsa)+'.</p>';
+  el('salinKode').onclick=function(){var t=el('kodeTeks');t.select();document.execCommand('copy');this.textContent='Tersalin'};
+  gambar(j.keadaan)}).catch(function(){el('buat').disabled=false;alert('Server belum menjawab.')})};
+api('/api/undangan').then(gambar).catch(function(){el('daftarAkun').textContent='Server belum menjawab.'});
+</script>`);
+}
+/* Rute pemilik RAK 26. Tamu dibalas 404 — panel ini tidak perlu
+   diketahui ada. POST tamu sudah tertahan gerbang hanya-baca RAK 25. */
+function tanganiUndanganPemilik(req, res, url) {
+  const p = url.pathname;
+  if (p !== '/undangan' && !p.startsWith('/api/undangan')) return false;
+  if (sessionRole(req) !== 'pemilik') { req.resume(); sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return true; }
+  if (p === '/undangan' && (req.method === 'GET' || req.method === 'HEAD')) {
+    kirimHalamanUndangan(req, res, 200, panelUndanganPage()); return true;
+  }
+  if (p === '/api/undangan' && req.method === 'GET') { sendJson(res, 200, keadaanUndangan()); return true; }
+  if (req.method === 'POST' && ['/api/undangan/buat', '/api/undangan/cabut', '/api/undangan/akun'].includes(p)) {
+    if (!sameOrigin(req)) { req.resume(); sendJson(res, 403, { ok: false, error: 'hanya dari terminal ini' }); return true; }
+    bacaBadanKecil(req, res, (mentah) => {
+      let j = {};
+      try { j = JSON.parse(mentah || '{}') || {}; } catch (_) { sendJson(res, 400, { ok: false, error: 'JSON rusak' }); return; }
+      const now = Date.now();
+      if (p === '/api/undangan/buat') {
+        if (akunData.undangan.filter((u) => statusUndangan(u, now) === 'aktif').length >= 20) {
+          sendJson(res, 400, { ok: false, error: 'Sudah 20 kode aktif. Cabut yang tidak terpakai dulu.' }); return;
+        }
+        let kode = kodeAcak();
+        while (akunData.undangan.some((u) => u.hash === hashKode(normalKode(kode)))) kode = kodeAcak();
+        const und = { id: crypto.randomBytes(9).toString('base64url'), hash: hashKode(normalKode(kode)),
+          catatan: String(j.catatan || '').slice(0, 60), dibuatPada: now, kedaluwarsa: now + UNDANGAN_MS,
+          dipakaiPada: 0, dipakaiOleh: '', dicabutPada: 0 };
+        akunData.undangan.push(und);
+        akunData.undangan = akunData.undangan.slice(-200);
+        if (!simpanAkunData()) { akunData.undangan = akunData.undangan.filter((u) => u.id !== und.id); sendJson(res, 500, { ok: false, error: 'Kode belum bisa disimpan server.' }); return; }
+        sendJson(res, 200, { ok: true, kode, kedaluwarsa: und.kedaluwarsa, keadaan: keadaanUndangan() });
+        return;
+      }
+      if (p === '/api/undangan/cabut') {
+        const und = akunData.undangan.find((u) => u.id === String(j.id || ''));
+        if (und && statusUndangan(und, now) === 'aktif') { und.dicabutPada = now; simpanAkunData(); }
+        sendJson(res, 200, keadaanUndangan()); return;
+      }
+      const akun = akunData.akun.find((a) => a.id === String(j.id || ''));
+      if (akun) {
+        akun.aktif = j.aktif === true;
+        akun.versiSesi = (akun.versiSesi || 1) + 1; /* sesi lama gugur dua arah */
+        simpanAkunData();
+      }
+      sendJson(res, 200, keadaanUndangan());
+    });
+    return true;
+  }
+  req.resume(); sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return true;
+}
+
 
 function isHttps(req) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
@@ -2871,9 +3225,10 @@ min-height:50px;padding:11px 2px;font-size:14px;font-weight:650;line-height:1.45
       <input id="password" name="password" type="password" autocomplete="current-password" required autofocus placeholder="Kata sandi terminal">
       <button class="peek" type="button" id="peek" aria-label="Tampilkan kata sandi">Lihat</button>
     </div>
-    <p class="hint">Nama pengguna bebas — yang diperiksa kata sandinya. Tamu undangan: pakai kata sandi tamu dari pemilik terminal.</p>
+    <p class="hint">Pemilik cukup kata sandinya. Teman undangan: pakai nama dan kata sandi yang kamu buat sendiri.</p>
     <button class="enter" type="submit" id="enter">Masuk Terminal</button>
   </form>
+  <a href="/undangan/daftar" style="display:flex;min-height:54px;align-items:center;justify-content:center;margin-top:12px;border:1px solid #3A3A3C;border-radius:12px;background:#2C2C2E;color:#fff;font-weight:700;text-decoration:none">Punya kode undangan? Buat akun</a>
   <div class="foot">
     Sekali masuk, sesi <b>pemilik 30 hari · tamu 7 hari</b> di perangkat ini.<br>
     Bisa keluar kapan pun dari dalam terminal.
@@ -3047,16 +3402,23 @@ function handleLoginPost(req, res) {
     if (size > 4096) { tooBig = true; return; }
     chunks.push(chunk);
   });
-  req.on('end', () => {
+  req.on('end', async () => {
     if (tooBig) { sendLogin(req, res, 413, 'Kiriman terlalu besar.'); return; }
-    let password = '';
+    let password = ''; let username = '' /* RAK 26 */;
     try {
-      password = new URLSearchParams(Buffer.concat(chunks).toString('utf8')).get('password') || '';
+      const formulir = new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+      password = formulir.get('password') || '';
+      username = formulir.get('username') || '';
     } catch (_) { password = ''; }
     /* RAK 25: pemilik diperiksa dulu, lalu tamu. Pesan gagal tetap
        umum — tidak membocorkan kata sandi mana yang ada. */
-    const peran = passwordMatches(password, TERMINAL_PASSWORD) ? 'pemilik'
+    let peran = passwordMatches(password, TERMINAL_PASSWORD) ? 'pemilik'
       : (passwordMatches(password, GUEST_PASSWORD) ? 'tamu' : null);
+    /* RAK 26: akun undangan — nama + kata sandi sendiri. Pesan gagal
+       di bawah tetap satu untuk nama tak ada, sandi salah, dan akun
+       dimatikan. */
+    const akun = peran ? null : await periksaAkunLogin(username, password);
+    if (akun) peran = 'tamu';
     if (!peran) {
       recordAuthFailure(ip, Date.now());
       const nowBlocked = authBlockedSeconds(ip, Date.now());
@@ -3071,10 +3433,11 @@ function handleLoginPost(req, res) {
       return;
     }
     authFails.delete(ip); // login benar mengosongkan hitungan gagal IP ini
+    if (akun) { akun.terakhirMasuk = Date.now(); simpanAkunData(); } /* RAK 26 */
     res.writeHead(303, {
       Location: '/',
       'Cache-Control': 'no-store',
-      'Set-Cookie': sessionCookieHeader(req, makeSessionToken(Date.now(), peran), (peran === 'tamu' ? GUEST_SESSION_MS : SESSION_MS) / 1000),
+      'Set-Cookie': sessionCookieHeader(req, (akun ? makeAccountToken(Date.now(), akun) : makeSessionToken(Date.now(), peran)), (peran === 'tamu' ? GUEST_SESSION_MS : SESSION_MS) / 1000),
     });
     res.end();
   });
@@ -3399,6 +3762,14 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
       res.end();
       return;
     }
+    /* RAK 26: penukaran kode undangan — satu-satunya pintu akun baru,
+       berem tebakan yang sama dengan login. Tanpa kode sah dari
+       pemilik, halaman ini tidak melahirkan apa pun. */
+    if (url.pathname === '/undangan/daftar') {
+      if (req.method === 'POST') { handleDaftarPost(req, res); return; }
+      if (req.method === 'GET' || req.method === 'HEAD') { kirimHalamanUndangan(req, res, 200, daftarPage('')); return; }
+      req.resume(); sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return;
+    }
     if (!authorized(req)) {
       // Semua rute lain terkunci: halaman dialihkan ke login, data dan
       // streaming dibalas 401 agar tidak ada angka yang bocor.
@@ -3434,9 +3805,11 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
   /* RAK 25: halaman menanyakan perannya ke server (cookie HttpOnly
      tidak terbaca skrip). Hanya peran + apakah pintu tamu hidup. */
   if (url.pathname === '/api/sesi') {
-    sendJson(res, 200, { ok: true, peran: sessionRole(req), tamuAktif: Boolean(GUEST_PASSWORD) });
+    const akunSesi = sessionAccount(req); sendJson(res, 200, { ok: true, peran: sessionRole(req), tamuAktif: Boolean(GUEST_PASSWORD), nama: akunSesi ? akunSesi.nama : '' }); /* RAK 26 */
     return;
   }
+
+  if (tanganiUndanganPemilik(req, res, url)) return; /* RAK 26 */
 
   if (url.pathname === '/healthz' && sessionRole(req) === 'tamu') {
     sendJson(res, 200, { ok: true }); /* rincian dalam server bukan urusan tamu */

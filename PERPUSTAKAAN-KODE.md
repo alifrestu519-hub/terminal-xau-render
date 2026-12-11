@@ -31,6 +31,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | menu / halaman sendiri / lipat panel | RAK 16/12b/23 | penanda raknya |
 | warna / font / logo orca | RAK 11g/11h/22b/22c | penanda raknya |
 | server lambat / CDN / cache / keamanan | RAK 24 + 02 | `RAK 24`, `setSecurityHeaders` |
+| undangan / kode sekali pakai / akun teman / matikan akun / volume / akun hilang | RAK 26 | `RAK 26`, `tanganiUndanganPemilik`, `handleDaftarPost`, `akunDariToken`, `DATA_DIR` |
 | FAQ sebelum login / orang ragu / tulisan kecil login / disclaimer login | RAK 01b | `RAK 01b`, `loginInfo`, `.faq-butir`, `.login-disclaimer` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
@@ -698,9 +699,58 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
 - Perintah: "FAQ", "sebelum login", "orang ragu", "tulisan kecil",
   "rinciannya lengkap", "disclaimer login".
 
+### RAK 26 — Undangan sekali pakai + akun sendiri (11 Des 2026 malam, Restu: "kita buat itu aja nanti bila ada teman yang mau analisis")
+- Fungsi: pagar bot/akun ganda tanpa pendaftaran bebas. Pemilik membuat
+  kode `RGJ-XXXX-XXXX` di `/undangan` (catatan untuk siapa, 24 jam,
+  sekali pakai, bisa dicabut, maks 20 aktif, kode hanya tampil sekali
+  + kartu salin textarea); teman menukarnya di `/undangan/daftar`
+  jadi akun sendiri (nama unik 3-24, nama pemilik/terminal dilarang,
+  kata sandi sendiri >=8, scrypt N=16384 bergaram per akun) dan
+  langsung masuk sebagai TAMU RAK 25. Panel pemilik: daftar akun,
+  terakhir masuk, matikan/hidupkan, undangan terakhir + statusnya.
+- Keamanan: kode disimpan hanya HMAC-nya (kunci turunan kata sandi
+  pemilik), kata sandi mentah tidak pernah disimpan; token sesi akun
+  v3 membawa id + versi sesi dan diperiksa ke daftar akun hidup tiap
+  permintaan, jadi mematikan akun menggugurkan sesi yang sedang jalan
+  seketika dan cookie lama tetap gugur sesudah dihidupkan; kode
+  diperiksa ulang sesudah scrypt lambat (dua kiriman bersamaan tidak
+  melahirkan dua akun); tebakan kode + login satu rem IP RAK 01;
+  pesan gagal satu untuk kode salah/hangus/kedaluwarsa/dicabut dan
+  untuk nama tak ada/sandi salah/akun mati (scrypt bayangan tetap
+  jalan agar lama jawaban tidak membocorkan nama); tamu 404 di panel
+  maupun API, POST tamu tetap tertahan RAK 25; same-origin di semua
+  POST. Kata sandi tamu bersama RAK 25 tetap cadangan.
+- Penyimpanan: satu berkas `akun-undangan.json` (atomik tmp+rename,
+  0600, rusak disingkirkan utuh) di `TERMINAL_DATA_DIR` ->
+  `RAILWAY_VOLUME_MOUNT_PATH` -> `./data-lokal` (di .gitignore, repo
+  publik). TANPA volume Railway cakramnya sementara: akun hilang tiap
+  deploy dan panel memperingatkan terang-terangan (`DATA_AWET`).
+  Resmi Railway (docs.railway.com/pricing/plans + /volumes, dicek
+  11 Des 2026): volume $0,15/GB/bulan, Trial/Free maks 0,5 GB
+  (+-US$0,08/bulan dari hibah), Hobby 5 GB; Postgres Railway =
+  service + volume + RAM/CPU sendiri, jauh lebih mahal untuk satu
+  berkas kecil. Volume = satu replika (memang keadaan kita).
+- Berkas: `server.js` penanda RAK 26 (`UNDANGAN_MS`, `DATA_DIR`,
+  `simpanAkunData`, `kodeAcak`, `periksaAkunLogin`, `akunDariToken`,
+  `daftarPage`, `handleDaftarPost`, `panelUndanganPage`,
+  `tanganiUndanganPemilik`, cabang v3 di `sessionRole`, akun di
+  `handleLoginPost`, nama di `/api/sesi`); `index.html`
+  `rgjMenuUndangan` (hanya dibuka untuk pemilik); `.gitignore`.
+- Jangan disentuh: jangan buka pendaftaran bebas; jangan simpan kode
+  atau kata sandi mentah; jangan longgarkan peran akun dari tamu;
+  jangan hapus peringatan belum-awet sebelum volume terbukti.
+- Uji: `~/workspace/tools/playwright-shots/uji-undangan.mjs` 44/44
+  (dua peran, kode hangus/kedaluwarsa/dicabut, nama kembar tidak
+  menghanguskan, akun dimatikan = sesi gugur, restart awet, rem 429,
+  HP 320/390) + keadaan Railway tanpa volume `awet:false` + uji lama
+  `uji-tamu-server.mjs` semua lolos. Tangkapan `uji/rak26-*.png`.
+- Perintah: "undangan", "kode sekali pakai", "akun teman", "matikan
+  akun", "bot", "akun ganda", "volume", "akun hilang".
+
+
 ## Aturan menambah rak baru
 
-1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 26, 27, …).
+1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 27, 28, …).
    Fitur kecil yang menempel fitur lama masuk rak lama, cukup tambah baris di rak itu.
 2. Pasang penanda persis format ini di awal bloknya, di tiap berkas yang disentuh:
    `/* RAK 16 — NAMA RAK (ringkas) */`
