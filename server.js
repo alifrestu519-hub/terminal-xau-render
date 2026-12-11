@@ -344,7 +344,7 @@ function connectMetaApiSocket() {
    agar tidak membanjiri OKX. Data tidak dikarang: gagal = error jujur,
    atau cache lama ditandai stale dengan waktu ambil aslinya. */
 const FUT_INSTS = ['BTC-USDT-SWAP', 'ETH-USDT-SWAP', 'SOL-USDT-SWAP', 'DOGE-USDT-SWAP', 'HYPE-USDT-SWAP'];
-const FUT_BARS = { '1m': 1, '5m': 1, '15m': 1, '1H': 1 };
+const FUT_BARS = { '1m': 1, '5m': 1, '15m': 1, '30m': 1, '1H': 1, '1D': 1 }; /* 30m/1D untuk grafik utama */
 const futCache = new Map(); // key -> {at, payload}
 const futInflight = new Map(); // key -> Promise
 
@@ -402,7 +402,7 @@ function futTickers() {
 
 function futCandles(inst, bar) {
   return futProxy('candles:' + inst + ':' + bar, 10000, async () => {
-    const j = await okxGetJson('/api/v5/market/candles?instId=' + encodeURIComponent(inst) + '&bar=' + encodeURIComponent(bar) + '&limit=120');
+    const j = await okxGetJson('/api/v5/market/candles?instId=' + encodeURIComponent(inst) + '&bar=' + encodeURIComponent(bar) + '&limit=300');
     const rows = j && j.data;
     if (!Array.isArray(rows) || rows.length < 2) throw new Error('candle kosong ' + inst);
     return { ok: true, source: 'OKX Perp via server', fetchedAt: new Date().toISOString(), instId: inst, bar, data: rows };
@@ -417,7 +417,7 @@ function futCandles(inst, bar) {
    cache singkat + dedupe lewat futProxy yang sama, error jujur atau
    cache lama ditandai stale. Jalur terpisah dari OKX: 5 koin lama dan
    indeksnya tidak tersentuh. */
-const EVAA_BARS = { '1m': '1m', '5m': '5m', '15m': '15m', '1H': '1h' };
+const EVAA_BARS = { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1H': '1h', '1D': '1d' };
 
 function gateGetJson(pathname) {
   return new Promise((resolve, reject) => {
@@ -476,7 +476,7 @@ function evaaTicker() {
 
 function evaaCandles(bar) {
   return futProxy('evaa:candles:' + bar, 10000, async () => {
-    const j = await gateGetJson('/api/v4/futures/usdt/candlesticks?contract=EVAA_USDT&interval=' + EVAA_BARS[bar] + '&limit=120');
+    const j = await gateGetJson('/api/v4/futures/usdt/candlesticks?contract=EVAA_USDT&interval=' + EVAA_BARS[bar] + '&limit=300');
     if (!Array.isArray(j) || j.length < 2) throw new Error('candle EVAA kosong');
     /* Gate: {t detik, o,h,l,c} menaik. Halaman membaca baris OKX
        [ts ms, o, h, l, c] menurun lalu membaliknya — samakan bentuknya. */
@@ -784,7 +784,7 @@ function aSwings(bars, price) {
   const rapih = (arr, desc) => {
     const out = [];
     arr.sort((x, y) => desc ? y.p - x.p : x.p - y.p);
-    for (const s of arr) if (!out.some((o) => Math.abs(o.p - s.p) < 0.5)) out.push(s);
+    for (const s of arr) if (!out.some((o) => Math.abs(o.p - s.p) < Math.max(0.5, Math.abs(price) * 0.0008))) out.push(s);
     return out.slice(0, 3);
   };
   return { sup: rapih(sup, true), res: rapih(res, false) };
@@ -907,6 +907,44 @@ async function agentEmas(a, modes) {
     blocks.push(aNote('Bandingkan sendiri antar-timeframe; tabel ini data, bukan label arah. Uji lama kita membuktikan label arah otomatis belum layak dipercaya.'));
   }
 
+
+  const modeMendalam = modes.filter((m) => ['mendalam', 'mendalam-ringkas', 'struktur', 'skenario', 'volatilitas', 'sesi-banding', 'korelasi', 'waspada'].includes(m));
+  if (modeMendalam.length) {
+    let price = mid;
+    if (price == null) {
+      const acuan = await aLoadTfs(['M15'], sources, dataUsed, null);
+      if (acuan.M15) {
+        price = acuan.M15.m.bar.c;
+        blocks.push(aNote('Tick live belum masuk, jadi harga acuan analisis ini tutup candle M15 terakhir ' + aNum(price) + ' — bukan harga sekarang.'));
+      }
+    }
+    if (price == null) blocks.push(aBlock('Harga acuan tidak ada sama sekali, analisis mendalam tidak kukarang.'));
+    else {
+      if (modes.includes('waspada')) blocks.push(...await askWatchBlocks(sources, dataUsed, facts, price, tick));
+      if (modes.includes('mendalam') || modes.includes('mendalam-ringkas')) {
+        blocks.push(...await askDeepBlocks(sources, dataUsed, facts, price, !modes.includes('mendalam')));
+      }
+      const perluTf = modes.some((m) => ['struktur', 'skenario', 'sesi-banding'].includes(m));
+      if (perluTf) {
+        const d = await aLoadTfs([...new Set([a.tf, 'M15'])], sources, dataUsed, price);
+        if (modes.includes('struktur')) {
+          blocks.push(...(d[a.tf] ? askStructureBlocks(a.tf, d[a.tf].bars, price)
+            : [aBlock('Candle ' + a.tf + ' gagal, struktur swing tidak dikarang.')]));
+        }
+        if (modes.includes('skenario')) {
+          blocks.push(...(d[a.tf] ? askScenarioBlocks(a.tf, d[a.tf].bars, price, facts, tick.spread)
+            : [aBlock('Candle ' + a.tf + ' gagal, peta skenario tidak dikarang.')]));
+        }
+        if (modes.includes('sesi-banding')) {
+          blocks.push(...(d.M15 ? askSessionCompareBlocks(d.M15.bars)
+            : [aBlock('Candle M15 gagal, perbandingan sesi tidak dikarang.')]));
+        }
+      }
+      if (modes.includes('volatilitas')) blocks.push(...await askVolatilityBlocks(a, sources, dataUsed, facts, price, tick.spread));
+      if (modes.includes('korelasi')) blocks.push(...await askCorrelationBlocks(sources, dataUsed, facts, price));
+    }
+  }
+
   if (modes.includes('sesi')) {
     const sesi = aSessions();
     facts.sesiHidup = sesi.filter((s) => s.open).map((s) => s.name);
@@ -1027,6 +1065,330 @@ async function askOutsideBlocks(sources, dataUsed, facts, ringkas) {
   return blocks;
 }
 
+/* ---------- ANALISIS MENDALAM (11 Des 2026, permintaan Restu) ----------
+   Pertanyaan mencakup data besar, bukan itu-itu saja: keselarasan
+   multi-timeframe, struktur swing, peta skenario level, volatilitas
+   dibanding normalnya, perbandingan sesi, korelasi harian emas dengan
+   dolar/perak/minyak/bursa, daftar kewaspadaan, dan briefing sesi.
+   Semua dihitung dari candle dan feed yang sama-sama ber-whitelist;
+   tidak ada label arah, tidak ada peluang karangan, tidak ada ramalan.
+   "Skenario" = peta level nyata: bila candle tutup di atas/bawah level
+   ini, level nyata berikutnya di sana — bukan janji harga ke sana. */
+function aAtrWindow(bars, end) {
+  if (!bars || end < 14 || end > bars.length) return null;
+  let sum = 0;
+  for (let i = end - 14; i < end; i++) {
+    const c = bars[i], pc = bars[i - 1].c;
+    sum += Math.max(c.h - c.l, Math.abs(c.h - pc), Math.abs(c.l - pc));
+  }
+  return sum / 14;
+}
+function aPivots(bars) {
+  const highs = [], lows = [];
+  for (let i = 2; i < bars.length - 2; i++) {
+    const c = bars[i];
+    if (c.h >= bars[i-1].h && c.h >= bars[i-2].h && c.h > bars[i+1].h && c.h > bars[i+2].h) highs.push({ p: c.h, t: c.t });
+    if (c.l <= bars[i-1].l && c.l <= bars[i-2].l && c.l < bars[i+1].l && c.l < bars[i+2].l) lows.push({ p: c.l, t: c.t });
+  }
+  return { highs, lows };
+}
+function aMetrics(bars, price) {
+  const b = bars[bars.length - 1];
+  const gerak = (n) => bars.length > n ? b.c - bars[bars.length - 1 - n].c : null;
+  return { bar: b, e9: aEma(bars, 9), e21: aEma(bars, 21), rsi: aRsi(bars),
+    atr: aAtr(bars), atrLalu: aAtrWindow(bars, bars.length - 14),
+    g10: gerak(10), g20: gerak(20), price: price != null ? price : b.c };
+}
+async function aLoadTfs(tfs, sources, dataUsed, price) {
+  const hasil = await Promise.all(tfs.map((tf) => aSafe(askXauCandles(tf))));
+  const out = {};
+  tfs.forEach((tf, i) => {
+    const r = hasil[i];
+    if (!r.ok) { sources.push(aSource('Candle ' + tf + ' biquote', null, 0, false, r.error)); out[tf] = null; return; }
+    sources.push(aSource('Candle ' + tf + ' biquote', r.data.fetchedAt, 3 * 60000, r.data.stale));
+    if (!dataUsed.some((d) => d.includes('candle ' + tf))) dataUsed.push('candle ' + tf + ' (' + r.data.bars.length + ' bar)');
+    const bars = aClosed(r.data.bars);
+    out[tf] = { bars, m: aMetrics(bars, price) };
+  });
+  return out;
+}
+function aDiAtas(price, v) { return v == null ? '—' : (price >= v ? 'di atas' : 'di bawah') + ' ' + aNum(Math.abs(price - v)); }
+
+async function askDeepBlocks(sources, dataUsed, facts, price, ringkas) {
+  const tfs = ['M1', 'M5', 'M15', 'M30', 'H1', 'D1'];
+  const d = await aLoadTfs(tfs, sources, dataUsed, price);
+  const hidup = tfs.filter((tf) => d[tf]);
+  if (!hidup.length) return [aBlock('Semua candle timeframe gagal diambil — analisis mendalam tidak kukarang.')];
+  const hitung = (fn) => hidup.filter((tf) => fn(d[tf].m)).length;
+  const atasE21 = hitung((m) => m.e21 != null && m.price >= m.e21);
+  const e9Atas = hitung((m) => m.e9 != null && m.e21 != null && m.e9 >= m.e21);
+  const rsiTinggi = hidup.filter((tf) => d[tf].m.rsi != null && d[tf].m.rsi >= 70);
+  const rsiRendah = hidup.filter((tf) => d[tf].m.rsi != null && d[tf].m.rsi <= 30);
+  facts.selarasE21 = atasE21 + '/' + hidup.length;
+  const blocks = [aBlock('Keselarasan ' + hidup.length + ' timeframe terhadap harga ' + aNum(price) + ' — hitungan data, bukan label arah:')];
+  blocks.push(aRows([
+    ['Harga vs EMA21', 'di atas di ' + atasE21 + ' dari ' + hidup.length + ' TF · di bawah di ' + (hidup.length - atasE21) + ' TF'],
+    ['EMA9 vs EMA21', 'EMA9 di atas di ' + e9Atas + ' TF · di bawah di ' + (hidup.length - e9Atas) + ' TF'],
+    ['RSI wilayah tinggi (≥70)', rsiTinggi.length ? rsiTinggi.map((tf) => tf + ' ' + aNum(d[tf].m.rsi, 1)).join(' · ') : 'tidak ada'],
+    ['RSI wilayah rendah (≤30)', rsiRendah.length ? rsiRendah.map((tf) => tf + ' ' + aNum(d[tf].m.rsi, 1)).join(' · ') : 'tidak ada'],
+  ]));
+  blocks.push({ type: 'table', head: ['TF', 'Tutup', '20 candle', 'vs EMA21', 'RSI', 'ATR'],
+    rows: tfs.map((tf) => d[tf] ? [tf, aNum(d[tf].m.bar.c), aSigned(d[tf].m.g20), aDiAtas(d[tf].m.price, d[tf].m.e21), aNum(d[tf].m.rsi, 1), aNum(d[tf].m.atr)]
+      : [tf, 'gagal', '—', '—', '—', '—']) });
+  const kecil = ['M1', 'M5', 'M15'].filter((tf) => d[tf]), besar = ['M30', 'H1', 'D1'].filter((tf) => d[tf]);
+  const sisi = (arr) => arr.length ? arr.filter((tf) => d[tf].m.e21 != null && d[tf].m.price >= d[tf].m.e21).length / arr.length : null;
+  const sk = sisi(kecil), sb = sisi(besar);
+  if (sk != null && sb != null) {
+    blocks.push(aNote(Math.abs(sk - sb) < 0.34
+      ? 'Timeframe kecil dan besar sedang bercerita mirip soal posisi harga terhadap EMA21 — peta lebih bersih dibaca, tetap bukan jaminan lanjut.'
+      : 'Timeframe kecil dan besar sedang TIDAK sepakat soal posisi harga terhadap EMA21. Di keadaan begini sinyal candle kecil paling sering menipu; level timeframe besar lebih layak jadi pagar.'));
+  }
+  if (!ringkas) {
+    for (const tf of ['M15', 'H1']) {
+      if (!d[tf]) continue;
+      const sw = aSwings(d[tf].bars, price);
+      blocks.push(aRows([
+        ['Level ' + tf + ' di atas', sw.res.length ? sw.res.map((s) => aNum(s.p) + ' (' + aSigned(s.p - price) + ')').join(' · ') : 'tidak ada swing jelas'],
+        ['Level ' + tf + ' di bawah', sw.sup.length ? sw.sup.map((s) => aNum(s.p) + ' (' + aSigned(s.p - price) + ')').join(' · ') : 'tidak ada swing jelas'],
+      ]));
+    }
+  }
+  return blocks;
+}
+
+function askStructureBlocks(tf, bars, price) {
+  const { highs, lows } = aPivots(bars);
+  const cap = (arr, naik, turun) => arr.slice(-4).map((s, i, a4) => {
+    const sebelum = i === 0 ? arr[arr.length - 5] : a4[i - 1];
+    const label = !sebelum ? '' : ' ' + (s.p > sebelum.p ? naik : s.p < sebelum.p ? turun : 'sama');
+    return aNum(s.p) + label + ' (' + aWibDate(s.t) + ')';
+  }).join(' → ');
+  const m = aMetrics(bars, price);
+  const b = m.bar, badan = Math.abs(b.c - b.o), rentang = b.h - b.l;
+  const sumbuAtas = b.h - Math.max(b.o, b.c), sumbuBawah = Math.min(b.o, b.c) - b.l;
+  const blocks = [aBlock('Struktur swing ' + tf + ' dari pivot nyata (2 candle tiap sisi). HH/HL = puncak/lembah lebih tinggi dari sebelumnya, LH/LL = lebih rendah:')];
+  blocks.push(aRows([
+    ['Puncak terakhir', highs.length ? cap(highs, 'HH', 'LH') : 'belum ada pivot jelas'],
+    ['Lembah terakhir', lows.length ? cap(lows, 'HL', 'LL') : 'belum ada pivot jelas'],
+    ['Harga sekarang', aNum(price) + (highs.length && lows.length
+      ? ' · di antara lembah ' + aNum(lows[lows.length - 1].p) + ' dan puncak ' + aNum(highs[highs.length - 1].p) + ' terakhir' : '')],
+    ['Candle tertutup terakhir', 'badan ' + aNum(badan) + ' dari rentang ' + aNum(rentang) +
+      (rentang > 0 ? ' (' + Math.round(badan / rentang * 100) + '%)' : '') + ' · sumbu atas ' + aNum(sumbuAtas) + ' · sumbu bawah ' + aNum(sumbuBawah)],
+    ['ATR14 ' + tf, aNum(m.atr) + ' · rentang candle terakhir ' + (m.atr ? aNum(rentang / m.atr, 2) + '× ATR' : '—')],
+  ]));
+  const h2 = highs.slice(-2), l2 = lows.slice(-2);
+  if (h2.length === 2 && l2.length === 2) {
+    const puncakNaik = h2[1].p > h2[0].p, lembahNaik = l2[1].p > l2[0].p;
+    blocks.push(aNote(puncakNaik && lembahNaik ? 'Dua pivot terakhir sama-sama bergeser ke atas (HH + HL). Itu catatan struktur yang sudah terjadi, bukan janji pivot berikutnya.'
+      : !puncakNaik && !lembahNaik ? 'Dua pivot terakhir sama-sama bergeser ke bawah (LH + LL). Itu catatan struktur yang sudah terjadi, bukan janji pivot berikutnya.'
+      : 'Puncak dan lembah terakhir bergerak berlawanan — struktur sedang menyempit atau melebar, bukan tangga rapi. Level pivot terakhir jadi pagar peta yang paling jujur.'));
+  }
+  return blocks;
+}
+
+function askScenarioBlocks(tf, bars, price, facts, spread) {
+  const m = aMetrics(bars, price);
+  const sw = aSwings(bars, price);
+  const atas = sw.res.map((s) => ({ p: s.p, nama: 'swing ' + tf }));
+  const bawah = sw.sup.map((s) => ({ p: s.p, nama: 'swing ' + tf }));
+  if (facts.dayHigh != null && facts.dayHigh > price) atas.push({ p: facts.dayHigh, nama: 'tertinggi hari ini' });
+  if (facts.dayLow != null && facts.dayLow < price) bawah.push({ p: facts.dayLow, nama: 'terendah hari ini' });
+  if (m.e21 != null) (m.e21 > price ? atas : bawah).push({ p: m.e21, nama: 'EMA21 ' + tf });
+  const rapih = (arr, desc) => {
+    const out = [];
+    arr.sort((x, y) => desc ? y.p - x.p : x.p - y.p);
+    for (const s of arr) if (!out.some((o) => Math.abs(o.p - s.p) < 0.5)) out.push(s);
+    return out.slice(0, 4);
+  };
+  const A = rapih(atas, false), B = rapih(bawah, true);
+  const atr = m.atr;
+  const jarak = (s) => aNum(s.p) + ' ' + s.nama + ' · ' + aSigned(s.p - price) + (atr ? ' (' + aNum(Math.abs(s.p - price) / atr, 2) + '× ATR)' : '');
+  const blocks = [aBlock('Peta skenario ' + tf + ' dari level nyata di sekitar ' + aNum(price) + '. Ini peta, bukan ramalan — tidak ada persen peluang yang kukarang:')];
+  blocks.push(aRows([
+    ['Tangga di atas', A.length ? A.map(jarak).join('  |  ') : 'tidak ada level jelas di atas pada data ini'],
+    ['Tangga di bawah', B.length ? B.map(jarak).join('  |  ') : 'tidak ada level jelas di bawah pada data ini'],
+    ['Penggaris gerak', '1× ATR ' + tf + ' = ' + aNum(atr) + ' · spread sekarang ' + aNum(spread, 3)],
+  ]));
+  if (A[0] && B[0]) {
+    blocks.push(aRows([
+      ['Selagi di tengah', 'harga terjepit ' + aNum(B[0].p) + ' — ' + aNum(A[0].p) + ', lebar ' + aNum(A[0].p - B[0].p) +
+        (atr ? ' (' + aNum((A[0].p - B[0].p) / atr, 1) + '× ATR)' : '') + '. Di tengah peta, jarak ke dua pagar sama-sama nyata.'],
+      ['Bila candle ' + tf + ' tutup di atas ' + aNum(A[0].p), (A[1] ? 'level nyata berikutnya ' + jarak(A[1]) : 'tidak ada swing berikutnya di data ini — wilayah tanpa pagar terdekat') +
+        '. Tutup candle lebih berarti daripada sumbu sesaat, tapi tetap bukan bukti lanjut.'],
+      ['Bila candle ' + tf + ' tutup di bawah ' + aNum(B[0].p), (B[1] ? 'level nyata berikutnya ' + jarak(B[1]) : 'tidak ada swing berikutnya di data ini — wilayah tanpa pagar terdekat') +
+        '. Sama: peta berubah, arah berikutnya tidak dijanjikan.'],
+    ]));
+    facts.petaAtas = A[0].p; facts.petaBawah = B[0].p;
+  }
+  blocks.push(aNote('Cara memakai peta ini dengan aman: tentukan dulu level mana yang membatalkan rencanamu dan berapa rugi di sana (tanya "risiko berdasarkan ATR, saldo … risiko …%"), baru bicara entry. Urutan terbalik adalah sumber rugi paling umum.'));
+  return blocks;
+}
+
+async function askVolatilityBlocks(a, sources, dataUsed, facts, price, spread) {
+  const d = await aLoadTfs([...new Set([a.tf, 'M15', 'H1', 'D1'])], sources, dataUsed, price);
+  const blocks = [aBlock('Volatilitas dibanding normalnya sendiri — ATR14 sekarang melawan ATR14 empat belas candle sebelumnya:')];
+  const rows = [];
+  for (const tf of Object.keys(d)) {
+    if (!d[tf]) { rows.push([tf, 'gagal diambil']); continue; }
+    const m = d[tf].m;
+    const rasio = m.atr && m.atrLalu ? m.atr / m.atrLalu : null;
+    rows.push(['ATR ' + tf, aNum(m.atr) + ' · sebelumnya ' + aNum(m.atrLalu) +
+      (rasio ? ' · ' + aNum(rasio, 2) + '× ' + (rasio >= 1.25 ? 'MELEBAR' : rasio <= 0.8 ? 'menyempit' : 'biasa saja') : ''),
+      rasio >= 1.25 ? 'neg' : '']);
+  }
+  if (facts.dayHigh != null && d.D1 && d.D1.m.atr) {
+    const rentang = facts.dayHigh - facts.dayLow;
+    rows.push(['Rentang hari ini', aNum(rentang) + ' = ' + aNum(rentang / d.D1.m.atr, 2) + '× ATR harian (' + aNum(d.D1.m.atr) + ')' +
+      (rentang / d.D1.m.atr >= 1 ? ' · hari ini sudah bergerak sejauh hari biasa penuh' : ' · masih di bawah gerak hari biasa')]);
+  }
+  if (spread != null && d.M15 && d.M15.m.atr) {
+    rows.push(['Spread vs gerak', 'spread ' + aNum(spread, 3) + ' = ' + aNum(spread / d.M15.m.atr * 100, 1) + '% dari 1× ATR M15']);
+  }
+  blocks.push(aRows(rows));
+  blocks.push(aNote('ATR melebar berarti SL jarak tetap jadi lebih mudah tersentuh dan lot yang sama berisiko lebih besar; ATR menyempit sering mendahului gerak, tapi tidak memberi tahu ke mana. Keduanya alasan menyesuaikan ukuran, bukan alasan menebak arah.'));
+  return blocks;
+}
+
+const ASK_SESSION_DEFS = [
+  { name: 'Asia · Tokyo', tz: 'Asia/Tokyo', openH: 9, closeH: 18 },
+  { name: 'London', tz: 'Europe/London', openH: 8, closeH: 17 },
+  { name: 'New York', tz: 'America/New_York', openH: 8, closeH: 17 },
+];
+function aLocalParts(tz, ts) {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(ts));
+  const o = {}; parts.forEach((p) => { o[p.type] = p.value; });
+  return { weekday: o.weekday, tanggal: o.year + '-' + o.month + '-' + o.day, mins: (Number(o.hour) % 24) * 60 + Number(o.minute) };
+}
+function askSessionCompareBlocks(bars) {
+  const akhir = bars[bars.length - 1].t;
+  const blocks = [aBlock('Perbandingan sesi dari candle M15 — kejadian TERAKHIR tiap sesi, tidak mencampur dua hari (data sampai ' + aWibDate(akhir) + '). Jam tumpang tindih dihitung di kedua sesi, apa adanya:')];
+  const rows = ASK_SESSION_DEFS.map((def) => {
+    /* Kelompokkan per tanggal kota sesi lalu ambil yang paling baru:
+       24 jam mentah mencampur ekor sesi kemarin dengan sesi hari ini
+       dan geraknya jadi bohong (tertangkap saat uji 11 Des). */
+    const perTanggal = new Map();
+    for (const b of bars) {
+      const l = aLocalParts(def.tz, b.t);
+      if (!['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(l.weekday) || l.mins < def.openH * 60 || l.mins >= def.closeH * 60) continue;
+      if (!perTanggal.has(l.tanggal)) perTanggal.set(l.tanggal, []);
+      perTanggal.get(l.tanggal).push(b);
+    }
+    const tanggal = [...perTanggal.keys()].sort().pop();
+    const isi = tanggal ? perTanggal.get(tanggal) : [];
+    if (!isi.length) return [def.name, 'tidak ada candle sesi ini pada data M15 yang ada'];
+    const h = Math.max(...isi.map((b) => b.h)), l = Math.min(...isi.map((b) => b.l));
+    const gerak = isi[isi.length - 1].c - isi[0].o;
+    const rata = isi.reduce((s, b) => s + (b.h - b.l), 0) / isi.length;
+    return [def.name, aWibDate(isi[0].t) + ' · gerak ' + aSigned(gerak) + ' · rentang ' + aNum(l) + '—' + aNum(h) + ' (lebar ' + aNum(h - l) + ')' +
+      ' · rata-rata candle ' + aNum(rata) + ' · ' + isi.length + ' candle', aCls(gerak)];
+  });
+  blocks.push(aRows(rows));
+  blocks.push(aNote('Satu hari bukan hukum: sesi yang paling liar kemarin belum tentu paling liar hari ini, apalagi bila ada berita besar. Pakai ini untuk memilih jam jaga dan lebar SL, bukan arah.'));
+  return blocks;
+}
+
+function askOutsideDaily() {
+  return futProxy('ask:outside-daily', 30 * 60000, async () => {
+    const cfgs = ASK_OUTSIDE.filter((c) => ['DXY', 'XAGUSD', 'USOIL', 'US500', 'EURUSD'].includes(c.sym));
+    const items = await Promise.all(cfgs.map(async (cfg) => {
+      try {
+        const text = await httpsGetText('biquote.io', '/api/' + cfg.sym + '/ohlc?interval=1d&limit=45', 'biquote');
+        const j = JSON.parse(text);
+        const bars = (j.bars || []).map((b) => ({ t: Date.parse(b.openTime), c: Number(b.close) }))
+          .filter((b) => Number.isFinite(b.t) && Number.isFinite(b.c) && b.c > 0).sort((x, y) => x.t - y.t);
+        if (bars.length < 10) throw new Error('candle harian kurang');
+        return { ...cfg, ok: true, bars };
+      } catch (err) { return { ...cfg, ok: false, error: String(err && err.message || err).slice(0, 100) }; }
+    }));
+    if (!items.some((i) => i.ok)) throw new Error('semua candle harian luar gagal');
+    return { ok: true, source: 'candle harian biquote via server', fetchedAt: new Date().toISOString(), items };
+  });
+}
+function aPearson(xs, ys) {
+  const n = xs.length;
+  if (n < 8) return null;
+  const mx = xs.reduce((s, v) => s + v, 0) / n, my = ys.reduce((s, v) => s + v, 0) / n;
+  let num = 0, dx = 0, dy = 0;
+  for (let i = 0; i < n; i++) { num += (xs[i] - mx) * (ys[i] - my); dx += (xs[i] - mx) ** 2; dy += (ys[i] - my) ** 2; }
+  return dx > 0 && dy > 0 ? num / Math.sqrt(dx * dy) : null;
+}
+async function askCorrelationBlocks(sources, dataUsed, facts, price) {
+  const [xau, luar] = await Promise.all([aSafe(askXauCandles('D1')), aSafe(askOutsideDaily())]);
+  if (!xau.ok || !luar.ok) {
+    sources.push(aSource('Candle harian korelasi', null, 0, false, (xau.ok ? luar : xau).error));
+    return [aBlock('Candle harian untuk korelasi gagal diambil (' + (xau.ok ? luar : xau).error + '). Angka korelasi tidak kukarang.')];
+  }
+  sources.push(aSource('Candle D1 biquote', xau.data.fetchedAt, 3 * 60000, xau.data.stale));
+  sources.push(aSource('Candle harian luar biquote', luar.data.fetchedAt, 60 * 60000, luar.data.stale));
+  dataUsed.push('candle harian emas + dolar/perak/minyak/bursa');
+  const hariKey = (t) => new Date(t).toISOString().slice(0, 10);
+  const petaEmas = new Map(aClosed(xau.data.bars).map((b) => [hariKey(b.t), b.c]));
+  const baca = (r) => r == null ? 'data kurang'
+    : (r <= -0.6 ? 'berlawanan kuat' : r <= -0.3 ? 'berlawanan sedang' : r < 0.3 ? 'lemah / tidak jelas' : r < 0.6 ? 'searah sedang' : 'searah kuat');
+  const rows = luar.data.items.map((i) => {
+    if (!i.ok) return [i.label, 'gagal diambil — tidak dikarang', 'neg'];
+    const pasangan = i.bars.filter((b) => petaEmas.has(hariKey(b.t)))
+      .map((b) => ({ x: petaEmas.get(hariKey(b.t)), y: b.c }));
+    const rx = [], ry = [];
+    for (let k = 1; k < pasangan.length; k++) {
+      rx.push((pasangan[k].x - pasangan[k-1].x) / pasangan[k-1].x);
+      ry.push((pasangan[k].y - pasangan[k-1].y) / pasangan[k-1].y);
+    }
+    const r = aPearson(rx, ry);
+    if (i.sym === 'DXY') facts.korelasiDxy = r;
+    return [i.label, r == null ? 'hari sejajar kurang (' + rx.length + ')' :
+      aSigned(r, 2) + ' · ' + baca(r) + ' · dari ' + rx.length + ' hari', r == null ? '' : aCls(r)];
+  });
+  return [
+    aBlock('Korelasi gerak harian emas (tutup ke tutup, hari yang sejajar saja). −1 = selalu berlawanan, 0 = tidak berhubungan, +1 = selalu searah:'),
+    aRows(rows),
+    aNote('Korelasi adalah foto masa lalu sebulan lebih, bukan tali pengikat: ia bisa putus persis pada hari berita besar, yaitu hari kau paling membutuhkannya. Pakai sebagai konteks, pagar tetap level dan ukuran posisi.'),
+  ];
+}
+
+async function askWatchBlocks(sources, dataUsed, facts, price, tick) {
+  const d = await aLoadTfs(['M15', 'H1', 'D1'], sources, dataUsed, price);
+  const awas = [], aman = [];
+  if (tick.stale || price == null) awas.push(['Harga', 'tick BASI atau belum masuk — jangan entry dari harga ini']);
+  else aman.push('tick segar');
+  if (d.M15 && price != null) {
+    const m = d.M15.m, sw = aSwings(d.M15.bars, price);
+    if (sw.res[0] && m.atr && sw.res[0].p - price < 0.5 * m.atr) awas.push(['Pagar atas dekat', 'swing M15 ' + aNum(sw.res[0].p) + ' hanya ' + aNum(sw.res[0].p - price) + ' di atas (<½ ATR) — ruang sempit sebelum pagar']);
+    if (sw.sup[0] && m.atr && price - sw.sup[0].p < 0.5 * m.atr) awas.push(['Pagar bawah dekat', 'swing M15 ' + aNum(sw.sup[0].p) + ' hanya ' + aNum(price - sw.sup[0].p) + ' di bawah (<½ ATR) — ruang sempit sebelum pagar']);
+    const rasio = m.atr && m.atrLalu ? m.atr / m.atrLalu : null;
+    if (rasio && rasio >= 1.25) awas.push(['Volatilitas melebar', 'ATR M15 ' + aNum(rasio, 2) + '× normalnya — SL jarak tetap lebih mudah tersentuh']);
+    else if (rasio && rasio <= 0.8) awas.push(['Volatilitas menyempit', 'ATR M15 ' + aNum(rasio, 2) + '× normalnya — gerak tertekan, arah pelepasannya tidak diketahui']);
+    else aman.push('volatilitas M15 biasa');
+    if (tick.spread != null && m.atr && tick.spread > 0.08 * m.atr) awas.push(['Spread lebar', aNum(tick.spread, 3) + ' = ' + aNum(tick.spread / m.atr * 100, 1) + '% dari ATR M15']);
+  }
+  for (const tf of ['M15', 'H1', 'D1']) {
+    if (!d[tf]) continue;
+    const rsi = d[tf].m.rsi;
+    if (rsi != null && rsi >= 70) awas.push(['RSI ' + tf + ' tinggi', aNum(rsi, 1) + ' — sudah jauh berlari di TF ini; mengejar di sini membayar harga paling mahal sejauh ini']);
+    if (rsi != null && rsi <= 30) awas.push(['RSI ' + tf + ' rendah', aNum(rsi, 1) + ' — sudah jauh jatuh di TF ini; mengejar ke bawah menjual di lantai sejauh ini']);
+  }
+  if (facts.dayHigh != null && price != null) {
+    const rentang = facts.dayHigh - facts.dayLow;
+    if (rentang > 0) {
+      const pos = (price - facts.dayLow) / rentang * 100;
+      if (pos >= 88) awas.push(['Di atap hari ini', Math.round(pos) + '% rentang hari — tertinggi ' + aNum(facts.dayHigh) + ' tinggal ' + aNum(facts.dayHigh - price)]);
+      else if (pos <= 12) awas.push(['Di lantai hari ini', Math.round(pos) + '% rentang hari — terendah ' + aNum(facts.dayLow) + ' tinggal ' + aNum(price - facts.dayLow)]);
+      else aman.push('harga tidak menempel atap/lantai hari');
+    }
+    if (d.D1 && d.D1.m.atr && rentang >= d.D1.m.atr) awas.push(['Gerak hari sudah penuh', 'rentang ' + aNum(rentang) + ' ≥ ATR harian ' + aNum(d.D1.m.atr) + ' — sisa hari sering lebih berantakan, bukan selalu']);
+  }
+  const sesi = aSessions(), hidup = sesi.filter((s) => s.open);
+  if (!hidup.length) awas.push(['Sesi mati', 'semua sesi utama tutup — likuiditas tipis, spread dan lompatan lebih rawan']);
+  else if (hidup.length >= 2) awas.push(['Sesi tumpang tindih', hidup.map((s) => s.name).join(' + ') + ' — jam paling ramai, gerak dan sumbu paling cepat']);
+  const blocks = [aBlock(awas.length
+    ? 'Yang benar-benar perlu diwaspadai dari data sekarang (' + awas.length + ' hal):'
+    : 'Dari pemeriksaanku tidak ada tanda bahaya data yang menyala sekarang — itu bukan janji aman, hanya tidak ada yang terdeteksi.')];
+  if (awas.length) blocks.push(aRows(awas.map((r) => [r[0], r[1], 'neg'])));
+  if (aman.length) blocks.push(aNote('Yang sedang normal: ' + aman.join(' · ') + '. Berita dan posisi diperiksa agen di bawah — baca ketiganya sebelum memutuskan apa pun.'));
+  facts.jumlahAwas = awas.length;
+  return blocks;
+}
+
 /* ---------- AGEN BERITA & EKONOMI ---------- */
 function aEventWhy(name) {
   const n = String(name || '').toLowerCase();
@@ -1047,7 +1409,7 @@ function aCountdown(ts) {
 }
 async function agentBerita(a, modes) {
   const blocks = [], sources = [], dataUsed = [], facts = {};
-  if (modes.includes('kalender')) {
+  if (modes.includes('kalender') || modes.includes('jadwal-besar')) {
     const r = await aSafe(economicCalendar());
     if (!r.ok) {
       sources.push(aSource('Kalender biquote', null, 0, false, r.error));
@@ -1073,6 +1435,29 @@ async function agentBerita(a, modes) {
       const daftar = depan.filter((e) => Date.parse(e.time) > now).slice(0, 6);
       if (daftar.length) blocks.push({ type: 'table', head: ['Waktu WIB', 'Mata uang', 'Peristiwa', 'Dampak'],
         rows: daftar.map((e) => [aWibDate(Date.parse(e.time)).replace(' WIB', ''), e.currency || '—', e.name, /high/i.test(e.importance) ? 'TINGGI' : 'menengah']) });
+
+      if (modes.includes('jadwal-besar')) {
+        const batas = now + 10 * 86400000;
+        const tinggi = depan.filter((e) => /high/i.test(e.importance) && Date.parse(e.time) > now && Date.parse(e.time) <= batas);
+        const usd = tinggi.filter((e) => String(e.currency).toUpperCase() === 'USD');
+        const hariWib = (ts) => new Date(ts).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' });
+        const hariIni = depan.filter((e) => Date.parse(e.time) > now && hariWib(Date.parse(e.time)) === hariWib(now));
+        facts.beritaTinggi10Hari = tinggi.length;
+        blocks.push(aRows([
+          ['Sepuluh hari ke depan', tinggi.length + ' berita berdampak tinggi · ' + usd.length + ' di antaranya USD (paling langsung ke emas)'],
+          ['Sisa hari ini (WIB)', hariIni.length ? hariIni.length + ' peristiwa menengah ke atas, terdekat ' + hariIni[0].currency + ' ' + hariIni[0].name + ' ' + aCountdown(Date.parse(hariIni[0].time)) : 'tidak ada lagi di daftar'],
+        ]));
+        if (tinggi.length) {
+          blocks.push(aBlock('Semua yang berdampak tinggi, urut waktu — tandai jamnya sebelum merencanakan entry besar:'));
+          blocks.push({ type: 'table', head: ['Waktu WIB', 'Mata uang', 'Peristiwa', 'Perkiraan', 'Sebelumnya'],
+            rows: tinggi.slice(0, 14).map((e) => {
+              const satuan = { percent: '%', percentage: '%' }[String(e.unit || '').toLowerCase()] ?? (e.unit ? ' ' + e.unit : '');
+              const angka = (v) => v == null ? '—' : aNum(v, e.digits) + satuan;
+              return [aWibDate(Date.parse(e.time)).replace(' WIB', ''), e.currency || '—', e.name, angka(e.forecast), angka(e.previous)];
+            }) });
+          blocks.push(aNote('Aturan praktis yang jujur: menit-menit sekitar rilis berdampak tinggi spread melebar dan SL ketat sering tersapu sumbu. Itu soal jam, bukan soal arah — jadwal ini pagar waktumu.'));
+        }
+      }
     }
   }
   if (modes.includes('dunia')) {
@@ -1163,7 +1548,102 @@ async function agentKripto(a, modes) {
       blocks.push(aNote('Sentimen adalah cermin keramaian, bukan ramalan. Angka sangat rendah/tinggi sering datang sesudah gerak besar, bukan sebelumnya.'));
     } else sources.push(aSource('Fear & Greed', null, 0, false, f.error));
   }
+  if (modes.includes('mendalam')) blocks.push(...await askCryptoDeepBlocks(a, coins, sources, dataUsed, facts));
   return { id: 'kripto', blocks, sources, dataUsed, facts };
+}
+
+
+/* Kripto mendalam: candle H1 OKX yang sama dengan chart Futures kita,
+   plus funding rate dan open interest publik OKX (alamat tetap,
+   instrumen dari whitelist 5 koin). Funding/OI adalah data posisi
+   keramaian perpetual, bukan ramalan. */
+function askOkxDeriv(sym) {
+  const inst = sym + '-USDT-SWAP';
+  return futProxy('ask:deriv:' + sym, 60000, async () => {
+    const [f, o] = await Promise.all([
+      aSafe(okxGetJson('/api/v5/public/funding-rate?instId=' + encodeURIComponent(inst))),
+      aSafe(okxGetJson('/api/v5/public/open-interest?instType=SWAP&instId=' + encodeURIComponent(inst))),
+    ]);
+    const fd = f.ok && Array.isArray(f.data.data) ? f.data.data[0] : null;
+    const od = o.ok && Array.isArray(o.data.data) ? o.data.data[0] : null;
+    if (!fd && !od) throw new Error('funding dan open interest ' + sym + ' gagal');
+    return { ok: true, fetchedAt: new Date().toISOString(),
+      funding: fd ? Number(fd.fundingRate) : null,
+      fundingAt: fd ? Number(fd.nextFundingTime || fd.fundingTime) : null,
+      oiUsd: od ? Number(od.oiUsd) : null, oi: od ? Number(od.oi) : null };
+  });
+}
+async function askCryptoDeepBlocks(a, coins, sources, dataUsed, facts) {
+  const syms = a.symbols.length ? a.symbols : ASK_COINS;
+  /* Berurutan per koin: 15 permintaan OKX serentak terbukti timeout
+     dari VM saat uji; cache membuat pertanyaan berikutnya cepat. */
+  const hasil = [];
+  for (const sym of syms) {
+    const [c, dv] = await Promise.all([aSafe(futCandles(sym + '-USDT-SWAP', '1H')), aSafe(askOkxDeriv(sym))]);
+    let bars = null;
+    if (c.ok) {
+      bars = c.data.data.map((r) => ({ t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), open: String(r[8]) !== '1' }))
+        .filter((b) => Number.isFinite(b.t) && Number.isFinite(b.c) && b.c > 0).sort((x, y) => x.t - y.t);
+      bars = aClosed(bars);
+    }
+    hasil.push({ sym, bars, candleAt: c.ok ? c.data.fetchedAt : null, candleStale: c.ok && c.data.stale,
+      candleErr: c.ok ? null : c.error, deriv: dv.ok ? dv.data : null, derivErr: dv.ok ? null : dv.error });
+  }
+  const blocks = [];
+  const okCandle = hasil.filter((h) => h.bars && h.bars.length >= 25);
+  if (okCandle.length) {
+    sources.push(aSource('Candle H1 OKX Perp', okCandle[0].candleAt, 5 * 60000, okCandle.some((h) => h.candleStale)));
+    dataUsed.push('candle H1 OKX ' + okCandle.map((h) => h.sym).join('/'));
+  }
+  const okDeriv = hasil.filter((h) => h.deriv);
+  if (okDeriv.length) {
+    sources.push(aSource('Funding + open interest OKX', okDeriv[0].deriv.fetchedAt, 5 * 60000, false));
+    dataUsed.push('funding + open interest OKX');
+  }
+  if (!okCandle.length && !okDeriv.length) {
+    sources.push(aSource('Candle H1 + derivatif OKX', null, 0, false, (hasil[0] && (hasil[0].candleErr || hasil[0].derivErr)) || 'gagal'));
+    return [aBlock('Candle H1 dan data funding OKX gagal diambil — analisis kripto mendalam tidak kukarang.')];
+  }
+  const harga = (sym) => { const c = coins.find((x) => x.sym === sym); return c ? c.last : null; };
+  if (syms.length === 1 && okCandle.length) {
+    const h = okCandle[0], price = harga(h.sym) != null ? harga(h.sym) : h.bars[h.bars.length - 1].c;
+    const m = aMetrics(h.bars, price), sw = aSwings(h.bars, price);
+    blocks.push(aBlock('Bedah ' + h.sym + ' dari candle H1 OKX (' + h.bars.length + ' bar tertutup):'));
+    blocks.push(aRows([
+      ['EMA9 / EMA21 H1', aCoinPx(m.e9) + ' / ' + aCoinPx(m.e21) + ' · harga ' + aDiAtas(price, m.e21) + ' EMA21'],
+      ['RSI14 H1', aNum(m.rsi, 1) + (m.rsi >= 70 ? ' · wilayah tinggi (≥70)' : m.rsi <= 30 ? ' · wilayah rendah (≤30)' : ' · wilayah tengah')],
+      ['ATR14 H1', aCoinPx(m.atr) + (price ? ' = ' + aNum(m.atr / price * 100, 2) + '% dari harga per jam biasa' : '') +
+        (m.atrLalu ? ' · ' + aNum(m.atr / m.atrLalu, 2) + '× normalnya' : '')],
+      ['20 candle H1', aSigned(m.g20 == null ? null : m.g20, Math.abs(price) >= 100 ? 1 : 4) + ' dari ' + aCoinPx(price - (m.g20 || 0))],
+      ['Swing di atas', sw.res.length ? sw.res.map((x) => aCoinPx(x.p)).join(' · ') : 'tidak ada swing jelas'],
+      ['Swing di bawah', sw.sup.length ? sw.sup.map((x) => aCoinPx(x.p)).join(' · ') : 'tidak ada swing jelas'],
+    ]));
+  } else if (okCandle.length) {
+    blocks.push(aBlock('Bedah H1 semua koin — ATR% adalah gerak sejam biasa terhadap harga, penggaris lebar SL yang jujur:'));
+    blocks.push({ type: 'table', head: ['Koin', 'vs EMA21 H1', 'RSI H1', 'ATR H1', 'ATR %', '20 jam'],
+      rows: hasil.map((h) => {
+        if (!h.bars || h.bars.length < 25) return [h.sym, 'gagal', '—', '—', '—', '—'];
+        const price = harga(h.sym) != null ? harga(h.sym) : h.bars[h.bars.length - 1].c;
+        const m = aMetrics(h.bars, price);
+        return [h.sym, m.e21 == null ? '—' : (price >= m.e21 ? 'di atas ' : 'di bawah ') + aNum(Math.abs(price - m.e21) / price * 100, 2) + '%',
+          aNum(m.rsi, 1), aCoinPx(m.atr), m.atr && price ? aNum(m.atr / price * 100, 2) + '%' : '—',
+          m.g20 != null && price - m.g20 ? aPct(m.g20 / (price - m.g20) * 100) : '—'];
+      }) });
+  }
+  if (okDeriv.length) {
+    blocks.push(aBlock('Posisi keramaian perpetual OKX — funding positif berarti long membayar short tiap periode, negatif sebaliknya:'));
+    blocks.push({ type: 'table', head: ['Koin', 'Funding', 'Berikutnya', 'Open interest'],
+      rows: hasil.map((h) => h.deriv
+        ? [h.sym, h.deriv.funding == null ? '—' : aSigned(h.deriv.funding * 100, 4) + '%',
+           h.deriv.fundingAt ? aWib(h.deriv.fundingAt) : '—',
+           h.deriv.oiUsd ? '$' + aNum(h.deriv.oiUsd / 1e6, 1) + ' jt' : '—']
+        : [h.sym, 'gagal', '—', '—']) });
+    const panas = okDeriv.filter((h) => h.deriv.funding != null && Math.abs(h.deriv.funding) >= 0.0005);
+    blocks.push(aNote(panas.length
+      ? 'Funding ' + panas.map((h) => h.sym).join(', ') + ' sedang jauh dari nol — satu sisi keramaian membayar mahal untuk bertahan. Itu tanda keramaian sesak, bukan tanda arah berikutnya.'
+      : 'Funding yang diperiksa dekat nol — keramaian perpetual sedang tidak sesak di satu sisi. Tetap bukan ramalan.'));
+  }
+  return blocks;
 }
 
 /* ---------- AGEN RISIKO & POSISI ---------- */
@@ -1252,8 +1732,50 @@ async function agentRisiko(a, modes) {
           pos.sl != null ? jarak(pos.sl, 'Jarak SL', '—') : ['SL', 'tidak dipasang'],
           ['Funding Gate', Number.isFinite(Number(d.fundingRate)) ? aSigned(Number(d.fundingRate) * 100, 4) + '%' : '—'],
         ]));
+
+        if (modes.includes('stres')) {
+          const arah = pos.side === 'long' ? 1 : -1;
+          const skenario = [-20, -10, -5, 5, 10, 20].map((pct) => {
+            const hargaBaru = mark * (1 + pct / 100);
+            const pnlBaru = arah * (hargaBaru - pos.entry) * pos.size;
+            return [(pct > 0 ? 'Naik ' : 'Turun ') + Math.abs(pct) + '%', aNum(hargaBaru, 4), aSigned(pnlBaru, 4) + ' USDT',
+              marginAwal > 0 ? aPct(pnlBaru / marginAwal * 100, 1) : '—'];
+          });
+          blocks.push(aBlock('Uji stres posisimu dari mark sekarang — hitungan lurus, bukan ramalan EVAA ke mana:'));
+          blocks.push({ type: 'table', head: ['Skenario', 'Harga', 'PnL', 'ROI'], rows: skenario });
+          blocks.push(aRows([
+            ['Impas (entry)', aNum(pos.entry, 4) + ' · harga harus ' + (pos.entry >= mark ? 'naik' : 'turun') + ' ' + aNum(Math.abs(pos.entry - mark) / mark * 100, 1) + '% dari mark'],
+            ['Nilai gerak 1%', aNum(mark * 0.01 * pos.size, 4) + ' USDT per 1% gerak EVAA pada ukuran ini'],
+            ['Pagar yang terpasang', 'TP ' + (pos.tp != null ? aNum(pos.tp, 4) : 'tidak ada') + ' · SL ' + (pos.sl != null ? aNum(pos.sl, 4) : 'TIDAK ADA — penurunan tidak punya rem otomatis')],
+          ]));
+        }
         blocks.push(aNote('Pemeriksa saja: belum fee dan funding, angka resmi tetap di aplikasi Gate. Aku tidak bisa dan tidak akan menutup posisimu.'));
       }
+    }
+  }
+
+  if (modes.includes('risiko-atr')) {
+    const r = await aSafe(askXauCandles(a.tf));
+    if (!r.ok) {
+      sources.push(aSource('Candle ' + a.tf + ' biquote', null, 0, false, r.error));
+      blocks.push(aBlock('Candle ' + a.tf + ' gagal, jadi ATR dan hitungan risikonya tidak kukarang.'));
+    } else {
+      sources.push(aSource('Candle ' + a.tf + ' biquote', r.data.fetchedAt, 3 * 60000, r.data.stale));
+      dataUsed.push('ATR ' + a.tf + ' biquote');
+      const bars = aClosed(r.data.bars), atr = aAtr(bars);
+      const q = a.q;
+      const saldo = aFindNum(q, /(?:saldo|modal|balance|dana|uangku|punya)\D{0,12}?(\d[\d.,]*)/);
+      const risikoPct = aFindNum(q, /(?:risiko|resiko|risk)\D{0,8}?(\d[\d.,]*)\s*(?:%|persen)/) ??
+        aFindNum(q, /(\d[\d.,]*)\s*(?:%|persen)/);
+      blocks.push(aBlock('Ukuran posisi dari volatilitas nyata — ATR14 ' + a.tf + ' sekarang ' + aNum(atr) + ' dolar. Ini contoh hitungan jarak, bukan perintah memakai yang mana:'));
+      const rows = [1, 1.5, 2].map((k) => {
+        const jarak = atr * k;
+        const lot = saldo && risikoPct ? (saldo * risikoPct / 100) / (jarak * 100) : null;
+        return [String(k).replace('.', ',') + '× ATR', aNum(jarak) + ' dolar', '±' + aNum(jarak * 1) + ' USD',
+          lot != null ? aNum(lot, 3) + ' lot' + (lot < 0.01 ? ' ⚠ di bawah 0,01' : '') : 'sebut saldo + risiko %'];
+      });
+      blocks.push({ type: 'table', head: ['Jarak SL contoh', 'Dolar gerak', 'Rugi per 0,01 lot', saldo && risikoPct ? 'Lot untuk risiko ' + aNum(risikoPct, risikoPct % 1 ? 2 : 0) + '% dari ' + aNum(saldo, 0) : 'Lot'], rows });
+      blocks.push(aNote('SL di bawah 1× ATR timeframe yang kau pakai berarti stop berada di dalam napas biasa candle — sering tersentuh bukan karena rencanamu salah, tapi karena jaraknya lebih kecil dari gerak normal. Belum spread dan komisi; cek spesifikasi broker.'));
     }
   }
   return { id: 'risiko', blocks, sources, dataUsed, facts };
@@ -1346,7 +1868,23 @@ function askAnalyze(raw, ctx, pos) {
     emas: has(/(emas|xau|gold)/),
     cekData: has(/(basi|segar|sumber data|cek data|kesehatan data|data.*hidup|penjaga|data.*benar|bisa dipercaya)/),
     harga: has(/(harga|berapa|sekarang|saat ini|kini)/),
+    /* Maksud mendalam (11 Des 2026): data besar, bukan itu-itu saja. */
+    mendalam: has(/(mendalam|analisis dalam|bedah|keselarasan|selaras|confluence|detail lengkap|lengkap.*(emas|kripto|btc)|(emas|kripto).*detail)/),
+    struktur: has(/(struktur|puncak.*lembah|lembah.*puncak|higher high|lower low|\bhh\b|\bhl\b|\blh\b|\bll\b|pivot|tangga harga)/),
+    skenario: has(/(skenario|peta level|bila harga|jika harga|kalau tembus|kalau jebol|tembus|jebol|breakout|breakdown|di atas level|di bawah level|level berikutnya|rencana level)/),
+    volatilitas: has(/(volatilitas|seberapa liar|\bliar\b|rentang normal|gerak normal|melebar|menyempit|dibanding normal|napas (emas|harga)|atr.*(normal|banding|biasa))/),
+    sesiBanding: has(/(bandingkan sesi|perbandingan sesi|sesi.*(paling|mana|terliar|terbesar|terbaik)|rentang sesi|asia.*london.*new york)/),
+    korelasi: has(/(korelasi|hubungan emas|bergerak bersama|seberapa berlawanan|emas.*dolar.*(berapa|hubungan|selalu)|dolar.*emas.*(berapa|hubungan))/),
+    waspada: has(/(waspada|hati ?hati|\bbahaya\b|risiko hari ini|harus diperhatikan|perlu diperhatikan|jebakan|\bawas\b|tanda bahaya|yang berbahaya)/),
+    briefingLondon: has(/(sebelum|jelang|persiapan|briefing|menyambut|menghadapi)[^?]{0,24}london|london[^?]{0,16}(briefing|persiapan)/),
+    briefingNy: has(/(sebelum|jelang|persiapan|briefing|menyambut|menghadapi)[^?]{0,24}(new york|amerika|wall street)|(new york)[^?]{0,16}(briefing|persiapan)/),
+    briefing: has(/\b(briefing|persiapan sesi|sebelum sesi|bekal sesi)\b/),
+    jadwalBesar: has(/(minggu ini|seminggu|7 hari|tujuh hari|10 hari|sepuluh hari|jadwal besar|acara besar|berita.*(minggu|hari ke depan)|kalender.*minggu)/),
+    derivatif: has(/(funding|open interest|\boi\b|keramaian (perpetual|futures|kripto)|posisi keramaian)/),
+    stres: has(/(uji stres|stress|skenario.*(evaa|posisi|naik turun)|(evaa|posisi).*(skenario|naik turun|kalau naik|kalau turun|turun \d|naik \d))/),
+    risikoAtr: has(/(risiko.*atr|atr.*(lot|sl|risiko|stop)|sl.*atr|stop.*atr|ukuran.*volatilitas|lot.*volatilitas)/),
   };
+  if (a.derivatif) a.kripto = true;
   a.newsTopic = /\b(fed|fomc|powell|suku bunga)\b/.test(q) ? 'Fed & Suku Bunga'
     : a.kripto && a.dunia ? 'Kripto' : a.emas && a.dunia ? 'Emas' : null;
   /* Ingatan konteks sederhana: "kalau ETH?" sesudah BTC, "kalau M5?"
@@ -1370,22 +1908,68 @@ function askPlan(a, pilihan) {
   if (pilihan === 'penjaga') return { tasks: [], mandiriPenjaga: true, topic: 'data' };
   if (pilihan === 'emas') {
     const modes = ['now'];
-    if (a.matriks) modes.push('matriks');
-    if (a.tren || a.indikator || a.tfEksplisit) modes.push('tf');
-    if (a.sr) modes.push('sr');
-    if (a.sesi) modes.push('sesi');
-    modes.push(a.luar || a.kenapa ? 'luar' : 'luar-ringkas');
+    if (a.waspada) modes.push('waspada');
+    if (a.mendalam || a.briefing || a.briefingLondon || a.briefingNy) modes.push('mendalam');
+    if (a.struktur) modes.push('struktur');
+    if (a.skenario || a.briefing || a.briefingLondon || a.briefingNy) modes.push('skenario');
+    if (a.volatilitas) modes.push('volatilitas');
+    if (a.sesiBanding) modes.push('sesi-banding');
+    if (a.korelasi) modes.push('korelasi');
+    if (a.matriks && !a.mendalam) modes.push('matriks');
+    if ((a.tren || a.indikator || a.tfEksplisit) && !modes.some((m) => ['mendalam','struktur','skenario','waspada'].includes(m))) modes.push('tf');
+    if (a.sr && !modes.includes('skenario')) modes.push('sr');
+    if (a.sesi || a.briefing || a.briefingLondon || a.briefingNy) modes.push('sesi');
+    modes.push(a.luar || a.kenapa || a.korelasi ? 'luar' : 'luar-ringkas');
     return { tasks: [['emas', modes]], topic: 'emas' };
   }
-  if (pilihan === 'berita') return { tasks: [['berita', a.kalender && !a.dunia ? ['kalender'] : ['kalender', 'dunia']]], topic: 'berita' };
-  if (pilihan === 'kripto') return { tasks: [['kripto', a.symbols.length === 1 && !a.banding ? ['koin'] : a.banding ? ['banding'] : ['semua', 'sentimen']]], topic: a.symbols.length === 1 ? 'koin' : 'kripto' };
-  if (pilihan === 'risiko') return { tasks: [['risiko', a.lot && !a.posisi ? ['lot'] : a.lot ? ['posisi', 'lot'] : ['posisi']]], topic: 'posisi' };
+  if (pilihan === 'berita') return { tasks: [['berita', a.jadwalBesar ? ['kalender', 'jadwal-besar'] : a.kalender && !a.dunia ? ['kalender'] : ['kalender', 'dunia']]], topic: 'berita' };
+  if (pilihan === 'kripto') return { tasks: [['kripto', (a.symbols.length === 1 && !a.banding ? ['koin'] : a.banding ? ['banding'] : ['semua', 'sentimen']).concat(a.mendalam || a.derivatif ? ['mendalam'] : [])]], topic: a.symbols.length === 1 ? 'koin' : 'kripto' };
+  if (pilihan === 'risiko') return { tasks: [['risiko', a.risikoAtr ? ['risiko-atr'] : (a.lot && !a.posisi ? ['lot'] : a.lot ? ['posisi', 'lot'] : ['posisi']).concat(a.stres ? ['stres'] : [])]], topic: 'posisi' };
 
   if (a.help) return { tasks: [], help: true, topic: 'bantuan' };
   if (a.cekData && !a.emas && !a.kripto && !a.posisi) return { tasks: [], mandiriPenjaga: true, topic: 'data' };
+
+  /* Pertanyaan mendalam didahulukan dari ringkasan umum agar "analisis
+     mendalam lengkap" benar dibedah, bukan diringkas itu-itu saja. */
+  if (a.risikoAtr) return { tasks: [['risiko', ['risiko-atr']]], topic: 'posisi' };
+  if (a.waspada) {
+    return { tasks: [
+      ['emas', ['now', 'waspada', 'luar-ringkas']],
+      ['berita', ['kalender', 'jadwal-besar']],
+      ['risiko', ['posisi', 'stres']],
+    ], topic: 'ringkasan', waspada: true };
+  }
+  if (a.briefingLondon || a.briefingNy || a.briefing) {
+    return { tasks: [
+      ['emas', ['now', 'mendalam-ringkas', 'skenario', 'sesi', 'luar-ringkas']],
+      ['berita', ['kalender']],
+    ], topic: 'emas', briefing: a.briefingLondon ? 'London' : a.briefingNy ? 'New York' : 'sesi berikutnya' };
+  }
+  if (a.korelasi) return { tasks: [['emas', ['now', 'korelasi', 'luar']]], topic: 'emas' };
+  if (a.sesiBanding) return { tasks: [['emas', ['now', 'sesi-banding', 'sesi']]], topic: 'emas' };
+  if ((a.mendalam || a.derivatif) && (a.kripto || a.derivatif) && !a.emas) {
+    return { tasks: [['kripto', (a.symbols.length === 1 && !a.banding ? ['koin'] : ['semua', 'sentimen']).concat(['mendalam'])]], topic: a.symbols.length === 1 ? 'koin' : 'kripto' };
+  }
+  if (a.mendalam) {
+    return { tasks: [
+      ['emas', ['now', 'mendalam', 'struktur', 'skenario', 'volatilitas', 'luar']],
+      ['berita', ['kalender']],
+    ], topic: 'emas', mendalam: true };
+  }
+  if (a.struktur || a.skenario || a.volatilitas) {
+    if (a.stres && a.posisi) return { tasks: [['risiko', ['posisi', 'stres']]], topic: 'posisi' };
+    const modes = ['now'];
+    if (a.struktur) modes.push('struktur');
+    if (a.skenario) modes.push('skenario');
+    if (a.volatilitas) modes.push('volatilitas');
+    modes.push('luar-ringkas');
+    return { tasks: [['emas', modes]], topic: 'emas' };
+  }
+  if (a.jadwalBesar) return { tasks: [['berita', ['kalender', 'jadwal-besar', 'dunia']]], topic: 'berita' };
+  if (a.stres && (a.posisi || !a.emas)) return { tasks: [['risiko', ['posisi', 'stres']]], topic: 'posisi' };
   if (a.ringkasan || a.berubah) {
     return { tasks: [
-      ['emas', ['now', 'tf', 'luar-ringkas', 'sesi']],
+      ['emas', ['now', 'mendalam-ringkas', 'luar-ringkas', 'sesi']],
       ['berita', ['kalender']],
       ['kripto', ['semua', 'sentimen']],
       ['risiko', ['posisi']],
@@ -1427,6 +2011,9 @@ const ASK_HELP = [
   '• "Berita besar berikutnya?" · "Berita Fed terbaru" · "Jadwal ekonomi"',
   '• "BTC bagaimana?" lalu "kalau ETH?" · "Bandingkan BTC SOL HYPE" · "Sentimen kripto?"',
   '• "Posisi EVAA ku?" · "Saldo 1000 risiko 1% SL 8, lot berapa?"',
+  '• Mendalam: "Analisis mendalam emas" · "Struktur swing H1" · "Skenario level M15" · "Volatilitas dibanding normal?"',
+  '• "Korelasi emas dengan dolar?" · "Bandingkan sesi" · "Briefing sebelum London/New York" · "Apa yang diwaspadai hari ini?"',
+  '• "Berita besar minggu ini" · "Analisis mendalam kripto" · "Funding dan open interest?" · "Risiko berdasarkan ATR, saldo 1000 risiko 1%"',
   '• "Ringkas pasar lengkap" · "Apa yang berubah?" · "Cek data, ada yang basi?"',
   'Yang tidak kami lakukan: meramal arah, memberi perintah buy/sell, atau mengambil alamat bebas dari internet. Sumber kami tetap dan disebut di tiap jawaban.',
 ];
@@ -1461,6 +2048,20 @@ async function askCoordinator(raw, pilihan, ctx, pos) {
     }
   } else if (plan.kenapa) {
     ringkas = 'Sebab pasti gerak harga tidak bisa dibuktikan dari data ini, jadi tidak kukarang. Di bawah: gerak emasnya, dolar dan yield sebagai konteks, lalu berita yang sedang berjalan — baca ketiganya bersama.';
+  } else if (plan.waspada) {
+    ringkas = 'Pemeriksaan kewaspadaan selesai: ' + (facts.jumlahAwas != null ? facts.jumlahAwas + ' tanda dari data emas' : 'data emas diperiksa') +
+      (facts.nextHigh ? ' · berita besar berikutnya ' + facts.nextHigh.currency + ' ' + facts.nextHigh.name + ' ' + aCountdown(Date.parse(facts.nextHigh.time)) : '') +
+      (facts.evaaPnl != null ? ' · EVAA ' + aSigned(facts.evaaPnl, 4) + ' USDT' : '') + '. Ini daftar pagar, bukan perintah masuk atau keluar.';
+  } else if (plan.briefing) {
+    ringkas = 'Briefing ' + plan.briefing + ': ' + (facts.mid != null ? 'emas ' + aNum(facts.mid) + (facts.dayMove != null ? ' (' + aSigned(facts.dayMove) + ' hari ini)' : '') : 'harga diperiksa di bawah') +
+      (facts.selarasE21 ? ' · harga di atas EMA21 di ' + facts.selarasE21 + ' timeframe' : '') +
+      (facts.petaBawah != null && facts.petaAtas != null ? ' · pagar terdekat ' + aNum(facts.petaBawah) + ' — ' + aNum(facts.petaAtas) : '') +
+      (facts.nextHigh ? ' · berita besar ' + aCountdown(Date.parse(facts.nextHigh.time)) : '') + '. Bekal data, bukan ramalan sesi.';
+  } else if (plan.mendalam) {
+    ringkas = 'Bedah mendalam selesai' + (facts.mid != null ? ': emas ' + aNum(facts.mid) : '') +
+      (facts.selarasE21 ? ' · di atas EMA21 di ' + facts.selarasE21 + ' timeframe' : '') +
+      (facts.petaBawah != null && facts.petaAtas != null ? ' · peta terdekat ' + aNum(facts.petaBawah) + ' — ' + aNum(facts.petaAtas) : '') +
+      (facts.dxyChg != null ? ' · dolar ' + aPct(facts.dxyChg) : '') + '. Semua angka dan sumbernya di bawah; vonis tetap milikmu.';
   } else if (hasil.length > 2) {
     const potong = [];
     if (facts.mid != null) potong.push('emas ' + aNum(facts.mid) + (facts.dayMove != null ? ' (' + aSigned(facts.dayMove) + ' hari ini)' : ''));
@@ -1476,12 +2077,12 @@ async function askCoordinator(raw, pilihan, ctx, pos) {
       avg: facts.avg ?? (prevState && prevState.avg), evaaMark: facts.evaaMark ?? (prevState && prevState.evaaMark) };
   }
   const followups = {
-    emas: ['Support resisten ' + a.tf + '?', 'Matriks semua timeframe', 'Dolar dan yield bagaimana?', 'Berita besar berikutnya?'],
+    emas: ['Skenario level ' + a.tf + '?', 'Analisis mendalam emas', 'Korelasi emas dengan dolar?', 'Apa yang harus diwaspadai hari ini?'],
     koin: ['Kalau ' + (a.symbols[0] === 'BTC' ? 'ETH' : 'BTC') + '?', 'Bandingkan 5 koin', 'Sentimen kripto?', 'Ringkas pasar lengkap'],
-    kripto: ['Koin terkuat dan terlemah?', 'Posisi EVAA ku?', 'Emas sekarang bagaimana?'],
-    berita: ['Berita emas terbaru', 'Sesi apa yang hidup?', 'Ringkas pasar lengkap'],
+    kripto: ['Analisis mendalam kripto 5 koin', 'Funding dan open interest kripto?', 'Posisi EVAA ku dan skenario naik turunnya?'],
+    berita: ['Berita besar minggu ini apa saja?', 'Briefing sebelum London', 'Apa yang harus diwaspadai hari ini?'],
     posisi: ['Saldo 1000 risiko 1% SL 8, lot berapa?', 'Sentimen kripto?', 'Apa yang berubah?'],
-    ringkasan: ['Apa yang berubah?', 'Tren M15?', 'Cek data, ada yang basi?'],
+    ringkasan: ['Analisis mendalam emas', 'Apa yang berubah?', 'Berita besar minggu ini apa saja?'],
     data: ['Ringkas pasar lengkap', 'Emas sekarang bagaimana?'],
   }[plan.topic] || ['Ringkas pasar lengkap', 'Emas sekarang bagaimana?', 'Bisa apa saja?'];
   return {
@@ -1502,6 +2103,7 @@ async function askCoordinator(raw, pilihan, ctx, pos) {
    pertanyaan maks 300 aksara, 20 pertanyaan per menit per IP, alamat
    bebas dan tag ditolak sebelum agen mana pun bangun. */
 const askHits = new Map();
+let askBerjalan = 0; // maks 4 analisis berat serentak
 function askRateLimited(ip, now) {
   const times = (askHits.get(ip) || []).filter((t) => now - t < 60000);
   if (times.length >= 20) { askHits.set(ip, times); return true; }
@@ -1539,7 +2141,7 @@ function handleAskPost(req, res) {
     return;
   }
   let size = 0; const chunks = []; let tooBig = false;
-  req.on('data', (chunk) => { size += chunk.length; if (size > 4096) { tooBig = true; return; } chunks.push(chunk); });
+  req.on('data', (chunk) => { size += chunk.length; if (size > 65536) { req.destroy(); return; } if (size > 4096) { tooBig = true; return; } chunks.push(chunk); });
   req.on('end', () => {
     if (tooBig) { sendJson(res, 413, { ok: false, error: 'pertanyaan terlalu besar' }); return; }
     let body;
@@ -1552,13 +2154,27 @@ function handleAskPost(req, res) {
       return;
     }
     const pilihan = ['semua', 'emas', 'berita', 'kripto', 'risiko', 'penjaga'].includes(body.agent) ? body.agent : 'semua';
+    if (askBerjalan >= 4) {
+      res.setHeader('Retry-After', '10');
+      sendJson(res, 503, { ok: false, error: 'tim agen sedang penuh — coba lagi beberapa detik' });
+      return;
+    }
+    askBerjalan += 1;
     askCoordinator(q, pilihan, askCleanContext(body.context), askCleanPosition(body.position))
+      .finally(() => { askBerjalan -= 1; })
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => sendJson(res, 502, { ok: false, error: 'tim agen tersendat: ' + String(err && err.message || err).slice(0, 160) }));
+      .catch((err) => { console.error('[agen]', String(err && err.message || err).slice(0, 200)); sendJson(res, 502, { ok: false, error: 'tim agen tersendat — coba lagi sebentar' }); });
   });
 }
 
 
+/* Rincian error hulu (pesan pustaka, host, kode dalam) hanya ke log
+   server; klien cukup tahu sumbernya tersendat. Tidak ada stack, env,
+   atau jalur berkas yang pernah keluar lewat API. */
+function upstreamError(res, source, err) {
+  console.error('[hulu]', source, String(err && err.message || err).slice(0, 200));
+  sendJson(res, 502, { ok: false, source, error: 'sumber tersendat — data terakhir dipertahankan, coba lagi sebentar' });
+}
 function sendJson(res, status, payload) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(payload));
@@ -1703,9 +2319,16 @@ const AUTH_FAIL_LIMIT = 20;
 const AUTH_FAIL_WINDOW_MS = 10 * 60 * 1000;
 const AUTH_BLOCK_MS = 10 * 60 * 1000;
 const authFails = new Map(); // ip -> { times: number[], blockedUntil: number }
+const DI_RAILWAY = Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_SERVICE_ID);
 function clientIp(req) {
-  const real = String(req.headers['x-real-ip'] || '').trim().slice(0, 64);
-  return real || req.socket.remoteAddress || 'unknown';
+  /* X-Real-IP hanya dipercaya di Railway (edge-nya menimpa header itu).
+     Di luar itu siapa pun bisa mengarangnya untuk mengakali rem laju,
+     jadi yang dipakai alamat socket sungguhan. */
+  if (DI_RAILWAY) {
+    const real = String(req.headers['x-real-ip'] || '').trim().slice(0, 64);
+    if (/^[0-9a-fA-F.:]+$/.test(real)) return real;
+  }
+  return req.socket.remoteAddress || 'unknown';
 }
 function authBlockedSeconds(ip, now) {
   const rec = authFails.get(ip);
@@ -1775,6 +2398,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
 }
 
@@ -1982,6 +2606,7 @@ function handleLoginPost(req, res) {
   let tooBig = false;
   req.on('data', (chunk) => {
     size += chunk.length;
+    if (size > 65536) { req.destroy(); return; }
     if (size > 4096) { tooBig = true; return; }
     chunks.push(chunk);
   });
@@ -2014,14 +2639,54 @@ function handleLoginPost(req, res) {
   });
 }
 
-const server = http.createServer((req, res) => {
+
+/* ===== Penguatan tahan-serangan (11 Des 2026) =====
+   Jujur soal batas: ini menahan banjir permintaan, tebakan, payload
+   aneh, dan pengikisan dari satu atau sedikit alamat, serta melindungi
+   sumber luar (cache+dedupe futProxy) dan CPU (batas konkurensi agen).
+   DDoS besar dari ribuan alamat tetap butuh perlindungan hosting/CDN
+   di depan server — tidak ada server tunggal yang mustahil ditembus.
+   Pagu dipilih jauh di atas pemakaian HP sungguhan (kripto aktif
+   ±60-100 permintaan/menit) agar Restu tidak pernah kena remnya. */
+const RATE_LIMITS = { publik: 120, api: 600, halaman: 300 }; // per menit per IP
+const rateBuckets = new Map(); // kategori|ip -> {jendela, n}
+function rateLimited(kategori, ip, now) {
+  const jendela = Math.floor(now / 60000);
+  const kunci = kategori + '|' + ip;
+  let b = rateBuckets.get(kunci);
+  if (!b || b.jendela !== jendela) { b = { jendela, n: 0 }; rateBuckets.set(kunci, b); }
+  b.n += 1;
+  if (rateBuckets.size > 5000) {
+    for (const [k, v] of rateBuckets) if (v.jendela !== jendela) rateBuckets.delete(k);
+  }
+  return b.n > RATE_LIMITS[kategori];
+}
+const ssePerIp = new Map();
+
+const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
   setSecurityHeaders(req, res);
+  if (!['GET', 'HEAD', 'POST'].includes(req.method)) {
+    res.setHeader('Allow', 'GET, HEAD, POST');
+    sendJson(res, 405, { ok: false, error: 'metode tidak dipakai terminal ini' });
+    req.resume(); return;
+  }
+  if (String(req.url || '').length > 2048) {
+    sendJson(res, 414, { ok: false, error: 'alamat terlalu panjang' });
+    req.resume(); return;
+  }
   let url;
   try {
     url = new URL(req.url, 'http://localhost');
   } catch (_) {
     sendJson(res, 400, { ok: false, error: 'alamat rusak' });
     return;
+  }
+  const kategori = !authorized(req) ? 'publik'
+    : (url.pathname.startsWith('/api/') || url.pathname === '/events' ? 'api' : 'halaman');
+  if (rateLimited(kategori, clientIp(req), Date.now())) {
+    res.setHeader('Retry-After', '60');
+    sendJson(res, 429, { ok: false, error: 'terlalu banyak permintaan — tunggu sebentar' });
+    req.resume(); return;
   }
 
   if (TERMINAL_PASSWORD) {
@@ -2040,8 +2705,10 @@ const server = http.createServer((req, res) => {
     }
     if (url.pathname === '/logout' && req.method === 'POST') {
       // Keluar manual: cookie sesi dihapus di perangkat ini. POST saja +
-      // SameSite=Lax agar situs lain tidak bisa mengeluarkan Restu diam-diam.
+      // SameSite=Lax + same-origin agar situs lain tidak bisa
+      // mengeluarkan Restu diam-diam.
       req.resume();
+      if (!sameOrigin(req)) { sendJson(res, 403, { ok: false, error: 'hanya dari terminal ini' }); return; }
       res.writeHead(303, {
         Location: '/login',
         'Cache-Control': 'no-store',
@@ -2085,6 +2752,7 @@ const server = http.createServer((req, res) => {
     let tooBig = false;
     req.on('data', (chunk) => {
       size += chunk.length;
+      if (size > 65536) { req.destroy(); return; }
       if (size > 8192) { tooBig = true; return; }
       chunks.push(chunk);
     });
@@ -2105,7 +2773,6 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
-      'Access-Control-Allow-Origin': '*',
     });
     res.end(JSON.stringify(snapshot()));
     return;
@@ -2114,7 +2781,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/futures/tickers') {
     futTickers()
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => sendJson(res, 502, { ok: false, source: 'OKX Perp via server', error: String(err && err.message || err).slice(0, 160) }));
+      .catch((err) => upstreamError(res, 'OKX Perp via server', err));
     return;
   }
 
@@ -2127,14 +2794,14 @@ const server = http.createServer((req, res) => {
     }
     futCandles(inst, bar)
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => sendJson(res, 502, { ok: false, source: 'OKX Perp via server', error: String(err && err.message || err).slice(0, 160) }));
+      .catch((err) => upstreamError(res, 'OKX Perp via server', err));
     return;
   }
 
   if (url.pathname === '/api/futures/evaa') {
     evaaTicker()
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => sendJson(res, 502, { ok: false, source: 'Gate.io Perp via server', error: String(err && err.message || err).slice(0, 160) }));
+      .catch((err) => upstreamError(res, 'Gate.io Perp via server', err));
     return;
   }
 
@@ -2146,28 +2813,38 @@ const server = http.createServer((req, res) => {
     }
     evaaCandles(bar)
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => sendJson(res, 502, { ok: false, source: 'Gate.io Perp via server', error: String(err && err.message || err).slice(0, 160) }));
+      .catch((err) => upstreamError(res, 'Gate.io Perp via server', err));
     return;
   }
 
   if (url.pathname === '/api/news') {
     marketNews()
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => sendJson(res, 502, { ok: false, source: 'RSS via server', error: String(err && err.message || err).slice(0, 160) }));
+      .catch((err) => upstreamError(res, 'RSS via server', err));
     return;
   }
 
   if (url.pathname === '/api/calendar') {
     economicCalendar()
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => sendJson(res, 502, { ok: false, source: 'Kalender biquote via server', error: String(err && err.message || err).slice(0, 160) }));
+      .catch((err) => upstreamError(res, 'Kalender biquote via server', err));
     return;
   }
 
   if (url.pathname === '/api/xau/daily') {
     xauDaily()
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => sendJson(res, 502, { ok: false, source: 'OHLC harian biquote via server', error: String(err && err.message || err).slice(0, 160) }));
+      .catch((err) => upstreamError(res, 'OHLC harian biquote via server', err));
+    return;
+  }
+
+  if (url.pathname === '/api/xau/candles') {
+    const peta = { '1m': 'M1', '5m': 'M5', '15m': 'M15', '30m': 'M30', '1h': 'H1', '1d': 'D1' };
+    const tf = peta[url.searchParams.get('tf') || ''];
+    if (!tf) { sendJson(res, 400, { ok: false, error: 'tf tidak dikenal' }); return; }
+    askXauCandles(tf)
+      .then((payload) => sendJson(res, 200, payload))
+      .catch((err) => upstreamError(res, 'OHLC biquote via server', err));
     return;
   }
 
@@ -2178,6 +2855,13 @@ const server = http.createServer((req, res) => {
   }
 
   if (url.pathname === '/events') {
+    const ipSse = clientIp(req);
+    if (sseClients.size >= 300 || (ssePerIp.get(ipSse) || 0) >= 10) {
+      res.setHeader('Retry-After', '30');
+      sendJson(res, 429, { ok: false, error: 'terlalu banyak sambungan streaming' });
+      return;
+    }
+    ssePerIp.set(ipSse, (ssePerIp.get(ipSse) || 0) + 1);
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-store',
@@ -2192,6 +2876,8 @@ const server = http.createServer((req, res) => {
     req.on('close', () => {
       clearInterval(heartbeat);
       sseClients.delete(res);
+      const sisa = (ssePerIp.get(ipSse) || 1) - 1;
+      if (sisa > 0) ssePerIp.set(ipSse, sisa); else ssePerIp.delete(ipSse);
     });
     return;
   }
@@ -2220,6 +2906,14 @@ const server = http.createServer((req, res) => {
 
   res.writeHead(404, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ ok: false, error: 'tidak ditemukan' }));
+});
+
+server.headersTimeout = 10000;   // kepala permintaan wajib utuh 10 dtk
+server.requestTimeout = 30000;   // badan permintaan wajib selesai 30 dtk
+server.keepAliveTimeout = 5000;
+server.maxRequestsPerSocket = 1000;
+server.on('clientError', (err, socket) => {
+  try { socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); } catch (_) { socket.destroy(); }
 });
 
 server.listen(PORT, () => {
