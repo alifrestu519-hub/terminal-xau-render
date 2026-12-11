@@ -31,6 +31,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | menu / halaman sendiri / lipat panel | RAK 16/12b/23 | penanda raknya |
 | warna / font / logo orca | RAK 11g/11h/22b/22c | penanda raknya |
 | server lambat / CDN / cache / keamanan | RAK 24 + 02 | `RAK 24`, `setSecurityHeaders` |
+| FAQ sebelum login / orang ragu / tulisan kecil login / disclaimer login | RAK 01b | `RAK 01b`, `loginInfo`, `.faq-butir`, `.login-disclaimer` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -663,6 +664,39 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   RGJPROJECT`, tua `... · menunggu harga · RGJPROJECT` tanpa BASI,
   favikon orca ada.
 - Perintah: "judul tab", "BASI", "menunggu harga", "tab HP".
+
+### RAK 01b — Keamanan & FAQ sebelum login (11 Des 2026 malam, Restu: orang bisa baca agar tidak ragu, rinciannya lengkap)
+- Fungsi: di bawah form /login, satu lipatan **"Baru? Keamanan & FAQ"**
+  terlipat bawaannya (login tetap utama, tombol Masuk di layar pertama),
+  disclaimer persis selalu terlihat di bawahnya. Dibuka: pembuka +
+  pita batas (bukan bursa/tanpa dompet/tanpa trading otomatis/sumber
+  berlabel) + kotak oranye yang tidak pernah diminta, lalu **12 butir
+  `<details>` sendiri-sendiri** (tanpa JS tambahan), tiap butir
+  penjelasan lengkap bahasa sederhana: ini apa/untuk siapa/bukan
+  jaminan profit, tidak bisa trading-menarik dana, login+sesi+peran
+  tamu+rem tebakan, data di HP (termasuk jujur angka posisi dikirim
+  sesaat bila pengguna minta AI membahasnya), batas jujur keamanan,
+  harga dari mana (biquote/OKX/Gate + BASI), beda tipis dari bursa,
+  PnL perkiraan (biaya ±0,05%/jalan, funding belum dipotong), pemula
+  mulai dari mana, leverage 250x, Tanya AI itu siapa, lupa kata
+  sandi/undangan/tanpa pembayaran. Kaki login dibetulkan jujur:
+  pemilik 30 hari · tamu 7 hari.
+- Berkas: `server.js` saja, penanda RAK 01b di `loginPage` (CSS
+  `.login-info`/`.faq-butir`/`.login-disclaimer` + HTML `loginInfo`);
+  form, token, rem, dan `handleLoginPost` tidak disentuh. Isi sejalan
+  halaman Keamanan RAK 21 — ubah klaim di satu tempat, cek tempat lain.
+- Jangan disentuh: jangan pajang ambang persis rem/teknis sesi (peta
+  penyerang); jangan karang sertifikasi/jumlah pengguna/testimoni/
+  "mustahil ditembus"; disclaimer persis "Ini bukan saran investasi,
+  harap lakukan riset sendiri."; terlipat bawaannya jangan dibuka
+  paksa; sumber harga di FAQ wajib ikut berubah bila umpannya ganti.
+- Uji: `~/workspace/tools/playwright-shots/uji-faq-login.mjs` 51/51
+  (server sungguhan lokal sandi uji: login pemilik/tamu/salah/tanpa
+  sesi, 12 butir, tiap rincian >=479 aksara, 320/390 terlipat ringkas
+  + terbuka nol terpotong, jempol >=50px, form tamu sungguhan masuk,
+  nol error JS). Tangkapan terlipat 390 + terbuka 320 diperiksa mata.
+- Perintah: "FAQ", "sebelum login", "orang ragu", "tulisan kecil",
+  "rinciannya lengkap", "disclaimer login".
 
 ## Aturan menambah rak baru
 

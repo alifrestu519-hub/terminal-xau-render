@@ -2803,6 +2803,52 @@ input::placeholder{color:#AEAEB2}
 .lock i{background:#30D158;box-shadow:0 0 8px rgba(48,209,88,.8)}
 .error{color:#FF453A;background:rgba(255,69,58,.12);border:1px solid rgba(255,69,58,.5)}
 .logo-orca-login{filter:none}
+
+/* RAK 01b — KEAMANAN & FAQ SEBELUM LOGIN (11 Des 2026 malam, Restu:
+   orang bisa baca agar tidak ragu, rinciannya lengkap). Terlipat
+   bawaannya supaya login tetap utama; tiap butir <details> sendiri
+   (tanpa JS tambahan), dibuka = penjelasan lengkap bahasa sederhana.
+   Tanpa peta penyerang, tanpa sertifikasi/testimoni karangan. */
+.login-info{margin-top:20px;border:1px solid #3A3A3C;border-radius:12px;background:#000000;text-align:left;overflow:hidden}
+.login-info>summary,.faq-butir>summary{list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.login-info>summary::-webkit-details-marker,.faq-butir>summary::-webkit-details-marker{display:none}
+.login-info>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;
+min-height:54px;padding:12px 15px;font-size:13.5px;line-height:1.45;color:#AEAEB2;background:#2C2C2E}
+.login-info>summary b{color:#FFFFFF;font-weight:700}
+.login-info>summary .info-ikon{color:#D6B25E;font-size:16px;margin-right:7px}
+.info-chev{flex:0 0 auto;width:28px;height:28px;display:grid;place-items:center;border:1px solid #3A3A3C;
+border-radius:50%;color:#D6B25E;font-size:16px;line-height:1;transition:transform .2s ease}
+.login-info[open]>summary .info-chev{transform:rotate(180deg)}
+.login-info>summary:focus-visible,.faq-butir>summary:focus-visible{outline:2px solid #B0A0C0;outline-offset:-2px}
+.info-isi{padding:16px 15px 17px;border-top:1px solid #3A3A3C}
+.info-isi p{font-size:13.5px;line-height:1.68;color:#AEAEB2}
+.info-isi p b,.info-isi li b{color:#FFFFFF;font-weight:650}
+.info-pembuka{color:#FFFFFF!important}
+.info-pita{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0 4px}
+.info-pita span{padding:6px 9px;border:1px solid #3A3A3C;border-radius:999px;background:#1C1C1E;
+font-size:10.5px;font-weight:750;letter-spacing:.04em;color:#FFFFFF}
+.info-pita i{font-style:normal;color:#30D158;margin-right:5px}
+.info-awas{margin-top:14px;padding:13px 14px;border:1px solid rgba(255,159,10,.55);border-radius:10px;
+background:rgba(255,159,10,.09)}
+.info-awas b{display:block;color:#FF9F0A!important;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+.info-judul{margin:20px 0 8px;font-size:10.5px;font-weight:850;letter-spacing:.24em;text-transform:uppercase;color:#D6B25E}
+.faq-butir{border-top:1px solid #2C2C2E}
+.faq-butir:last-of-type{border-bottom:1px solid #2C2C2E}
+.faq-butir>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;
+min-height:50px;padding:11px 2px;font-size:14px;font-weight:650;line-height:1.45;color:#FFFFFF}
+.faq-butir>summary:after{content:"+";flex:0 0 auto;color:#D6B25E;font-size:20px;font-weight:400;line-height:1}
+.faq-butir[open]>summary:after{content:"−"}
+.faq-jawab{padding:0 2px 16px}
+.faq-jawab p+p{margin-top:9px}
+.faq-jawab ul{margin:9px 0 0 18px}
+.faq-jawab li{font-size:13.5px;line-height:1.68;color:#AEAEB2;padding-left:2px}
+.faq-jawab li+li{margin-top:5px}
+.faq-jawab li::marker{color:#B0A0C0}
+.info-tutup{margin-top:16px;padding-top:14px;border-top:1px solid #2C2C2E;font-size:12.5px!important}
+.login-disclaimer{margin:14px 8px 0;text-align:center;font-size:11px;line-height:1.6;color:#AEAEB2}
+@media(max-width:350px){.info-isi{padding:14px 12px 15px}.login-info>summary{padding:11px 12px;font-size:13px}
+.faq-butir>summary{font-size:13.5px}.info-isi p,.faq-jawab li{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.info-chev{transition:none}}
 </style>
 </head>
 <body>
@@ -2829,10 +2875,95 @@ input::placeholder{color:#AEAEB2}
     <button class="enter" type="submit" id="enter">Masuk Terminal</button>
   </form>
   <div class="foot">
-    Sekali masuk, <b>sesi aman 30 hari</b> di perangkat ini.<br>
+    Sekali masuk, sesi <b>pemilik 30 hari · tamu 7 hari</b> di perangkat ini.<br>
     Bisa keluar kapan pun dari dalam terminal.
     <br><span class="lock"><i></i>Sambungan terenkripsi</span>
   </div>
+  <details class="login-info" id="loginInfo">
+    <summary><span><span class="info-ikon" aria-hidden="true">⛨</span>Baru? <b>Keamanan &amp; FAQ</b></span><span class="info-chev" aria-hidden="true">⌄</span></summary>
+    <div class="info-isi">
+      <p class="info-pembuka"><b>RGJPROJECT adalah terminal data dan analisis</b> untuk emas (XAU) dan kripto: harga yang bergerak langsung, grafik, berita ekonomi, likuidasi, zona harga, jurnal, simulasi posisi, dan tim agen yang menjelaskan data dengan bahasa sederhana.</p>
+      <div class="info-pita" aria-label="Batas terminal"><span><i>✓</i>Bukan bursa</span><span><i>✓</i>Tanpa dompet</span><span><i>✓</i>Tanpa trading otomatis</span><span><i>✓</i>Sumber harga berlabel</span></div>
+      <div class="info-awas"><b>Yang tidak pernah kami minta</b><p>Kata sandi bursa, seed phrase, kunci pribadi dompet, kode OTP, kunci API yang bisa trading atau menarik dana, dan uang untuk ditradingkan. Siapa pun yang memintanya atas nama RGJPROJECT adalah penipu — berhenti dan jangan berikan apa pun.</p></div>
+
+      <div class="info-judul">Keamanan &amp; batasnya</div>
+
+      <details class="faq-butir"><summary>Ini apa, dan untuk siapa?</summary><div class="faq-jawab">
+        <p>Ini ruang kerja trader dalam satu website, supaya harga emas dan kripto, grafik, berita besar, kalender ekonomi, likuidasi, catatan posisi, dan penjelasan AI tidak tersebar di banyak aplikasi. Dibuat untuk trader yang bekerja dari HP, termasuk pemula yang belum hafal istilah pasar.</p>
+        <p>Terminal ini <b>alat bantu membaca data, bukan bursa dan bukan jaminan profit</b>. Ia tidak tahu masa depan, tidak bisa memastikan harga akan naik atau turun, dan keputusan membuka atau menutup posisi sungguhan selalu tetap di tanganmu di bursa pilihanmu sendiri. Analisis di dalam menunjukkan zona, skenario, dan risikonya — termasuk keadaan yang membatalkan skenario itu — bukan perintah yang wajib diikuti.</p>
+      </div></details>
+
+      <details class="faq-butir"><summary>Bisakah terminal ini trading atau menarik danaku?</summary><div class="faq-jawab">
+        <p><b>Tidak bisa.</b> Terminal ini tidak tersambung ke akun bursa atau dompetmu, tidak memegang saldo, tidak menerima setoran, dan tidak punya tombol yang mengirim order sungguhan. Tidak ada dana yang bergerak dari website ini.</p>
+        <p>Halaman Posisi hanya dua hal: <b>simulasi</b> dengan harga nyata tetapi uang mainan, dan <b>catatan manual</b> posisi yang sudah kamu buka sendiri di bursa. Tombol Enter di simulasi mengunci Harga Masuk untuk dihitung untung-ruginya — bukan membuka posisi di bursa mana pun.</p>
+      </div></details>
+
+      <details class="faq-butir"><summary>Bagaimana login dan sesiku dijaga?</summary><div class="faq-jawab">
+        <ul>
+          <li>Aksesnya undangan dan terkunci kata sandi. <b>Pemilik dan tamu perannya terpisah di server</b>: tamu hanya membaca dan tidak pernah bisa melihat posisi pribadi pemilik.</li>
+          <li>Sesi pemilik bertahan 30 hari dan tamu 7 hari, hanya di peramban yang dipakai masuk. Tombol Keluar di dalam terminal mengakhirinya, dan mengganti kata sandi tamu menggugurkan sesi tamu lama.</li>
+          <li>Percobaan masuk yang salah berulang <b>direm</b>, jalur server punya batas laju, dan permintaan yang bentuknya tidak wajar ditolak.</li>
+          <li>Di alamat resmi, sambungannya terenkripsi (HTTPS), dan server mengirim pagar keamanan peramban.</li>
+        </ul>
+        <p>Rincian teknis pagarnya sengaja tidak dipajang di sini supaya tidak menjadi peta untuk penyerang. Bagianmu tetap penting: periksa alamat situs sebelum memasukkan kata sandi, jangan memakai kata sandi yang sama dengan akun lain, dan keluar dari terminal bila HP dipinjam orang.</p>
+      </div></details>
+
+      <details class="faq-butir"><summary>Data dan posisiku disimpan di mana?</summary><div class="faq-jawab">
+        <p>Simulasi, catatan posisi, jurnal, zona harga, gambar grafik, kata kunci berita, dan pengaturanmu tersimpan <b>di peramban HP ini</b>, bukan sebagai akun atau catatan permanen di server. Karena itu tamu di HP lain tidak melihat isianmu, dan kamu tidak melihat isian mereka.</p>
+        <p>Konsekuensinya jujur: ganti HP, ganti peramban, atau menghapus data peramban berarti catatan lokal itu mulai dari kosong. Satu pengecualian yang perlu kamu tahu: bila kamu sendiri meminta Tanya AI membahas posisimu, angka posisi yang sedang dibahas dikirim sesaat ke server terminal untuk dihitung dan dijawab; server tidak menyimpannya sebagai posisimu. Jangan pernah mengetik kata sandi, seed phrase, atau kunci apa pun ke kotak AI.</p>
+      </div></details>
+
+      <details class="faq-butir"><summary>Seberapa aman website ini?</summary><div class="faq-jawab">
+        <p>Jawaban jujurnya: <b>tidak ada website yang mustahil ditembus</b>, dan kami tidak akan mengklaim begitu. Kami juga tidak memajang sertifikasi, jumlah pengguna, atau testimoni karangan untuk membuatmu merasa aman.</p>
+        <p>Yang benar-benar dilakukan: permukaan serangan dibuat sekecil mungkin, tidak ada dompet dan saldo yang bisa dikuras dari sini, situs sendiri diuji bobol dan celah yang ketemu ditutup, tebakan kata sandi direm, dan data pribadi pengguna kebanyakan tidak pernah meninggalkan HP-nya. Keamanan HP, kata sandi, dan kewaspadaanmu sendiri tetap separuh pagarnya.</p>
+      </div></details>
+
+      <div class="info-judul">Pertanyaan yang sering muncul</div>
+
+      <details class="faq-butir"><summary>Harganya dari mana? Nyata atau karangan?</summary><div class="faq-jawab">
+        <ul>
+          <li><b>Emas XAU:</b> umpan tick MT5 biquote lewat server terminal, lengkap Bid, Ask, spread, dan umur datanya.</li>
+          <li><b>BTC, ETH, SOL, DOGE, HYPE:</b> data perpetual OKX; untuk PnL dipakai mark price resminya bila tersedia.</li>
+          <li><b>EVAA:</b> data perpetual Gate.io.</li>
+          <li><b>Berita, kalender, likuidasi, dan pelacak:</b> sumbernya tertulis di panelnya masing-masing, termasuk cakupan dan waktu datanya.</li>
+        </ul>
+        <p>Harga tidak dikarang di antara tick. Bila sumber tersendat, angka terakhir dipertahankan dengan tanda <b>BASI</b> dan umurnya, bukan dipoles seolah-olah segar. Skor dampak berita dan angka berjalan tertentu adalah olahan atau perkiraan terminal — dasarnya ditulis di tempatnya, bukan disamarkan sebagai angka resmi.</p>
+      </div></details>
+
+      <details class="faq-butir"><summary>Kenapa harganya bisa beda tipis dari bursaku?</summary><div class="faq-jawab">
+        <p>Karena tiap broker dan bursa punya buku order sendiri. Emas di sini harga MT5 penyedia umpan terminal, bukan harga eksekusi akunmu; kripto di sini dari OKX atau Gate, sedangkan posisimu mungkin di bursa lain. Selisih kecil juga datang dari <b>Bid/Ask dan spread</b>, mark price versus harga terakhir, dan detik data tiba.</p>
+        <p>Untuk membaca arah, zona, dan perkiraan PnL, selisih tipis itu biasanya tidak mengubah cerita. Tetapi untuk harga likuidasi, TP/SL yang sangat mepet, dan keputusan akhir, <b>angka di bursamu sendiri yang menang</b>. Bila selisihnya besar atau harganya berhenti, periksa tanda sumber dan umur data dulu — jangan entry dari harga BASI.</p>
+      </div></details>
+
+      <details class="faq-butir"><summary>PnL di halaman Posisi sama persis dengan bursa?</summary><div class="faq-jawab">
+        <p>Hitungan dasarnya sungguhan dan bergerak mengikuti harga nyata: arah Long/Short, Harga Masuk, margin, leverage, jumlah, TP/SL, PnL, dan ROI dihitung dari angka yang kamu isi. Margin bisa mulai 0,01 USDT dan koma harga mengikuti koinnya, jadi posisi kecil dan koin murah tidak dibulatkan menjadi nol.</p>
+        <p>Yang membuatnya <b>perkiraan, bukan salinan bursa</b>: biaya buka-tutup ditaksir ±0,05% sekali jalan dari nilai posisi, funding berkala belum dipotong, harga likuidasi perkiraan kasar, dan tiap bursa punya minimum order, margin pemeliharaan, serta aturan cross/isolated sendiri. Pakai terminal untuk memantau dan memahami posisimu; cocokkan angka penentu di bursa sebelum bertindak.</p>
+      </div></details>
+
+      <details class="faq-butir"><summary>Aku pemula. Mulai dari mana?</summary><div class="faq-jawab">
+        <p>Sesudah masuk, tamu baru disambut <b>tur pemula</b> yang menunjuk harga, grafik, ganti koin, halaman Posisi, berita, likuidasi, dan Tanya AI satu-satu. Tur itu bisa dilewati dan dibuka lagi dari menu. Di halaman mana pun ada tombol <b>Jelaskan</b> yang menerangkan halaman itu dengan bahasa awam.</p>
+        <p>Urutan yang tenang: kenali Bid, Ask, dan tanda BASI; lihat grafik tanpa merasa harus entry; periksa berita besar berikutnya; lalu berlatih di simulasi dengan leverage kecil dan catat alasannya di jurnal. Bila sudah punya posisi di bursa, pemandu Posisi Saya bertanya satu pertanyaan per layar, lengkap contoh letak angkanya dan tombol “aku tidak tahu” — tanpa kunci API.</p>
+      </div></details>
+
+      <details class="faq-butir"><summary>Leverage sampai 250x itu aman?</summary><div class="faq-jawab">
+        <p><b>Tidak ada leverage yang aman dengan sendirinya.</b> Batas 250x disediakan supaya simulasi dan catatan bisa mengikuti pilihan yang memang ada di sebagian bursa, bukan sebagai anjuran memakainya. Banyak koin dan bursa juga tidak menawarkan setinggi itu.</p>
+        <p>Hitungannya keras: leverage mengalikan untung dan rugi sama besar. Di 250x, gerak berlawanan sekitar 0,4% saja sudah setara seluruh margin sebelum biaya, dan likuidasi datang lebih dulu; biaya buka-tutup yang kelihatan kecil pun bisa memakan sekitar seperempat margin. Sumbu candle, spread, dan berita besar cukup untuk menghabiskannya. Terminal memperingatkan leverage liar dan jarak likuidasinya, tetapi peringatan tidak bisa menyelamatkan posisi yang ukurannya memang terlalu besar.</p>
+      </div></details>
+
+      <details class="faq-butir"><summary>Tanya AI itu siapa? Bisa dipercaya begitu saja?</summary><div class="faq-jawab">
+        <p>Itu <b>tim agen analisis terminal ini sendiri</b> — emas, berita dan ekonomi, kripto, risiko dan posisi, penjaga data, dan koordinatornya. Bukan manusia yang bersembunyi di belakang layar, dan bukan dukun harga. Mereka membaca data terminal dan sumber tetap yang tertulis, lalu menunjukkan data yang dipakai.</p>
+        <p>Jawabannya penjelasan dan skenario, bukan ramalan pasti atau perintah entry. Data bisa terlambat, berita bisa membalikkan pasar, dan analisis yang rapi tetap bisa salah. Gunakan AI untuk memahami keadaan dan memeriksa risiko, lalu periksa sendiri harga, sumber, dan umur datanya sebelum memutuskan.</p>
+      </div></details>
+
+      <details class="faq-butir"><summary>Lupa kata sandi, atau ingin mengundang teman?</summary><div class="faq-jawab">
+        <p>Tidak ada pendaftaran bebas dan tidak ada tombol reset lewat email di website ini. Bila lupa kata sandi, <b>hubungi pemilik terminal langsung</b> lewat jalur yang memang kamu kenal. Pemilik tidak akan memintamu mengirim kata sandi bursa, OTP, atau kunci dompet untuk membantumu masuk.</p>
+        <p>Teman yang diundang memakai <b>kata sandi tamu terpisah</b>, bukan kata sandi pemilik. Saat ini kata sandi tamu masih bersama untuk tamu undangan, belum akun per orang; catatan tiap tamu tetap terpisah di HP masing-masing. Bila kata sandi tamu bocor, pemilik menggantinya dan sesi tamu lama gugur. Tidak ada pembayaran atau setoran di dalam website ini.</p>
+      </div></details>
+
+      <p class="info-tutup"><b>Kalau masih ragu, itu sehat.</b> Baca dulu, tanyakan ke pemilik, dan jangan masukkan kata sandi di alamat yang tidak kamu kenali. Terminal yang jujur tidak perlu membuatmu buru-buru.</p>
+    </div>
+  </details>
+  <p class="login-disclaimer">Ini bukan saran investasi, harap lakukan riset sendiri.</p>
 </main>
 <script>
 (function(){
