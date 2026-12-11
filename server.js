@@ -2180,9 +2180,52 @@ function upstreamError(res, source, err) {
   console.error('[hulu]', source, String(err && err.message || err).slice(0, 200));
   sendJson(res, 502, { ok: false, source, error: 'sumber tersendat — data terakhir dipertahankan, coba lagi sebentar' });
 }
+/* RAK 24 — PENGUATAN SERVER DARI REFERENSI RESMI (11 Des 2026)
+   Node resmi + Railway CDN/WAF + web.dev HTTP cache + OWASP Node.
+   Catatan lengkap: SUMBER-PENGUATAN-SERVER.md. Prinsip: data pasar dan
+   halaman bersesi TIDAK PERNAH masuk cache bersama (CDN Railway tidak
+   memakai cookie sebagai kunci cache) — API no-store, HTML private. */
+const jsonBadanCache = new WeakMap(); // payload cache hulu -> badan siap kirim
 function sendJson(res, status, payload) {
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify(payload));
+  const req = res.__rgjReq;
+  let badan = (status === 200 && payload && typeof payload === 'object') ? jsonBadanCache.get(payload) : null;
+  if (!badan) {
+    const mentah = Buffer.from(JSON.stringify(payload), 'utf8');
+    badan = { mentah, gzip: null, br: null };
+    if (status === 200 && payload && typeof payload === 'object') jsonBadanCache.set(payload, badan);
+  }
+  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' };
+  let isi = badan.mentah;
+  // JSON besar (candle/berita/likuidasi) dikompresi; payload dari cache
+  // hulu hanya dikompresi sekali selama umurnya (WeakMap), yang kecil
+  // dibiarkan agar CPU tidak dibuang untuk menghemat ratusan byte.
+  if (req && badan.mentah.length >= 1024 && req.method !== 'HEAD') {
+    if (acceptsEncoding(req, 'br')) {
+      if (!badan.br) badan.br = zlib.brotliCompressSync(badan.mentah, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } });
+      isi = badan.br; headers['Content-Encoding'] = 'br';
+    } else if (acceptsEncoding(req, 'gzip')) {
+      if (!badan.gzip) badan.gzip = zlib.gzipSync(badan.mentah, { level: 6 });
+      isi = badan.gzip; headers['Content-Encoding'] = 'gzip';
+    }
+  }
+  headers['Content-Length'] = isi.length;
+  res.writeHead(status, headers);
+  res.end(req && req.method === 'HEAD' ? undefined : isi);
+}
+function etagKuat(buf) {
+  return '"' + crypto.createHash('sha256').update(buf).digest('base64url').slice(0, 27) + '"';
+}
+function etagCocok(req, etag) {
+  const h = String(req.headers['if-none-match'] || '').trim();
+  if (!h) return false;
+  if (h === '*') return true;
+  const bersih = (t) => t.trim().replace(/^W\//, '');
+  return h.split(',').some((t) => bersih(t) === bersih(etag));
+}
+function kirim304(res, headers) {
+  const h = { ...headers };
+  delete h['Content-Length']; delete h['Content-Type']; delete h['Content-Encoding'];
+  res.writeHead(304, h); res.end();
 }
 
 /* ===== Penampung laporan CSP Report-Only (hanya memori, maks 20) =====
@@ -2227,6 +2270,29 @@ function acceptsEncoding(req, token) {
   }
   return false;
 }
+
+const indexVarian = {
+  mentah: { isi: indexBuf, etag: etagKuat(indexBuf), enc: null },
+  gzip: { isi: indexGzip, etag: etagKuat(indexGzip), enc: 'gzip' },
+  br: { isi: indexBrotli, etag: etagKuat(indexBrotli), enc: 'br' },
+};
+/* RAK 24: aset merek + manifest dibaca SEKALI saat naik, bukan
+   readFileSync per permintaan (itu memblokir event loop, persis yang
+   diperingatkan OWASP Node). Daftar-putih persis tetap; berkas yang
+   hilang saat naik cukup 404, tidak menjatuhkan server. */
+const MEREK_TIPE = {
+  'logo-orca-280.webp': 'image/webp', 'logo-orca-560.webp': 'image/webp',
+  'watermark-orca.webp': 'image/webp', 'favikon-orca-64.png': 'image/png',
+  'favikon-orca-32.png': 'image/png', 'ikon-orca-180.png': 'image/png',
+  'ikon-orca-192.png': 'image/png', 'ikon-orca-512.png': 'image/png',
+  'geist.woff2': 'font/woff2', 'geist-mono.woff2': 'font/woff2',
+};
+const asetMemori = new Map();
+for (const [nama, tipe] of Object.entries(MEREK_TIPE)) {
+  try { const isi = fs.readFileSync(path.join(__dirname, 'merek', nama)); asetMemori.set(nama, { isi, tipe, etag: etagKuat(isi) }); } catch (_) {}
+}
+let manifestMemori = null;
+try { const isi = fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')); manifestMemori = { isi, etag: etagKuat(isi) }; } catch (_) {}
 
 /* RAK 01 — LOGIN/SESI RGJPROJECT */
 // ===== Login khusus RGJPROJECT (11 Des 2026) =====
@@ -2940,7 +3006,8 @@ function likRingkasan() {
 }
 
 
-const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
+const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInterval: 5000 }, (req, res) => {
+  res.__rgjReq = req;
   setSecurityHeaders(req, res);
   if (!['GET', 'HEAD', 'POST'].includes(req.method)) {
     res.setHeader('Allow', 'GET, HEAD, POST');
@@ -2972,45 +3039,42 @@ const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
      (paus lavender RAK 22 pensiun) + font Geist (RAK 11h). Nama berkas
      baru, jadi cache immutable lama tidak menyajikan logo lama. */
   if (url.pathname.startsWith('/merek/')) {
-    const MEREK = {
-      'logo-orca-280.webp': 'image/webp', 'logo-orca-560.webp': 'image/webp',
-      'watermark-orca.webp': 'image/webp', 'favikon-orca-64.png': 'image/png',
-      'favikon-orca-32.png': 'image/png', 'ikon-orca-180.png': 'image/png',
-      'ikon-orca-192.png': 'image/png', 'ikon-orca-512.png': 'image/png',
-      /* RAK 11h: font Geist + Geist Mono (OFL) dari server sendiri */
-      'geist.woff2': 'font/woff2', 'geist-mono.woff2': 'font/woff2',
-    };
-    const nama = url.pathname.slice(7);
-    if (!Object.prototype.hasOwnProperty.call(MEREK, nama) || req.method === 'POST') {
+    const aset = asetMemori.get(url.pathname.slice(7));
+    if (!aset || req.method === 'POST') {
       sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); req.resume(); return;
     }
-    try {
-      const isi = fs.readFileSync(path.join(__dirname, 'merek', nama));
-      res.writeHead(200, { 'Content-Type': MEREK[nama], 'Content-Length': isi.length,
-        'Cache-Control': 'public, max-age=604800, immutable', 'X-Content-Type-Options': 'nosniff' });
-      res.end(req.method === 'HEAD' ? undefined : isi);
-    } catch (_) { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); }
+    const headers = { 'Content-Type': aset.tipe, 'Content-Length': aset.isi.length, ETag: aset.etag,
+      'Cache-Control': 'public, max-age=604800, immutable', 'X-Content-Type-Options': 'nosniff' };
+    if (etagCocok(req, aset.etag)) { kirim304(res, headers); return; }
+    res.writeHead(200, headers);
+    res.end(req.method === 'HEAD' ? undefined : aset.isi);
     return;
   }
-
   /* Manifest web app: publik seperti merek karena browser mengambilnya
      sebelum sesi ada (tautan di halaman login + terminal) dan isinya
      hanya nama/ikon/warna aplikasi — tanpa data pasar atau rahasia.
      GET/HEAD saja; cache 1 jam agar perubahan nama/ikon cepat menyebar. */
   if (url.pathname === '/manifest.webmanifest') {
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || !manifestMemori) {
       sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); req.resume(); return;
     }
-    try {
-      const isi = fs.readFileSync(path.join(__dirname, 'manifest.webmanifest'));
-      res.writeHead(200, { 'Content-Type': 'application/manifest+json',
-        'Content-Length': isi.length, 'Cache-Control': 'public, max-age=3600',
-        'X-Content-Type-Options': 'nosniff' });
-      res.end(req.method === 'HEAD' ? undefined : isi);
-    } catch (_) { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); }
+    const headers = { 'Content-Type': 'application/manifest+json', 'Content-Length': manifestMemori.isi.length,
+      ETag: manifestMemori.etag, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' };
+    if (etagCocok(req, manifestMemori.etag)) { kirim304(res, headers); return; }
+    res.writeHead(200, headers);
+    res.end(req.method === 'HEAD' ? undefined : manifestMemori.isi);
     return;
   }
 
+  /* RAK 24: healthcheck publik MINIMAL agar Railway bisa memastikan
+     deploy baru hidup sebelum deploy lama dicabut. Tanpa sesi hanya
+     {ok:true} — nol data pasar, nol rincian dalam; rincian penuh
+     tetap hanya untuk sesi login di bawah. */
+  if (url.pathname === '/healthz' && TERMINAL_PASSWORD && !authorized(req)) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); req.resume(); return; }
+    sendJson(res, 200, { ok: true });
+    return;
+  }
   if (TERMINAL_PASSWORD) {
     if (url.pathname === '/login') {
       if (req.method === 'POST') { handleLoginPost(req, res); return; }
@@ -3060,11 +3124,14 @@ const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
   }
 
   if (url.pathname === '/healthz') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     const nowMs = Date.now();
     let authBlockedCount = 0;
     for (const rec of authFails.values()) if (rec.blockedUntil > nowMs) authBlockedCount += 1;
-    res.end(JSON.stringify({ ok: true, status: state.status, configured, cspReportCount: cspReports.length, cspReportLast: cspReports.slice(-5), authBlockedCount }));
+    const mem = process.memoryUsage();
+    res.end(JSON.stringify({ ok: true, status: state.status, configured, cspReportCount: cspReports.length, cspReportLast: cspReports.slice(-5), authBlockedCount,
+      uptimeDetik: Math.round(process.uptime()), memoriRssMB: Math.round(mem.rss / 1048576), memoriHeapMB: Math.round(mem.heapUsed / 1048576),
+      sseKlien: sseClients.size, versiHalaman: indexVarian.mentah.etag, node: process.version }));
     return;
   }
 
@@ -3210,27 +3277,27 @@ const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
   }
 
   if (url.pathname === '/' || url.pathname === '/index.html') {
-    // Vary: Accept-Encoding wajib agar cache perantara tidak menyerahkan
-    // badan terkompresi ke klien yang tidak bisa membukanya.
+    /* RAK 24 (web.dev): HTML bersesi = private, no-cache + ETag.
+       private WAJIB: CDN Railway tidak memakai cookie sebagai kunci
+       cache, jadi HTML login tidak boleh pernah disimpan bersama.
+       no-cache = browser wajib bertanya tiap kali (sesi diperiksa
+       dulu di atas), tetapi bila halaman tidak berubah jawabannya
+       304 tanpa badan — hemat kuota HP dan egress Railway. */
+    const varian = acceptsEncoding(req, 'br') ? indexVarian.br
+      : acceptsEncoding(req, 'gzip') ? indexVarian.gzip : indexVarian.mentah;
     const headers = {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'private, no-cache',
+      ETag: varian.etag,
       Vary: 'Accept-Encoding',
     };
-    let body = indexBuf;
-    if (acceptsEncoding(req, 'br')) {
-      body = indexBrotli;
-      headers['Content-Encoding'] = 'br';
-    } else if (acceptsEncoding(req, 'gzip')) {
-      body = indexGzip;
-      headers['Content-Encoding'] = 'gzip';
-    }
-    headers['Content-Length'] = body.length;
+    if (varian.enc) headers['Content-Encoding'] = varian.enc;
+    if (etagCocok(req, varian.etag)) { kirim304(res, headers); return; }
+    headers['Content-Length'] = varian.isi.length;
     res.writeHead(200, headers);
-    res.end(body);
+    res.end(req.method === 'HEAD' ? undefined : varian.isi);
     return;
   }
-
   res.writeHead(404, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ ok: false, error: 'tidak ditemukan' }));
 });
@@ -3242,6 +3309,22 @@ server.maxRequestsPerSocket = 1000;
 server.on('clientError', (err, socket) => {
   try { socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); } catch (_) { socket.destroy(); }
 });
+
+/* RAK 24: mati anggun saat deploy. Railway mengirim SIGTERM ke deploy
+   lama; tanpa ini sambungan SSE dan permintaan berjalan dipotong
+   kasar. Berhenti menerima baru, tutup SSE agar HP menyambung ulang
+   ke deploy baru, lalu keluar — pagar 8 detik agar tidak menggantung. */
+let menutup = false;
+for (const sinyal of ['SIGTERM', 'SIGINT']) {
+  process.on(sinyal, () => {
+    if (menutup) return; menutup = true;
+    console.log('[server] ' + sinyal + ' — menutup anggun');
+    for (const klien of sseClients) { try { klien.end(); } catch (_) {} }
+    sseClients.clear();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 8000).unref();
+  });
+}
 
 server.listen(PORT, () => {
   serverListening = true;

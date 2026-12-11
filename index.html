@@ -1969,6 +1969,36 @@ font-size:12.5px;font-weight:800;letter-spacing:.02em;box-shadow:none;flex:0 0 a
 color:#1A1405!important;border:1px solid rgba(232,207,143,.85)!important;
 box-shadow:inset 0 0 0 2px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.55)!important;
 font-family:var(--sans)!important;font-weight:850;letter-spacing:-.02em}
+
+/* RAK 23 — PANEL BISA DILIPAT (11 Des 2026 malam, Restu dari tangkapan
+   layar feed berita yang panjang: data itu sediakan untuk menutup agar
+   lebih ringkas). Bilah hitungan + tombol Tutup/Buka di bawah judul tiap
+   panel panjang; tertutup hanya menyembunyikan tampilan (mesin data dan
+   streaming tetap jalan), pilihan diingat di HP. Warna Apple OLED. */
+/* fit-content, BUKAN align-self:start — di slot halaman (flex kolom)
+   align-self mengecilkan LEBAR kartu tertutup, ketemu di tangkapan uji */
+.bisa-lipat{height:fit-content}
+.lipat-bar{display:flex;align-items:center;gap:10px;margin-top:9px}
+.lipat-hitung{font-family:var(--mono);font-variant-numeric:tabular-nums;
+font-size:11px;font-weight:700;letter-spacing:.04em;color:#AEAEB2;
+border:1px solid #3A3A3C;background:#2C2C2E;border-radius:6px;
+padding:4px 9px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lipat-bar .jarak{flex:1}
+.lipat-tombol{display:inline-flex;align-items:center;gap:6px;min-height:42px;
+padding:6px 14px;border-radius:8px;border:1px solid #3A3A3C;background:#2C2C2E;
+color:#FFFFFF;cursor:pointer;font-size:12.5px;font-weight:800;letter-spacing:.02em;
+box-shadow:none;flex:0 0 auto}
+.lipat-tombol:hover{border-color:#B0A0C0}
+.lipat-tombol:active{transform:scale(.97)}
+.lipat-tombol:focus-visible{outline:2px solid #B0A0C0;outline-offset:2px}
+.lipat-tombol .lipat-panah{display:inline-block;transition:transform .18s ease;font-size:11px;color:#AEAEB2}
+.card.lipat-tertutup .lipat-panah{transform:rotate(180deg)}
+.card.lipat-tertutup>*:not(.lipat-bar):not(h2){display:none!important}
+/* judul kartu di halaman sendiri tetap sembunyi (kepala halaman sudah
+   menyebutnya); bilah lipat jadi baris pertamanya */
+.halaman-slot>.card.bisa-lipat>h2{display:none}
+.halaman-slot>.card.bisa-lipat>.lipat-bar{margin-top:0;margin-bottom:4px}
+@media(prefers-reduced-motion:reduce){.lipat-tombol:active{transform:none}.lipat-tombol .lipat-panah{transition:none}}
 </style>
 
 
@@ -7285,6 +7315,113 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   window.__rgjLacakUji = { renderRilis: renderRilis, bukaLaci: bukaLaci,
     setHalving: function (h) { halving = h; renderHalving(); },
     setUtang: function (u) { utang = u; renderUtang(); } };
+})();
+</script>
+
+<script>
+'use strict';
+/* RAK 23 — PANEL BISA DILIPAT (11 Des 2026 malam, perintah Restu dari
+   tangkapan layar feed berita: "Data itu juga kamu sediakan untuk
+   menutup agar lebih ringkas").
+   Panel/daftar panjang dapat ditutup dan dibuka lagi dengan tombol
+   jelas; hitungan butirnya tetap terlihat saat tertutup dan ikut
+   segar saat data baru masuk (MutationObserver), pilihan diingat di
+   HP ini (rgj-lipat-v1, hanya yang pernah diketuk Restu — bawaan
+   tidak dibekukan). Tertutup HANYA menyembunyikan tampilan: tidak ada
+   pewaktu, siaran, atau mesin data yang dimatikan, jadi dibuka lagi
+   angkanya sudah segar. Panel yang sama, ID tidak disentuh, dipasang
+   sesudah RAK 12b memindah kartu ke halamannya.
+   Bawaan ringkas: daftar panjang yang bertumpuk di halaman bersama
+   (Berita Dunia, Jadwal Terdekat, Kalender Ekonomi) mulai tertutup;
+   panel yang jadi tujuan halamannya sendiri dan panel kerja harian
+   (feed, likuidasi, matriks, rencana, jurnal) mulai terbuka. */
+(function () {
+  var KUNCI = 'rgj-lipat-v1';
+  var ingatan = {};
+  try { ingatan = JSON.parse(localStorage.getItem(KUNCI) || '{}') || {}; } catch (e) { ingatan = {}; }
+  function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(ingatan)); } catch (e) {} }
+
+  /* kunci, jangkar (kartu atau isi di dalamnya), nama, pemilih butir,
+     satuan hitungan, bawaan terbuka */
+  var PANEL = [
+    ['feed-berita',     'rgjFeedKartu',    'Feed Berita',        '.rgj-item',        'butir tampil', true],
+    ['wawasan',         'wawasanPasar',    'Wawasan Pasar',      '.wawas-item',      'baris',        true],
+    ['berita-dunia',    'beritaDunia',     'Berita Dunia',       '.dunia-item',      'judul',        false],
+    ['jadwal-terdekat', 'analysisFeed',    'Jadwal Terdekat',    '.feed-item',       'jadwal',       false],
+    ['berita-besar',    'beritaBesar',     'Berita Besar Berikutnya', '.besar-nama', 'berita besar', true],
+    ['kalender',        'kalenderLengkap', 'Kalender Ekonomi',   '.kal-item',        'peristiwa',    false],
+    ['rilis-live',      'rilisLiveKartu',  'Rilis Live',         '.rilis-baris',     'rilis',        true],
+    ['likuidasi',       'likuidasiKartu',  'Likuidasi Kripto',   '.lik-baris',       'koin di peta', true],
+    ['halving',         'halvingKartu',    'Halving Bitcoin',    '.blok-baris',      'blok terakhir', true],
+    ['utang-as',        'utangKartu',      'Utang AS',           '.lacak-sel',       'angka resmi',  true],
+    ['keamanan',        'keamananKartu',   'Keamanan',           '.aman-butir',      'penjelasan',   true],
+    ['matriks',         'mtfBody',         'Matriks Multi-Timeframe', '#mtfBody tr', 'timeframe',    true],
+    ['jam-sesi',        'clockWib',        'Jam Sesi',           '.row',             'baris',        true],
+    ['rencana',         'planDir',         'Rencana Entry',      '.row',             'baris',        true],
+    ['kalkulator-risiko', 'riskBalance',   'Kalkulator Risiko',  '.row',             'hasil',        true],
+    ['jurnal',          'journalList',     'Jurnal Hasil',       '.journal-head',    'catatan',      true],
+    ['zona',            'zoneList',        'Zona Harga',         '.zone button',     'zona',         true],
+    ['berita-pasar',    'news',            'Berita Pasar',       '#news .row',       'jadwal',       true]
+  ];
+
+  PANEL.forEach(function (cfg) {
+    var kunci = cfg[0], jangkar = document.getElementById(cfg[1]);
+    if (!jangkar) return;
+    var kartu = jangkar.classList.contains('card') ? jangkar : jangkar.closest('.card');
+    if (!kartu || kartu.classList.contains('bisa-lipat')) return;
+    kartu.classList.add('bisa-lipat');
+    kartu.dataset.lipat = kunci;
+
+    var bar = document.createElement('div');
+    bar.className = 'lipat-bar';
+    var hitung = document.createElement('span');
+    hitung.className = 'lipat-hitung';
+    hitung.setAttribute('aria-live', 'off');
+    var jarak = document.createElement('span'); jarak.className = 'jarak';
+    var tombol = document.createElement('button');
+    tombol.type = 'button';
+    tombol.className = 'lipat-tombol';
+    var kata = document.createElement('span');
+    var panah = document.createElement('span');
+    panah.className = 'lipat-panah'; panah.textContent = '▴'; panah.setAttribute('aria-hidden', 'true');
+    tombol.appendChild(kata); tombol.appendChild(panah);
+    bar.appendChild(hitung); bar.appendChild(jarak); bar.appendChild(tombol);
+
+    var judul = kartu.querySelector(':scope > h2');
+    if (judul) judul.after(bar); else kartu.prepend(bar);
+
+    function segarkanHitungan() {
+      var n = 0;
+      try { n = kartu.querySelectorAll(cfg[3]).length; } catch (e) { n = 0; }
+      var teks = n ? n + ' ' + cfg[4] : 'belum ada data';
+      if (hitung.textContent !== teks) hitung.textContent = teks;
+    }
+    function terapkan(terbuka) {
+      kartu.classList.toggle('lipat-tertutup', !terbuka);
+      kata.textContent = terbuka ? 'Tutup' : 'Buka';
+      tombol.setAttribute('aria-expanded', terbuka ? 'true' : 'false');
+      tombol.setAttribute('aria-label', (terbuka ? 'Tutup panel ' : 'Buka panel ') + cfg[2]);
+      segarkanHitungan();
+    }
+    var terbuka = typeof ingatan[kunci] === 'boolean' ? ingatan[kunci] : cfg[5];
+    terapkan(terbuka);
+    tombol.addEventListener('click', function () {
+      terbuka = !terbuka;
+      ingatan[kunci] = terbuka; /* hanya pilihan sungguhan yang diingat */
+      simpan();
+      terapkan(terbuka);
+    });
+
+    /* Hitungan ikut segar walau tertutup — data tetap mengalir di
+       belakang, jadi angka di bilahnya tidak pernah basi. */
+    if (window.MutationObserver) {
+      var antre = null;
+      new MutationObserver(function () {
+        if (antre) return;
+        antre = setTimeout(function () { antre = null; segarkanHitungan(); }, 120);
+      }).observe(kartu, { childList: true, subtree: true });
+    }
+  });
 })();
 </script>
 </body>

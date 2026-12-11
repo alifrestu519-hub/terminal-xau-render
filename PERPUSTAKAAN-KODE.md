@@ -399,9 +399,58 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 - Uji: nol elips/teks RG di DOM, orca termuat, panel buka, tangkapan mata.
 - Perintah: "RG jelek", "ganti orca", "monogram lama".
 
+### RAK 23 — Panel bisa dilipat (11 Des 2026 malam, Restu dari tangkapan layar feed: sediakan untuk menutup agar lebih ringkas)
+- Fungsi: 18 panel/daftar panjang punya bilah hitungan butir + tombol
+  Tutup/Buka 42px di bawah judulnya — feed berita, wawasan, berita
+  dunia, jadwal terdekat, berita besar, kalender ekonomi, rilis live,
+  likuidasi, halving, utang AS, keamanan, matriks, jam sesi, rencana,
+  kalkulator risiko, jurnal, zona, berita pasar. Tertutup tinggal
+  judul + hitungan (mis. "30 butir tampil", "19 peristiwa") + tombol
+  Buka; hitungan ikut segar walau tertutup (MutationObserver), pilihan
+  diingat di HP `rgj-lipat-v1` (hanya yang pernah diketuk, bawaan tidak
+  dibekukan). Bawaan ringkas: Berita Dunia, Jadwal Terdekat, dan
+  Kalender Ekonomi mulai tertutup; tujuan halaman sendiri dan panel
+  kerja harian mulai terbuka.
+- Berkas: `index.html` RAK 23 (CSS `.bisa-lipat`/`.lipat-bar`/
+  `.lipat-tombol`/`.lipat-tertutup` + skrip terakhir `PANEL`/`rgj-lipat-v1`,
+  dipasang sesudah RAK 12b memindah kartu).
+- Jangan disentuh: tertutup HANYA `display:none` isi kartu — pewaktu,
+  siaran, mesin data tidak dimatikan, ID tidak berubah; panel Analisis
+  AI grafik dan posisi EVAA sengaja tidak dilipat (digambar ulang utuh /
+  uang hidup). `height:fit-content`, BUKAN `align-self:start` (di slot
+  flex kolom itu mengecilkan lebar kartu tertutup, ketemu di tangkapan
+  uji). Judul kartu halaman sendiri tetap sembunyi, bilah jadi baris
+  pertamanya.
+- Uji: `tools/playwright-shots/uji-lipat-panel.mjs` — 18 panel, bawaan,
+  hitungan nyata, feed 4.628px -> 78px, hitungan segar saat tertutup,
+  diingat sesudah muat ulang, 6 halaman + 320/390px tidak terpotong,
+  nol error JS, tangkapan diperiksa mata.
+- Perintah: "sediakan untuk menutup", "lebih ringkas", "lipat panel".
+
+### RAK 24 — Penguatan server dari referensi resmi (11 Des 2026 malam, Restu: cari sumber yang memperkuat server)
+- Fungsi: HTML bersesi `private, no-cache` + ETag per varian (304 tanpa
+  badan bila tidak berubah, tidak pernah masuk CDN — cookie bukan kunci
+  cache Railway), aset merek+manifest di memori sekali saat naik +
+  ETag/304 (bukan readFileSync per permintaan), JSON >=1KB Brotli/gzip
+  dengan badan payload cache dikompresi sekali (WeakMap, API tetap
+  no-store), `/healthz` publik minimal `{ok:true}` untuk healthcheck
+  Railway (rincian memori/uptime/SSE/versi hanya bersesi), SIGTERM/
+  SIGINT anggun, `connectionsCheckingInterval: 5000`.
+- Berkas: `server.js` RAK 24 (`jsonBadanCache`/`etagKuat`/`etagCocok`/
+  `kirim304`/`indexVarian`/`asetMemori`/`manifestMemori`/`menutup`),
+  catatan sumber `SUMBER-PENGUATAN-SERVER.md` (Railway CDN/WAF/harga,
+  Node resmi, web.dev, OWASP, Cloudflare + daftar tangan Restu).
+- Jangan disentuh: HTML/API bersesi tidak boleh `public` (CDN Railway
+  membagi cache tanpa cookie); SSE tidak dikompresi; nama aset diganti
+  bila isinya berubah (immutable 7 hari); healthz publik tetap minimal.
+- Uji: lokal sandi uji — healthz minimal, 401/303 tanpa sesi, aset/
+  manifest/HTML 304, br 98.598B dari 456.866B isi sama, ETag varian
+  beda, JSON terkompresi isi sama + kecil dibiarkan, SIGTERM 16ms.
+- Perintah: "memperkuat server", "referensi server", "CDN", "cache".
+
 ## Aturan menambah rak baru
 
-1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 23, 24, …).
+1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 25, 26, …).
    Fitur kecil yang menempel fitur lama masuk rak lama, cukup tambah baris di rak itu.
 2. Pasang penanda persis format ini di awal bloknya, di tiap berkas yang disentuh:
    `/* RAK 16 — NAMA RAK (ringkas) */`
