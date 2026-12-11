@@ -13,6 +13,10 @@
 <link rel="preconnect" href="https://biquote.io" crossorigin>
 <link rel="preconnect" href="https://www.okx.com" crossorigin>
 <title>Terminal XAU — Harga Live</title>
+<!-- Favicon SVG data-URI (tanpa berkas/permintaan tambahan): logo RG emas +
+     titik kesegaran data di pojok — abu belum ada data, hijau segar, merah
+     basi. Warna titik diganti updateFavicon() hanya saat keadaan berubah. -->
+<link rel="icon" id="favicon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%2305070f%27%2F%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2725%27%20fill%3D%27none%27%20stroke%3D%27%23d4af37%27%20stroke-width%3D%274%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2741%27%20font-family%3D%27Arial%2Csans-serif%27%20font-size%3D%2724%27%20font-weight%3D%27900%27%20fill%3D%27%23f5d67b%27%20text-anchor%3D%27middle%27%3ERG%3C%2Ftext%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2712%27%20r%3D%279%27%20fill%3D%27%239aa6c4%27%20stroke%3D%27%2305070f%27%20stroke-width%3D%273%27%2F%3E%3C%2Fsvg%3E">
 <style>
 :root{color-scheme:dark;--bg:#05070f;--panel:rgba(13,18,32,.82);--panel2:rgba(255,255,255,.04);--line:rgba(212,175,55,.20);
 --gold:#d4af37;--gold2:#f5d67b;--text:#f4f1e6;--muted:#9aa6c4;--green:#2fd68f;--red:#ff6b6b}
@@ -2245,9 +2249,27 @@ function render(d) {
    langsung terlihat harga terakhir dan apakah datanya sudah basi, tanpa
    membuka halaman. Diperbarui paling cepat 1x/detik (peralihan BASI langsung),
    hanya dari data yang sudah ada — streaming tidak disentuh. */
-var _titleAt = 0, _titleTxt = '';
+var _titleAt = 0, _titleTxt = '', _favState = 'belum';
+/* Titik favicon mengikuti kesegaran yang sama dengan judul tab/indikator
+   umur: abu belum ada data, hijau segar, merah basi. href hanya diganti
+   saat keadaan berubah, jadi tidak ada kerja per detik. */
+function updateFavicon(state) {
+  if (state === _favState) return;
+  var el = document.getElementById('favicon');
+  if (!el) return;
+  _favState = state;
+  var dot = state === 'segar' ? '#2fd68f' : state === 'basi' ? '#ff6b6b' : '#9aa6c4';
+  var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
+    + "<rect width='64' height='64' rx='14' fill='#05070f'/>"
+    + "<circle cx='32' cy='32' r='25' fill='none' stroke='#d4af37' stroke-width='4'/>"
+    + "<text x='32' y='41' font-family='Arial,sans-serif' font-size='24' font-weight='900' fill='#f5d67b' text-anchor='middle'>RG</text>"
+    + "<circle cx='52' cy='12' r='9' fill='" + dot + "' stroke='#05070f' stroke-width='3'/></svg>";
+  el.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
 function updateTabTitle(at, batas) {
   var price = chartPrice();
+  var ageNow = at ? Math.max(0, (Date.now() - at) / 1000) : null;
+  updateFavicon(price == null || ageNow == null ? 'belum' : ageNow > batas ? 'basi' : 'segar');
   var txt;
   if (price == null) txt = 'Terminal XAU — Harga Live';
   else {
