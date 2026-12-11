@@ -2456,6 +2456,10 @@ letter-spacing:.08em;line-height:1.5;white-space:nowrap}
 .tek-lencana.sebagian,.tek-lencana.jeda{color:#2B1A00;background:#FF9F0A}
 .tek-lencana.mati{color:#FFFFFF;background:#8E2B25}
 .tek-lencana.tidak-ada{color:#1C1C1E;background:#AEAEB2}
+/* RAK 27c: tangan kedua terlihat sebelum angkanya dibaca */
+.tek-lencana.sumber{color:#B0A0C0;background:rgba(176,160,192,.14);border:1px solid rgba(176,160,192,.45)}
+.tek-atribusi{font-size:13.5px;line-height:1.7;color:var(--muted);margin-top:14px;overflow-wrap:anywhere}
+.tek-atribusi a{color:#B0A0C0;font-weight:700}
 .tek-bursa-mark{font-family:'Geist Mono',ui-monospace,monospace;font-size:clamp(22px,6.5vw,28px);
 font-weight:800;line-height:1.2;overflow-wrap:anywhere;margin-top:6px}
 .tek-bursa-bagian{border-top:1px solid rgba(255,255,255,.09);margin-top:13px;padding-top:11px;min-width:0}
@@ -9335,6 +9339,13 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   /* ambang BASI per bagian (detik), longgar di atas cache servernya:
      tembok 8, OI 15, funding 60, long/short 120 dtk */
   var AMBANG = { hargaAcuan: 75, funding: 300, openInterest: 120, longShort: 480, tembok: 60 };
+  /* RAK 27c: cache Coinalyze memang lebih lambat (OI/funding 3 menit,
+     long/short 10 menit + titik 5 menitan) dan fetchedAt-nya waktu
+     DATA-nya, jadi ambang 120 dtk akan meneriaki BASI angka yang
+     segar menurut cache-nya sendiri. Ambang ini longgar di atas TTL
+     + jeda tangan keduanya; stale dari server tetap BASI seketika,
+     dan umurnya sendiri selalu tertulis. */
+  var AMBANG_COINALYZE = { hargaAcuan: 75, funding: 480, openInterest: 480, longShort: 1500, tembok: 60 };
   var data = null, sibuk = false, ambilTerakhir = 0, gagalTerakhir = null, jumlahPoll = 0;
   var terpilih = 'BTC', hargaLama = {}, symPosisiLama = null;
   try { var s = localStorage.getItem('rgj-tekanan-koin'); if (KOIN.indexOf(s) >= 0) terpilih = s; } catch (e) {}
@@ -9369,12 +9380,13 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }
   /* umur hidup per detik + badge BASI; angkanya di data-* supaya
      pewaktu 1 dtk cukup menyentuh span ini, bukan menggambar ulang */
-  function capUmur(bagian, kunci) {
+  function capUmur(bagian, kunci, ambang) {
     if (!bagian || !ada(bagian.fetchedAt)) return '';
+    var batas = (ambang && ambang[kunci]) || AMBANG[kunci] || 300;
     var basi = !!bagian.stale || !!bagian._dipertahankan ||
-      Date.now() - Number(bagian.fetchedAt) > (AMBANG[kunci] || 300) * 1000;
+      Date.now() - Number(bagian.fetchedAt) > batas * 1000;
     return '<span class="tek-umur" data-tek-umur="' + Number(bagian.fetchedAt) +
-      '" data-tek-ambang="' + (AMBANG[kunci] || 300) + '" data-tek-basi="' + (bagian.stale || bagian._dipertahankan ? 1 : 0) +
+      '" data-tek-ambang="' + batas + '" data-tek-basi="' + (bagian.stale || bagian._dipertahankan ? 1 : 0) +
       '">diambil ' + umurTeks(bagian.fetchedAt) +
       (basi ? '<span class="tek-basi">BASI</span>' : '') + '</span>';
   }
@@ -9570,17 +9582,22 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       '<div class="tek-belah"><span class="tek-naik">Bid <b>' + (terpotongBid ? '≥ ' : '') + uang(bid) + '</b></span>' +
       '<span class="tek-turun">Ask <b>' + (terpotongAsk ? '≥ ' : '') + uang(ask) + '</b></span></div>';
   }
-  function bagianBursa(label, bagian, kunciUmur, isiHtml) {
+  function bagianBursa(label, bagian, kunciUmur, isiHtml, ambang) {
     return '<div class="tek-bursa-bagian"><div class="tek-bursa-label"><span>' + label + '</span>' +
-      capUmur(bagian, kunciUmur) + '</div>' + isiHtml + '</div>';
+      capUmur(bagian, kunciUmur, ambang) + '</div>' + isiHtml + '</div>';
   }
   function kartuBursa(k, b, g) {
     if (!b || typeof b !== 'object') return '';
     var oi = b.openInterest, jeda = oi && ada(oi.jedaJam) && Number(oi.jedaJam) > 0;
+    var via = b.sumber === 'Coinalyze', ambang = via ? AMBANG_COINALYZE : null;
     var kepalaB = '<div class="tek-bursa-kepala"><h3>' + esc(b.nama || b.id || 'Bursa') + '</h3>' +
       lencanaStatus(b.status) +
+      (via ? '<span class="tek-lencana sumber">VIA COINALYZE</span>' : '') +
       (jeda ? '<span class="tek-lencana jeda">OI JEDA ' + fmt(oi.jedaJam, 0) + ' JAM</span>' : '') + '</div>' +
-      (b.kontrak ? '<div class="tek-status">kontrak ' + esc(b.kontrak) + '</div>' : '');
+      (b.kontrak ? '<div class="tek-status">kontrak ' + esc(b.kontrak) +
+        (b.simbolSumber ? ' · simbol Coinalyze ' + esc(b.simbolSumber) : '') + '</div>' : '') +
+      (via && b.status !== 'mati' && b.status !== 'tidak-ada'
+        ? '<div class="tek-status">Jalur langsung server kita ke bursa ini tidak tembus, jadi angka di kartu ini <b>tangan kedua lewat Coinalyze</b> — bisa berjeda dari bursanya, umurnya tertulis di tiap bagian.</div>' : '');
     if (b.status === 'mati' || b.status === 'tidak-ada') {
       /* redup + alasan aslinya; angka nol akan terbaca sebagai pasar
          kosong, padahal yang kosong hanya jalur kita ke sana */
@@ -9597,19 +9614,22 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     h += b.mark && ada(b.mark.harga)
       ? '<div class="tek-bursa-mark">' + harga(b.mark.harga, k.sym) + '</div>' +
         '<div class="tek-status">mark price bursa ini · ' + capUmur(b.mark, 'hargaAcuan') + '</div>'
+      /* tidak tersedia permanen bukan peringatan oranye "belum" */
+      : b.markCatatan ? '<div class="tek-status">' + esc(b.markCatatan) + '</div>'
       : '<div class="tek-belum">Mark price belum terambil dari bursa ini.</div>';
     /* open interest */
     if (oi && ada(oi.usd)) {
       var ikut = !!(g && Array.isArray(g.oiBursa) && g.oiBursa.indexOf(b.nama) >= 0 && ada(g.oiUsd) && Number(g.oiUsd) > 0);
       h += bagianBursa('Open interest', oi, 'openInterest',
         '<div class="tek-bursa-angka">' + uang(oi.usd) + '</div>' +
-        '<div class="tek-status"><b class="tek-mono">' +
-        fmt(oi.koin, ada(oi.koin) && Math.abs(Number(oi.koin)) < 1000 ? 2 : 0) + ' ' + k.sym + '</b> masih terbuka' +
+        '<div class="tek-status">' + (ada(oi.koin)
+          ? '<b class="tek-mono">' + fmt(oi.koin, Math.abs(Number(oi.koin)) < 1000 ? 2 : 0) + ' ' + k.sym + '</b> masih terbuka'
+          : 'Nilai USD saja — jumlah koinnya tidak datang dalam satuan koin, jadi tidak diturunkan dari harga bursa lain') +
         (ikut ? '<br><b class="tek-mono">' + fmt(Number(oi.usd) / Number(g.oiUsd) * 100, 1) +
           '%</b> dari gabungan bursa yang terhitung di atas' : '') +
         (jeda ? '<br><b>Angka ini telat ±' + fmt(oi.jedaJam, 0) + ' jam</b> dari bursanya, jadi <b>tidak ikut jumlah gabungan</b> — mencampur angka lama dengan angka sekarang akan mengecoh.' : '') +
         (!ikut && !jeda && g ? '<br>Tidak terhitung dalam gabungan di atas.' : '') +
-        (oi.catatan ? '<br>' + esc(oi.catatan) : '') + '</div>');
+        (oi.catatan ? '<br>' + esc(oi.catatan) : '') + '</div>', ambang);
     } else h += bagianBursa('Open interest', null, 'openInterest',
       '<div class="tek-belum">Belum terambil dari bursa ini — tidak dihitung nol.</div>');
     /* funding: rate asli + intervalnya + setara 8 jam */
@@ -9617,13 +9637,13 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (f && ada(f.rate)) {
       h += bagianBursa('Funding', f, 'funding',
         '<div class="tek-bursa-angka ' + kelasArah(f.rate) + '">' + pct(Number(f.rate) * 100, 4) + '</div>' +
-        '<div class="tek-status">rate aslinya' +
+        '<div class="tek-status">' + (via ? 'rate menurut Coinalyze' : 'rate aslinya') +
         (ada(f.intervalJam) ? ', dibayar <b>tiap ' + fmt(f.intervalJam, 0) + ' jam</b>' : '') +
         (ada(f.rate8j) ? '<br>Setara <b class="tek-mono ' + kelasArah(f.rate8j) + '">' + pct(Number(f.rate8j) * 100, 4) +
           '</b> per 8 jam — angka inilah yang adil dibandingkan antar-bursa' : '') +
         '<br>Di bursa ini ' + siapaBayar(f.rate) + '.' +
         (ada(f.waktuBayarBerikutnya) ? '<br>Bayar berikutnya ' + jamWib(f.waktuBayarBerikutnya) : '') +
-        (f.catatan ? '<br>' + esc(f.catatan) : '') + '</div>');
+        (f.catatan ? '<br>' + esc(f.catatan) : '') + '</div>', ambang);
     } else h += bagianBursa('Funding', null, 'funding',
       '<div class="tek-belum">Belum terambil dari bursa ini — tidak dihitung nol.</div>');
     /* long/short: batang sendiri, atau pengakuan jujur */
@@ -9636,7 +9656,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         '<div class="tek-belah"><span class="tek-naik">Long <b>' + fmt(x.pctLong, 1) + '%</b></span>' +
         '<span class="tek-turun">Short <b>' + fmt(x.pctShort, 1) + '%</b></span></div>' +
         '<div class="tek-status">' + esc(x.cakupan || '') +
-        (ada(x.waktuData) ? (x.cakupan ? ' · ' : '') + 'data ' + jamWib(x.waktuData) : '') + '</div>');
+        (ada(x.waktuData) ? (x.cakupan ? ' · ' : '') + 'data ' + jamWib(x.waktuData) : '') + '</div>', ambang);
     } else h += bagianBursa('Long / short akun', null, 'longShort',
       '<div class="tek-status">' + esc(b.longShortCatatan ||
         'Bursa ini tidak menerbitkan long/short akun untuk koin ini — tidak dikarang dari bursa lain.') + '</div>');
@@ -9654,7 +9674,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
           ? '<br>Tanda <b>≥</b> = level yang diambil habis sebelum tepi pita; sisi itu batas bawah.' : '') +
         (t.catatan ? '<br>' + esc(t.catatan) : '') + '</div>');
     } else h += bagianBursa('Tembok order', null, 'tembok',
-      '<div class="tek-belum">Buku order belum terambil dari bursa ini — tidak dihitung nol.</div>');
+      b.tembokCatatan ? '<div class="tek-status">' + esc(b.tembokCatatan) + '</div>'
+        : '<div class="tek-belum">Buku order belum terambil dari bursa ini — tidak dihitung nol.</div>');
     return '<div class="tek-bursa-kartu">' + h + '</div>';
   }
   function panelSemuaBursa(k) {
@@ -9682,9 +9703,10 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       h += '<div class="tek-label">Open interest gabungan</div>' +
         (ada(g.oiUsd)
           ? '<div class="tek-besar">' + uang(g.oiUsd) + '</div>' +
-            '<div class="tek-status"><b class="tek-mono">' +
-            fmt(g.oiKoin, ada(g.oiKoin) && Math.abs(Number(g.oiKoin)) < 1000 ? 2 : 0) + ' ' + k.sym +
-            '</b> masih terbuka · terhitung dari <b>' + namaDaftar(g.oiBursa) + '</b>' +
+            '<div class="tek-status">' + (ada(g.oiKoin)
+              ? '<b class="tek-mono">' + fmt(g.oiKoin, Math.abs(Number(g.oiKoin)) < 1000 ? 2 : 0) + ' ' + k.sym + '</b> masih terbuka · '
+              : 'Jumlah koin gabungan tidak ditampilkan (alasannya di bawah) · ') +
+            'terhitung dari <b>' + namaDaftar(g.oiBursa) + '</b>' +
             (g.oiCatatan ? '<br>' + esc(g.oiCatatan) : '') + '</div>'
           : '<div class="tek-belum">Belum bisa dihitung jujur — tidak ada open interest bursa yang terambil sekarang, dan yang kosong tidak dihitung nol.</div>' +
             (g.oiCatatan ? '<div class="tek-status">' + esc(g.oiCatatan) + '</div>' : ''));
@@ -9723,13 +9745,20 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         ? 'Koin ini hanya ada di <b>' + esc(k.bursa[0].nama || '') + '</b> di antara bursa yang kita ambil, jadi tidak ada yang bisa digabung — angkanya ya angka bursa itu sendiri.'
         : 'Gabungannya belum bisa dihitung jujur dari yang terambil sekarang; kartu tiap bursa di bawah tetap angka aslinya.') + '</div>';
     }
+    var adaCoinalyze = k.bursa.some(function (b) { return b && b.sumber === 'Coinalyze'; });
     h += '<div class="tek-judul-kecil">Satu-satu per bursa</div>' +
       '<div class="tek-bursa">' + k.bursa.map(function (b) { return kartuBursa(k, b, g); }).join('') + '</div>' +
+      (adaCoinalyze
+        ? '<div class="tek-atribusi">Data Binance/Bybit berlabel VIA COINALYZE di atas bersumber dari <a href="https://coinalyze.net" target="_blank" rel="noopener">Coinalyze</a> (coinalyze.net), agregator data derivatif kripto — terima kasih, datanya dipakai apa adanya beserta umurnya.</div>'
+        : '') +
       '<div class="cara-baca"><b>Cara membacanya:</b> ' +
       '<b>Kenapa funding disetarakan 8 jam?</b> Jam bayarnya beda-beda — Hyperliquid membayar tiap jam, sebagian kontrak Bitget (mis. HYPE) tiap 4 jam, kebanyakan tiap 8 jam. Rate 0,01% tiap jam itu delapan kali lebih mahal daripada 0,01% tiap 8 jam, jadi yang dibandingkan angka setara 8 jamnya; rate asli dan intervalnya tetap tertulis di tiap kartu. Rata-rata gabungannya tertimbang besar pasar, jadi bursa kecil tidak menyeret angka pasar. ' +
       '<b>Kenapa long/short tidak dicampur?</b> Tiap bursa menghitung populasinya sendiri dengan aturan sendiri, dan ada yang tidak menerbitkannya sama sekali — rata-rata dari populasi yang beda itu angka karangan. Batangnya sengaja sendiri-sendiri; kalau semua bursa sesak sebelah yang sama, itu baru cerita. ' +
       '<b>Kenapa Deribit di luar jumlah OI?</b> Open interest-nya diterbitkan telat ±8 jam; menambah angka pagi tadi ke angka sekarang membuat total yang kelihatan persis padahal tidak. Angkanya tetap tampil berlabel jedanya. ' +
       '<b>dYdX sengaja tidak diambil</b> — pasarnya terlalu kecil dibanding yang di sini, jadi hanya menambah keributan tanpa mengubah gambarannya. ' +
+      (adaCoinalyze
+        ? '<b>Kenapa Binance/Bybit tangan kedua?</b> Dua bursa itu menolak jalur langsung server kita, jadi open interest, funding, dan long/short-nya dibaca lewat Coinalyze: open interest-nya ikut jumlah karena tanpa dua pasar terbesar totalnya menyesatkan, tetapi funding-nya hanya per kartu (jam bayarnya tidak diterbitkan, jadi rata-ratanya akan karangan) dan tembok ordernya memang tidak ada dari sana. Angkanya bisa berjeda beberapa menit dari bursanya — umurnya tertulis, dan untuk keputusan mepet angka di bursamu sendiri yang menang. '
+        : '') +
       'Dan bursa berlabel MATI bukan berarti bursanya tutup: jalur server kita ke sana yang tidak tembus, jadi gabungan di atas selalu baca sebagai <b>yang terambil</b>, dengan nama-namanya tertulis.</div></section>';
     return h;
   }

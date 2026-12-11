@@ -37,6 +37,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | FAQ sebelum login / orang ragu / tulisan kecil login / disclaimer login | RAK 01b | `RAK 01b`, `loginInfo`, `.faq-butir`, `.login-disclaimer` |
 | tekanan pasar / funding / open interest / OI / long short / pedagang besar / tembok order / sesak sebelah mana | RAK 27 | `RAK 27`, `pageTekanan`, `/api/tekanan`, `tekIsi`, `panelSesak`, `tekRingkasFutures`, `tekRingkasPosisi` |
 | semua bursa / Binance / Bybit / Bitget / Hyperliquid / Deribit / gabungan OI / bursa mati | RAK 27b | `RAK 27b`, `bursa[]`, `gabungan`, panel Semua Bursa |
+| Coinalyze / Binance Bybit tangan kedua / VIA COINALYZE / kuota 40 menit / funding interval tidak diterbitkan | RAK 27c | `RAK 27c`, `tekCoinalyzeSemua`, `tekBarisCoinalyze`, `AMBANG_COINALYZE` |
 | ruang pemilik / bot kertas / $10 ke $20 / rapor zona / akurat meleset / SL terlalu sempit / TP terlalu jauh | RAK 28 | `RAK 28`, `bot-kertas.js`, `/pemilik`, `/api/pemilik/bot`, `rgjMenuPemilik` |
 | ruang pemilik lambat / PnL lambat / harga naik turun lambat / candle berjalan pemilik / ekuitas hidup | RAK 28f | `RAK 28f`, `/api/pemilik/bot/hidup`, `potretHidup`, `pnlJalanPosisi`, `masukkanTickJalan` |
 | rencana banyak / analisis ganda setiap arah / jebol lalu retest / order lama terpicu / ditahan berlawanan / corong per jenis | RAK 28g | `RAK 28g`, `kandidat`, `cariJebol`, `sebabDitahan`, `MAKS_RENCANA_JALUR`, `perJenis` |
@@ -843,6 +844,87 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   BELUM terbukti, ukur sesudah deploy.
 - Perintah: "semua bursa", "Binance Bybit", "gabungan", "bursa mati".
 
+### RAK 27c — Binance/Bybit via Coinalyze (12 Des 2026)
+- Fungsi: probe resmi RAK 27b tetap vonis pertama. Hidup = modul
+  langsung lama persis dan nol panggilan Coinalyze; probe tidak hidup
+  + env `COINALYZE_API_KEY` ada = OI, funding, dan long/short baris
+  Binance/Bybit dibaca tangan kedua dari API resmi
+  `api.coinalyze.net/v1`, berlabel `sumber: Coinalyze` / lencana VIA
+  COINALYZE + atribusi bertautan do-follow sekali per panel. Tanpa
+  kunci = perilaku lama utuh. Ini bukan mengelilingi blokir: tidak
+  ada cermin/proxy ke bursa, hanya agregator berkunci kita sendiri.
+  Kunci hanya `process.env`, header `api_key` saja (tidak pernah
+  query/log/JSON/halaman); galat hulu tidak diteruskan mentah.
+- Penemuan saat jalan, kode/simbol tidak dikarang: `/exchanges` +
+  `/future-markets` cache 24 jam (helper sendiri batas 16MB,
+  deadline 20 dtk, host tetap), nama bursa dari daftar dikenal
+  (persis didahulukan, varian wilayah ditolak; bila tidak ketemu log
+  server menyebut nama yang tersedia), pasar perpetual + STABLE +
+  base koin + quote USDT, `symbol_on_exchange` persis SYMUSDT
+  didahulukan. Koin tidak ketemu = tidak-ada beralasan.
+- Kuota resmi 40/menit/kunci, TIAP SIMBOL 1 panggilan. Maks 10
+  simbol: penemuan 2 + OI USD 10 + OI koin <=10 (hanya BASE_ASSET) +
+  funding 10 + LS <=10 = dingin bisa 42. Penjaga anggaran bergeser
+  60 dtk di kode, semua loader terserialisasi, inti OI+funding
+  sebelum LS; bagian yang tidak muat DITUNDA beralasan jatah (LS
+  dingin penuh terisi poll sesudah jendela bergeser, ±1 menit),
+  halaman tidak menunggu dan 40 tidak ditembus. TTL inti 3 menit,
+  LS 10 menit, penemuan 24 jam: menetap <=10/menit inti rata-rata +
+  <=1/menit LS; ledakan TTL bersamaan maks 40 persis. 429 = berhenti
+  semua endpoint sekurangnya Retry-After, cache stale berlabel;
+  401 = kunci ditolak, mundur 10 menit. `tekAmbil` diperluas
+  `pesanPengguna`/`mundurMinMs`/`mundurPersisMs` opsional saja.
+- Batas jujur: Coinalyze tanpa mark price dan buku order (null
+  ber-`markCatatan`/`tembokCatatan` "tidak tersedia", bukan "belum
+  terambil"; hidup cukup OI+funding). Funding API dalam PERSEN,
+  diubah desimal, tetapi interval tidak diterbitkan dan API diam
+  soal normalisasi 8 jam (situs webnya menulis ternormalisasi) —
+  `intervalJam`+`rate8j` null, DI LUAR gabungan funding, angkanya
+  per kartu. OI tangan kedua ikut jumlah seketika, `fetchedAt` dari
+  `update` data bila sah, catatan cakupan menyebut bisa berjeda;
+  denominasi bukan BASE_ASSET = koin null, dan `oiKoin` gabungan
+  null bila ada baris OI tanpa koin (yang hilang bukan nol). LS titik
+  5 menitan terakhir definisi Coinalyze, tetap tidak dicampur.
+  Ambang BASI frontend khusus (`AMBANG_COINALYZE` OI/funding 480,
+  LS 1500 dtk) supaya cache 3/10 menit tidak selalu diteriaki BASI;
+  stale server tetap BASI seketika.
+- Berkas: `server.js` RAK 27c (`tekCoinalyzeSemua`,
+  `tekBarisCoinalyze`, gabungan/catatan/FAQ/Jelaskan diperbarui);
+  `index.html` lencana sumber + atribusi + cara baca tangan kedua.
+  `bot-kertas.js` tidak disentuh.
+- Uji: `~/workspace/tools/playwright-shots/uji-tekanan-27c.mjs`
+  54 lolos 0 gagal — server sungguhan + preload
+  `uji-tekanan-27c-preload.cjs` yang meniru https saja (tanpa pintu
+  belakang produksi, tanpa kunci asli): kode bursa asing Q7X/K2M +
+  pengganggu varian, dingin 32 satuan lalu LS tertunda/terisi, tidak
+  pernah >40/60 dtk bergeser, TTL, 429+Retry-After 120 dtk stale
+  tanpa tembakan, 401, koin tidak ada/has_ls false/CONTRACTS,
+  gabungan hitungan tangan (OI BTC $14,3M/143.000 termasuk
+  Binance+Bybit; funding 0,00012 tanpa Coinalyze), probe hidup nol
+  Coinalyze, tanpa kunci 451/403 lama persis, frontend 320/390 +
+  respons server lama, kunci tidak bocor. Uji lama 27 + 27b semua
+  lolos lagi. Tangkapan `uji/rak27c-*.png`. Server nyata lokal tanpa
+  kunci (`uji-tekanan-27c-nyata.mjs`, data bot salinan terpisah, bot
+  otomatis): login 200/303, tanpa sesi 401, healthz 200,
+  `/api/tekanan` dingin 200 dalam 124,9 dtk lewat proxy VM yang
+  sedang sangat lambat (beberapa bursa mati/sebagian; probe
+  Binance/Bybit kali ini timeout, BUKAN 451/403 — kata wilayah
+  persisnya terbukti di tiruan, bukan lari ini), Binance/Bybit mati
+  beralasan tanpa label sumber. Poll kedua + /pemilik lari itu tidak
+  selesai (dihentikan saat masih menggantung di proxy), jadi belum
+  ada angka kecepatannya.
+- BELUM terbukti, wajib verifikasi sesudah deploy berkunci: nama/
+  kode bursa dan simbol Coinalyze sungguhan (bila "tidak ketemu",
+  log server menyebut nama tersedia — perbaiki daftar dikenal dari
+  bukti itu), denominasi OI tiap kontrak, jeda nyata `update`,
+  has_ls tiap koin, kecepatan Railway, dan LS dingin ±1 menit.
+  Khusus funding: bandingkan funding HYPE Binance yang interval
+  aslinya 4 jam dengan rate langsung/riwayat resminya pada jam yang
+  sama — bila nilai API terbukti SUDAH setara 8 jam (dua kali rate
+  4 jamnya, konsisten beberapa titik), barulah `rate8j` boleh
+  dinyalakan; sebelum bukti itu jangan.
+- Perintah: "Coinalyze", "Binance Bybit tangan kedua", "via
+  Coinalyze", "kuota tekanan".
 
 ### RAK 03b — Lonjakan FOMC (11 Des 2026, uji beban)
 - Fungsi: tick live menggerakkan SEMUA timeframe (ember berjangkar candle
