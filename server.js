@@ -5159,6 +5159,13 @@ function recordAuthFailure(ip, now) {
 // seberapa besar pekerjaan migrasi nonce nanti), fetch biquote + OKX
 // langsung (cadangan), dan WebSocket OKX. Bila laporan sepi seminggu,
 // naikkan ke Content-Security-Policy yang menegakkan.
+// frame-src 'none' (12 Des 2026, MDN): tanpa direktif ini, frame-src
+// mewarisi child-src lalu default-src 'self' — artinya kandidat
+// penegakan masih mengizinkan halaman menanam iframe se-asal (mis.
+// /login di dalam terminal) bila ada skrip sisipan. Terminal tidak
+// memakai iframe/frame sama sekali (terverifikasi grep index.html +
+// server.js, termasuk createElement), jadi kandidatnya 'none' penuh;
+// selama report-only ia hanya melapor bila ada frame yang dicoba.
 // form-action (12 Des 2026, MDN): direktif ini TIDAK mewarisi
 // default-src — tanpa ditulis eksplisit, form sisipan/berubah-target
 // boleh mengirim isian (termasuk kata sandi login) ke host mana pun
@@ -5198,6 +5205,7 @@ const CSP_REPORT_ONLY = [
   "font-src 'self'",
   "connect-src 'self' https://biquote.io https://www.okx.com wss://ws.okx.com:8443 wss://ws.okx.com:443 https://btcscan.org https://blockchain.info https://api.fiscaldata.treasury.gov",
   "object-src 'none'",
+  "frame-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'self'",
   "form-action 'self'",
