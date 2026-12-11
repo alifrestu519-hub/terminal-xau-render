@@ -30,6 +30,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | berita / likuidasi pasar / halving / utang | RAK 17/18/19/20 | penanda raknya |
 | menu / halaman sendiri / lipat panel | RAK 16/12b/23 | penanda raknya |
 | menu samping rapi / ikon menu / bentuk profesional / keterangan terpotong | RAK 16b | `RAK 16b`, `.rgj-isi-menu`, `.rgj-menu-teks` |
+| menu panjang / kurang lebar / lebar seperti menu utama / ubin menu | RAK 16c | `RAK 16c`, `.rgj-laci-isi` grid |
 | warna / font / logo orca | RAK 11g/11h/22b/22c | penanda raknya |
 | server lambat / CDN / cache / keamanan | RAK 24 + 02 | `RAK 24`, `setSecurityHeaders` |
 | undangan / kode sekali pakai / akun teman / matikan akun / volume / akun hilang | RAK 26 | `RAK 26`, `tanganiUndanganPemilik`, `handleDaftarPost`, `akunDariToken`, `DATA_DIR` |
@@ -936,6 +937,27 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   ID sama seperti sebelum (kembar lama `panduInput` bukan dari sini).
   Tangkapan `uji/rak16b-menu-*.png` diperiksa mata.
 - Perintah: "rapikan menu", "seperti profesional", "warna sesuaikan".
+
+### RAK 16c — Menu lebar seperti halaman utama (11 Des 2026 malam)
+- Fungsi: Restu "masih panjang dan kurang lebar, buat lebar seperti menu
+  utama kita" (di HP mode lebar laci 356px hanya sepertiga layar).
+  Panel selebar isi halaman (tepi 10px HP / 14px lebar, maks 1180),
+  ubin alat berkelompok: 2 kolom HP (judul saja, kaki slogan sembunyi),
+  3 kolom >=641 (keterangan tampil), 4 kolom >=1080; ubin #2C2C2E
+  radius 15, aktif #3A3A3C + lavender RAK 16b, panah pensiun.
+  Di 980 semua 18 muat tanpa gulir; HP tetap gulir pendek (isi 959
+  vs tampak 678 di 390) karena ubin jempol 66px dipertahankan.
+  CELAH KETEMU+DITUTUP: `display:flex` butir mengalahkan `hidden`,
+  Undangan/Ruang Pemilik dulu IKUT TERLIHAT tamu (rute tetap 404);
+  kini `.rgj-isi-menu[hidden]{display:none!important}`.
+- Berkas: `index.html` blok CSS `RAK 16c` TERAKHIR saja; 8 skrip
+  identik huruf per huruf, ID/data-tujuan/peran sama.
+- Jangan disentuh: aturan `[hidden]` itu, ID, rute, ikon/palet 16b.
+- Uji: `~/workspace/tools/playwright-shots/uji-menu-lebar-16c.mjs`
+  76/76 di 320/390/768/980/1280 (lebar, kolom, jempol, judul utuh,
+  tamu computed sembunyi, aktif, rute tekanan, Escape, nol error);
+  tangkapan `uji/rak16c-menu-*.png` diperiksa mata.
+- Perintah: "panjang", "kurang lebar", "lebar seperti menu utama".
 
 ## Aturan menambah rak baru
 

@@ -2549,6 +2549,55 @@ font-size:11.5px;line-height:1.65;color:#AEAEB2}
    tidak lagi menimpa tombol Keluar (terlihat di tangkapan Restu) */
 body.rgj-kunci .bottom-nav,body.rgj-kunci .ask-bubble{opacity:0;visibility:hidden;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.rgj-isi-menu{transition:none}}
+
+/* RAK 16c — MENU LEBAR SEPERTI HALAMAN UTAMA (11 Des 2026 malam,
+   Restu: "masih panjang dan kurang lebar, buat lebar seperti menu
+   utama kita"). Laci 356px sebaris jadi panel selebar isi halaman
+   (.app: tepi 10px di HP, 14px di lebar) dengan ubin alat berkelompok
+   seperti peluncur alat terminal/bursa: 2 kolom di HP, 3 di lebar,
+   4 di sangat lebar — 18 alat terpindai sekali pandang, bukan daftar
+   panjang. Palet/ikon/Geist RAK 16b tidak berubah; panah baris
+   pensiun karena ubin tidak membutuhkannya. Keterangan kecil tampil
+   di lebar; di HP judul saja agar ubin tetap besar dan ringkas
+   (halamannya sendiri menerangkan lengkap, Panduan Pemula tetap ada).
+   Fungsi, rute, ID, data-tujuan, peran, skrip RAK 16 tidak disentuh.
+   Sekalian celah nyata yang ketemu saat menguji: display:flex kelas
+   butir mengalahkan atribut hidden, jadi Undangan/Ruang Pemilik
+   IKUT TERLIHAT tamu (rutenya tetap 404) — kini dipaksa sembunyi. */
+.rgj-isi-menu[hidden]{display:none!important}
+.rgj-laci{left:10px;right:10px;width:auto;max-width:1180px}
+.rgj-laci-isi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+gap:8px;align-content:start;padding:4px 12px 16px}
+.rgj-grup{grid-column:1/-1;margin:16px 2px 0}
+.rgj-grup:first-child{margin-top:10px}
+.rgj-isi-menu{width:auto;margin:0;min-height:66px;padding:11px 12px;gap:11px;
+border-radius:15px;border:1px solid rgba(255,255,255,.07);background:#2C2C2E}
+.rgj-isi-menu:hover{background:#2C2C2E}
+@media(hover:hover){.rgj-isi-menu:hover{background:#3A3A3C}}
+.rgj-isi-menu:active{background:#3A3A3C}
+.rgj-isi-menu.aktif{background:#3A3A3C;border-color:rgba(176,160,192,.45);
+box-shadow:inset 3px 0 0 #B0A0C0}
+.rgj-isi-menu .ikon{background:#1C1C1E}
+.rgj-isi-menu .panah{display:none}
+.rgj-isi-menu b{font-size:15px;line-height:1.3;overflow-wrap:break-word}
+.rgj-isi-menu small{display:none}
+.rgj-laci-kaki{padding:10px 16px 12px}
+@media(max-width:640px){.rgj-laci-kaki{display:none}
+.rgj-grup{margin-top:13px}}
+@media(max-width:360px){
+.rgj-laci-isi{padding:4px 10px 14px;gap:7px}
+.rgj-isi-menu{min-height:62px;padding:10px;gap:9px}
+.rgj-isi-menu b{font-size:14px}}
+@media(min-width:641px){
+.rgj-laci{left:14px;right:14px;top:calc(14px + env(safe-area-inset-top));
+bottom:calc(14px + env(safe-area-inset-bottom))}
+.rgj-laci-isi{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:6px 16px 18px}
+.rgj-grup{margin:18px 2px 2px}
+.rgj-isi-menu{min-height:78px;padding:13px 14px;gap:13px}
+.rgj-isi-menu b{font-size:15.5px}
+.rgj-isi-menu small{display:block;font-size:12px}}
+@media(min-width:1080px){
+.rgj-laci-isi{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 
 
