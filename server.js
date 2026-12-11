@@ -37,6 +37,7 @@ let reconnectTimer = null;
 let connecting = false;
 let serverListening = false;
 
+/* RAK 03 — STREAMING XAU (state, tick, biquote, MetaApi cadangan) */
 function pushDiag(msg) {
   state.diag.push(new Date().toISOString() + ' ' + msg);
   if (state.diag.length > 20) state.diag.splice(0, state.diag.length - 20);
@@ -337,6 +338,7 @@ function connectMetaApiSocket() {
   s.on('error', (err) => onDown((err && err.message) || 'error'));
 }
 
+/* RAK 07 — FUTURES/EVAA (proxy OKX + Gate) */
 /* ===== Proxy Futures OKX same-origin =====
    HP Restu gagal mengambil data segar langsung dari OKX (jaringan/CORS/geo
    di sisi HP rawan), jadi halaman mengambil dari server sendiri dan server
@@ -489,6 +491,7 @@ function evaaCandles(bar) {
   });
 }
 
+/* RAK 08 — BERITA/KALENDER SERVER */
 /* ===== Berita pasar nyata + kalender ekonomi via server (11 Des 2026) =====
    Sumber terbukti hidup saat dipasang, gratis tanpa kunci:
    - Federal Reserve resmi (press_monetary.xml) — FOMC dan kebijakan moneter.
@@ -654,6 +657,7 @@ function xauDaily() {
 }
 
 
+/* RAK 09 — TIM AGEN TANYA AI (termasuk RAK 13 data luar di dalamnya) */
 /* ===== Tanya AI: TIM AGEN ANALISIS TERMINAL (11 Des 2026) =====
    Permintaan Restu: beberapa agen agar wawasan luas. Ini agen analisis
    terminal kita sendiri — BUKAN manusia dan BUKAN AI luar tersembunyi.
@@ -960,6 +964,7 @@ async function agentEmas(a, modes) {
   return { id: 'emas', blocks, sources, dataUsed, facts };
 }
 
+/* RAK 13 — DATA LUAR (dolar/yield/perak/minyak/sentimen, whitelist tetap) */
 /* ---------- DATA LUAR TEpercaya (whitelist tetap, terbukti 11 Des 2026) ----------
    Stooq CSV diuji dan 404 untuk semua simbol, jadi TIDAK dipakai.
    Yang terbukti hidup tanpa kunci:
@@ -2223,6 +2228,7 @@ function acceptsEncoding(req, token) {
   return false;
 }
 
+/* RAK 01 — LOGIN/SESI RGJPROJECT */
 // ===== Login khusus RGJPROJECT (11 Des 2026) =====
 // Menggantikan kotak Basic Auth bawaan browser dengan halaman /login +
 // sesi cookie. Aktif hanya bila TERMINAL_PASSWORD terisi di env hosting;
@@ -2353,6 +2359,7 @@ function recordAuthFailure(ip, now) {
   }
 }
 
+/* RAK 02 — KEAMANAN SERVER (header/CSP/HSTS) */
 // Header keamanan dasar untuk SEMUA respons (halaman, API, SSE, 401, 404).
 // Terminal tidak memakai kamera/mikrofon/lokasi/pembayaran, jadi dimatikan.
 // CSP bertahap (11 Des 2026): kebijakan kandidat dikirim sebagai
@@ -2640,6 +2647,7 @@ function handleLoginPost(req, res) {
 }
 
 
+/* RAK 02b — TAHAN SERANGAN (batas laju/ukuran) */
 /* ===== Penguatan tahan-serangan (11 Des 2026) =====
    Jujur soal batas: ini menahan banjir permintaan, tebakan, payload
    aneh, dan pengikisan dari satu atau sedikit alamat, serta melindungi
@@ -2663,6 +2671,7 @@ function rateLimited(kategori, ip, now) {
 }
 const ssePerIp = new Map();
 
+/* RAK 14 — ENDPOINT SERVER (semua rute; gerbang login dulu) */
 const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
   setSecurityHeaders(req, res);
   if (!['GET', 'HEAD', 'POST'].includes(req.method)) {

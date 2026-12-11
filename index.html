@@ -25,6 +25,7 @@ radial-gradient(600px 400px at 55% 115%,rgba(120,60,255,.10),transparent 60%),va
 min-height:100dvh}
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .app{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100dvh;padding:10px;gap:10px;max-width:1920px;margin:0 auto}
+/* RAK 11 — TEMA/TAMPILAN (CSS; rak fitur punya CSS sendiri di bawah) */
 /* ===== header harga ===== */
 .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--panel);
 border:1px solid var(--line);border-radius:16px;padding:10px 14px;backdrop-filter:blur(14px);
@@ -707,6 +708,7 @@ h1{font-size:20px}
 .future-last{font-size:24px}
 }
 
+/* RAK 11b — GULIR HP (svh, jangan kembalikan dvh) */
 /* ===== perbaikan gulir HP 11 Des 2026 =====
    Sebab pantulan: tinggi grafik 46dvh dan min-height 100dvh berubah
    TERUS selagi bilah alamat Chrome menyusut/muncul di tengah guliran,
@@ -822,6 +824,8 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
 .draw-colors{margin-left:0}
 .draw-hint{flex-basis:100%}
 }
+/* RAK 08 — BERITA/KALENDER/WASPADA HALAMAN */
+
 /* ===== Berita & wawasan pasar kompleks (11 Des 2026) ===== */
 .waspada{display:flex;gap:11px;align-items:center;margin:10px 0 2px;padding:12px 14px;border-radius:14px;
   border:1px solid rgba(232,120,90,.55);background:linear-gradient(120deg,rgba(90,26,18,.55),rgba(40,14,16,.72) 55%,rgba(20,12,20,.8));
@@ -1650,6 +1654,7 @@ function setText(id, val) {
   if (el && el.textContent !== val) el.textContent = val;
 }
 
+/* RAK 03 — STREAMING XAU HALAMAN (tick SSE, umur, kilat) */
 function onTick(d) {
   if (chartSym !== 'XAU') return; /* candle kripto tidak boleh ditimpa tick emas */
   if (d.mid == null || !d.receivedAt) return;
@@ -1713,6 +1718,7 @@ function swingLevels(price) {
   return { support: support, resist: resist };
 }
 
+/* RAK 10 — RENCANA/JURNAL/ZONA */
 function computePlan() {
   var tf = (typeof TF !== 'undefined' && TF) ? TF.toUpperCase() : 'M1';
   var out = { dir: 'MENUNGGU', cls: 'wait', entry: null, sl: null, tp: null, rr: null,
@@ -1901,6 +1907,7 @@ document.getElementById('journalSave').onclick = function () {
   persistJournal(); renderJournal();
 };
 
+/* RAK 04 — GRAFIK UTAMA (candle, zoom, geser, crosshair) */
 function drawChart() {
   var cv = document.getElementById('chart');
   var dpr = window.devicePixelRatio || 1;
@@ -2270,6 +2277,7 @@ chartEl.addEventListener('pointerup',endDrag);
 chartEl.addEventListener('pointercancel',endDrag);
 chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window.__cross=null;drawChart();}});
 
+/* RAK 06 — ALAT GAMBAR (geser badan, pegangan, Fibonacci) */
 /* ===== alat gambar grafik XAU v2 — bisa digeser, mirip TradingView (11 Des 2026) =====
    Gambar disimpan sebagai titik (waktu candle, harga), BUKAN piksel, jadi tetap
    menempel pada harga/waktu saat zoom, geser pandangan, dan ganti timeframe.
@@ -2816,6 +2824,7 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
 })();
 
 
+/* RAK 05 — PEMILIH SIMBOL (popup koin, tombol di grafik) */
 /* ===== pemilih simbol grafik utama — popup di atas (11 Des 2026) =====
    Ketuk nama simbol di kepala halaman -> menu melayang berisi logo,
    simbol, harga dan perubahan 24 jam nyata -> ketuk satu, grafik utama
@@ -3105,6 +3114,7 @@ function escNews(x) {
 }
 bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').then(a=>{var now=Date.now();window.__nextNews=(a||[]).filter(e=>Date.parse(e.time)>now).sort((x,y)=>Date.parse(x.time)-Date.parse(y.time))[0]||null;var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+escNews(e.currency)+' · '+escNews(e.importance)+'</span><b>'+escNews(e.name)+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
 
+/* RAK 15 — ANALISIS PANEL (matriks, globe sesi, risiko) */
 /* ===== menu panel, matriks, sesi, hitung mundur, kalkulator risiko ===== */
 (function () {
   var menuKey = 'xau-panel-menu-v1';
@@ -3450,6 +3460,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
 </script>
 <script>
 'use strict';
+/* RAK 12 — MENU/HALAMAN */
 /* ===== halaman Beranda / Futures / Analisis / Kalender / Jurnal + navigasi bawah ===== */
 (function () {
   var pageKey = 'xau-page-v1';
@@ -3516,7 +3527,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   tickCalendarCountdown();
   setInterval(tickCalendarCountdown, 1000);
 
-  /* ===== Futures lima koin: OKX public WebSocket, REST sebagai cadangan ===== */
+  /* RAK 07 — FUTURES/EVAA HALAMAN */
+/* ===== Futures lima koin: OKX public WebSocket, REST sebagai cadangan ===== */
   var futTimer = null;
   var futBusy = false;
   var futWs = null;
@@ -4020,6 +4032,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       })
       .then(function () { analysisFeedBusy = false; }, function () { analysisFeedBusy = false; });
   }
+  /* RAK 09 — TIM AGEN HALAMAN (balon obrolan sesudahnya) */
   /* ===== Tanya AI: tim agen analisis terminal (11 Des 2026) =====
      Halaman hanya mengirim pertanyaan + konteks enum + angka posisi yang
      sedang tampil ke server SENDIRI (/api/ask, di belakang login).
@@ -4572,6 +4585,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
 })();
 </script>
 <script>
+/* RAK 08 — BERITA/KALENDER/WASPADA (skrip) */
 /* ===== Berita & wawasan pasar kompleks (11 Des 2026) =====
    Kalender ekonomi biquote via server (tinggi+menengah, aktual/
    perkiraan/sebelumnya apa adanya), banner WASPADA bila berita
