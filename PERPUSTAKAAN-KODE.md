@@ -40,6 +40,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | ruang pemilik / bot kertas / $10 ke $20 / rapor zona / akurat meleset / SL terlalu sempit / TP terlalu jauh | RAK 28 | `RAK 28`, `bot-kertas.js`, `/pemilik`, `/api/pemilik/bot`, `rgjMenuPemilik` |
 | ruang pemilik lambat / PnL lambat / harga naik turun lambat / candle berjalan pemilik / ekuitas hidup | RAK 28f | `RAK 28f`, `/api/pemilik/bot/hidup`, `potretHidup`, `pnlJalanPosisi`, `masukkanTickJalan` |
 | rencana banyak / analisis ganda setiap arah / jebol lalu retest / order lama terpicu / ditahan berlawanan / corong per jenis | RAK 28g | `RAK 28g`, `kandidat`, `cariJebol`, `sebabDitahan`, `MAKS_RENCANA_JALUR`, `perJenis` |
+| maks 6 posisi / posisi jalan enam / ga bisa lebih / risiko gabungan 6 posisi / pagar harian menahan sebelum 6 | RAK 28h | `RAK 28h`, `MAKS_POSISI_TERBUKA`, `sebabDitahan`, `kotakEnam`, `maksPosisiTerbuka` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -1179,6 +1180,52 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   kedaluwarsa tidak direset; sumbu bukan jebolan.
 - Perintah Restu: "bisakah membuat rencana banyak", "analisis ganda
   di setiap kemungkinan arah", "order akan lama terpicu".
+
+### RAK 28h — Maks 6 posisi jalan (11 Des 2026 23.45 WIB, Restu: jalan maksimal dua ya, ga bisa lebih, 6)
+- SATU perubahan kecil di atas RAK 28g, berkas `bot-kertas.js`
+  penanda `RAK 28h` + berkas ini + uji baru; server.js/index.html dan
+  jalur tick Beranda tidak disentuh. `MAKS_POSISI_TERBUKA = 6` total;
+  batas lama 2 total DAN 1 per jalur pensiun (1 per jalur membuat 6
+  tidak mungkin tercapai), jadi searah boleh di jalur mana pun.
+  Laporan memajang `maksPosisiTerbuka`, halaman tidak menulis angka
+  sendiri.
+- Pagar lain TIDAK disentuh sedikit pun: risiko baru + terbuka <=
+  sisa jatah rugi harian, margin bebas, berlawanan arah ditahan,
+  berita USD, RR, spread/ATR, jeda 4 SL, stop-out, satu entry per
+  candle per jalur menurut urutan tertulis RAK 28g. Satu-satunya
+  penahan pengganti "jalur terisi" di `sebabDitahan`: zona+jenis yang
+  SAMA di jalur yang sama tidak dibuka dua kali bersamaan (enam
+  posisi = enam analisis berbeda, bukan rencana sama dipersenjatai
+  ulang candle berikutnya lalu ditumpuk); jenis/jalur beda boleh.
+  Ke-7 ditahan berlabel dan tetap bersenjata.
+- KEJUJURAN DIPAJANG (panel ukuran `kotakEnam`, angka server): 6 itu
+  pagar, bukan janji tercapai. Sekarang berapa/6, sisa jatah, risiko
+  terbuka, ruang risiko tersisa. Jatah awal hari 200 USC; 6 x 0,10
+  lot = 0,6 ons, $1 gerak = 60 USC, 6 SL $4,3 = 258 USC (25,8%
+  modal awal), 6 SL $8,3 = 498 USC (49,8%) — pagar harian biasanya
+  menahan jauh sebelum 6 (kira-kira 4 posisi SL $4,3 atau 2 posisi
+  SL $8,3 di awal hari), kecuali SL sempit atau untung hari itu
+  menambah jatah. Margin 6 posisi hanya +- $1,14, bukan yang
+  menahan. Berlawanan ditahan = yang menumpuk selalu searah, risiko
+  menumpuk satu arah bukan tersebar; tiap posisi bayar spread
+  sendiri; gap bisa melompati SL; bukan janji lebih untung.
+- Uji: `uji-bot-maks-enam-28h.js` 5/5 (6 posisi berbeda masuk
+  sungguhan lewat evaluasi, semua M1, risiko gabungan 169,5/200 USC,
+  ke-7 ditahan berlabel + tetap bersenjata; 2 posisi SL lebar 166 USC
+  + 88 USC ditolak pagar harian walau slot kosong, 4x43 muat/5 tidak,
+  2x83 muat/3 tidak; berlawanan + zona sama ditahan; berita/RR
+  nyata/margin menolak; angka 0,6 ons/60/258/498 persis) +
+  `uji-pemilik-maks-enam-28h.mjs` 11/11 (390/1280 teks jujur 3/6 nol
+  error JS nol luber, tangkapan `uji/rak28h-ukuran-*.png` diperiksa
+  mata; server.js sungguhan volume simulasi cent-2000-mt5 posisi
+  produksi terbuka + arsip, bot otomatis, maks 6, tamu 404, sehat
+  sesudah evaluasi otomatis). Uji lama: unit bot 21/21, multi-rencana
+  28g 11/11 (satu asersi "jalur terisi" diperbarui dengan alasan
+  tertulis RAK 28h).
+- Jangan disentuh: pagar jatah harian jangan dilonggarkan supaya 6
+  tercapai; berlawanan tetap ditahan; zona sama tidak ditumpuk; angka
+  halaman dari server.
+- Perintah Restu: "Jalan maksimal dua ya", "Ga bisa lebih", "6".
 
 ## Aturan menambah rak baru
 
