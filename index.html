@@ -1999,6 +1999,124 @@ box-shadow:none;flex:0 0 auto}
 .halaman-slot>.card.bisa-lipat>h2{display:none}
 .halaman-slot>.card.bisa-lipat>.lipat-bar{margin-top:0;margin-bottom:4px}
 @media(prefers-reduced-motion:reduce){.lipat-tombol:active{transform:none}.lipat-tombol .lipat-panah{transition:none}}
+/* RAK 25 — PERAN TAMU + MODE PEMULA (11 Des 2026 malam)
+   Hitam Apple OLED yang sama, sampanye hemat, panel tegas. Tur dan
+   pemandu posisi adalah lembar bawah besar berjempol, bukan popup kecil. */
+.rgj-peran{flex:0 0 auto;padding:7px 12px;border-radius:999px;border:1px solid rgba(176,160,192,.65);
+background:rgba(176,160,192,.14);color:#D8CFE6;font-size:9.5px;font-weight:950;letter-spacing:.18em;white-space:nowrap}
+.rgj-jelas-btn{flex:0 0 auto;min-height:38px;padding:7px 14px;border-radius:999px;cursor:pointer;
+border:1px solid #3A3A3C;background:#2C2C2E;color:#FFFFFF;font-size:11px;font-weight:850;letter-spacing:.06em;box-shadow:none}
+.rgj-jelas-btn:active{transform:scale(.97)}
+@media(max-width:520px){.rgj-top .rgj-top-merek{display:none}}
+@media(max-width:640px){.rgj-peran{margin-left:auto}.rgj-peran[hidden]+.rgj-jelas-btn{margin-left:auto}
+.rgj-jelas-btn{padding:7px 11px}.logo-orca-kepala{width:56px!important;height:auto}}
+.rgj-laci-sesi{display:flex;align-items:center;gap:10px;padding:11px 18px;border-top:1px solid rgba(255,255,255,.14);
+font-size:11.5px;color:#AEAEB2}
+.rgj-laci-sesi form{margin-left:auto}
+.rgj-keluar-btn{min-height:40px;padding:8px 16px;border-radius:10px;border:1px solid #3A3A3C;
+background:#2C2C2E;color:#FFFFFF;font-weight:850;font-size:12px;cursor:pointer;box-shadow:none}
+.tamu-ajak{font-size:15px;line-height:1.6;color:#FFFFFF;margin:10px 0 6px}
+/* tur pemula */
+.tur-ring{position:fixed;z-index:140;border:2px solid #D6B25E;border-radius:14px;pointer-events:none;
+box-shadow:0 0 0 9999px rgba(0,0,0,.74);transition:all .3s var(--ease-out,ease)}
+.tur-latar{position:fixed;inset:0;z-index:139;background:rgba(0,0,0,.74)}
+.tur-kartu{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));
+z-index:141;width:min(460px,calc(100vw - 20px));background:linear-gradient(170deg,#1C1C1E,#000000);
+border:1px solid #3A3A3C;border-radius:16px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.8);color:#FFFFFF}
+.tur-kartu .tur-langkah{font-size:9.5px;font-weight:950;letter-spacing:.22em;color:#D6B25E;text-transform:uppercase}
+.tur-kartu h3{margin:6px 0 8px;font-size:19px;line-height:1.3}
+.tur-kartu p{margin:0;font-size:14px;line-height:1.65;color:#E8E8EA}
+.tur-tombol{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.tur-tombol button{min-height:48px;padding:10px 18px;border-radius:11px;font-weight:900;font-size:13.5px;cursor:pointer}
+.tur-lanjut{flex:1;background:#FFFFFF;color:#000000;border:0}
+.tur-lembut{background:#2C2C2E;color:#FFFFFF;border:1px solid #3A3A3C;box-shadow:none}
+.tur-lewati{background:none;border:0;color:#AEAEB2;box-shadow:none;text-decoration:underline}
+/* pemandu isi posisi */
+.pandu{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.82);display:flex;align-items:flex-end;justify-content:center}
+.pandu[hidden]{display:none!important}
+.pandu-kartu{width:min(520px,100vw);max-height:94svh;overflow-y:auto;overscroll-behavior:contain;
+background:linear-gradient(170deg,#1C1C1E,#000000 55%);border:1px solid #3A3A3C;border-bottom:0;
+border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));color:#FFFFFF}
+@media(min-width:641px){.pandu{align-items:center}.pandu-kartu{border-radius:20px;border-bottom:1px solid #3A3A3C}}
+.pandu-atas{display:flex;align-items:center;gap:10px}
+.pandu-langkah{font-size:9.5px;font-weight:950;letter-spacing:.22em;color:#D6B25E;text-transform:uppercase}
+.pandu-tutup{margin-left:auto;width:42px;height:42px;border-radius:50%;border:1px solid #3A3A3C;
+background:#2C2C2E;color:#FFFFFF;font-size:16px;cursor:pointer;box-shadow:none;flex:0 0 42px}
+.pandu-bar{height:4px;border-radius:4px;background:#2C2C2E;margin:12px 0 4px;overflow:hidden}
+.pandu-bar i{display:block;height:100%;background:#D6B25E;border-radius:4px;transition:width .3s ease}
+.pandu-kartu h3{margin:12px 0 8px;font-size:21px;line-height:1.32}
+.pandu-isi p{font-size:14px;line-height:1.65;color:#E8E8EA;margin:0 0 12px}
+.pandu-isi .kecil{font-size:12px;color:#AEAEB2}
+.pandu-pilihan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:6px 0 4px}
+.pandu-pilihan.rapat{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pandu-pilihan button{min-height:56px;border-radius:12px;border:1px solid #3A3A3C;background:#1C1C1E;
+color:#FFFFFF;font-weight:900;font-size:15px;cursor:pointer;box-shadow:none;padding:8px 6px;line-height:1.35}
+.pandu-pilihan button small{display:block;font-size:10.5px;font-weight:700;color:#AEAEB2;letter-spacing:0}
+.pandu-pilihan button.terpilih{border-color:#D6B25E;background:rgba(214,178,94,.13)}
+.pandu-pilihan button.naik.terpilih{border-color:#30D158;background:rgba(48,209,88,.12)}
+.pandu-pilihan button.turun.terpilih{border-color:#FF453A;background:rgba(255,69,58,.12)}
+.pandu-input{width:100%;box-sizing:border-box;min-height:60px;border-radius:13px;border:1px solid #3A3A3C;
+background:#000000;color:#FFFFFF;font-family:var(--mono);font-size:22px;font-weight:800;padding:12px 16px;outline:none}
+.pandu-input:focus{border-color:#D6B25E}
+.pandu-satuan{font-size:11px;color:#AEAEB2;margin-top:7px;line-height:1.6}
+.pandu-tidak-tahu{margin-top:14px;background:none;border:0;color:#D6B25E;font-weight:900;font-size:13.5px;
+cursor:pointer;box-shadow:none;padding:8px 2px;text-decoration:underline;text-underline-offset:3px}
+.pandu-bantu{border:1px solid #3A3A3C;border-radius:13px;background:#1C1C1E;padding:14px;margin-top:10px}
+.pandu-bantu p{font-size:13px}
+.pandu-awas{border:1px solid rgba(255,159,10,.6);background:rgba(255,159,10,.10);border-radius:13px;
+padding:13px 14px;margin-top:12px;font-size:13.5px;line-height:1.65;color:#FFE3B3}
+.pandu-salah{border-color:rgba(255,69,58,.65);background:rgba(255,69,58,.10);color:#FFD7D3}
+.pandu-ringkas{display:grid;gap:0;border:1px solid #3A3A3C;border-radius:13px;overflow:hidden;margin:6px 0}
+.pandu-ringkas div{display:flex;justify-content:space-between;gap:14px;padding:11px 14px;background:#1C1C1E;
+font-size:13px;color:#AEAEB2}
+.pandu-ringkas div+div{border-top:1px solid rgba(255,255,255,.08)}
+.pandu-ringkas b{color:#FFFFFF;font-family:var(--mono);text-align:right;min-width:0;overflow-wrap:anywhere}
+/* diagram contoh aplikasi bursa — buatan kita, bukan tangkapan layar siapa pun */
+.dia-hp{border:1px solid #3A3A3C;border-radius:18px;background:#000000;padding:14px;margin:12px 0 4px}
+.dia-kepala{display:flex;align-items:center;gap:8px;font-weight:950;font-size:14px;letter-spacing:.04em}
+.dia-lencana{font-size:9px;font-weight:950;letter-spacing:.12em;padding:4px 8px;border-radius:6px;
+background:rgba(48,209,88,.16);color:#30D158;border:1px solid rgba(48,209,88,.5)}
+.dia-lencana.abu{background:#2C2C2E;color:#AEAEB2;border-color:#3A3A3C}
+.dia-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.dia-sel{border:1px solid rgba(255,255,255,.10);border-radius:10px;padding:8px 9px;min-width:0}
+.dia-sel small{display:block;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:#8E8E93;font-weight:850;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dia-sel b{font-family:var(--mono);font-size:13px;color:#FFFFFF;white-space:nowrap}
+.dia-sel.sorot,.dia-kepala .sorot{border-color:#D6B25E!important;background:rgba(214,178,94,.15);
+box-shadow:0 0 0 3px rgba(214,178,94,.25)}
+.dia-catatan{font-size:10.5px;color:#8E8E93;margin-top:9px;line-height:1.6}
+@media(prefers-reduced-motion:reduce){.tur-ring,.pandu-bar i{transition:none}}
+/* halaman Posisi / simulasi futures */
+.sim-label{font-size:10px;font-weight:950;letter-spacing:.2em;text-transform:uppercase;color:#AEAEB2;margin:18px 0 9px}
+.sim-kartu .sim-label:first-child{margin-top:2px}
+.sim-koin{display:flex;gap:7px;flex-wrap:wrap}
+.sim-koin button{flex:1 1 70px;min-height:58px;border-radius:12px;border:1px solid #3A3A3C;background:#1C1C1E;
+color:#FFFFFF;font-weight:950;font-size:13.5px;cursor:pointer;box-shadow:none;padding:7px 4px;line-height:1.3}
+.sim-koin button small{display:block;font-family:var(--mono);font-size:10px;font-weight:700;color:#AEAEB2;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sim-koin button.terpilih{border-color:#D6B25E;background:rgba(214,178,94,.13)}
+.sim-harga-baris{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:14px}
+.sim-harga{font-family:var(--mono);font-size:34px;font-weight:800;line-height:1.12;color:#FFFFFF;font-variant-numeric:tabular-nums}
+.sim-sumber{font-size:11px;color:#AEAEB2;line-height:1.6;margin-left:auto;text-align:right}
+.sim-geser-kepala{display:flex;align-items:baseline;gap:12px}
+.sim-geser-kepala .sim-label{flex:1;min-width:0}
+.sim-nilai{font-family:var(--mono);font-size:20px;font-weight:850;color:#FFFFFF;white-space:nowrap}
+.sim-nilai small{font-size:10.5px;color:#AEAEB2;font-weight:800}
+.sim-nilai input{width:96px;background:#000000;border:1px solid #3A3A3C;border-radius:9px;color:#FFFFFF;
+font-family:var(--mono);font-size:17px;font-weight:850;padding:7px 9px;text-align:right;outline:none}
+.sim-slider{width:100%;height:44px;accent-color:#D6B25E;cursor:pointer;background:none}
+.sim-ujung{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#8E8E93;margin-top:-4px}
+.sim-turunan{margin-top:16px}
+.sim-tpsl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sim-tpsl label{display:flex;flex-direction:column;gap:6px;font-size:10px;letter-spacing:.14em;
+text-transform:uppercase;color:#AEAEB2;font-weight:850}
+.sim-tpsl input{background:#000000;color:#FFFFFF;border:1px solid #3A3A3C;border-radius:11px;
+padding:12px 13px;font-family:var(--mono);font-size:15px;outline:none;width:100%;box-sizing:border-box;min-height:50px}
+.sim-enter{width:100%;min-height:62px;margin-top:18px;border:0;border-radius:14px;background:#FFFFFF;
+color:#000000;font-size:16px;font-weight:950;letter-spacing:.08em;cursor:pointer}
+.sim-enter:active{transform:scale(.985)}
+.sim-enter:disabled{opacity:.45}
+@media(max-width:640px){.sim-harga{font-size:29px}.sim-sumber{text-align:left;margin-left:0}}
 </style>
 
 
@@ -2015,6 +2133,8 @@ box-shadow:none;flex:0 0 auto}
   <img class="logo-orca-kepala" src="/merek/logo-orca-280.webp" alt="Logo orca RGJPROJECT" width="76" height="51" decoding="async">
   <div class="rgj-top-merek"><b>RGJPROJECT</b><small>Terminal Pasar</small></div>
   <span class="rgj-top-halaman" id="rgjTopHalaman">Beranda</span>
+  <span class="rgj-peran" id="rgjPeranBadge" hidden>TAMU</span>
+  <button type="button" class="rgj-jelas-btn" id="rgjJelasBtn" title="AI menjelaskan halaman yang sedang terbuka dengan bahasa sederhana">Jelaskan</button>
  </div>
  <div class="rgj-latar" id="rgjLatar"></div>
  <aside class="rgj-laci" id="rgjLaci" aria-label="Menu utama terminal" aria-hidden="true">
@@ -2026,7 +2146,8 @@ box-shadow:none;flex:0 0 auto}
   <nav class="rgj-laci-isi" id="rgjLaciIsi">
     <div class="rgj-grup">PASAR</div>
     <button type="button" class="rgj-isi-menu" data-tujuan="beranda"><span class="ikon">◈</span><span><b>Beranda · Grafik</b><small>Emas dan koin live, gambar, Analisis AI</small></span><span class="panah">›</span></button>
-    <button type="button" class="rgj-isi-menu" data-tujuan="futures"><span class="ikon">₿</span><span><b>Futures</b><small>BTC–HYPE OKX, EVAA Gate, posisi ku</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="futures"><span class="ikon">₿</span><span><b>Futures</b><small>BTC–HYPE OKX, EVAA Gate, Posisi Saya</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="posisi"><span class="ikon">◎</span><span><b>Posisi &amp; Simulasi</b><small>Geser modal, Enter, PnL nyata — uang mainan</small></span><span class="panah">›</span></button>
     <button type="button" class="rgj-isi-menu" data-tujuan="analisis"><span class="ikon">▥</span><span><b>Analisis</b><small>Wawasan, matriks timeframe, tim agen</small></span><span class="panah">›</span></button>
     <div class="rgj-grup">BERITA</div>
     <button type="button" class="rgj-isi-menu" data-tujuan="berita"><span class="ikon">✦</span><span><b>Feed Berita Hidup</b><small>Skor dampak, slider kepentingan, feed ku</small></span><span class="panah">›</span></button>
@@ -2041,7 +2162,13 @@ box-shadow:none;flex:0 0 auto}
     <button type="button" class="rgj-isi-menu" data-tujuan="jurnal"><span class="ikon">✎</span><span><b>Jurnal &amp; Zona</b><small>Rencana, hasil, zona harga ku</small></span><span class="panah">›</span></button>
     <button type="button" class="rgj-isi-menu" data-tujuan="keamanan"><span class="ikon">⛨</span><span><b>Keamanan</b><small>Sesi, perlindungan aktif, batas jujurnya</small></span><span class="panah">›</span></button>
     <button type="button" class="rgj-isi-menu" id="rgjMenuAgen"><span class="ikon">✦</span><span><b>Tanya AI · Tim Agen</b><small>Emas, berita, kripto, risiko, data</small></span><span class="panah">›</span></button>
+    <div class="rgj-grup">PEMULA</div>
+    <button type="button" class="rgj-isi-menu" id="rgjMenuTur"><span class="ikon">◎</span><span><b>Panduan Pemula</b><small>Tur singkat satu-satu, bahasa sederhana</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" id="rgjMenuJelas"><span class="ikon">?</span><span><b>Jelaskan Halaman Ini</b><small>AI menerangkan halaman yang terbuka</small></span><span class="panah">›</span></button>
   </nav>
+  <div class="rgj-laci-sesi"><span id="rgjSesiTeks">Sesi terminal</span>
+    <form method="post" action="/logout" onsubmit="return confirm('Keluar dari terminal di HP ini? Nanti masuk lagi pakai kata sandi.')"><button type="submit" class="rgj-keluar-btn">Keluar</button></form>
+  </div>
   <div class="rgj-laci-kaki"><b>Data nyata, dasar tertulis.</b><br>Menu bawah tetap lima jalan pintas harian di jempolmu.</div>
  </aside>
  <div class="page active" id="pageBeranda">
@@ -2272,10 +2399,10 @@ box-shadow:none;flex:0 0 auto}
     <span class="badge">LIVE</span>
     <p class="note">BTC–HYPE OKX perpetual, EVAA Gate.io perpetual · USDT — segar saat halaman terbuka. Ketuk koin untuk chart. Bukan spot, bukan saran investasi.</p>
   </div>
-  <section class="card pos-card" aria-label="Posisi Futures ku">
+  <section class="card pos-card" id="posCardPemilik" aria-label="Posisi Futures ku" hidden>
     <div class="pos-head">
       <h2>Posisi Futures Ku <span class="gold">· EVAA · Gate</span></h2>
-      <span class="pos-badge" id="posBadge">LONG · Cross · 10x</span>
+      <span class="pos-badge" id="posBadge">—</span>
     </div>
     <div class="pos-main">
       <div><div class="pos-pnl-label">PnL belum terealisasi</div><div class="pos-pnl" id="posPnl">—</div></div>
@@ -2316,10 +2443,15 @@ box-shadow:none;flex:0 0 auto}
       </div>
       <div class="pos-actions">
         <button type="submit" id="posSaveBtn">Simpan di HP Ini</button>
-        <button type="button" class="pos-ghost" id="posResetBtn">Atur Ulang ke Data Layar Gate</button>
+        <button type="button" class="pos-ghost" id="posResetBtn">Kosongkan Posisi di HP Ini</button>
       </div>
-      <p class="note">Data awal dari tangkapan layar Gate 11 Desember 12.57 WIB, sesudah posisi ditutup sebagian. Ubah di sini bila posisi di Gate berubah; tersimpan hanya di HP ini.</p>
+      <p class="note">Isi dari layar Gate-mu sendiri. Tersimpan hanya di HP ini — tidak di kode, tidak di server, dan tamu tidak pernah melihatnya.</p>
     </form>
+  </section>
+  <section class="card" aria-label="Ke halaman Posisi">
+    <div class="pos-head"><h2>Posisi &amp; Simulasi <span class="gold">· halaman sendiri</span></h2></div>
+    <p class="note" style="margin-top:8px">Simulasi futures harga nyata dengan slider modal dan leverage, plus panel Posisi Saya untuk mencatat posisimu di bursa dengan pemandu pelan-pelan. Uang simulasi tidak bergerak ke mana pun.</p>
+    <div class="pos-actions"><button type="button" id="keHalamanPosisi">Buka Halaman Posisi ›</button></div>
   </section>
   <div class="futures-grid">
     <div class="futures-head" aria-hidden="true"><span>Koin</span><span style="text-align:right">Harga · 24J</span><span>Bid · Ask · Tinggi · Rendah</span><span></span></div>
@@ -2505,7 +2637,7 @@ box-shadow:none;flex:0 0 auto}
     </div>
     <div class="aman-grid">
       <div class="aman-butir"><b><span class="ikon">⛨</span>Login dan sesi</b>
-        <p>Terminal terkunci kata sandi. Sesudah masuk, sesi aman bertahan 30 hari hanya di peramban ini, dan tombol Keluar mengakhirinya seketika. Kata sandi tidak pernah disimpan di halaman atau dikirim ke mana pun selain saat kamu masuk.</p></div>
+        <p>Terminal terkunci kata sandi, dengan peran pemilik dan tamu yang terpisah di server: tamu hanya membaca dan tidak pernah bisa melihat posisi pemilik. Sesi pemilik bertahan 30 hari, tamu 7 hari, hanya di peramban ini, dan tombol Keluar mengakhirinya seketika. Kata sandi tidak pernah disimpan di halaman atau dikirim ke mana pun selain saat kamu masuk.</p></div>
       <div class="aman-butir"><b><span class="ikon">◈</span>Rem tebakan dan batas laju</b>
         <p>Percobaan masuk yang gagal berulang direm, dan setiap jalur server punya batas laju supaya banjir permintaan tidak menjatuhkan terminal atau menghabiskan kuota data. Sumber harga yang tersendat juga tidak boleh membunuh seluruh website.</p></div>
       <div class="aman-butir"><b><span class="ikon">▦</span>Header dan pagar peramban</b>
@@ -2580,6 +2712,138 @@ box-shadow:none;flex:0 0 auto}
   </div>
   <div class="halaman-slot" id="slotKeamanan"></div>
  </section>
+ <section class="page page-khusus" id="pagePosisi" aria-label="Halaman Posisi dan Simulasi Futures">
+  <div class="page-head">
+    <button type="button" class="halaman-kembali" data-kembali="futures" aria-label="Kembali">‹ Kembali</button>
+    <div class="logo page-symbol" aria-hidden="true">◎</div>
+    <h2>Posisi <span class="gold">· simulasi futures, harga nyata</span></h2>
+    <p class="note">Pilih koin, geser modal dan leverage, pilih naik atau turun, lalu Enter. Harganya nyata dan bergerak langsung, tetapi uangnya <b>simulasi</b> — bukan bursa sungguhan, tidak ada dana yang bergerak, dan terminal ini tidak tersambung ke akun bursamu.</p>
+  </div>
+
+  <section class="card sim-kartu" id="simTiket" aria-label="Tiket simulasi futures">
+    <div class="sim-label">1 · Pilih koin</div>
+    <div class="sim-koin" id="simKoin" role="group" aria-label="Pilih koin simulasi"></div>
+    <div class="sim-harga-baris">
+      <div><div class="pos-pnl-label" id="simHargaLabel">Harga sekarang</div><div class="sim-harga" id="simHarga">—</div></div>
+      <div class="sim-sumber" id="simSumber">Menunggu harga nyata…</div>
+    </div>
+
+    <div class="sim-label">2 · Menurutmu harga mau ke mana?</div>
+    <div class="pandu-pilihan" id="simArah">
+      <button type="button" class="naik terpilih" data-sim-side="long">▲ LONG<small>bertaruh harga NAIK</small></button>
+      <button type="button" class="turun" data-sim-side="short">▼ SHORT<small>bertaruh harga TURUN</small></button>
+    </div>
+
+    <div class="sim-geser-kepala"><span class="sim-label">3 · Modal (margin)</span>
+      <span class="sim-nilai"><input id="simMarginInput" inputmode="decimal" autocomplete="off" aria-label="Margin USDT"> <small>USDT</small></span></div>
+    <input type="range" class="sim-slider" id="simMarginSlider" min="0" max="100" step="0.5" aria-label="Geser margin">
+    <div class="sim-ujung"><span>1 USDT</span><span>uang simulasi yang kau taruh</span><span>1.000</span></div>
+
+    <div class="sim-geser-kepala"><span class="sim-label">4 · Leverage (pengali)</span>
+      <span class="sim-nilai" id="simLevNilai">5<small>x</small></span></div>
+    <input type="range" class="sim-slider" id="simLevSlider" min="1" max="50" step="1" value="5" aria-label="Geser leverage">
+    <div class="sim-ujung"><span>1x aman</span><span id="simLevKata">pengali untung DAN rugi</span><span>50x liar</span></div>
+    <div class="pandu-awas" id="simLevAwas" hidden></div>
+
+    <div class="pos-grid sim-turunan">
+      <span>Nilai posisi<b id="simNotional">—</b></span>
+      <span>Jumlah<b id="simSize">—</b></span>
+      <span>Likuidasi ±<b class="liq" id="simLiq">—</b></span>
+      <span>Harga gerak 1% =<b id="simSatu">—</b></span>
+    </div>
+
+    <div class="sim-label">5 · Rem dan target (boleh kosong)</div>
+    <div class="sim-tpsl">
+      <label>Target untung (TP)<input id="simTp" inputmode="decimal" autocomplete="off" placeholder="kosong = tidak ada"></label>
+      <label>Batas rugi (SL)<input id="simSl" inputmode="decimal" autocomplete="off" placeholder="sangat disarankan"></label>
+    </div>
+    <div class="pandu-awas" id="simTiketAwas" hidden></div>
+    <button type="button" class="sim-enter" id="simEnterBtn">ENTER · Buka Posisi Simulasi</button>
+    <p class="note">Harga masukmu = harga nyata saat tombol ini diketuk. Perkiraan biaya buka+tutup bursa (±0,05% sekali jalan dari nilai posisi) ditampilkan terpisah di posisi; funding berkala bursa tidak dipotong di simulasi ini. Harga likuidasi perkiraan kasar gaya isolated — bursa sungguhan beda karena margin pemeliharaan, biaya, dan funding.</p>
+  </section>
+
+  <section class="card pos-card" id="simAktif" aria-label="Posisi simulasi aktif" hidden>
+    <div class="pos-head">
+      <h2 id="simAktifJudul">Posisi Simulasi</h2>
+      <span class="pos-badge" id="simAktifBadge">—</span>
+    </div>
+    <div class="pos-main">
+      <div><div class="pos-pnl-label">Untung / rugi · langsung</div><div class="pos-pnl" id="simPnl">—</div></div>
+      <div><div class="pos-pnl-label">ROI dari modal</div><div class="pos-roi" id="simRoi">—</div></div>
+    </div>
+    <div class="pos-grid">
+      <span>Harga sekarang<b class="mark" id="simAktifHarga">—</b></span>
+      <span>Kau masuk di<b id="simAktifEntry">—</b></span>
+      <span>Jumlah<b id="simAktifSize">—</b></span>
+      <span>Nilai posisi<b id="simAktifNotional">—</b></span>
+      <span>Likuidasi ±<b class="liq" id="simAktifLiq">—</b></span>
+      <span>Target (TP)<b id="simAktifTp">—</b></span>
+      <span>Batas rugi (SL)<b id="simAktifSl">—</b></span>
+      <span>Bersih ± sesudah biaya<b id="simAktifBersih">—</b></span>
+    </div>
+    <div class="pos-dist">
+      <div id="simDistLiq">—</div>
+      <div id="simDistTpSl">—</div>
+    </div>
+    <div class="pandu-awas" id="simAktifAwas" hidden></div>
+    <div class="sim-geser-kepala"><span class="sim-label">Modal (margin) · geser, langsung berubah</span>
+      <span class="sim-nilai" id="simAktifMarginNilai">—</span></div>
+    <input type="range" class="sim-slider" id="simAktifMargin" min="0" max="100" step="0.5" aria-label="Geser margin posisi aktif">
+    <div class="sim-geser-kepala"><span class="sim-label">Leverage · geser, langsung berubah</span>
+      <span class="sim-nilai" id="simAktifLevNilai">—</span></div>
+    <input type="range" class="sim-slider" id="simAktifLev" min="1" max="50" step="1" aria-label="Geser leverage posisi aktif">
+    <p class="note">Menggeser di sini mengubah ukuran posisi simulasimu dari harga masuk yang sama — di bursa sungguhan mengubah margin/leverage tidak sebebas ini. Simulasi ini untuk belajar rasa angkanya, bukan janji hasil.</p>
+    <div class="pos-status" id="simAktifStatus">Menunggu harga…</div>
+    <div class="pos-actions">
+      <button type="button" id="simAiBtn">Tanya AI soal posisi ini</button>
+      <button type="button" class="pos-ghost" id="simTutupBtn">Tutup Posisi Simulasi</button>
+    </div>
+    <p class="note" id="simTerakhir"></p>
+  </section>
+
+  <!-- RAK 25 — POSISI SAYA (tamu/pemula): kosong, diisi manual lewat
+       pemandu satu pertanyaan per layar, hanya di HP ini. Tanpa kunci
+       API, tanpa login bursa, tanpa tangkapan layar. -->
+  <section class="card pos-card" id="posCardTamu" aria-label="Posisi Saya" hidden>
+    <div class="pos-head">
+      <h2>Posisi Saya <span class="gold">· isianmu sendiri</span></h2>
+      <span class="pos-badge" id="tamuPosBadge" hidden>—</span>
+    </div>
+    <div id="tamuPosKosong">
+      <p class="tamu-ajak">Punya posisi terbuka di bursa? Catat di sini, untung-ruginya kuhitung langsung dari harga nyata terminal.</p>
+      <p class="note">Pemula tidak perlu paham istilahnya dulu — pemandunya bertanya satu-satu dengan bahasa sederhana dan gambar contoh letak angkanya di aplikasi bursa. Tanpa kunci API, tanpa login bursa, tanpa kirim tangkapan layar. Isianmu hanya tinggal di HP ini.</p>
+      <div class="pos-actions"><button type="button" id="tamuPosIsiBtn">Isi Posisiku · dipandu pelan-pelan</button></div>
+    </div>
+    <div id="tamuPosIsi" hidden>
+      <div class="pos-main">
+        <div><div class="pos-pnl-label">Untung / rugi sekarang</div><div class="pos-pnl" id="tamuPosPnl">—</div></div>
+        <div><div class="pos-pnl-label">Dari modal posisi</div><div class="pos-roi" id="tamuPosRoi">—</div></div>
+      </div>
+      <div class="pos-grid">
+        <span>Harga sekarang<b class="mark" id="tamuPosHarga">—</b></span>
+        <span>Kau masuk di<b id="tamuPosEntry">—</b></span>
+        <span>Jumlah<b id="tamuPosSize">—</b></span>
+        <span>Modal posisi ±<b id="tamuPosMargin">—</b></span>
+        <span>Target untung (TP)<b id="tamuPosTp">—</b></span>
+        <span>Batas rugi (SL)<b id="tamuPosSl">—</b></span>
+        <span>Gerak 1% =<b id="tamuPosSatu">—</b></span>
+        <span>Impas di<b id="tamuPosImpas">—</b></span>
+      </div>
+      <div class="pos-dist">
+        <div id="tamuPosDistTp">—</div>
+        <div id="tamuPosDistSl">—</div>
+      </div>
+      <div class="pos-status" id="tamuPosStatus">Menunggu harga…</div>
+      <p class="note">Pemeriksa saja: belum biaya dan funding, harga bursa tempatmu bisa beda sedikit, angka resmi tetap di aplikasi bursamu. Terminal ini tidak bisa membuka atau menutup posisi apa pun.</p>
+      <div class="pos-actions">
+        <button type="button" id="tamuPosAiBtn">Tanya AI soal posisiku</button>
+        <button type="button" class="pos-ghost" id="tamuPosUbahBtn">Ubah Isian</button>
+        <button type="button" class="pos-ghost" id="tamuPosHapusBtn">Hapus</button>
+      </div>
+    </div>
+  </section>
+ </section>
+
 </div>
 
 <!-- Popup simbol di luar .app: tidak terpotong grafik, tidak ditimpa balon AI/menu bawah -->
@@ -2703,6 +2967,16 @@ box-shadow:none;flex:0 0 auto}
   </div>
 </section>
 
+<!-- RAK 25 — pemandu isi posisi satu pertanyaan per layar -->
+<div class="pandu" id="panduPosisi" role="dialog" aria-modal="true" aria-label="Pemandu isi posisi" hidden>
+  <div class="pandu-kartu" id="panduKartu">
+    <div class="pandu-atas"><span class="pandu-langkah" id="panduLangkah">Posisi Saya</span>
+      <button type="button" class="pandu-tutup" id="panduTutup" aria-label="Tutup pemandu">✕</button></div>
+    <div class="pandu-bar"><i id="panduBarIsi" style="width:0%"></i></div>
+    <h3 id="panduJudul"></h3>
+    <div class="pandu-isi" id="panduIsi"></div>
+  </div>
+</div>
 <script>
 'use strict';
 var last = null;
@@ -5232,8 +5506,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
      tetap lima jalan pintas; halaman khusus menyalakan induknya.
      Streaming yang sudah jalan TIDAK dimatikan saat pindah halaman. */
   var pages = { beranda: 'pageBeranda', futures: 'pageFutures', analisis: 'pageAnalisis', kalender: 'pageKalender', jurnal: 'pageJurnal',
-    berita: 'pageBerita', rilis: 'pageRilis', likuidasi: 'pageLikuidasi', halving: 'pageHalving', utang: 'pageUtang', keamanan: 'pageKeamanan' };
-  var INDUK = { berita: 'analisis', rilis: 'kalender', likuidasi: 'futures', halving: 'analisis', utang: 'analisis', keamanan: 'jurnal' };
+    berita: 'pageBerita', rilis: 'pageRilis', likuidasi: 'pageLikuidasi', halving: 'pageHalving', utang: 'pageUtang', keamanan: 'pageKeamanan', posisi: 'pagePosisi' };
+  var INDUK = { berita: 'analisis', rilis: 'kalender', likuidasi: 'futures', halving: 'analisis', utang: 'analisis', keamanan: 'jurnal', posisi: 'futures' };
   var current = 'beranda';
   try { var saved = localStorage.getItem(pageKey); if (pages[saved]) current = saved; } catch (e) {}
   function dariHash() {
@@ -5549,16 +5823,14 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var evaaMark = null, evaaMarkTs = 0, evaaFunding = null, evaaStale = false, evaaFailed = false;
   var evaaTimer = null, evaaBusy = false, evaaLastFetch = 0;
 
-  /* Data awal: tangkapan layar Gate Restu 11 Des 2026 12.57 WIB, sesudah
-     posisi ditutup sebagian — sisa EVAAUSDT Perp Long Cross 10x, 1 EVAA,
-     margin tampil 0,08 USDT, masuk 0,5925, est. likuidasi -- di Gate
-     (kosong, tidak dikarang), TP 2,0000, SL kosong.
-     Versi data 2: simpanan HP lama (masih 3 EVAA dari layar 12.50)
-     diperbarui sekali ke data ini; penyesuaian yang disimpan sesudah
-     versi ini membawa v:2 dan tidak ditimpa lagi. */
+  /* RAK 25: angka posisi pemilik DICABUT dari kode — repo ini publik
+     dan tamu akan masuk. Posisi pemilik hanya hidup di localStorage
+     HP pemilik (simpanan v:2 yang sudah ada tetap jalan persis);
+     HP baru mulai KOSONG dan pemilik mengisi sendiri lewat Sesuaikan
+     Posisi. Server tidak pernah menyimpan posisi siapa pun. */
   var posKey = 'xau-fut-position-v1';
   var posDataVersion = 2;
-  var posDefault = { v: posDataVersion, side: 'long', mode: 'Cross', lev: 10, size: 1, margin: 0.08, entry: 0.5925, liq: null, tp: 2, sl: null };
+  var posDefault = { v: posDataVersion, side: 'long', mode: 'Cross', lev: 10, size: null, margin: null, entry: null, liq: null, tp: null, sl: null };
   var pos = loadPosition();
   function posNum(v, fallback) {
     var n = parseFloat(v);
@@ -5570,12 +5842,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     try {
       var saved = JSON.parse(localStorage.getItem(posKey) || 'null');
       if (saved && typeof saved === 'object') {
-        if (saved.v !== posDataVersion) {
-          /* Migrasi sekali: data lama sebelum tutup sebagian diganti data
-             layar 12.57 WIB, lalu disimpan berversi agar tidak berulang. */
-          localStorage.setItem(posKey, JSON.stringify(out));
-          return out;
-        }
+        /* RAK 25: simpanan HP ini apa adanya, versi berapa pun —
+           tidak ada lagi data bawaan yang menimpanya. */
         if (saved.side === 'long' || saved.side === 'short') out.side = saved.side;
         if (saved.mode === 'Cross' || saved.mode === 'Isolated') out.mode = saved.mode;
         ['lev', 'size', 'margin', 'entry', 'liq'].forEach(function (k) { out[k] = posNum(saved[k], out[k]); });
@@ -5610,22 +5878,23 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       badge.classList.toggle('short', pos.side === 'short');
     }
     setText('posEntry', fmtPx(pos.entry));
-    setText('posSize', fmt(pos.size, pos.size % 1 ? 4 : 0) + ' EVAA');
-    setText('posMargin', fmt(pos.margin, 2) + ' USDT');
+    setText('posSize', pos.size ? fmt(pos.size, pos.size % 1 ? 4 : 0) + ' EVAA' : '—');
+    setText('posMargin', pos.margin ? fmt(pos.margin, 2) + ' USDT' : '—');
     setText('posLiq', pos.liq == null ? '--' : fmtPx(pos.liq));
     setText('posTp', pos.tp == null ? '—' : fmtPx(pos.tp));
     setText('posSl', pos.sl == null ? '—' : fmtPx(pos.sl));
     setText('posFunding', evaaFunding != null && isFinite(evaaFunding) ? fmtSigned(evaaFunding * 100, 4) + '%' : '—');
-    /* ROI Gate: layar 12.57 WIB PnL +0,21 dengan ROI 357,32% — itu cocok
-       margin AWAL masuk×ukuran÷leverage (0,0593), bukan margin cross
-       tampil 0,08; selisih kecilnya fee/funding Gate. Keduanya
-       ditampilkan apa adanya agar tidak menipu. */
-    var marginAwal = pos.entry * pos.size / pos.lev;
-    setText('posMarginNote', 'Margin ' + fmt(pos.margin, 2) + ' USDT sama seperti yang tampil di Gate (' + pos.mode.toLowerCase() + '). ROI dihitung Gate dari margin awal ' + fmt(marginAwal, 4) + ' USDT (harga masuk × ukuran ÷ leverage), jadi persennya cocok dengan layar Gate.');
+    /* ROI Gate dihitung dari margin AWAL masuk×ukuran÷leverage, bukan
+       margin cross yang tampil; selisih kecilnya fee/funding Gate.
+       Keduanya ditampilkan apa adanya agar tidak menipu. */
+    var marginAwal = (pos.entry && pos.size && pos.lev) ? pos.entry * pos.size / pos.lev : null;
+    setText('posMarginNote', marginAwal == null
+      ? 'Belum ada posisi tersimpan di HP ini. Ketuk Sesuaikan Posisi dan isi dari layar Gate-mu — angkanya hanya tinggal di HP ini, tidak di kode dan tidak di server.'
+      : 'Margin ' + fmt(pos.margin, 2) + ' USDT sama seperti yang tampil di Gate (' + pos.mode.toLowerCase() + '). ROI dihitung Gate dari margin awal ' + fmt(marginAwal, 4) + ' USDT (harga masuk × ukuran ÷ leverage), jadi persennya cocok dengan layar Gate.');
     var mark = evaaMark;
     setText('posMark', mark != null && isFinite(mark) ? fmtPx(mark) : '—');
     var pnlEl = document.getElementById('posPnl'), roiEl = document.getElementById('posRoi');
-    if (mark != null && isFinite(mark)) { /* isFinite(null) true: tanpa cek ini mark kosong jadi PnL palsu */
+    if (mark != null && isFinite(mark) && pos.entry && pos.size) { /* isFinite(null) true: tanpa cek ini mark kosong jadi PnL palsu */
       var pnl = (pos.side === 'long' ? mark - pos.entry : pos.entry - mark) * pos.size;
       var roi = marginAwal > 0 ? pnl / marginAwal * 100 : null;
       var cls = pnl > 0 ? ' pos' : (pnl < 0 ? ' neg' : '');
@@ -5699,7 +5968,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function stopEvaa() {
     if (evaaTimer) { clearInterval(evaaTimer); evaaTimer = null; }
   }
-  /* Isian menerima koma maupun titik: 0,5925 dan 0.5925 sama-sama benar. */
+  /* Isian menerima koma maupun titik: 0,5 dan 0.5 sama-sama benar. */
   function posParseInput(id) {
     var el = document.getElementById(id);
     var raw = el ? String(el.value || '').trim().replace(/\s+/g, '').replace(',', '.') : '';
@@ -5732,9 +6001,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       v: posDataVersion,
       side: document.getElementById('posInSide').value === 'short' ? 'short' : 'long',
       mode: document.getElementById('posInMode').value === 'Isolated' ? 'Isolated' : 'Cross',
-      lev: posParseInput('posInLev') || pos.lev,
+      lev: posParseInput('posInLev') || pos.lev || 10,
       size: posParseInput('posInSize') || pos.size,
-      margin: posParseInput('posInMargin') || pos.margin,
+      margin: posParseInput('posInMargin'),
       entry: posParseInput('posInEntry') || pos.entry,
       liq: posParseInput('posInLiq'), /* kosong = -- seperti Gate, boleh dihapus */
       tp: posParseInput('posInTp'),
@@ -5876,7 +6145,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       parent.appendChild(askEl('p', 'ask-text', String(b.text)));
     }
   }
-  function answerAskAi(qRaw) {
+  function answerAskAi(qRaw, extra) {
     var q = String(qRaw || '').trim();
     var chat = document.getElementById('askAiChat');
     if (!chat || !q || askBusy) return;
@@ -5888,13 +6157,18 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     chat.appendChild(busy);
     askScrollChat(null);
     var posisi = null;
-    try { posisi = { side: pos.side, mode: pos.mode, lev: pos.lev, size: pos.size, margin: pos.margin, entry: pos.entry, liq: pos.liq, tp: pos.tp, sl: pos.sl }; } catch (e) {}
+    /* RAK 25: tamu hanya membawa posisi manual isian HP-nya sendiri;
+       pemilik hanya bila panelnya memang terisi di HP ini. */
+    try {
+      if (window.__rgjPeran === 'tamu') posisi = window.__rgjPosisiManual ? window.__rgjPosisiManual() : null;
+      else if (pos.entry && pos.size) posisi = { side: pos.side, mode: pos.mode, lev: pos.lev, size: pos.size, margin: pos.margin, entry: pos.entry, liq: pos.liq, tp: pos.tp, sl: pos.sl };
+    } catch (e) {}
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 45000) : null;
     fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: q, agent: askAgentPilihan, context: askContext, position: posisi }),
+      body: JSON.stringify(Object.assign({ q: q, agent: askAgentPilihan, context: askContext, position: posisi }, extra || {})),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       return r.json().catch(function () { return { ok: false, error: 'jawaban server rusak' }; })
@@ -6061,6 +6335,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     else askCloseTimer = setTimeout(selesai, 230);
   }
   if (askBubble) askBubble.onclick = askBukaPanel;
+  /* RAK 25: kait untuk tur pemula, Jelaskan halaman ini, panel tamu. */
+  window.__rgjBukaAi = askBukaPanel;
+  window.__rgjTanyaAi = function (q, extra) { askBukaPanel(); setTimeout(function () { answerAskAi(q, extra); }, 120); };
   var askOpenCard = document.getElementById('askAiOpenCard');
   if (askOpenCard) askOpenCard.onclick = askBukaPanel;
   var askCloseBtn = document.getElementById('askAiClose');
@@ -7093,7 +7370,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   /* ===== laci menu ===== */
   var laci = el('rgjLaci'), latar = el('rgjLatar'), btn = el('rgjMenuBtn');
   var NAMA = { beranda: 'Beranda', futures: 'Futures', analisis: 'Analisis', kalender: 'Kalender', jurnal: 'Jurnal',
-    berita: 'Feed Berita', rilis: 'Rilis Live', likuidasi: 'Likuidasi', halving: 'Halving', utang: 'Utang AS', keamanan: 'Keamanan' };
+    berita: 'Feed Berita', rilis: 'Rilis Live', likuidasi: 'Likuidasi', halving: 'Halving', utang: 'Utang AS', keamanan: 'Keamanan', posisi: 'Posisi' };
   function tandaiAktif() {
     var nama = window.__halamanAktif || 'beranda'; /* RAK 12b: halaman sungguhan, bukan induknya */
     var cap = el('rgjTopHalaman'); if (cap) cap.textContent = NAMA[nama] || nama;
@@ -7421,6 +7698,645 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         antre = setTimeout(function () { antre = null; segarkanHitungan(); }, 120);
       }).observe(kartu, { childList: true, subtree: true });
     }
+  });
+})();
+</script>
+<script>
+/* RAK 25 — PERAN TAMU + MODE PEMULA + HALAMAN POSISI (11 Des 2026 malam)
+   Restu: teman boleh masuk, pemula jangan bingung, dan halaman posisi
+   sesederhana futures — pilih koin, geser modal dan leverage, long/
+   short, Enter, PnL nyata bergerak. Peran ditentukan SERVER (token
+   bertanda tangan, /api/sesi); halaman ini hanya menampilkannya.
+   Posisi pemilik tidak ada di kode dan tidak di server. Simulasi dan
+   posisi manual tinggal di localStorage HP pengguna masing-masing.
+   Harga: emas tick server kita, BTC-HYPE OKX Perp, EVAA mark Gate —
+   sumber dan umur selalu tertulis, basi ditandai. */
+(function () {
+  'use strict';
+  function el(id) { return document.getElementById(id); }
+  function fmt(n, d) { return n == null || !isFinite(n) ? '—'
+    : Number(n).toLocaleString('id-ID', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); }
+  function fmtPx(n) { if (n == null || !isFinite(n)) return '—'; var a = Math.abs(n);
+    return fmt(n, a >= 100 ? 2 : (a >= 1 ? 3 : 5)); }
+  function fmtTanda(n, d) { return n == null || !isFinite(n) ? '—'
+    : (n > 0 ? '+' : (n < 0 ? '−' : '')) + fmt(Math.abs(n), d == null ? 2 : d); }
+  function teks(id, v) { var e = el(id); if (e && e.textContent !== v) e.textContent = v; }
+  function bacaAngka(v) {
+    var raw = String(v == null ? '' : v).trim().replace(/\s+/g, '');
+    if (!raw) return null;
+    /* 46.821,5 (Indonesia) dan 46821.5 sama-sama benar */
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw)) raw = raw.replace(/\./g, '').replace(',', '.');
+    else raw = raw.replace(',', '.');
+    var n = parseFloat(raw);
+    return isFinite(n) && n > 0 ? n : null;
+  }
+  function simpan(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function muat(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+
+  /* ===== harga nyata terminal, satu pengambil untuk semua ===== */
+  var KOIN = ['XAU', 'BTC', 'ETH', 'SOL', 'DOGE', 'HYPE', 'EVAA'];
+  var NAMA_KOIN = { XAU: 'Emas', BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', DOGE: 'Dogecoin', HYPE: 'Hyperliquid', EVAA: 'EVAA' };
+  var harga = {}; /* sym -> {px, at, sumber, basi} */
+  var hargaBusy = false, hargaAt = 0;
+  function ambilJson(url) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var t = ctrl ? setTimeout(function () { ctrl.abort(); }, 10000) : null;
+    return fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
+      .then(function (r) { if (t) clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function segarkanHarga() {
+    if (hargaBusy) return Promise.resolve();
+    hargaBusy = true; hargaAt = Date.now();
+    var kerja = [
+      ambilJson('/api/live').then(function (j) {
+        if (j && isFinite(Number(j.mid)) && Number(j.mid) > 0)
+          harga.XAU = { px: Number(j.mid), at: Date.parse(j.receivedAt) || Date.now(), sumber: 'tick emas server kita (biquote MT5)', basi: !!j.stale };
+      }).catch(function () {}),
+      ambilJson('/api/futures/tickers').then(function (j) {
+        (j && j.data || []).forEach(function (d) {
+          var sym = String(d.instId || '').split('-')[0];
+          var mark = Number(d.markPx), pakaiMark = isFinite(mark) && mark > 0;
+          var px = pakaiMark ? mark : Number(d.last);
+          if (KOIN.indexOf(sym) >= 0 && isFinite(px) && px > 0)
+            harga[sym] = { px: px, at: Math.min(Number(pakaiMark ? d.markTs : d.ts) || Date.now(), Date.now()),
+              sumber: pakaiMark ? 'mark price OKX Perp' : 'harga terakhir OKX Perp (mark belum menjawab)', basi: !!j.stale };
+        });
+      }).catch(function () {}),
+      ambilJson('/api/futures/evaa').then(function (j) {
+        var d = j && j.data, px = d && Number(d.markPx);
+        if (isFinite(px) && px > 0)
+          harga.EVAA = { px: px, at: Math.min(Number(d.ts) || Date.now(), Date.now()), sumber: 'mark price Gate.io Perp', basi: !!j.stale };
+      }).catch(function () {})
+    ];
+    return Promise.all(kerja).then(function () { hargaBusy = false; gambarSemua(); });
+  }
+  function umurTeks(h) {
+    if (!h) return 'harga belum menjawab — tidak dikarang';
+    var dtk = Math.max(0, (Date.now() - h.at) / 1000);
+    return h.sumber + ' · umur ' + fmt(dtk, dtk < 10 ? 1 : 0) + ' dtk' + (h.basi || dtk > 20 ? ' · BASI, hati-hati' : '');
+  }
+  /* Likuidasi perkiraan kasar isolated: modal habis dikurangi margin
+     pemeliharaan ±0,5%. Bursa sungguhan beda — selalu berlabel ±. */
+  function likuidasiKira(entry, lev, side) {
+    if (!entry || !lev) return null;
+    var mmr = 0.005;
+    return side === 'long' ? Math.max(0, entry * (1 - 1 / lev + mmr)) : entry * (1 + 1 / lev - mmr);
+  }
+  function pnlDari(pos, px) { return (pos.side === 'long' ? px - pos.entry : pos.entry - px) * pos.size; }
+  function jarakTeks(label, target, px, kosong) {
+    if (target == null) return label + ' <b>' + kosong + '</b>';
+    if (!px) return label + ' <b>' + fmtPx(target) + '</b> · menunggu harga';
+    var pct = (target - px) / px * 100;
+    return label + ' <b>' + fmtPx(target) + '</b> · harga harus ' + (pct >= 0 ? 'naik' : 'turun') +
+      ' <b>' + fmt(Math.abs(pct), 1) + '%</b> lagi';
+  }
+
+  /* ===== peran dari server ===== */
+  var peran = null;
+  function terapkanPeran(p) {
+    /* Gagal-tertutup: hanya jawaban server yang persis 'pemilik' boleh
+       membuka panel pemilik. Peran belum terkonfirmasi diperlakukan
+       seperti tamu oleh AI dan panel pemilik tetap sembunyi. */
+    peran = (p === 'pemilik' || p === 'tamu') ? p : 'belum';
+    window.__rgjPeran = peran === 'pemilik' ? 'pemilik' : 'tamu';
+    var badge = el('rgjPeranBadge');
+    if (badge) { badge.hidden = peran === 'pemilik'; badge.textContent = peran === 'tamu' ? 'TAMU' : 'SESI?'; }
+    teks('rgjSesiTeks', peran === 'tamu'
+      ? 'Kau masuk sebagai tamu · hanya membaca, isianmu di HP ini'
+      : peran === 'pemilik' ? 'Kau masuk sebagai pemilik terminal'
+      : 'Peran belum terkonfirmasi server · panel pemilik tetap tertutup, muat ulang halaman');
+    var kartuPemilik = el('posCardPemilik');
+    if (kartuPemilik) kartuPemilik.hidden = peran !== 'pemilik';
+    var kartuTamu = el('posCardTamu');
+    if (kartuTamu) kartuTamu.hidden = false; /* manual milik siapa pun yang memegang HP ini */
+    gambarSemua();
+    if (peran === 'tamu' && !muat('rgj-tur-v1')) setTimeout(function () { mulaiTur(true); }, 700);
+  }
+  (function tanyaPeran(percobaan) {
+    ambilJson('/api/sesi').then(function (j) { terapkanPeran(j && j.peran); })
+      .catch(function () {
+        if (percobaan < 3) setTimeout(function () { tanyaPeran(percobaan + 1); }, 700 * percobaan);
+        else terapkanPeran(null);
+      });
+  })(1);
+
+  /* ===== simulasi futures ===== */
+  var SIM_KEY = 'rgj-simulasi-v1', MANUAL_KEY = 'rgj-posisi-manual-v1';
+  var sim = muat(SIM_KEY);            /* {sym,side,entry,margin,lev,tp,sl,pada} | null */
+  var manual = muat(MANUAL_KEY);      /* {sym,side,entry,size,lev,tp,sl} | null */
+  var tiket = { sym: 'BTC', side: 'long', margin: 50, lev: 5 };
+  function sliderKeMargin(v) { return Math.round(Math.pow(10, v / 100 * 3) * 2) / 2; } /* 1..1000 log */
+  function marginKeSlider(m) { return Math.max(0, Math.min(100, Math.log10(Math.max(1, Math.min(1000, m))) / 3 * 100)); }
+
+  var koinWrap = el('simKoin');
+  KOIN.forEach(function (sym) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.dataset.sym = sym;
+    b.innerHTML = sym + '<small>—</small>';
+    b.title = NAMA_KOIN[sym];
+    b.onclick = function () { tiket.sym = sym; el('simTp').value = ''; el('simSl').value = ''; awasTiket(null); gambarTiket(); };
+    koinWrap.appendChild(b);
+  });
+  document.querySelectorAll('#simArah button').forEach(function (b) {
+    b.onclick = function () { tiket.side = b.dataset.simSide; awasTiket(null); gambarTiket(); };
+  });
+  el('simMarginSlider').addEventListener('input', function () { tiket.margin = sliderKeMargin(Number(this.value)); gambarTiket(); });
+  el('simMarginInput').addEventListener('change', function () {
+    var n = bacaAngka(this.value);
+    if (n) tiket.margin = Math.max(1, Math.min(100000, n));
+    gambarTiket();
+  });
+  el('simLevSlider').addEventListener('input', function () { tiket.lev = Number(this.value); gambarTiket(); });
+  function awasTiket(pesan, salah) {
+    var a = el('simTiketAwas');
+    a.hidden = !pesan; a.textContent = pesan || '';
+    a.className = 'pandu-awas' + (salah ? ' pandu-salah' : '');
+  }
+  function gambarTiket() {
+    koinWrap.querySelectorAll('button').forEach(function (b) {
+      b.classList.toggle('terpilih', b.dataset.sym === tiket.sym);
+      var h = harga[b.dataset.sym];
+      b.querySelector('small').textContent = h ? fmtPx(h.px) : '—';
+    });
+    document.querySelectorAll('#simArah button').forEach(function (b) {
+      b.classList.toggle('terpilih', b.dataset.simSide === tiket.side);
+    });
+    var h = harga[tiket.sym], px = h && h.px;
+    teks('simHargaLabel', 'Harga ' + tiket.sym + ' sekarang · ' + NAMA_KOIN[tiket.sym]);
+    teks('simHarga', px ? fmtPx(px) : '—');
+    teks('simSumber', umurTeks(h));
+    if (document.activeElement !== el('simMarginInput')) el('simMarginInput').value = fmt(tiket.margin, tiket.margin % 1 ? 1 : 0);
+    el('simMarginSlider').value = marginKeSlider(tiket.margin);
+    el('simLevSlider').value = tiket.lev;
+    el('simLevNilai').innerHTML = tiket.lev + '<small>x</small>';
+    teks('simLevKata', tiket.lev <= 3 ? 'tenang' : tiket.lev <= 10 ? 'mulai terasa' : tiket.lev <= 20 ? 'berisiko' : 'sangat liar');
+    var awas = el('simLevAwas');
+    if (tiket.lev > 10 && px) {
+      awas.hidden = false;
+      awas.textContent = 'Hati-hati: leverage ' + tiket.lev + 'x berarti harga bergerak melawanmu ±' +
+        fmt(100 / tiket.lev, 1) + '% saja sudah menghabiskan modal. Di peta Likuidasi, yang hangus besar-besar kebanyakan begini.';
+    } else awas.hidden = true;
+    var notional = tiket.margin * tiket.lev;
+    teks('simNotional', fmt(notional) + ' USDT');
+    teks('simSize', px ? fmt(notional / px, notional / px < 1 ? 5 : 3) + ' ' + tiket.sym : '—');
+    teks('simLiq', px ? fmtPx(likuidasiKira(px, tiket.lev, tiket.side)) : '—');
+    teks('simSatu', fmtTanda(notional * 0.01) + ' USDT');
+    el('simEnterBtn').disabled = !px;
+    el('simEnterBtn').textContent = px
+      ? 'ENTER · ' + (tiket.side === 'long' ? 'LONG' : 'SHORT') + ' ' + tiket.sym + ' ' + tiket.lev + 'x di ' + fmtPx(px)
+      : 'Menunggu harga nyata…';
+  }
+  el('simEnterBtn').onclick = function () {
+    var h = harga[tiket.sym];
+    if (!h) return;
+    var tp = bacaAngka(el('simTp').value), sl = bacaAngka(el('simSl').value), px = h.px;
+    var naik = tiket.side === 'long';
+    if (tp && (naik ? tp <= px : tp >= px)) return awasTiket('Target untung (TP) ' + (naik ? 'LONG harus DI ATAS' : 'SHORT harus DI BAWAH') + ' harga sekarang ' + fmtPx(px) + '. Perbaiki, atau kosongkan dulu.', true);
+    if (sl && (naik ? sl >= px : sl <= px)) return awasTiket('Batas rugi (SL) ' + (naik ? 'LONG harus DI BAWAH' : 'SHORT harus DI ATAS') + ' harga sekarang ' + fmtPx(px) + '. Perbaiki, atau kosongkan dulu.', true);
+    if (sim && !confirm('Masih ada posisi simulasi aktif. Ganti dengan yang baru ini?')) return;
+    awasTiket(null);
+    sim = { sym: tiket.sym, side: tiket.side, entry: px, margin: tiket.margin, lev: tiket.lev, tp: tp, sl: sl, pada: Date.now() };
+    simpan(SIM_KEY, sim);
+    gambarSemua();
+    el('simAktif').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  function simSize() { return sim ? sim.margin * sim.lev / sim.entry : null; }
+  el('simAktifMargin').addEventListener('input', function () {
+    if (!sim) return; sim.margin = sliderKeMargin(Number(this.value)); simpan(SIM_KEY, sim); gambarSim();
+  });
+  el('simAktifLev').addEventListener('input', function () {
+    if (!sim) return; sim.lev = Number(this.value); simpan(SIM_KEY, sim); gambarSim();
+  });
+  el('simTutupBtn').onclick = function () {
+    if (!sim) return;
+    var h = harga[sim.sym], px = h && h.px;
+    var pnl = px ? pnlDari({ side: sim.side, entry: sim.entry, size: simSize() }, px) : null;
+    var terakhir = { sym: sim.sym, side: sim.side, lev: sim.lev, entry: sim.entry, keluar: px, pnl: pnl, pada: Date.now() };
+    simpan('rgj-simulasi-terakhir-v1', terakhir);
+    sim = null; simpan(SIM_KEY, null);
+    gambarSemua();
+    if (pnl != null) awasTiket('Posisi simulasi ' + terakhir.sym + ' ditutup di ' + fmtPx(px) +
+      ' — hasilnya ' + fmtTanda(pnl) + ' USDT sebelum biaya. Uang mainan, pelajarannya sungguhan. Mau coba lagi dengan rem SL?');
+    el('simTiket').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  el('simAiBtn').onclick = function () {
+    if (window.__rgjTanyaAi) window.__rgjTanyaAi('Posisiku bagaimana dan apa risikonya?');
+  };
+  function gambarSim() {
+    var kartu = el('simAktif');
+    kartu.hidden = !sim;
+    if (!sim) return;
+    var h = harga[sim.sym], px = h && h.px, size = simSize();
+    var pos = { side: sim.side, entry: sim.entry, size: size };
+    teks('simAktifJudul', 'Posisi Simulasi · ' + sim.sym);
+    var badge = el('simAktifBadge');
+    badge.textContent = (sim.side === 'long' ? '▲ LONG' : '▼ SHORT') + ' · ' + sim.lev + 'x · SIMULASI';
+    badge.classList.toggle('short', sim.side === 'short');
+    teks('simAktifHarga', px ? fmtPx(px) : '—');
+    teks('simAktifEntry', fmtPx(sim.entry));
+    teks('simAktifSize', fmt(size, size < 1 ? 5 : 3) + ' ' + sim.sym);
+    teks('simAktifNotional', fmt(sim.margin * sim.lev) + ' USDT');
+    var liq = likuidasiKira(sim.entry, sim.lev, sim.side);
+    teks('simAktifLiq', fmtPx(liq));
+    teks('simAktifTp', sim.tp ? fmtPx(sim.tp) : 'tidak ada');
+    teks('simAktifSl', sim.sl ? fmtPx(sim.sl) : 'TIDAK ADA');
+    el('simAktifMargin').value = marginKeSlider(sim.margin);
+    el('simAktifLev').value = sim.lev;
+    el('simAktifMarginNilai').innerHTML = fmt(sim.margin, sim.margin % 1 ? 1 : 0) + ' <small>USDT</small>';
+    el('simAktifLevNilai').innerHTML = sim.lev + '<small>x</small>';
+    teks('simAktifStatus', umurTeks(h) + ' · dibuka ' + new Date(sim.pada).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB');
+    if (px) {
+      var pnl = pnlDari(pos, px), roi = pnl / sim.margin * 100;
+      var biaya = sim.margin * sim.lev * 0.001; /* ±0,05% buka + ±0,05% tutup */
+      var cls = pnl > 0 ? ' pos' : (pnl < 0 ? ' neg' : '');
+      var pe = el('simPnl'), re = el('simRoi');
+      pe.innerHTML = fmtTanda(pnl) + ' <small>USDT</small>'; pe.className = 'pos-pnl' + cls;
+      re.textContent = fmtTanda(roi, 1) + '%'; re.className = 'pos-roi' + cls;
+      teks('simAktifBersih', fmtTanda(pnl - biaya) + ' USDT');
+      el('simDistLiq').innerHTML = jarakTeks('Likuidasi ±', liq, px, '—') + ' — di titik itu modal simulasi habis';
+      el('simDistTpSl').innerHTML = jarakTeks('Target', sim.tp, px, 'tidak dipasang') + '<br>' + jarakTeks('Batas rugi', sim.sl, px, 'TIDAK ADA rem');
+      var awas = el('simAktifAwas'), pesan = '';
+      var naik = sim.side === 'long';
+      if (naik ? px <= liq : px >= liq) pesan = 'Harga sudah melewati perkiraan likuidasi. Di bursa sungguhan posisi ini hampir pasti sudah ditutup paksa dan modalnya habis. Ini simulasi — tutup dan coba lagi dengan leverage lebih kecil atau SL.';
+      else if (sim.sl && (naik ? px <= sim.sl : px >= sim.sl)) pesan = 'Batas rugi (SL) sudah tersentuh harga. Di bursa sungguhan posisimu sudah ditutup di sana — itulah gunanya rem.';
+      else if (sim.tp && (naik ? px >= sim.tp : px <= sim.tp)) pesan = 'Target untung (TP) sudah tersentuh harga. Di bursa sungguhan keuntunganmu sudah dikunci di sana.';
+      else if (roi <= -50) pesan = 'Modal simulasi sudah turun lebih dari separuh. Rasakan angkanya: inilah yang terjadi sebelum likuidasi.';
+      awas.hidden = !pesan; awas.textContent = pesan;
+      awas.className = 'pandu-awas' + (pesan && roi < 0 ? ' pandu-salah' : '');
+    }
+  }
+
+  /* ===== posisi manual dari bursa sendiri (panel Posisi Saya) ===== */
+  function gambarManual() {
+    el('tamuPosKosong').hidden = !!manual;
+    el('tamuPosIsi').hidden = !manual;
+    el('tamuPosBadge').hidden = !manual;
+    if (!manual) return;
+    var h = harga[manual.sym], px = h && h.px;
+    var badge = el('tamuPosBadge');
+    badge.textContent = manual.sym + ' · ' + (manual.side === 'long' ? '▲ LONG' : '▼ SHORT') + ' · ' + manual.lev + 'x';
+    badge.classList.toggle('short', manual.side === 'short');
+    var margin = manual.entry * manual.size / manual.lev;
+    teks('tamuPosHarga', px ? fmtPx(px) : '—');
+    teks('tamuPosEntry', fmtPx(manual.entry));
+    teks('tamuPosSize', fmt(manual.size, manual.size < 1 ? 5 : 3) + ' ' + manual.sym);
+    teks('tamuPosMargin', fmt(margin) + ' USDT');
+    teks('tamuPosTp', manual.tp ? fmtPx(manual.tp) : 'tidak ada');
+    teks('tamuPosSl', manual.sl ? fmtPx(manual.sl) : 'TIDAK ADA');
+    teks('tamuPosImpas', fmtPx(manual.entry));
+    teks('tamuPosSatu', px ? fmtTanda(px * 0.01 * manual.size) + ' USDT' : '—');
+    teks('tamuPosStatus', umurTeks(h));
+    if (px) {
+      var pnl = pnlDari(manual, px), cls = pnl > 0 ? ' pos' : (pnl < 0 ? ' neg' : '');
+      var pe = el('tamuPosPnl'), re = el('tamuPosRoi');
+      pe.innerHTML = fmtTanda(pnl) + ' <small>USDT</small>'; pe.className = 'pos-pnl' + cls;
+      re.textContent = fmtTanda(pnl / margin * 100, 1) + '%'; re.className = 'pos-roi' + cls;
+      el('tamuPosDistTp').innerHTML = jarakTeks('Target untung', manual.tp, px, 'tidak dipasang');
+      el('tamuPosDistSl').innerHTML = jarakTeks('Batas rugi', manual.sl, px, 'TIDAK ADA — penurunan tidak punya rem');
+    }
+  }
+  el('tamuPosHapusBtn').onclick = function () {
+    if (!confirm('Hapus catatan posisi manual di HP ini? Posisi di bursamu tidak tersentuh sama sekali.')) return;
+    manual = null; simpan(MANUAL_KEY, null); gambarManual();
+  };
+  el('tamuPosAiBtn').onclick = function () {
+    if (window.__rgjTanyaAi) window.__rgjTanyaAi('Posisiku bagaimana dan apa risikonya?');
+  };
+  /* AI tamu: posisi manual dulu, kalau tidak ada baru simulasi aktif.
+     Keduanya isian HP ini sendiri — server menolak bentuk lain. */
+  window.__rgjPosisiManual = function () {
+    if (manual) return { manual: true, sym: manual.sym, side: manual.side, mode: 'Cross', lev: manual.lev,
+      size: manual.size, margin: manual.entry * manual.size / manual.lev, entry: manual.entry, liq: null, tp: manual.tp, sl: manual.sl };
+    if (sim) return { manual: true, sym: sim.sym, side: sim.side, mode: 'Cross', lev: sim.lev,
+      size: simSize(), margin: sim.margin, entry: sim.entry, liq: null, tp: sim.tp, sl: sim.sl };
+    return null;
+  };
+
+  /* ===== pemandu isi posisi: satu pertanyaan, satu layar =====
+     Diagram di bawah buatan kita sendiri (bukan tangkapan layar bursa
+     mana pun): kartu posisi contoh, bagian yang sedang ditanyakan
+     menyala sampanye. Tangkapan layar pengguna TIDAK diminta dan tidak
+     dijanjikan bisa dibaca. */
+  function diagram(sorot, sym) {
+    sym = sym || 'BTC';
+    function sel(k, label, nilai) {
+      return '<div class="dia-sel' + (sorot === k ? ' sorot' : '') + '"><small>' + label + '</small><b>' + nilai + '</b></div>';
+    }
+    return '<div class="dia-hp" aria-hidden="true"><div class="dia-kepala"><span class="' + (sorot === 'koin' ? 'sorot' : '') + '" style="border:1px solid transparent;border-radius:8px;padding:3px 7px">' + sym + 'USDT Perp</span>'
+      + '<span class="dia-lencana' + (sorot === 'arah' ? ' sorot' : '') + '">LONG</span>'
+      + '<span class="dia-lencana abu' + (sorot === 'lev' ? ' sorot' : '') + '">10x</span>'
+      + '<span class="dia-lencana abu">Cross</span></div><div class="dia-grid">'
+      + sel('entry', 'Entry Price', sym === 'XAU' ? '3.731,11' : sym === 'BTC' ? '46.821,0' : '1,2345')
+      + sel('mark', 'Mark Price', sym === 'XAU' ? '3.738,40' : sym === 'BTC' ? '47.102,5' : '1,2510')
+      + sel('pnl', 'PnL (USDT)', '+14,08')
+      + sel('size', 'Size / Amount', sym === 'BTC' ? '0,05 BTC' : '10 ' + sym)
+      + sel('margin', 'Margin', '234,10')
+      + sel('liq', 'Liq. Price', sym === 'BTC' ? '42.380,0' : '—')
+      + sel('tp', 'TP', sym === 'BTC' ? '50.000,0' : '—')
+      + sel('sl', 'SL', sym === 'BTC' ? '45.000,0' : '—')
+      + sel('roi', 'ROI', '+6,01%')
+      + '</div><div class="dia-catatan">Gambar contoh buatan RGJPROJECT. Tiap bursa tata letaknya beda sedikit, tetapi nama angkanya hampir selalu begini: Entry Price, Size/Amount, leverage seperti 10x, TP dan SL.</div></div>';
+  }
+  var pandu = null; /* {langkah, d:{}, awasLolos:{}} */
+  var LANGKAH = ['mulai', 'koin', 'arah', 'entry', 'jumlah', 'lev', 'tp', 'sl', 'ringkas'];
+  function bukaPandu(awal) {
+    pandu = { i: 0, d: awal ? Object.assign({}, awal) : {}, lolos: {} };
+    el('panduPosisi').hidden = false;
+    document.body.classList.add('rgj-kunci');
+    segarkanHarga();
+    gambarPandu();
+  }
+  function tutupPandu() {
+    pandu = null; el('panduPosisi').hidden = true;
+    document.body.classList.remove('rgj-kunci');
+  }
+  el('tamuPosIsiBtn').onclick = function () { bukaPandu(null); };
+  el('tamuPosUbahBtn').onclick = function () { bukaPandu(manual); };
+  el('panduTutup').onclick = tutupPandu;
+
+  function gambarPandu() {
+    if (!pandu) return;
+    var nama = LANGKAH[pandu.i], d = pandu.d, isi = el('panduIsi');
+    teks('panduLangkah', nama === 'mulai' ? 'Posisi Saya' : 'Langkah ' + pandu.i + ' dari ' + (LANGKAH.length - 1));
+    el('panduBarIsi').style.width = (pandu.i / (LANGKAH.length - 1) * 100) + '%';
+    var h = d.sym && harga[d.sym], px = h && h.px;
+    function judul(t) { teks('panduJudul', t); }
+    function tombol(lanjutTeks, bisaLewati) {
+      return '<div class="tur-tombol">'
+        + (pandu.i > 0 ? '<button type="button" class="tur-lembut" id="panduKembali">‹ Kembali</button>' : '')
+        + '<button type="button" class="tur-lanjut" id="panduLanjut">' + lanjutTeks + '</button>'
+        + (bisaLewati ? '<button type="button" class="tur-lewati" id="panduLewati">Lewati, tidak ada</button>' : '')
+        + '</div><div class="pandu-awas" id="panduAwas" hidden></div>';
+    }
+    function pasangDasar(saatLanjut, saatLewati) {
+      var k = el('panduKembali'); if (k) k.onclick = function () { pandu.i--; gambarPandu(); };
+      el('panduLanjut').onclick = saatLanjut;
+      var l = el('panduLewati'); if (l && saatLewati) l.onclick = saatLewati;
+    }
+    function awas(pesan, salah) {
+      var a = el('panduAwas'); a.hidden = !pesan; a.textContent = pesan || '';
+      a.className = 'pandu-awas' + (salah ? ' pandu-salah' : '');
+      if (pesan) a.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function maju() { pandu.i++; gambarPandu(); el('panduKartu').scrollTop = 0; }
+    function tidakTahu(html) {
+      return '<button type="button" class="pandu-tidak-tahu" id="panduTidakTahu">Aku tidak tahu yang mana</button>'
+        + '<div class="pandu-bantu" id="panduBantu" hidden>' + html + '</div>';
+    }
+    function pasangTidakTahu() {
+      var b = el('panduTidakTahu');
+      if (b) b.onclick = function () { var x = el('panduBantu'); x.hidden = !x.hidden; };
+    }
+
+    if (nama === 'mulai') {
+      judul('Kita catat posisimu, pelan-pelan');
+      isi.innerHTML = '<p>Siapkan aplikasi bursamu dan buka daftar posisi terbuka (biasanya menu <b>Posisi / Positions</b>). Aku akan bertanya <b>satu-satu</b>, dan tiap layar ada gambar contoh letak angkanya.</p>'
+        + '<p>Tidak perlu kunci API, tidak perlu login bursa di sini, dan <b>jangan kirim tangkapan layar</b> — cukup salin angkanya. Semua isian hanya tinggal di HP ini.</p>'
+        + diagram(null, d.sym) + tombol('Siap, mulai');
+      pasangDasar(maju);
+    } else if (nama === 'koin') {
+      judul('Koin apa posisimu?');
+      isi.innerHTML = '<p>Nama besar di kartu posisimu, contohnya <b>BTCUSDT</b> berarti BTC.</p>'
+        + '<div class="pandu-pilihan rapat">' + KOIN.map(function (s) {
+            return '<button type="button" data-koin="' + s + '" class="' + (d.sym === s ? 'terpilih' : '') + '">' + s + '<small>' + (harga[s] ? fmtPx(harga[s].px) : NAMA_KOIN[s]) + '</small></button>';
+          }).join('') + '</div>'
+        + '<p class="kecil">Koin lain belum ada harga nyatanya di terminal ini, jadi belum bisa dicatat dengan jujur.</p>'
+        + diagram('koin', d.sym) + tombol('Lanjut');
+      isi.querySelectorAll('[data-koin]').forEach(function (b) {
+        b.onclick = function () { d.sym = b.dataset.koin; pandu.lolos = {}; gambarPandu(); };
+      });
+      pasangDasar(function () { if (!d.sym) return awas('Pilih dulu koinnya ya.', true); maju(); });
+    } else if (nama === 'arah') {
+      judul('Kau bertaruh naik atau turun?');
+      isi.innerHTML = '<p>Di kartu posisimu ada tulisan <b>LONG</b> (biasanya hijau) atau <b>SHORT</b> (biasanya merah).</p>'
+        + '<div class="pandu-pilihan">'
+        + '<button type="button" class="naik' + (d.side === 'long' ? ' terpilih' : '') + '" data-arah="long">▲ LONG<small>untung kalau harga NAIK</small></button>'
+        + '<button type="button" class="turun' + (d.side === 'short' ? ' terpilih' : '') + '" data-arah="short">▼ SHORT<small>untung kalau harga TURUN</small></button></div>'
+        + diagram('arah', d.sym)
+        + tidakTahu('<p>Kalau waktu membuka posisi kau menekan tombol hijau <b>Beli / Buy / Long</b>, itu LONG. Tombol merah <b>Jual / Sell / Short</b> itu SHORT. Masih ragu? Lihat PnL di bursamu: kalau harga naik dan PnL-mu ikut membaik, kau LONG.</p>')
+        + tombol('Lanjut');
+      isi.querySelectorAll('[data-arah]').forEach(function (b) {
+        b.onclick = function () { d.side = b.dataset.arah; gambarPandu(); };
+      });
+      pasangTidakTahu();
+      pasangDasar(function () { if (!d.side) return awas('Pilih LONG atau SHORT dulu ya.', true); maju(); });
+    } else if (nama === 'entry') {
+      judul('Kau masuk di harga berapa?');
+      isi.innerHTML = '<p>Cari tulisan <b>Entry Price</b> (kadang <b>Avg. Entry</b> atau <b>Harga Masuk</b>) di kartu posisimu, salin angkanya ke sini.</p>'
+        + (px ? '<p class="kecil">Patokan: harga ' + d.sym + ' sekarang <b>' + fmtPx(px) + '</b>. Harga masukmu biasanya tidak jauh-jauh amat dari itu.</p>' : '')
+        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" placeholder="' + (px ? fmtPx(px) : '0') + '" value="' + (d.entry ? String(d.entry).replace('.', ',') : '') + '">'
+        + '<div class="pandu-satuan">Koma atau titik sama-sama boleh. Jangan pakai Mark Price — itu harga sekarang, bukan harga masukmu.</div>'
+        + diagram('entry', d.sym)
+        + tidakTahu('<p>Entry Price adalah harga saat posisimu dibuka. Di gambar contoh di atas ia yang menyala. Kalau kartumu hanya menunjukkan sedikit angka, ketuk kartunya di aplikasi bursa — biasanya rincian lengkapnya terbuka, termasuk Entry Price.</p>')
+        + tombol('Lanjut');
+      pasangTidakTahu();
+      pasangDasar(function () {
+        var n = bacaAngka(el('panduInput').value);
+        if (!n) return awas('Angkanya belum terbaca. Contoh yang benar: ' + (px ? fmtPx(px) : '46.821') + '.', true);
+        if (px && Math.abs(n - px) / px > 0.5 && !pandu.lolos.entry) {
+          pandu.lolos.entry = true;
+          return awas('Sebentar — harga ' + d.sym + ' sekarang ' + fmtPx(px) + ', tetapi isianmu ' + fmtPx(n) +
+            ' (beda ' + fmt(Math.abs(n - px) / px * 100, 0) + '%). Seringnya ini kelebihan atau kekurangan nol. Periksa lagi di bursamu; kalau memang benar, ketuk Lanjut sekali lagi.');
+        }
+        d.entry = n; maju();
+      });
+    } else if (nama === 'jumlah') {
+      judul('Berapa banyak ' + d.sym + '-nya?');
+      isi.innerHTML = '<p>Cari <b>Size</b> atau <b>Amount</b>. Yang kuminta <b>jumlah koinnya</b> (contoh 0,05 BTC), bukan nilai USDT-nya.</p>'
+        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (d.size ? String(d.size).replace('.', ',') : '') + '">'
+        + '<div class="pandu-satuan">Satuan: ' + d.sym + (d.sym === 'XAU' ? ' (ons — kalau bursamu memakai lot, 1 lot emas biasanya 100 ons)' : '') + '.</div>'
+        + diagram('size', d.sym)
+        + tidakTahu('<p>Kalau yang kau tahu hanya <b>nilai posisinya dalam USDT</b> (kadang tertulis Position Value / Notional), tulis di sini — kuhitungkan jumlah koinnya dari harga masukmu.</p>'
+          + '<input class="pandu-input" id="panduUsdt" inputmode="decimal" autocomplete="off" placeholder="mis. 2.341">'
+          + '<div class="tur-tombol"><button type="button" class="tur-lembut" id="panduHitungUsdt">Hitungkan jumlah koinnya</button></div>'
+          + '<p class="kecil" style="margin-top:10px">Hati-hati beda Margin dan nilai posisi: nilai posisi = margin × leverage. Kalau yang ada hanya margin, kalikan dulu dengan leverage-mu.</p>')
+        + tombol('Lanjut');
+      pasangTidakTahu();
+      var hit = el('panduHitungUsdt');
+      if (hit) hit.onclick = function () {
+        var u = bacaAngka(el('panduUsdt').value);
+        if (!u || !d.entry) return awas('Isi dulu nilai USDT-nya ya.', true);
+        el('panduInput').value = String(Math.round(u / d.entry * 1e6) / 1e6).replace('.', ',');
+        awas('Jadi jumlahnya ±' + el('panduInput').value + ' ' + d.sym + '. Kalau sudah cocok dengan layar bursamu, ketuk Lanjut.');
+      };
+      pasangDasar(function () {
+        var n = bacaAngka(el('panduInput').value);
+        if (!n) return awas('Jumlahnya belum terbaca ya.', true);
+        if (d.entry && n * d.entry > 1000000 && !pandu.lolos.jumlah) {
+          pandu.lolos.jumlah = true;
+          return awas('Sebentar — ' + fmt(n, 4) + ' ' + d.sym + ' di harga ' + fmtPx(d.entry) + ' nilainya ±' +
+            fmt(n * d.entry, 0) + ' USDT. Itu besar sekali; seringnya yang tersalin nilai USDT, bukan jumlah koin. Periksa lagi, atau ketuk Lanjut sekali lagi kalau memang benar.');
+        }
+        d.size = n; maju();
+      });
+    } else if (nama === 'lev') {
+      judul('Leverage-nya berapa kali?');
+      isi.innerHTML = '<p>Tulisan seperti <b>10x</b> di dekat nama koin. Leverage adalah pengali: 10x berarti harga gerak 1% terasa 10% di modalmu — untung dan rugi sama-sama dikali.</p>'
+        + '<div class="pandu-pilihan rapat">' + [1, 2, 3, 5, 10, 20, 25, 50].map(function (n) {
+            return '<button type="button" data-lev="' + n + '" class="' + (d.lev === n ? 'terpilih' : '') + '">' + n + 'x</button>';
+          }).join('') + '</div>'
+        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" placeholder="atau tulis sendiri, mis. 7" value="' + (d.lev && [1,2,3,5,10,20,25,50].indexOf(d.lev) < 0 ? d.lev : '') + '">'
+        + diagram('lev', d.sym)
+        + tidakTahu('<p>Kalau tidak ketemu, hitung dari dua angka di kartumu: <b>nilai posisi ÷ margin</b>. Contoh nilai posisi 2.341 USDT dan margin 234 USDT berarti ±10x. Kalau tetap tidak tahu, pilih 1x dulu — untung-rugi utamanya tetap benar, hanya persen modalnya yang meleset, dan bisa diubah kapan pun.</p>')
+        + tombol('Lanjut');
+      isi.querySelectorAll('[data-lev]').forEach(function (b) {
+        b.onclick = function () { d.lev = Number(b.dataset.lev); gambarPandu(); };
+      });
+      pasangTidakTahu();
+      pasangDasar(function () {
+        var n = bacaAngka(el('panduInput').value) || d.lev;
+        if (!n || n < 1 || n > 200) return awas('Leverage biasanya 1 sampai 125x. Periksa lagi ya.', true);
+        d.lev = Math.round(n);
+        if (d.lev > 20 && !pandu.lolos.lev) {
+          pandu.lolos.lev = true;
+          return awas('Leverage ' + d.lev + 'x itu liar: harga melawanmu ±' + fmt(100 / d.lev, 1) +
+            '% saja modal bisa habis. Bukan dilarang — hanya pastikan kau sadar. Ketuk Lanjut sekali lagi untuk terus.');
+        }
+        maju();
+      });
+    } else if (nama === 'tp' || nama === 'sl') {
+      var tp = nama === 'tp', naik = d.side === 'long';
+      judul(tp ? 'Ada target untung (TP)?' : 'Ada batas rugi (SL)?');
+      isi.innerHTML = '<p>' + (tp
+          ? 'TP (Take Profit) adalah harga tempat posisimu ditutup otomatis saat untung. Untuk ' + (naik ? 'LONG ia di ATAS' : 'SHORT ia di BAWAH') + ' harga masukmu ' + fmtPx(d.entry) + '.'
+          : 'SL (Stop Loss) adalah rem darurat: harga tempat posisimu ditutup otomatis supaya rugi tidak membesar. Untuk ' + (naik ? 'LONG ia di BAWAH' : 'SHORT ia di ATAS') + ' harga masukmu ' + fmtPx(d.entry) + '. <b>Ini yang paling melindungi pemula.</b>')
+        + '</p>'
+        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" placeholder="kosongkan kalau tidak ada" value="' + (d[nama] ? String(d[nama]).replace('.', ',') : '') + '">'
+        + diagram(nama, d.sym)
+        + tidakTahu('<p>Di kartu posisi biasanya tertulis <b>TP/SL</b> berpasangan, kadang harus mengetuk kartunya dulu. Kalau tulisannya <b>--</b> atau kosong, berarti memang belum dipasang — ketuk Lewati saja. ' +
+          (tp ? 'Tanpa TP tidak apa-apa, kau menutup sendiri nanti.' : 'Tanpa SL, satu gerakan liar bisa menghabiskan modal. Sesudah ini, pertimbangkan memasangnya di bursamu.') + '</p>')
+        + tombol('Lanjut', true);
+      pasangTidakTahu();
+      pasangDasar(function () {
+        var n = bacaAngka(el('panduInput').value);
+        if (!n) { d[nama] = null; return maju(); }
+        var salahSisi = tp ? (naik ? n <= d.entry : n >= d.entry) : (naik ? n >= d.entry : n <= d.entry);
+        if (salahSisi) return awas('Angka ini di sisi yang salah: ' + (tp ? 'target untung' : 'batas rugi') + ' ' +
+          (naik ? 'LONG' : 'SHORT') + ' harus ' + ((tp === naik) ? 'di ATAS' : 'di BAWAH') + ' harga masuk ' + fmtPx(d.entry) +
+          '. Mungkin TP dan SL-nya tertukar? Perbaiki, atau Lewati.', true);
+        d[nama] = n; maju();
+      }, function () { d[nama] = null; maju(); });
+    } else if (nama === 'ringkas') {
+      judul('Periksa dulu sebelum disimpan');
+      var margin = d.entry * d.size / d.lev;
+      var pnl = px ? pnlDari(d, px) : null;
+      isi.innerHTML = '<div class="pandu-ringkas">'
+        + '<div><span>Koin</span><b>' + d.sym + ' · ' + NAMA_KOIN[d.sym] + '</b></div>'
+        + '<div><span>Arah</span><b>' + (d.side === 'long' ? '▲ LONG — bertaruh naik' : '▼ SHORT — bertaruh turun') + '</b></div>'
+        + '<div><span>Harga masuk</span><b>' + fmtPx(d.entry) + '</b></div>'
+        + '<div><span>Jumlah</span><b>' + fmt(d.size, d.size < 1 ? 5 : 3) + ' ' + d.sym + '</b></div>'
+        + '<div><span>Leverage</span><b>' + d.lev + 'x</b></div>'
+        + '<div><span>Modal posisi ±</span><b>' + fmt(margin) + ' USDT</b></div>'
+        + '<div><span>Nilai posisi</span><b>' + fmt(d.entry * d.size) + ' USDT</b></div>'
+        + '<div><span>Target untung (TP)</span><b>' + (d.tp ? fmtPx(d.tp) : 'tidak ada') + '</b></div>'
+        + '<div><span>Batas rugi (SL)</span><b>' + (d.sl ? fmtPx(d.sl) : 'TIDAK ADA') + '</b></div>'
+        + '<div><span>Likuidasi perkiraan ±</span><b>' + fmtPx(likuidasiKira(d.entry, d.lev, d.side)) + '</b></div>'
+        + (pnl != null ? '<div><span>Untung/rugi sekarang ±</span><b>' + fmtTanda(pnl) + ' USDT</b></div>' : '')
+        + '</div>'
+        + '<p class="kecil">Bandingkan untung-rugi di atas dengan PnL di bursamu — harus dekat (beda kecil itu biaya dan funding). Kalau bedanya jauh, ada angka yang keliru; kembali dan perbaiki. Likuidasi hanya perkiraan kasar, angka resmi bursamu yang berlaku.</p>'
+        + (!d.sl ? '<div class="pandu-awas">Posisi ini tanpa batas rugi (SL). Satu berita besar bisa menghabiskan modal sebelum kau sempat membuka HP. Pertimbangkan memasangnya di bursamu sesudah ini.</div>' : '')
+        + tombol('Benar, simpan di HP ini');
+      pasangDasar(function () {
+        manual = { sym: d.sym, side: d.side, entry: d.entry, size: d.size, lev: d.lev, tp: d.tp || null, sl: d.sl || null };
+        simpan(MANUAL_KEY, manual);
+        tutupPandu(); gambarSemua();
+        el('posCardTamu').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }
+
+  /* ===== tur pemula: satu-satu, bisa dilewati, dibuka lagi dari menu ===== */
+  var TUR = [
+    { halaman: 'beranda', judul: 'Selamat datang di RGJPROJECT', teks: 'Ini terminal pasar: harga emas dan koin bergerak langsung, berita, dan tim AI yang bisa ditanya. Tidak ada tombol di sini yang bisa membuka posisi sungguhan atau menyentuh uangmu — jadi aman untuk mencoba-coba. Tur ini singkat, satu-satu.' },
+    { halaman: 'beranda', target: '.ticker', judul: 'Harga sekarang', teks: 'Bid itu harga kalau kau menjual, Ask kalau kau membeli. Selisih kecilnya namanya spread. Kalau muncul tulisan BASI, harganya berhenti bergerak — jangan ambil keputusan dari harga basi.' },
+    { halaman: 'beranda', target: '#chart', judul: 'Grafik candle', teks: 'Tiap batang satu potong waktu: hijau harga naik, merah turun. Cubit untuk zoom, geser untuk melihat masa lalu, dan seret angka harga di kanan untuk memendek-memanjangkan candle seperti TradingView.' },
+    { halaman: 'beranda', target: '#symBtn', judul: 'Ganti koin', teks: 'Tombol ini mengganti grafik emas jadi BTC, ETH, dan kawan-kawannya. Harganya semua nyata, sumbernya tertulis.' },
+    { halaman: 'posisi', target: '#simTiket', judul: 'Belajar posisi tanpa uang sungguhan', teks: 'Di sini kau bisa simulasi futures: pilih koin, geser modal dan leverage, pilih naik atau turun, lalu Enter. Harganya nyata, uangnya mainan. Punya posisi sungguhan di bursa? Di bawah ada panel Posisi Saya yang memandumu mengisi pelan-pelan.' },
+    { halaman: 'berita', judul: 'Berita yang menggerakkan harga', teks: 'Berita dan jadwal ekonomi diurutkan dengan skor dampak. Berita suku bunga dan inflasi Amerika biasanya yang paling mengguncang emas — hari seperti itu harga bisa liar.' },
+    { halaman: 'likuidasi', judul: 'Peta yang hangus', teks: 'Kotak-kotak ini orang yang posisinya ditutup paksa karena modalnya habis. Ini pengingat paling jujur kenapa leverage besar berbahaya.' },
+    { halaman: 'beranda', target: '#askAiBubble', judul: 'Bingung? Tanya saja', teks: 'Balon ini tim AI terminal. Tanya dengan bahasamu sendiri, contohnya "emas sekarang bagaimana?" atau "posisiku bagaimana?". Tombol Jelaskan di atas juga bisa menerangkan halaman apa pun yang sedang terbuka. Selamat belajar — pelan-pelan saja.' }
+  ];
+  var tur = null;
+  function mulaiTur(otomatis) {
+    tur = { i: 0, otomatis: !!otomatis };
+    gambarTur();
+  }
+  function selesaiTur() {
+    tur = null;
+    simpan('rgj-tur-v1', { pada: Date.now() });
+    ['turRing', 'turLatar', 'turKartu'].forEach(function (id) { var e = el(id); if (e) e.remove(); });
+  }
+  function gambarTur() {
+    if (!tur) return;
+    var langkah = TUR[tur.i];
+    if (window.__bukaHalaman && window.__halamanAktif !== langkah.halaman) window.__bukaHalaman(langkah.halaman);
+    ['turRing', 'turLatar', 'turKartu'].forEach(function (id) { var e = el(id); if (e) e.remove(); });
+    setTimeout(function () {
+      if (!tur) return;
+      var target = langkah.target && document.querySelector(langkah.target);
+      var rect = target && target.getBoundingClientRect();
+      if (target && rect && rect.width > 4 && rect.height > 4) {
+        target.scrollIntoView({ behavior: 'auto', block: 'center' });
+        rect = target.getBoundingClientRect();
+        var ring = document.createElement('div');
+        ring.id = 'turRing'; ring.className = 'tur-ring';
+        var atas = Math.max(6, rect.top - 6);
+        ring.style.left = Math.max(4, rect.left - 6) + 'px';
+        ring.style.top = atas + 'px';
+        ring.style.width = Math.min(window.innerWidth - 8, rect.width + 12) + 'px';
+        ring.style.height = Math.min(window.innerHeight - atas - 8, rect.height + 12) + 'px';
+        document.body.appendChild(ring);
+      } else {
+        var latar = document.createElement('div');
+        latar.id = 'turLatar'; latar.className = 'tur-latar';
+        document.body.appendChild(latar);
+      }
+      var kartu = document.createElement('div');
+      kartu.id = 'turKartu'; kartu.className = 'tur-kartu';
+      kartu.setAttribute('role', 'dialog'); kartu.setAttribute('aria-label', 'Panduan pemula');
+      var akhir = tur.i === TUR.length - 1;
+      kartu.innerHTML = '<div class="tur-langkah">Panduan pemula · ' + (tur.i + 1) + ' dari ' + TUR.length + '</div>'
+        + '<h3></h3><p></p><div class="tur-tombol">'
+        + (tur.i > 0 ? '<button type="button" class="tur-lembut" id="turKembali">‹</button>' : '')
+        + '<button type="button" class="tur-lanjut" id="turLanjut">' + (akhir ? 'Selesai, mulai menjelajah' : tur.i === 0 ? 'Mulai tur singkat' : 'Lanjut ›') + '</button>'
+        + (akhir ? '' : '<button type="button" class="tur-lewati" id="turLewati">Lewati</button>')
+        + '</div>';
+      kartu.querySelector('h3').textContent = langkah.judul;
+      kartu.querySelector('p').textContent = langkah.teks;
+      document.body.appendChild(kartu);
+      el('turLanjut').onclick = function () { if (akhir) selesaiTur(); else { tur.i++; gambarTur(); } };
+      var k = el('turKembali'); if (k) k.onclick = function () { tur.i--; gambarTur(); };
+      var l = el('turLewati'); if (l) l.onclick = selesaiTur;
+    }, 260);
+  }
+  function jelaskan() {
+    var nama = window.__halamanAktif || 'beranda';
+    if (window.__rgjTanyaAi) window.__rgjTanyaAi('Jelaskan halaman ini dengan bahasa sederhana', { jelaskanHalaman: nama });
+  }
+  el('rgjJelasBtn').onclick = jelaskan;
+  var menuTur = el('rgjMenuTur'), menuJelas = el('rgjMenuJelas');
+  function tutupLaciDulu(fn) {
+    var t = el('rgjLaciTutup'); if (t) t.click();
+    setTimeout(fn, 200);
+  }
+  if (menuTur) menuTur.onclick = function () { tutupLaciDulu(function () { mulaiTur(false); }); };
+  if (menuJelas) menuJelas.onclick = function () { tutupLaciDulu(jelaskan); };
+  window.__rgjTurUji = { mulaiTur: mulaiTur, bukaPandu: bukaPandu, harga: function () { return harga; },
+    setHarga: function (h) { harga = h; gambarSemua(); }, keadaan: function () { return { peran: peran, sim: sim, manual: manual, tiket: tiket }; } };
+
+  /* ===== denyut harga: hanya saat perlu, umur selalu jujur ===== */
+  function gambarSemua() { gambarTiket(); gambarSim(); gambarManual(); }
+  gambarSemua();
+  segarkanHarga();
+  setInterval(function () {
+    var perlu = window.__halamanAktif === 'posisi' || window.__halamanAktif === 'futures' || !!sim || !!manual || !!pandu;
+    if (perlu && Date.now() - hargaAt >= 2000) segarkanHarga();
+    else if (perlu) gambarSemua(); /* umur harga terus berjalan */
+  }, 1000);
+  var kePosisi = el('keHalamanPosisi');
+  if (kePosisi) kePosisi.onclick = function () { if (window.__bukaHalaman) window.__bukaHalaman('posisi'); };
+  window.addEventListener('rgj:halaman', function (e) {
+    if (e.detail === 'posisi' || e.detail === 'futures') segarkanHarga();
   });
 })();
 </script>

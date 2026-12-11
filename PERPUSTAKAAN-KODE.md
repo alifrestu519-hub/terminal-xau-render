@@ -448,9 +448,65 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
   beda, JSON terkompresi isi sama + kecil dibiarkan, SIGTERM 16ms.
 - Perintah: "memperkuat server", "referensi server", "CDN", "cache".
 
+### RAK 25 — Peran tamu + mode pemula + halaman Posisi (11 Des 2026 malam, Restu: teman ingin masuk, pemula bingung, lalu "halaman sendiri seperti futures")
+- Fungsi: (1) Peran SERVER, bukan tampilan: pemilik `TERMINAL_PASSWORD`,
+  tamu `GUEST_PASSWORD` (kosong atau sama persis dengan pemilik = tamu
+  mati). Token v2 `v2.kedaluwarsa.peran.nonce.tanda`, kunci tamu dari
+  kata sandi tamu sendiri (ganti/kosongkan = semua sesi tamu gugur,
+  pemilik utuh), token v1 lama tetap pemilik, tamu 7 hari/pemilik 30.
+  Tamu hanya GET/HEAD + POST /api/ask + Keluar (403 selain itu),
+  /healthz tamu minimal, `/api/sesi` memberi peran ke halaman.
+  Angka posisi pemilik DICABUT dari kode publik — hanya localStorage
+  HP pemilik (simpanan v:2 lama jalan persis), server tidak pernah
+  menyimpannya; posisi bentuk pemilik yang dikirim tamu dibuang di
+  pintu /api/ask, tamu hanya posisi `manual:true` isian HP-nya.
+  (2) Halaman sendiri `#/posisi` (induk Futures, menu laci + kartu di
+  Futures): simulasi futures harga nyata (XAU tick server, BTC-HYPE
+  mark price resmi OKX Perp (harga terakhir hanya cadangan berlabel),
+  EVAA mark Gate; sumber+umur tertulis) — pilih koin,
+  LONG/SHORT, slider margin log 1-1.000 USDT (+ketik), slider leverage
+  1-50x berperingatan, TP/SL opsional terperiksa sisinya, ENTER =
+  entry harga saat diketuk, posisi aktif PnL/ROI langsung, slider
+  margin/leverage aktif mengubah seketika, likuidasi perkiraan kasar
+  isolated berlabel ±, bersih sesudah biaya ±0,05%×2, funding tidak
+  dipotong dan dijelaskan, peringatan TP/SL/likuidasi tersentuh,
+  tutup + hasil terakhir. Tamu dan pemilik sama-sama bisa; posisi
+  pribadi pemilik tetap panel Gate terpisah.
+  (3) Panel Posisi Saya manual + pemandu satu pertanyaan per layar
+  (mulai/koin/arah/entry/jumlah/leverage/TP/SL/ringkas), diagram kartu
+  posisi BUATAN KITA dengan bagian yang ditanya menyala, "Aku tidak
+  tahu yang mana" tiap langkah (jumlah bisa dari nilai USDT), periksa
+  angka tidak masuk akal (entry beda >50% dari harga nyata, nilai
+  >1 jt USDT, TP/SL salah sisi, leverage >20), ringkasan + bandingkan
+  PnL bursa sebelum simpan. Tanpa kunci API/login bursa/tangkapan
+  layar. AI membahas manual dulu, lalu simulasi.
+  (4) Mode Pemula: tur 8 langkah ber-ring (sambutan/harga/grafik/ganti
+  koin/posisi/berita/likuidasi/AI), otomatis sekali untuk tamu baru,
+  bisa dilewati + dibuka lagi dari menu PEMULA; tombol Jelaskan di
+  bilah atas + laci -> /api/ask `jelaskanHalaman` enum, penjelasan
+  awam server kita. Lencana TAMU, sesi + Keluar di laci.
+- Berkas: `server.js` penanda RAK 25 (GUEST_PASSWORD/`sessionTokenRole`/
+  `sessionRole`/gerbang hanya-baca/`/api/sesi`/`JELAS_HALAMAN`/cabang
+  manual `agentRisiko`), `index.html` CSS+halaman+skrip RAK 25 paling
+  bawah (`__rgjPeran`/`__rgjPosisiManual`/`__rgjTanyaAi`/`__rgjTurUji`),
+  registri halaman RAK 12b + `posisi`, bawaan posisi pemilik kosong.
+- Jangan disentuh: peran tidak pernah ditentukan klien; token v1 =
+  pemilik; angka posisi siapa pun tidak boleh kembali ke kode/server;
+  tamu POST selain ask/logout tetap 403; likuidasi simulasi selalu
+  berlabel perkiraan; diagram pemandu bukan tangkapan layar bursa.
+- Uji: server lokal dua sandi uji 22/22 (token tamu dibalik ditolak,
+  v1 pemilik, 403 tulis, healthz minimal, AI tamu kosong/bentuk
+  pemilik dibuang/manual dibahas, jelaskan, tamu kosong+sama mati);
+  `uji-tamu-pemula.mjs` 37/37 headless 320/390 (tur, slider, Enter,
+  PnL bergerak, ROI slider aktif, pemandu penuh + angka ngawur,
+  simpanan pemilik lama, /api/sesi gagal tetap menutup panel pemilik
+  (gagal-tertutup), nol error JS, tidak terpotong).
+- Perintah: "temanku ingin masuk", "mode pemula", "halaman posisi",
+  "simulasi futures", "slider margin", "pemandu isi posisi".
+
 ## Aturan menambah rak baru
 
-1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 25, 26, …).
+1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 26, 27, …).
    Fitur kecil yang menempel fitur lama masuk rak lama, cukup tambah baris di rak itu.
 2. Pasang penanda persis format ini di awal bloknya, di tiap berkas yang disentuh:
    `/* RAK 16 — NAMA RAK (ringkas) */`

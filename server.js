@@ -14,6 +14,11 @@ const METAAPI_ACCOUNT_ID = process.env.METAAPI_ACCOUNT_ID || '';
 const METAAPI_HOST = process.env.METAAPI_HOST || 'https://mt-client-api-v1.london.agiliumtrade.ai';
 const SYMBOL = process.env.SYMBOL || 'XAUUSD';
 const TERMINAL_PASSWORD = process.env.TERMINAL_PASSWORD || '';
+/* RAK 25: kata sandi tamu terpisah. Kosong = tamu mati total. Sama
+   persis dengan kata sandi pemilik juga dianggap mati, supaya tidak
+   ada jalan tamu yang diam-diam jadi pemilik. */
+const GUEST_PASSWORD_RAW = process.env.GUEST_PASSWORD || '';
+const GUEST_PASSWORD = (GUEST_PASSWORD_RAW && GUEST_PASSWORD_RAW !== TERMINAL_PASSWORD) ? GUEST_PASSWORD_RAW : '';
 
 const configured = Boolean(METAAPI_TOKEN && METAAPI_ACCOUNT_ID);
 
@@ -393,9 +398,20 @@ function futProxy(key, ttlMs, loader) {
 function futTickers() {
   return futProxy('tickers', 1500, async () => {
     const rows = await Promise.all(FUT_INSTS.map(async (inst) => {
-      const j = await okxGetJson('/api/v5/market/ticker?instId=' + encodeURIComponent(inst));
+      const [j, mark] = await Promise.all([
+        okxGetJson('/api/v5/market/ticker?instId=' + encodeURIComponent(inst)),
+        /* RAK 25: mark price resmi OKX untuk PnL simulasi/manual.
+           Gagalnya tidak membunuh ticker; halaman jatuh ke harga
+           terakhir dengan label yang berbeda, tidak pernah menyamar. */
+        okxGetJson('/api/v5/public/mark-price?instType=SWAP&instId=' + encodeURIComponent(inst)).catch(() => null),
+      ]);
       const d = j && Array.isArray(j.data) && j.data[0];
       if (!d || !Number.isFinite(Number(d.last))) throw new Error('ticker kosong ' + inst);
+      const m = mark && Array.isArray(mark.data) && mark.data[0];
+      if (m && Number.isFinite(Number(m.markPx)) && Number(m.markPx) > 0) {
+        d.markPx = m.markPx;
+        d.markTs = m.ts;
+      }
       return d;
     }));
     return { ok: true, source: 'OKX Perp via server', fetchedAt: new Date().toISOString(), data: rows };
@@ -1703,7 +1719,74 @@ async function agentRisiko(a, modes) {
       ]));
     }
   }
-  if (modes.includes('posisi')) {
+  if (modes.includes('posisi') && a.pos && a.pos.manual) {
+    /* RAK 25: posisi yang diisi sendiri di HP (tamu/pemula). Harga
+       nyata terminal yang sama dengan panelnya: emas tick server,
+       BTC-HYPE OKX Perp, EVAA mark Gate. Tanpa kunci API, tanpa login
+       bursa; angka resmi tetap aplikasi bursanya. */
+    const pos = a.pos;
+    let harga = null, sumber = '', diambil = null, basi = false;
+    if (pos.sym === 'XAU') {
+      const t = state.tick;
+      if (t && Number.isFinite(Number(t.mid))) { harga = Number(t.mid); diambil = t.receivedAt; basi = Date.now() - Date.parse(t.receivedAt) > 5000; }
+      sumber = 'Harga emas terminal (biquote MT5)';
+    } else if (pos.sym === 'EVAA') {
+      const r = await aSafe(evaaTicker());
+      sumber = 'Mark EVAA Gate.io Perp';
+      if (r.ok) { harga = Number(r.data.data.markPx); diambil = r.data.fetchedAt; basi = r.data.stale; }
+    } else {
+      const r = await aSafe(futTickers());
+      sumber = 'Mark ' + pos.sym + ' OKX Perp via server';
+      if (r.ok) {
+        const d = r.data.data.find((x) => String(x.instId || '').split('-')[0] === pos.sym);
+        if (d) {
+          const mark = Number(d.markPx);
+          harga = Number.isFinite(mark) && mark > 0 ? mark : Number(d.last);
+          if (!(Number.isFinite(mark) && mark > 0)) sumber = 'Harga terakhir ' + pos.sym + ' OKX Perp via server (mark belum menjawab)';
+          diambil = r.data.fetchedAt; basi = r.data.stale;
+        }
+      }
+    }
+    sources.push(aSource(sumber, diambil, 60000, basi, harga ? null : 'harga belum menjawab'));
+    dataUsed.push(sumber.toLowerCase(), 'posisi yang kau isi sendiri di HP ini');
+    if (!harga || !Number.isFinite(harga)) {
+      blocks.push(aBlock('Harga ' + pos.sym + ' belum menjawab, jadi untung-rugimu tidak kuhitung dari harga lama. Coba lagi sebentar.'));
+    } else {
+      const pnl = (pos.side === 'long' ? harga - pos.entry : pos.entry - harga) * pos.size;
+      const margin = pos.entry * pos.size / pos.lev;
+      const roi = margin > 0 ? pnl / margin * 100 : null;
+      facts.evaaPnl = pnl;
+      const jarakM = (target, label, kosong) => {
+        if (target == null) return [label, kosong];
+        const pct = (target - harga) / harga * 100;
+        return [label, aCoinPx(target) + ' · harga harus ' + (pct >= 0 ? 'naik' : 'turun') + ' ' + aNum(Math.abs(pct), 1) + '% lagi'];
+      };
+      blocks.push(aBlock('Ini posisi yang kau isi sendiri di panel Posisi Saya — bukan posisi pemilik terminal, dan angkanya hanya tinggal di HP-mu.'));
+      blocks.push(aRows([
+        ['Posisimu', pos.sym + ' ' + (pos.side === 'long' ? 'LONG (bertaruh naik)' : 'SHORT (bertaruh turun)') + ' · ' + aNum(pos.lev, 0) + 'x · jumlah ' + aNum(pos.size, pos.size % 1 ? 4 : 0) + ' · masuk di ' + aCoinPx(pos.entry)],
+        ['Harga sekarang', aCoinPx(harga) + (basi ? ' · BASI, hati-hati' : '')],
+        ['Untung/rugi sekarang', aSigned(pnl, 2) + ' USDT · ' + aPct(roi) + ' dari modal posisi', aCls(pnl)],
+        ['Modal posisi (perkiraan)', aNum(margin, 2) + ' USDT (harga masuk × jumlah ÷ leverage)'],
+        jarakM(pos.tp, 'Target untung (TP)', 'tidak dipasang'),
+        pos.sl != null ? jarakM(pos.sl, 'Batas rugi (SL)', '—') : ['Batas rugi (SL)', 'TIDAK DIPASANG — penurunan tidak punya rem otomatis'],
+        ['Nilai gerak 1%', aNum(harga * 0.01 * pos.size, 2) + ' USDT tiap harga gerak 1%'],
+      ]));
+      if (modes.includes('stres')) {
+        const arah = pos.side === 'long' ? 1 : -1;
+        blocks.push(aBlock('Kalau harga gerak segini, untung-rugimu kira-kira segini — hitungan lurus, bukan ramalan:'));
+        blocks.push({ type: 'table', head: ['Skenario', 'Harga', 'Untung/rugi', 'Dari modal'], rows: [-10, -5, 5, 10].map((pct) => {
+          const h2 = harga * (1 + pct / 100), p2 = arah * (h2 - pos.entry) * pos.size;
+          return [(pct > 0 ? 'Naik ' : 'Turun ') + Math.abs(pct) + '%', aCoinPx(h2), aSigned(p2, 2) + ' USDT', margin > 0 ? aPct(p2 / margin * 100, 1) : '—'];
+        }) });
+      }
+      blocks.push(aNote('Perkiraan pemeriksa: belum biaya dan funding, harga bursa tempatmu bisa beda sedikit. Angka resmi tetap di aplikasi bursamu. Aku tidak bisa membuka atau menutup posisi apa pun.'));
+    }
+  } else if (modes.includes('posisi') && a.peran === 'tamu' && !a.pos) {
+    /* RAK 25: tamu tanpa posisi manual tidak pernah disuguhi posisi
+       pemilik — server memang tidak menyimpannya. */
+    blocks.push(aBlock('Kau masuk sebagai tamu, dan panel Posisi Saya di HP ini masih kosong — jadi belum ada posisi yang bisa kuhitung. Posisi pemilik terminal tidak disimpan di server dan tidak bisa dilihat tamu.'));
+    blocks.push(aNote('Mau melihat posisimu sendiri? Buka halaman Futures, panel Posisi Saya, lalu ketuk "Isi Posisiku" — pemandunya bertanya satu-satu dengan bahasa sederhana, tanpa kunci API dan tanpa login bursa. Sesudah terisi, tanya aku lagi.'));
+  } else if (modes.includes('posisi')) {
     const pos = a.pos;
     const r = await aSafe(evaaTicker());
     if (!r.ok) {
@@ -2023,8 +2106,9 @@ const ASK_HELP = [
   'Yang tidak kami lakukan: meramal arah, memberi perintah buy/sell, atau mengambil alamat bebas dari internet. Sumber kami tetap dan disebut di tiap jawaban.',
 ];
 
-async function askCoordinator(raw, pilihan, ctx, pos) {
+async function askCoordinator(raw, pilihan, ctx, pos, peran) {
   const a = askAnalyze(raw, ctx, pos);
+  a.peran = peran === 'tamu' ? 'tamu' : 'pemilik';
   const plan = askPlan(a, pilihan);
   const runners = { emas: agentEmas, berita: agentBerita, kripto: agentKripto, risiko: agentRisiko };
   const prevState = askLastState;
@@ -2084,7 +2168,7 @@ async function askCoordinator(raw, pilihan, ctx, pos) {
   const followups = {
     emas: ['Skenario level ' + a.tf + '?', 'Analisis mendalam emas', 'Korelasi emas dengan dolar?', 'Apa yang harus diwaspadai hari ini?'],
     koin: ['Kalau ' + (a.symbols[0] === 'BTC' ? 'ETH' : 'BTC') + '?', 'Bandingkan 5 koin', 'Sentimen kripto?', 'Ringkas pasar lengkap'],
-    kripto: ['Analisis mendalam kripto 5 koin', 'Funding dan open interest kripto?', 'Posisi EVAA ku dan skenario naik turunnya?'],
+    kripto: ['Analisis mendalam kripto 5 koin', 'Funding dan open interest kripto?', a.peran === 'tamu' ? 'Posisiku bagaimana?' : 'Posisi EVAA ku dan skenario naik turunnya?'],
     berita: ['Berita besar minggu ini apa saja?', 'Briefing sebelum London', 'Apa yang harus diwaspadai hari ini?'],
     posisi: ['Saldo 1000 risiko 1% SL 8, lot berapa?', 'Sentimen kripto?', 'Apa yang berubah?'],
     ringkasan: ['Analisis mendalam emas', 'Apa yang berubah?', 'Berita besar minggu ini apa saja?'],
@@ -2130,11 +2214,43 @@ function askCleanPosition(p) {
   const entry = num(p.entry, 0.0000001, 1e7), size = num(p.size, 0.0000001, 1e7), lev = num(p.lev, 1, 200);
   if (!entry || !size || !lev) return null;
   return {
+    /* RAK 25: posisi manual (tamu/pemula) membawa koinnya sendiri;
+       posisi pemilik lama tanpa sym tetap EVAA Gate seperti semula. */
+    sym: ['XAU', 'BTC', 'ETH', 'SOL', 'DOGE', 'HYPE', 'EVAA'].includes(p.sym) ? p.sym : 'EVAA',
+    manual: p.manual === true,
     side: p.side === 'short' ? 'short' : 'long',
     mode: p.mode === 'Isolated' ? 'Isolated' : 'Cross',
     lev, size, entry,
     margin: num(p.margin, 0, 1e9) || 0,
     liq: num(p.liq, 0.0000001, 1e7), tp: num(p.tp, 0.0000001, 1e7), sl: num(p.sl, 0.0000001, 1e7),
+  };
+}
+/* RAK 25 — Jelaskan halaman ini: bahasa awam, satu halaman satu cerita. */
+const JELAS_HALAMAN = {
+  beranda: ['Beranda · Grafik', 'Ini ruang utama. Angka besar di atas adalah harga emas sekarang: Bid harga kalau kau menjual, Ask harga kalau kau membeli, selisihnya namanya spread. Kalau ada tulisan BASI, harganya berhenti bergerak — jangan ambil keputusan dari harga basi.', 'Kotak besar di tengah adalah grafik candle: tiap batang satu potong waktu, hijau berarti harga naik di potong itu, merah turun. Tombol M1 sampai D1 mengganti lamanya satu batang. Tombol di pojok grafik mengganti emas jadi koin lain.', 'Yang aman dicoba pemula: ganti-ganti timeframe, cubit grafik untuk zoom, ketuk Analisis AI untuk melihat zona harga penting. Tidak ada tombol di sini yang membuka posisi sungguhan.'],
+  futures: ['Futures', 'Daftar harga koin kontrak (BTC, ETH, SOL, DOGE, HYPE dari OKX, EVAA dari Gate) yang bergerak langsung. Persen hijau/merah adalah perubahan 24 jam terakhir. Ketuk satu koin untuk grafiknya.', 'Panel Posisi Saya tempatmu mencatat posisi yang sudah kau punya di bursa, supaya untung-ruginya terhitung dari harga nyata di sini. Isiannya manual dan hanya tinggal di HP ini — terminal ini tidak tersambung ke akun bursamu dan tidak bisa bertransaksi.', 'Hati-hati: futures berleverage bisa menghabiskan modal jauh lebih cepat daripada membeli koin biasa. Halaman ini hanya pemeriksa harga.'],
+  analisis: ['Analisis', 'Ringkasan keadaan pasar dari data terminal sendiri: wawasan pasar, tabel semua timeframe emas, dan tim agen AI.', 'Di tabel matriks, RSI di atas 70 berarti harga sudah naik banyak dalam waktu singkat, di bawah 30 sudah turun banyak — itu keterangan keadaan, bukan perintah membeli atau menjual.', 'Pemula cukup membaca wawasannya dan bertanya ke tim agen dengan bahasa sendiri.'],
+  berita: ['Feed Berita Hidup', 'Berita dan jadwal ekonomi yang diurutkan dengan skor dampak 0 sampai 100 buatan terminal ini — dasar skornya tertulis di tiap baris, bukan skor resmi.', 'Geser slider kepentingan ke kanan kalau hanya mau yang besar-besar. Berita suku bunga dan inflasi Amerika biasanya yang paling mengguncang emas.', 'Skor tinggi bukan berarti harga pasti naik atau turun; artinya hari itu harga bisa bergerak liar.'],
+  kalender: ['Kalender Ekonomi', 'Jadwal pengumuman ekonomi dunia dalam jam WIB. Yang berdampak tinggi ditandai, dan banner WASPADA muncul menjelang pengumuman besar.', 'Buat pemula, gunanya sederhana: tahu kapan pasar akan liar, supaya tidak kaget dan tidak membuka posisi persis sebelum pengumuman besar.'],
+  rilis: ['Rilis Live', 'Angka pengumuman begitu terbit: aktual (hasil sungguhan) dibanding perkiraan pasar dan angka sebelumnya.', 'Yang menggerakkan harga biasanya selisih aktual dari perkiraan, bukan angkanya sendiri. Kalau aktualnya belum diisi sumber, halaman ini mengaku apa adanya.'],
+  likuidasi: ['Likuidasi Kripto', 'Peta orang yang posisinya ditutup paksa oleh bursa karena modalnya habis. Kotak besar berarti uang yang hangus besar; merah posisi long yang kena, hijau posisi short yang kena.', 'Datanya dikumpulkan server kita sendiri dari siaran publik bursa sejak server menyala, jadi ini cakupan pengumpul kita, bukan total seluruh pasar.', 'Pelajaran buat pemula: angka raksasa di sini adalah alasan leverage besar itu berbahaya.'],
+  halving: ['Halving Bitcoin', 'Hitung mundur peristiwa empat tahunan Bitcoin: imbalan penambang dipotong separuh. Bloknya nyata dari jaringan, tanggalnya perkiraan dari laju blok.', 'Halving bukan jaminan harga naik — ini pelacak jadwal, bukan ramalan.'],
+  utang: ['Utang AS', 'Total utang pemerintah Amerika dari catatan resmi Treasury. Angka berjalan adalah perkiraan berlabel: catatan resmi terakhir ditambah laju rata-ratanya.', 'Buat trader emas ini konteks jangka panjang soal dolar, bukan pemicu keputusan harian.'],
+  jurnal: ['Jurnal & Zona', 'Buku catatanmu sendiri di HP ini: rencana, hasil menang/kalah, dan zona harga yang kau tandai.', 'Kebiasaan yang menyelamatkan pemula: tulis rencananya sebelum masuk, lalu catat hasilnya jujur — termasuk yang kalah. Isinya tidak pernah dikirim ke server.'],
+  posisi: ['Posisi · Simulasi Futures', 'Di sini kau berlatih futures dengan harga nyata tetapi uang mainan. Pilih koin, pilih LONG kalau menurutmu harga naik atau SHORT kalau turun, geser modal (margin) dan leverage, lalu Enter. Untung-ruginya bergerak langsung mengikuti harga sungguhan.', 'Leverage adalah pengali: 10x berarti harga gerak 1% terasa 10% di modalmu, untung dan rugi sama-sama. Harga likuidasi adalah titik modalmu habis — di simulasi ini perkiraan kasar, bursa sungguhan beda karena biaya dan funding.', 'Punya posisi sungguhan di bursa? Panel Posisi Saya di bawah memandumu mencatatnya satu pertanyaan per layar, tanpa kunci API. Isianmu hanya tinggal di HP ini, dan tidak ada tombol di terminal ini yang bisa bertransaksi sungguhan.'],
+  keamanan: ['Keamanan', 'Status sesimu dan perlindungan yang aktif di terminal ini, plus batas jujurnya.', 'Yang paling penting: terminal ini tidak pernah meminta kata sandi bursa, seed phrase, kunci dompet, atau kode OTP. Siapa pun yang memintanya atas nama RGJPROJECT adalah penipu.'],
+};
+function jelaskanHalaman(nama, peran) {
+  const j = JELAS_HALAMAN[nama];
+  return {
+    ok: true,
+    engine: 'Tim agen analisis terminal RGJPROJECT (lokal, tanpa AI luar)',
+    at: new Date().toISOString(),
+    coordinator: 'Halaman ' + j[0] + ', kujelaskan pelan-pelan' + (peran === 'tamu' ? ' — kau masuk sebagai tamu, semua yang kau isi hanya tinggal di HP ini' : '') + '.',
+    agents: [{ id: 'koordinator', name: 'Koordinator', icon: 'RG', role: 'pemandu halaman', dataUsed: [], blocks: j.slice(1).map((t) => aBlock(t)) }],
+    followups: ['Emas sekarang bagaimana?', 'Berita besar berikutnya?', 'Bisa apa saja?'],
+    context: null,
+    disclaimer: 'Data dan penjelasan saja, bukan ramalan, bukan perintah entry, bukan saran investasi. Harap lakukan riset sendiri.',
   };
 }
 function handleAskPost(req, res) {
@@ -2164,8 +2280,20 @@ function handleAskPost(req, res) {
       sendJson(res, 503, { ok: false, error: 'tim agen sedang penuh — coba lagi beberapa detik' });
       return;
     }
+    const peran = sessionRole(req);
+    /* RAK 25: tombol Jelaskan halaman ini — halaman enum tetap,
+       penjelasan bahasa awam dari server kita sendiri. */
+    if (body.jelaskanHalaman && JELAS_HALAMAN[body.jelaskanHalaman]) {
+      sendJson(res, 200, jelaskanHalaman(body.jelaskanHalaman, peran));
+      return;
+    }
+    let posisiBersih = askCleanPosition(body.position);
+    /* Tamu hanya boleh membawa posisi MANUAL isian HP-nya sendiri.
+       Posisi bentuk pemilik yang dikirim tamu dibuang di pintu, dan
+       server memang tidak pernah menyimpan posisi pemilik. */
+    if (peran === 'tamu' && posisiBersih && !posisiBersih.manual) posisiBersih = null;
     askBerjalan += 1;
-    askCoordinator(q, pilihan, askCleanContext(body.context), askCleanPosition(body.position))
+    askCoordinator(q, pilihan, askCleanContext(body.context), posisiBersih, peran)
       .finally(() => { askBerjalan -= 1; })
       .then((payload) => sendJson(res, 200, payload))
       .catch((err) => { console.error('[agen]', String(err && err.message || err).slice(0, 200)); sendJson(res, 502, { ok: false, error: 'tim agen tersendat — coba lagi sebentar' }); });
@@ -2318,29 +2446,60 @@ const SESSION_KEY = TERMINAL_PASSWORD
   ? crypto.scryptSync(TERMINAL_PASSWORD, 'rgjproject-terminal-session-v1', 32)
   : null;
 
-function passwordMatches(candidate) {
+/* RAK 25 — PERAN PEMILIK/TAMU + MODE PEMULA (11 Des 2026 malam)
+   Restu: teman boleh masuk dan melihat posisinya SENDIRI, tanpa bisa
+   melihat posisi Restu. Peran tinggal DI DALAM token bertanda tangan,
+   bukan di tampilan: token v2 = v2.kedaluwarsa.peran.nonce.tanda.
+   Kunci tamu diturunkan dari GUEST_PASSWORD sendiri, jadi mengganti
+   atau mengosongkan kata sandi tamu di Railway langsung mencabut
+   semua sesi tamu tanpa menyentuh sesi pemilik. Token v1 lama tetap
+   sah sebagai PEMILIK (hanya pemilik yang pernah menerimanya), jadi
+   HP Restu tidak diminta masuk ulang. Sesi tamu 7 hari, pemilik 30. */
+const GUEST_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+const GUEST_KEY = GUEST_PASSWORD
+  ? crypto.scryptSync(GUEST_PASSWORD, 'rgjproject-terminal-tamu-v1', 32)
+  : null;
+
+function passwordMatches(candidate, target) {
+  if (!target) return false;
   const a = crypto.createHash('sha256').update(String(candidate || '')).digest();
-  const b = crypto.createHash('sha256').update(TERMINAL_PASSWORD).digest();
+  const b = crypto.createHash('sha256').update(target).digest();
   return crypto.timingSafeEqual(a, b);
 }
 
-function makeSessionToken(now) {
-  const payload = 'v1.' + (now + SESSION_MS) + '.' + crypto.randomBytes(16).toString('base64url');
-  const sig = crypto.createHmac('sha256', SESSION_KEY).update(payload).digest('base64url');
+function makeSessionToken(now, peran) {
+  const tamu = peran === 'tamu';
+  const payload = 'v2.' + (now + (tamu ? GUEST_SESSION_MS : SESSION_MS)) + '.' + (tamu ? 'tamu' : 'pemilik')
+    + '.' + crypto.randomBytes(16).toString('base64url');
+  const sig = crypto.createHmac('sha256', tamu ? GUEST_KEY : SESSION_KEY).update(payload).digest('base64url');
   return payload + '.' + sig;
 }
 
-function validSessionToken(token, now) {
-  if (!SESSION_KEY || typeof token !== 'string' || token.length > 200) return false;
-  const parts = token.split('.');
-  if (parts.length !== 4 || parts[0] !== 'v1') return false;
-  const exp = Number(parts[1]);
-  if (!Number.isFinite(exp) || exp <= now || exp > now + SESSION_MS + 60000) return false;
-  const payload = parts.slice(0, 3).join('.');
-  const expected = crypto.createHmac('sha256', SESSION_KEY).update(payload).digest();
+function tandaSah(key, payload, sigText) {
+  if (!key) return false;
+  const expected = crypto.createHmac('sha256', key).update(payload).digest();
   let given;
-  try { given = Buffer.from(parts[3], 'base64url'); } catch (_) { return false; }
+  try { given = Buffer.from(sigText, 'base64url'); } catch (_) { return false; }
   return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
+
+/* Mengembalikan 'pemilik' | 'tamu' | null. Peran dibaca dari payload
+   yang ikut ditandatangani dengan kunci peran itu sendiri — membalik
+   tulisan 'tamu' jadi 'pemilik' membuat tandanya tidak cocok. */
+function sessionTokenRole(token, now) {
+  if (!SESSION_KEY || typeof token !== 'string' || token.length > 220) return null;
+  const parts = token.split('.');
+  const exp = Number(parts[1]);
+  if (!Number.isFinite(exp) || exp <= now || exp > now + SESSION_MS + 60000) return null;
+  if (parts.length === 4 && parts[0] === 'v1') {
+    return tandaSah(SESSION_KEY, parts.slice(0, 3).join('.'), parts[3]) ? 'pemilik' : null;
+  }
+  if (parts.length === 5 && parts[0] === 'v2' && (parts[2] === 'pemilik' || parts[2] === 'tamu')) {
+    if (parts[2] === 'tamu' && exp > now + GUEST_SESSION_MS + 60000) return null;
+    const key = parts[2] === 'tamu' ? GUEST_KEY : SESSION_KEY;
+    return tandaSah(key, parts.slice(0, 4).join('.'), parts[4]) ? parts[2] : null;
+  }
+  return null;
 }
 
 function cookieValue(req, name) {
@@ -2353,10 +2512,11 @@ function cookieValue(req, name) {
   return '';
 }
 
-function authorized(req) {
-  if (!TERMINAL_PASSWORD) return true;
-  return validSessionToken(cookieValue(req, SESSION_COOKIE), Date.now());
+function sessionRole(req) {
+  if (!TERMINAL_PASSWORD) return 'pemilik'; /* tanpa kata sandi env: uji lokal terbuka seperti semula */
+  return sessionTokenRole(cookieValue(req, SESSION_COOKIE), Date.now());
 }
+function authorized(req) { return sessionRole(req) !== null; }
 
 function isHttps(req) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
@@ -2664,7 +2824,7 @@ input::placeholder{color:#AEAEB2}
       <input id="password" name="password" type="password" autocomplete="current-password" required autofocus placeholder="Kata sandi terminal">
       <button class="peek" type="button" id="peek" aria-label="Tampilkan kata sandi">Lihat</button>
     </div>
-    <p class="hint">Nama pengguna bebas — yang diperiksa kata sandi terminalmu.</p>
+    <p class="hint">Nama pengguna bebas — yang diperiksa kata sandinya. Tamu undangan: pakai kata sandi tamu dari pemilik terminal.</p>
     <button class="enter" type="submit" id="enter">Masuk Terminal</button>
   </form>
   <div class="foot">
@@ -2761,7 +2921,11 @@ function handleLoginPost(req, res) {
     try {
       password = new URLSearchParams(Buffer.concat(chunks).toString('utf8')).get('password') || '';
     } catch (_) { password = ''; }
-    if (!passwordMatches(password)) {
+    /* RAK 25: pemilik diperiksa dulu, lalu tamu. Pesan gagal tetap
+       umum — tidak membocorkan kata sandi mana yang ada. */
+    const peran = passwordMatches(password, TERMINAL_PASSWORD) ? 'pemilik'
+      : (passwordMatches(password, GUEST_PASSWORD) ? 'tamu' : null);
+    if (!peran) {
       recordAuthFailure(ip, Date.now());
       const nowBlocked = authBlockedSeconds(ip, Date.now());
       if (nowBlocked > 0) {
@@ -2778,7 +2942,7 @@ function handleLoginPost(req, res) {
     res.writeHead(303, {
       Location: '/',
       'Cache-Control': 'no-store',
-      'Set-Cookie': sessionCookieHeader(req, makeSessionToken(Date.now()), SESSION_MS / 1000),
+      'Set-Cookie': sessionCookieHeader(req, makeSessionToken(Date.now(), peran), (peran === 'tamu' ? GUEST_SESSION_MS : SESSION_MS) / 1000),
     });
     res.end();
   });
@@ -3123,6 +3287,29 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
     return;
   }
 
+  /* RAK 25: tamu HANYA BACA di server. Satu-satunya POST yang boleh
+     adalah bertanya ke tim agen (hanya membaca data) dan Keluar (sudah
+     ditangani di atas). Laporan CSP, dan rute tulis apa pun kelak,
+     tertutup untuk tamu secara bawaan. Jurnal/zona/gambar/posisi
+     manual tamu tinggal di HP-nya sendiri, tidak lewat server. */
+  if (sessionRole(req) === 'tamu' && req.method !== 'GET' && req.method !== 'HEAD'
+      && !(req.method === 'POST' && url.pathname === '/api/ask')) {
+    req.resume();
+    sendJson(res, 403, { ok: false, error: 'tamu hanya bisa membaca di terminal ini' });
+    return;
+  }
+
+  /* RAK 25: halaman menanyakan perannya ke server (cookie HttpOnly
+     tidak terbaca skrip). Hanya peran + apakah pintu tamu hidup. */
+  if (url.pathname === '/api/sesi') {
+    sendJson(res, 200, { ok: true, peran: sessionRole(req), tamuAktif: Boolean(GUEST_PASSWORD) });
+    return;
+  }
+
+  if (url.pathname === '/healthz' && sessionRole(req) === 'tamu') {
+    sendJson(res, 200, { ok: true }); /* rincian dalam server bukan urusan tamu */
+    return;
+  }
   if (url.pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     const nowMs = Date.now();
