@@ -447,6 +447,12 @@ function recordAuthFailure(ip, now) {
 // seberapa besar pekerjaan migrasi nonce nanti), fetch biquote + OKX
 // langsung (cadangan), dan WebSocket OKX. Bila laporan sepi seminggu,
 // naikkan ke Content-Security-Policy yang menegakkan.
+// COOP (11 Des 2026, OWASP HTTP Headers): Cross-Origin-Opener-Policy
+// same-origin mengisolasi jendela terminal dari dokumen lintas-asal —
+// situs lain yang membuka terminal (atau dibuka darinya) tidak lagi
+// memegang referensi window yang bisa dipakai tabnabbing/XS-Leaks.
+// Aman di sini: halaman tidak memakai window.open/popup/OAuth sama
+// sekali (terverifikasi grep), jadi tidak ada alur yang putus.
 // HSTS bertahap (11 Des 2026, OWASP/MDN): browser yang pernah menerima
 // header ini lewat HTTPS menolak membuka host yang sama lewat HTTP polos
 // selama max-age, menutup serangan penurunan HTTPS->HTTP di jaringan umum.
@@ -474,6 +480,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
 }
 
