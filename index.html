@@ -29,7 +29,7 @@
      ulang. Hanya dua asal kritis; jangan tambah lagi tanpa bukti dipakai awal. -->
 <link rel="preconnect" href="https://biquote.io" crossorigin>
 <link rel="preconnect" href="https://www.okx.com" crossorigin>
-<title>Terminal XAU — Harga Live</title>
+<title>XAU · menunggu harga · RGJPROJECT</title>
 <!-- Favicon SVG data-URI (tanpa berkas/permintaan tambahan): logo RG emas +
      titik kesegaran data di pojok — abu belum ada data, hijau segar, merah
      basi. Warna titik diganti updateFavicon() hanya saat keadaan berubah. -->
@@ -2161,6 +2161,198 @@ color:#FFFFFF;font-weight:900;font-size:12.5px;line-height:1.3;padding:9px 14px;
 .sim-masuk{padding:13px}.sim-masuk-baris{grid-template-columns:minmax(0,1fr)}
 .sim-masuk-baris button{width:100%}.sim-masuk-aksi{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.sim-masuk button:active{transform:none}}
+/* RAK 25e — LEVERAGE 1-250x: geser TIDAK boleh membingungkan.
+   Slider logaritmik (halus 1-20x, makin cepat di atas), tombol cepat,
+   minus/plus persis 1x, dan ketik sendiri. Semua jalan ke angka yang sama. */
+.sim-lev-kontrol{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.sim-lev-kontrol button{width:46px;min-width:46px;min-height:46px;border-radius:11px;border:1px solid #3A3A3C;
+background:#2C2C2E;color:#FFFFFF;font-size:22px;font-weight:900;line-height:1;cursor:pointer;box-shadow:none;padding:0}
+.sim-lev-kontrol button:active{transform:scale(.96)}
+.sim-lev-kontrol button:disabled{opacity:.32}
+.sim-lev-kotak{display:flex;align-items:center;gap:3px;background:#000000;border:1px solid #3A3A3C;border-radius:11px;padding:0 10px 0 4px}
+.sim-lev-kotak input{width:66px;min-width:0;box-sizing:border-box;min-height:46px;background:none;border:0;color:#FFFFFF;
+font-family:var(--mono);font-size:21px;font-weight:850;text-align:right;outline:none;padding:0 2px;font-variant-numeric:tabular-nums}
+.sim-lev-kotak small{font-family:var(--mono);font-size:14px;color:#AEAEB2;font-weight:850}
+.sim-lev-kotak:focus-within{border-color:#D6B25E;box-shadow:0 0 0 3px rgba(214,178,94,.22)}
+.sim-lev-cepat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+.sim-lev-cepat button{min-height:46px;border-radius:11px;border:1px solid #3A3A3C;background:#1C1C1E;color:#FFFFFF;
+font-family:var(--mono);font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:none;padding:6px 2px}
+.sim-lev-cepat button.liar{border-color:rgba(255,69,58,.62);color:#FFB3AD}
+.sim-lev-cepat button.terpilih{border-color:#D6B25E;background:rgba(214,178,94,.18);color:#FFFFFF;box-shadow:0 0 0 2px rgba(214,178,94,.24)}
+.sim-lev-cepat button.liar.terpilih{border-color:#FF453A;background:rgba(255,69,58,.20);box-shadow:0 0 0 2px rgba(255,69,58,.26)}
+.sim-lev-cepat button:active{transform:scale(.97)}
+@media(max-width:380px){.sim-lev-kontrol{gap:5px}.sim-lev-kontrol button{width:42px;min-width:42px}
+.sim-lev-kotak{padding-right:7px}.sim-lev-kotak input{width:56px;font-size:19px}}
+@media(prefers-reduced-motion:reduce){.sim-lev-kontrol button:active,.sim-lev-cepat button:active{transform:none}}
+/* RAK 25f — HALAMAN POSISI BESAR, TANPA ZOOM (vonis HP Restu).
+   Satu rak ukuran untuk SELURUH #pagePosisi + pemandu isi posisi:
+   tulisan, tombol, slider, kotak angka dinaikkan bersama supaya
+   nyaman jempol dan mata di HP. Angka panjang membungkus, tidak
+   dipotong elipsis. Halaman lain tidak ikut membesar. */
+#pagePosisi .page-head h2{font-size:29px;line-height:1.25}
+#pagePosisi .halaman-kembali{min-height:54px;font-size:16px;padding:8px 18px 8px 13px}
+#pagePosisi .card h2{font-size:23px;line-height:1.3}
+#pagePosisi .note{font-size:14.5px;line-height:1.72}
+#pagePosisi .page-head .note{font-size:15px}
+#pagePosisi .sim-label{font-size:12.5px;letter-spacing:.15em;margin:24px 0 11px;line-height:1.5}
+#pagePosisi .sim-koin{gap:9px}
+#pagePosisi .sim-koin button{flex:1 1 84px;min-height:78px;font-size:17px;border-radius:14px;padding:10px 5px}
+#pagePosisi .sim-koin button small{font-size:12px;margin-top:4px}
+#pagePosisi .pos-pnl-label{font-size:11.5px;letter-spacing:.15em;line-height:1.5}
+#pagePosisi .sim-harga{font-size:clamp(34px,10vw,44px);overflow-wrap:anywhere}
+#pagePosisi .sim-sumber{font-size:13px;line-height:1.65}
+#pagePosisi #simArah button{min-height:94px;font-size:20px;border-radius:15px}
+#pagePosisi #simArah button small{font-size:12.5px;margin-top:5px;line-height:1.4}
+#pagePosisi .sim-masuk{padding:18px;margin-top:24px}
+#pagePosisi .sim-masuk .sim-label{font-size:14px;margin:0 0 12px}
+#pagePosisi .sim-masuk input{min-height:78px;font-size:clamp(24px,7vw,32px);padding:14px 17px}
+#pagePosisi .sim-masuk button{min-height:62px;font-size:15.5px;padding:11px 16px}
+#pagePosisi .sim-masuk-status{font-size:15.5px;line-height:1.65}
+/* label kontrol satu baris sendiri: kotak angka tidak pernah terjepit */
+#pagePosisi .sim-geser-kepala{flex-wrap:wrap;align-items:center;gap:0 12px}
+#pagePosisi .sim-geser-kepala .sim-label{flex:1 1 100%}
+#pagePosisi .sim-nilai{display:flex;align-items:center;gap:9px;width:100%}
+#pagePosisi .sim-nilai input{flex:1;width:auto;max-width:none;min-width:0;min-height:68px;font-size:24px;
+border-radius:12px;padding:10px 15px}
+#pagePosisi .sim-nilai small{font-size:14px}
+#pagePosisi .sim-lev-kontrol{width:100%;gap:9px}
+#pagePosisi .sim-lev-kontrol button{width:62px;min-width:62px;min-height:68px;font-size:30px;border-radius:13px}
+#pagePosisi .sim-lev-kotak{flex:1;min-width:0;justify-content:center;padding:0 14px 0 6px;border-radius:13px}
+#pagePosisi .sim-lev-kotak input{width:110px;min-height:68px;font-size:30px}
+#pagePosisi .sim-lev-kotak small{font-size:19px}
+/* slider sungguhan besar: rel tebal + pegangan 38px, bukan garis rambut */
+#pagePosisi .sim-slider{-webkit-appearance:none;appearance:none;height:72px;margin:2px 0;background:transparent}
+#pagePosisi .sim-slider::-webkit-slider-runnable-track{height:14px;border-radius:999px;background:#2C2C2E;border:1px solid #3A3A3C}
+#pagePosisi .sim-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:40px;height:40px;margin-top:-14px;
+border-radius:50%;background:#D6B25E;border:3px solid #FFFFFF;box-shadow:0 5px 16px rgba(0,0,0,.65);cursor:pointer}
+#pagePosisi .sim-slider::-moz-range-track{height:14px;border-radius:999px;background:#2C2C2E;border:1px solid #3A3A3C}
+#pagePosisi .sim-slider::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#D6B25E;border:3px solid #FFFFFF;cursor:pointer}
+#pagePosisi .sim-ujung{font-size:12.5px;margin-top:-2px;line-height:1.5}
+#pagePosisi .sim-lev-cepat{gap:9px;margin-top:13px}
+#pagePosisi .sim-lev-cepat button{min-height:60px;font-size:17.5px;border-radius:13px}
+#pagePosisi .pandu-awas{font-size:15.5px;line-height:1.7;padding:16px 17px}
+#pagePosisi .pos-grid{gap:10px;margin-top:16px}
+#pagePosisi .pos-grid span{padding:14px 14px;font-size:10.5px;letter-spacing:.13em;line-height:1.55;gap:5px}
+#pagePosisi .pos-grid b{font-size:17px;line-height:1.35;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#pagePosisi .sim-tpsl{gap:12px}
+#pagePosisi .sim-tpsl label{font-size:12px;letter-spacing:.12em;gap:8px;line-height:1.5}
+#pagePosisi .sim-tpsl input{min-height:68px;font-size:19px;padding:13px 16px;border-radius:13px}
+#pagePosisi .sim-enter{min-height:108px;font-size:24px;margin-top:22px;border-radius:17px;gap:7px}
+#pagePosisi .sim-enter small{font-size:14px;line-height:1.55}
+#pagePosisi .pos-badge{font-size:12.5px;padding:9px 15px;white-space:normal;line-height:1.45;text-align:center}
+#pagePosisi .pos-main{gap:14px 24px;margin:16px 0 6px}
+#pagePosisi .pos-pnl{font-size:clamp(32px,9.5vw,42px);overflow-wrap:anywhere}
+#pagePosisi .pos-pnl small{font-size:16px}
+#pagePosisi .pos-roi{font-size:clamp(26px,7.5vw,32px);overflow-wrap:anywhere}
+#pagePosisi .pos-dist{gap:10px;margin-top:10px}
+#pagePosisi .pos-dist div{font-size:14.5px;line-height:1.65;padding:14px 16px;overflow-wrap:anywhere}
+#pagePosisi .pos-status{font-size:13.5px;line-height:1.7;margin-top:14px}
+#pagePosisi .pos-actions{gap:10px;margin-top:16px}
+#pagePosisi .pos-actions button{flex:1 1 150px;min-height:64px;font-size:16px;line-height:1.4;padding:12px 16px}
+#pagePosisi .tamu-ajak{font-size:17.5px;line-height:1.65}
+@media(max-width:640px){
+#pagePosisi .sim-tpsl{grid-template-columns:minmax(0,1fr)}
+#pagePosisi .pos-dist{grid-template-columns:minmax(0,1fr)}
+#pagePosisi .pos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pagePosisi .sim-harga-baris{align-items:flex-start}
+#pagePosisi .sim-sumber{width:100%}}
+@media(max-width:380px){
+#pagePosisi .page-head h2{font-size:26px}
+#pagePosisi #simArah button{min-height:98px;font-size:19px;padding:10px 5px}
+#pagePosisi .sim-enter{min-height:112px;font-size:22px}
+#pagePosisi .sim-lev-kontrol button{width:56px;min-width:56px}
+#pagePosisi .sim-lev-cepat button{font-size:16.5px;min-height:58px}
+#pagePosisi .pos-grid b{font-size:16px}}
+/* pemandu isi posisi ikut besar — ia bagian halaman Posisi juga */
+.pandu-kartu{padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+.pandu-langkah{font-size:11.5px}
+.pandu-tutup{width:54px;height:54px;flex:0 0 54px;font-size:19px}
+.pandu-bar{height:7px;margin:15px 0 6px}
+.pandu-kartu h3{font-size:26px;margin:15px 0 11px}
+.pandu-isi p{font-size:16.5px;line-height:1.72}
+.pandu-isi .kecil{font-size:14px}
+.pandu-pilihan{gap:10px}
+.pandu-pilihan button{min-height:70px;font-size:17.5px;border-radius:14px;padding:10px 7px}
+.pandu-pilihan button small{font-size:12.5px;margin-top:4px;line-height:1.4}
+.pandu-input{min-height:76px;font-size:27px;padding:14px 18px;margin-top:12px}
+.pandu-satuan{font-size:13.5px}
+.pandu-tidak-tahu{font-size:16px;min-height:54px;padding:12px 4px}
+.pandu-bantu{padding:17px}.pandu-bantu p{font-size:15.5px;line-height:1.7}
+.pandu-kartu .pandu-awas{font-size:15.5px;line-height:1.7;padding:16px 17px}
+.pandu-ringkas div{font-size:15px;padding:14px 16px;line-height:1.55}
+.pandu-kartu .tur-tombol button{min-height:64px;font-size:16.5px;padding:13px 20px}
+.dia-kepala{font-size:16px;flex-wrap:wrap}
+.dia-lencana{font-size:11px;padding:6px 10px}
+.dia-sel{padding:11px 10px}
+.dia-sel small{font-size:10px;white-space:normal;line-height:1.45}
+.dia-sel b{font-size:15.5px;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.dia-catatan{font-size:12.5px;line-height:1.65}
+/* RAK 09b — POPUP TANYA AI BESAR TAPI MELAYANG (11 Des 2026 malam,
+   Restu lalu koreksinya: lebih besar, JANGAN penuh, 80-85% layar,
+   tetap kelihatan melayang). HP: tinggi 84% layar yang terlihat,
+   tepi halaman tetap kelihatan di atas dan sekelilingnya; tulisan,
+   tombol agen, dan kotak ketik dinaikkan. askSyncViewport memakai
+   persen yang sama supaya keyboard tidak mengembalikannya penuh. */
+.ask-panel{width:520px;height:min(840px,86vh);height:min(840px,86svh);border-radius:24px}
+.ask-panel-head{padding:16px 16px 13px;gap:12px}
+.ask-panel .logo-orca-agen{width:62px}
+.ask-panel-title h2{font-size:20px;white-space:normal;line-height:1.25}
+.ask-panel-title p{font-size:12.5px;line-height:1.55;margin-top:4px}
+.ask-panel-btn{width:52px;height:52px;font-size:19px}
+#askAiClose{color:#FFFFFF;border-color:rgba(255,255,255,.62);background:#2C2C2E;font-weight:900}
+.ask-controls{padding:12px 14px 10px}
+.ask-panel .ask-team button,.ask-quick button{min-height:48px;font-size:13.5px;padding:10px 15px}
+.ask-quick{gap:8px;margin-top:9px}
+.ask-examples summary{font-size:12.5px;padding:11px 2px;min-height:44px}
+.ask-ex-group h3{font-size:11px}
+.ask-ex-group .ask-ai-examples button{min-height:46px;font-size:13.5px;padding:10px 13px}
+.ask-panel .ask-chat{padding:17px 15px 19px;gap:13px}
+.ask-panel .ask-chat:empty:before{font-size:15.5px;line-height:1.75;padding:19px}
+.ask-panel .ask-q{font-size:16px;line-height:1.65;padding:13px 17px}
+.ask-panel .ask-coord{font-size:16px;line-height:1.75;padding:16px 18px}
+.ask-panel .ask-coord b{font-size:12px}
+.ask-panel .ask-card{padding:17px 18px}
+.ask-panel .ask-head h3{font-size:16.5px}
+.ask-panel .ask-role{font-size:12.5px;line-height:1.5}
+.ask-panel .ask-icon{width:44px;height:44px;font-size:16px}
+.ask-panel .ask-data{font-size:11.5px;line-height:1.6}
+.ask-panel .ask-text{font-size:15.5px;line-height:1.78}
+.ask-panel .ask-note{font-size:13.5px;line-height:1.72}
+.ask-panel .ask-row{font-size:14.5px;line-height:1.65;padding:9px 0}
+.ask-panel .ask-table{font-size:13.5px}
+.ask-panel .ask-table th{font-size:11.5px;padding:8px 9px}
+.ask-panel .ask-table td{padding:8px 9px}
+.ask-panel .ask-link b{font-size:14.5px}
+.ask-panel .ask-link span{font-size:11.5px}
+.ask-panel .ask-follow button{min-height:48px;font-size:13.5px;padding:10px 14px}
+.ask-panel .ask-busy,.ask-panel .ask-err{font-size:14.5px;line-height:1.7}
+.ask-composer{padding:13px 14px calc(13px + env(safe-area-inset-bottom))}
+.ask-panel .ask-ai-form{gap:10px}
+.ask-panel .ask-ai-form input{font-size:18px;min-height:66px;border-radius:16px;padding:14px 17px;min-width:0}
+.ask-panel .ask-ai-form button{min-height:66px;min-width:92px;font-size:16.5px;border-radius:16px;padding:0 20px}
+.ask-composer-foot{margin-top:7px}
+.ask-composer-foot span{font-size:11.5px;line-height:1.5}
+.ask-panel .ask-clear{font-size:12.5px;min-height:42px;padding:9px 3px}
+@media(max-width:640px){
+.ask-panel{left:10px;right:10px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));
+width:auto;max-width:none;height:84vh;height:84svh;border-radius:24px;
+box-shadow:0 34px 90px rgba(0,0,0,.82),0 6px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.16)}
+.ask-panel-head{padding:14px 13px 12px}
+.ask-panel .logo-orca-agen{width:54px}
+.ask-panel-title h2{font-size:19px}
+.ask-examples-body{max-height:30vh;max-height:30svh}
+/* kecilkan dan tutup kerjanya sama; di HP satu tombol tutup besar saja,
+   supaya judul tidak terjepit jadi menara */
+#askAiMin{display:none}
+.ask-panel-title p{font-size:11.5px}}
+@media(max-width:380px){
+.ask-panel{left:8px;right:8px}
+.ask-panel .logo-orca-agen{width:46px}
+.ask-panel-title h2{font-size:18px}
+.ask-panel-btn{width:50px;height:50px}
+.ask-panel .ask-ai-form button{min-width:82px;padding:0 14px}}
+@media(max-height:480px) and (orientation:landscape){
+.ask-panel{top:auto;bottom:8px;height:88vh;height:88svh}}
 </style>
 
 
@@ -2798,10 +2990,14 @@ color:#FFFFFF;font-weight:900;font-size:12.5px;line-height:1.3;padding:9px 14px;
     <div class="sim-ujung"><span>0,01 USDT</span><span>slider hanya jalan cepat</span><span>1.000</span></div>
     <p class="note">Ketik sendiri boleh <b>0,01 sampai 100.000.000 USDT</b>, persis 2 desimal — contoh 0,01, 12,35, atau 250.000,50. Slider yang mentok <b>tidak memotong ketikanmu</b>; ia baru mengubah angka kalau benar-benar kau geser.</p>
 
+    <!-- RAK 25e: leverage 1-250x mentok. Slider halus di bawah dan
+         cepat di atas, tombol cepat, minus/plus 1x, atau ketik sendiri. -->
     <div class="sim-geser-kepala"><span class="sim-label">5 · Leverage (pengali)</span>
-      <span class="sim-nilai" id="simLevNilai">5<small>x</small></span></div>
-    <input type="range" class="sim-slider" id="simLevSlider" min="1" max="50" step="1" value="5" aria-label="Geser leverage">
-    <div class="sim-ujung"><span>1x aman</span><span id="simLevKata">pengali untung DAN rugi</span><span>50x liar</span></div>
+      <span class="sim-lev-kontrol"><button type="button" id="simLevMinus" aria-label="Kurangi leverage 1 kali">−</button><span class="sim-lev-kotak"><input id="simLevInput" inputmode="numeric" autocomplete="off" aria-label="Ketik leverage 1 sampai 250" value="5"><small>x</small></span><button type="button" id="simLevPlus" aria-label="Tambah leverage 1 kali">+</button></span></div>
+    <input type="range" class="sim-slider" id="simLevSlider" min="0" max="2000" step="1" value="583" aria-label="Geser leverage 1 sampai 250 kali">
+    <div class="sim-ujung"><span>1x aman</span><span id="simLevKata">pengali untung DAN rugi</span><span>250x mentok</span></div>
+    <div class="sim-lev-cepat" id="simLevCepat" role="group" aria-label="Tombol cepat leverage"><button type="button" data-lev-cepat="1">1x</button><button type="button" data-lev-cepat="5">5x</button><button type="button" data-lev-cepat="10">10x</button><button type="button" data-lev-cepat="20">20x</button><button type="button" data-lev-cepat="50">50x</button><button type="button" data-lev-cepat="100" class="liar">100x</button><button type="button" data-lev-cepat="125" class="liar">125x</button><button type="button" data-lev-cepat="250" class="liar">250x</button></div>
+    <p class="note">Gesernya <b>halus di bawah, cepat di atas</b> supaya 2x, 3x, 5x gampang kena dan 250x tidak perlu seretan panjang. Susah pas? Ketuk tombol cepat, pakai <b>− / +</b> untuk naik-turun persis 1x, atau ketik angkanya sendiri. Mentok <b>250x</b> di terminal ini; bursa dan koin sungguhan batasnya beda-beda dan sering jauh lebih rendah.</p>
     <div class="pandu-awas" id="simLevAwas" hidden></div>
 
     <div class="pos-grid sim-turunan">
@@ -2867,8 +3063,11 @@ color:#FFFFFF;font-weight:900;font-size:12.5px;line-height:1.3;padding:9px 14px;
     <input type="range" class="sim-slider" id="simAktifMargin" min="0" max="100" step="0.1" aria-label="Geser margin posisi aktif">
     <div class="sim-ujung"><span>0,01 USDT</span><span>ketik sampai 100.000.000</span><span>slider 1.000</span></div>
     <div class="sim-geser-kepala"><span class="sim-label">Leverage · geser, langsung berubah</span>
-      <span class="sim-nilai" id="simAktifLevNilai">—</span></div>
-    <input type="range" class="sim-slider" id="simAktifLev" min="1" max="50" step="1" aria-label="Geser leverage posisi aktif">
+      <span class="sim-lev-kontrol"><button type="button" id="simAktifLevMinus" aria-label="Kurangi leverage posisi aktif 1 kali">−</button><span class="sim-lev-kotak"><input id="simAktifLevInput" inputmode="numeric" autocomplete="off" aria-label="Ketik leverage posisi aktif 1 sampai 250"><small>x</small></span><button type="button" id="simAktifLevPlus" aria-label="Tambah leverage posisi aktif 1 kali">+</button></span></div>
+    <input type="range" class="sim-slider" id="simAktifLev" min="0" max="2000" step="1" aria-label="Geser leverage posisi aktif 1 sampai 250 kali">
+    <div class="sim-ujung"><span>1x aman</span><span id="simAktifLevKata">halus di bawah · cepat di atas</span><span>250x mentok</span></div>
+    <div class="sim-lev-cepat" id="simAktifLevCepat" role="group" aria-label="Tombol cepat leverage"><button type="button" data-lev-cepat="1">1x</button><button type="button" data-lev-cepat="5">5x</button><button type="button" data-lev-cepat="10">10x</button><button type="button" data-lev-cepat="20">20x</button><button type="button" data-lev-cepat="50">50x</button><button type="button" data-lev-cepat="100" class="liar">100x</button><button type="button" data-lev-cepat="125" class="liar">125x</button><button type="button" data-lev-cepat="250" class="liar">250x</button></div>
+    <div class="pandu-awas" id="simAktifLevAwas" hidden></div>
     <p class="note">Menggeser di sini mengubah ukuran posisi simulasimu dari harga masuk yang sama — di bursa sungguhan mengubah margin/leverage tidak sebebas ini. Simulasi ini untuk belajar rasa angkanya, bukan janji hasil.</p>
     <div class="pos-status" id="simAktifStatus">Menunggu harga…</div>
     <div class="pos-actions">
@@ -3660,10 +3859,13 @@ function render(d) {
   drawChart(); renderZones(); tickAge(); renderPlan();
 }
 
-/* Judul tab membawa harga simbol aktif + tanda BASI, agar dari daftar tab HP
-   langsung terlihat harga terakhir dan apakah datanya sudah basi, tanpa
-   membuka halaman. Diperbarui paling cepat 1x/detik (peralihan BASI langsung),
-   hanya dari data yang sudah ada — streaming tidak disentuh. */
+/* RAK 11i — Judul tab rapi (vonis Restu): "XAU 3.724,01 · RGJPROJECT".
+   Simbol di depan supaya daftar tab HP langsung kebaca. Data tua TIDAK
+   diteriaki BASI di tab — cukup "menunggu harga" sesudah harga terakhir,
+   jujur tanpa menakutkan; tanda BASI tegas tetap ada DI DALAM halaman
+   tempat keputusan diambil. Orca favikon + titik kesegarannya tetap.
+   Diperbarui paling cepat 1x/detik (peralihan keadaan langsung), hanya
+   dari data yang sudah ada — streaming tidak disentuh. */
 var _titleAt = 0, _titleTxt = '', _favState = 'belum';
 /* Titik favicon mengikuti kesegaran yang sama dengan judul tab/indikator
    umur: abu belum ada data, hijau segar, merah basi. href hanya diganti
@@ -3693,14 +3895,14 @@ function updateTabTitle(at, batas) {
   var ageNow = at ? Math.max(0, (Date.now() - at) / 1000) : null;
   updateFavicon(price == null || ageNow == null ? 'belum' : ageNow > batas ? 'basi' : 'segar');
   var txt;
-  if (price == null) txt = 'Terminal XAU — Harga Live';
+  if (price == null) txt = chartSym + ' · menunggu harga · RGJPROJECT';
   else {
     var age = at ? Math.max(0, (Date.now() - at) / 1000) : null;
-    txt = (age != null && age > batas ? 'BASI ' : '') + fmtSym(price) + ' ' + chartSym + ' — Terminal RGJPROJECT';
+    txt = chartSym + ' ' + fmtSym(price) + (age == null || age > batas ? ' · menunggu harga' : '') + ' · RGJPROJECT';
   }
   if (txt === _titleTxt) return;
   var now = Date.now();
-  var basiFlip = txt.indexOf('BASI') === 0 || _titleTxt.indexOf('BASI') === 0;
+  var basiFlip = txt.includes('menunggu harga') !== _titleTxt.includes('menunggu harga');
   if (!basiFlip && now - _titleAt < 1000) return;
   _titleTxt = txt; _titleAt = now; document.title = txt;
 }
@@ -6368,8 +6570,11 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       askPanel.style.top = ''; askPanel.style.height = ''; askPanel.style.bottom = '';
       return;
     }
-    askPanel.style.top = (vv.offsetTop + 8) + 'px';
-    askPanel.style.height = Math.max(280, vv.height - 16) + 'px';
+    /* RAK 09b: 84% layar yang TERLIHAT, bukan penuh — keyboard naik
+       pun panel tetap melayang di atasnya dan kotak ketik terlihat. */
+    var tinggi = Math.min(vv.height - 16, Math.max(320, vv.height * 0.84));
+    askPanel.style.top = (vv.offsetTop + vv.height - tinggi - 10) + 'px';
+    askPanel.style.height = tinggi + 'px';
     askPanel.style.bottom = 'auto';
   }
   function askBukaPanel() {
@@ -7976,13 +8181,94 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var dtk = Math.max(0, (Date.now() - h.at) / 1000);
     return h.sumber + ' · umur ' + fmt(dtk, dtk < 10 ? 1 : 0) + ' dtk' + (h.basi || dtk > 20 ? ' · BASI, hati-hati' : '');
   }
-  /* Likuidasi perkiraan kasar isolated: modal habis dikurangi margin
-     pemeliharaan ±0,5%. Bursa sungguhan beda — selalu berlabel ±. */
+  /* RAK 25e — leverage 1-250x. Slider bukan garis lurus: separuh
+     seretan pertama untuk angka harian yang butuh ketelitian, sisanya
+     melesat ke 250. Tombol cepat/minus/plus/ketikan menutup semua
+     angka yang susah kena jari. */
+  var LEV_MIN = 1, LEV_MAX = 250, LEV_SLIDER = 2000;
+  var LEV_CEPAT = [1, 5, 10, 20, 50, 100, 125, 250];
+  function batasiLev(n) {
+    n = Math.round(Number(n));
+    return isFinite(n) ? Math.max(LEV_MIN, Math.min(LEV_MAX, n)) : null;
+  }
+  function sliderKeLev(v) {
+    var t = Math.max(0, Math.min(LEV_SLIDER, Number(v) || 0)) / LEV_SLIDER;
+    return batasiLev(Math.pow(LEV_MAX, t));
+  }
+  function levKeSlider(lev) {
+    return Math.round(Math.log(batasiLev(lev) || 1) / Math.log(LEV_MAX) * LEV_SLIDER);
+  }
+  function levKata(lev) {
+    return lev <= 3 ? 'tenang' : lev <= 10 ? 'mulai terasa' : lev <= 20 ? 'berisiko'
+      : lev < 50 ? 'sangat liar' : lev < 100 ? 'liar sekali'
+      : lev < 250 ? 'nyaris tanpa napas' : 'MENTOK · tanpa napas';
+  }
+  /* Likuidasi perkiraan kasar isolated. Margin pemeliharaan tidak boleh
+     tetap 0,5% sampai 250x: modal 250x hanya 0,4% dari nilai posisi,
+     jadi rumus lama membalik harga likuidasi ke sisi yang salah. Di
+     atas 50x pemeliharaan perkiraan ikut mengecil (250x = 0,1%),
+     seperti tangga bursa pada umumnya. Tetap perkiraan berlabel ±:
+     tangga, biaya, funding, dan harga mark tiap bursa/koin beda. */
+  function mmrKira(lev) { return Math.min(0.005, 0.25 / lev); }
+  function jarakLikuidasiPersen(lev) { return Math.max(0, (1 / lev - mmrKira(lev)) * 100); }
   function likuidasiKira(entry, lev, side) {
     if (!entry || !lev) return null;
-    var mmr = 0.005;
-    return side === 'long' ? Math.max(0, entry * (1 - 1 / lev + mmr)) : entry * (1 + 1 / lev - mmr);
+    var jarak = jarakLikuidasiPersen(lev) / 100;
+    return side === 'long' ? Math.max(0, entry * (1 - jarak)) : entry * (1 + jarak);
   }
+  function peringatanLeverage(lev) {
+    if (lev <= 10) return null;
+    var jarak = jarakLikuidasiPersen(lev);
+    var angka = fmt(jarak, jarak < 1 ? 2 : 1).replace(/0+$/, '').replace(/,$/, '');
+    var biaya = fmt(lev * 0.1, lev * 0.1 % 1 ? 1 : 0); /* 0,05% buka + 0,05% tutup dari nilai posisi */
+    if (lev < 50) return { salah: false, pesan: 'Hati-hati: leverage ' + lev +
+      'x berarti harga bergerak melawanmu ±' + angka + '% saja sudah mendekati likuidasi perkiraan. ' +
+      'Biaya buka+tutup saja kira-kira ' + biaya + '% dari modal. Di peta Likuidasi, yang hangus besar-besar kebanyakan begini.' };
+    return { salah: true, pesan: 'LEVERAGE LIAR — ' + lev + 'x' + (lev === LEV_MAX ? ' (mentok)' : '') +
+      ': harga melawanmu cuma ±' + angka + '% sudah mendekati likuidasi perkiraan. Satu sumbu candle, ' +
+      'selisih bid/ask, atau lompatan harga mark bisa menghabiskan modal sebelum analisismu sempat benar. ' +
+      'Biaya buka+tutup saja kira-kira ' + biaya + '% dari modal, funding belum dihitung. Banyak bursa dan koin ' +
+      'bahkan tidak menawarkan leverage setinggi ini. Di sini aman karena simulasi; uang sungguhan jangan ikut-ikutan.' };
+  }
+  function gambarKontrolLev(ids, lev) {
+    var slider = el(ids.slider), kotak = el(ids.input);
+    if (document.activeElement !== slider) slider.value = levKeSlider(lev);
+    if (document.activeElement !== kotak) kotak.value = lev;
+    el(ids.minus).disabled = lev <= LEV_MIN;
+    el(ids.plus).disabled = lev >= LEV_MAX;
+    el(ids.cepat).querySelectorAll('[data-lev-cepat]').forEach(function (b) {
+      var aktif = Number(b.dataset.levCepat) === lev;
+      b.classList.toggle('terpilih', aktif);
+      b.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+    });
+    teks(ids.kata, levKata(lev));
+    tampilPeringatan(ids.awas, peringatanLeverage(lev));
+  }
+  function pasangKontrolLev(ids, ambil, taruh) {
+    el(ids.slider).addEventListener('input', function () { taruh(sliderKeLev(this.value)); });
+    el(ids.minus).onclick = function () { taruh(batasiLev(ambil() - 1)); };
+    el(ids.plus).onclick = function () { taruh(batasiLev(ambil() + 1)); };
+    el(ids.cepat).querySelectorAll('[data-lev-cepat]').forEach(function (b) {
+      b.onclick = function () { taruh(batasiLev(b.dataset.levCepat)); };
+    });
+    var kotak = el(ids.input);
+    kotak.addEventListener('input', function () {
+      var mentah = this.value.replace(/[^0-9]/g, '');
+      if (mentah !== this.value) this.value = mentah;
+      if (!mentah) return; /* sedang menghapus: jangan paksa angka */
+      var n = Number(mentah);
+      if (n >= LEV_MIN) taruh(batasiLev(n));
+      if (n > LEV_MAX) this.value = LEV_MAX; /* mentok kelihatan, bukan diam-diam */
+    });
+    kotak.addEventListener('change', function () { this.value = ambil(); });
+    kotak.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); this.blur(); }
+    });
+  }
+  var LEV_TIKET = { slider: 'simLevSlider', input: 'simLevInput', minus: 'simLevMinus', plus: 'simLevPlus',
+    cepat: 'simLevCepat', kata: 'simLevKata', awas: 'simLevAwas' };
+  var LEV_AKTIF = { slider: 'simAktifLev', input: 'simAktifLevInput', minus: 'simAktifLevMinus', plus: 'simAktifLevPlus',
+    cepat: 'simAktifLevCepat', kata: 'simAktifLevKata', awas: 'simAktifLevAwas' };
   function pnlDari(pos, px) { return (pos.side === 'long' ? px - pos.entry : pos.entry - px) * pos.size; }
   function jarakTeks(label, target, px, kosong, sym) {
     var fh = function (n) { return sym ? fmtHarga(n, sym) : fmtPx(n); };
@@ -8027,6 +8313,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var sim = muat(SIM_KEY);            /* {sym,side,entry,margin,lev,tp,sl,pada} | null */
   var manual = muat(MANUAL_KEY);      /* {sym,side,entry,size,lev,tp,sl} | null */
   var tiket = { sym: 'BTC', side: 'long', margin: 50, lev: 5, entry: null, entryIkuti: true };
+  if (sim) sim.lev = batasiLev(sim.lev) || 1;
+  if (manual) manual.lev = batasiLev(manual.lev) || 1;
   function sliderKeMargin(v) {
     var n = Math.pow(10, -2 + Math.max(0, Math.min(100, v)) / 100 * 5); /* 0,01..1.000 log */
     return Math.max(MARGIN_MIN, Math.min(MARGIN_MAX_SLIDER, Math.round(n * 100) / 100));
@@ -8070,7 +8358,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (n) tiket.margin = n;
     this.value = fmtMargin(tiket.margin); gambarTiket();
   });
-  el('simLevSlider').addEventListener('input', function () { tiket.lev = Number(this.value); gambarTiket(); });
+  pasangKontrolLev(LEV_TIKET, function () { return tiket.lev; },
+    function (lev) { if (lev) { tiket.lev = lev; gambarTiket(); } });
   function awasTiket(pesan, salah) {
     var a = el('simTiketAwas');
     a.hidden = !pesan; a.textContent = pesan || '';
@@ -8105,15 +8394,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       : peringatanHargaMasuk(entry, px, tiket.sym, tiket.side, tiket.lev, true));
     if (document.activeElement !== el('simMarginInput')) el('simMarginInput').value = fmtMargin(tiket.margin);
     el('simMarginSlider').value = marginKeSlider(tiket.margin);
-    el('simLevSlider').value = tiket.lev;
-    el('simLevNilai').innerHTML = tiket.lev + '<small>x</small>';
-    teks('simLevKata', tiket.lev <= 3 ? 'tenang' : tiket.lev <= 10 ? 'mulai terasa' : tiket.lev <= 20 ? 'berisiko' : 'sangat liar');
-    var awas = el('simLevAwas');
-    if (tiket.lev > 10 && px) {
-      awas.hidden = false;
-      awas.textContent = 'Hati-hati: leverage ' + tiket.lev + 'x berarti harga bergerak melawanmu ±' +
-        fmt(100 / tiket.lev, 1) + '% saja sudah menghabiskan modal. Di peta Likuidasi, yang hangus besar-besar kebanyakan begini.';
-    } else awas.hidden = true;
+    gambarKontrolLev(LEV_TIKET, tiket.lev);
     var notional = tiket.margin * tiket.lev;
     var size = entry ? notional / entry : null;
     var pnl = entry && px && size ? pnlDari({ side: tiket.side, entry: entry, size: size }, px) : null;
@@ -8173,9 +8454,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   el('simAktifMarginInput').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); this.blur(); }
   });
-  el('simAktifLev').addEventListener('input', function () {
-    if (!sim) return; sim.lev = Number(this.value); simpan(SIM_KEY, sim); gambarSim();
-  });
+  pasangKontrolLev(LEV_AKTIF, function () { return sim ? sim.lev : 1; },
+    function (lev) { if (sim && lev) { sim.lev = lev; simpan(SIM_KEY, sim); gambarSim(); } });
   var aktifEntryPesan = null;
   function terapkanEntryAktif(entry, sendiri) {
     if (!sim || !entry) return false;
@@ -8246,10 +8526,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     teks('simAktifTp', sim.tp ? fmtHarga(sim.tp, sim.sym) : 'tidak ada');
     teks('simAktifSl', sim.sl ? fmtHarga(sim.sl, sim.sym) : 'TIDAK ADA');
     el('simAktifMargin').value = marginKeSlider(sim.margin);
-    el('simAktifLev').value = sim.lev;
     if (document.activeElement !== el('simAktifMarginInput'))
       el('simAktifMarginInput').value = fmtMargin(sim.margin);
-    el('simAktifLevNilai').innerHTML = sim.lev + '<small>x</small>';
+    gambarKontrolLev(LEV_AKTIF, sim.lev);
     teks('simAktifStatus', umurTeks(h) + ' · ' + (sim.entrySendiri ? 'dicatat' : 'dibuka') + ' ' + new Date(sim.pada).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB');
     if (px) {
       var pnl = pnlDari(pos, px), roi = pnl / sim.margin * 100;
@@ -8478,10 +8757,10 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     } else if (nama === 'lev') {
       judul('Leverage-nya berapa kali?');
       isi.innerHTML = '<p>Tulisan seperti <b>10x</b> di dekat nama koin. Leverage adalah pengali: 10x berarti harga gerak 1% terasa 10% di modalmu — untung dan rugi sama-sama dikali.</p>'
-        + '<div class="pandu-pilihan rapat">' + [1, 2, 3, 5, 10, 20, 25, 50].map(function (n) {
+        + '<div class="pandu-pilihan rapat">' + LEV_CEPAT.map(function (n) {
             return '<button type="button" data-lev="' + n + '" class="' + (d.lev === n ? 'terpilih' : '') + '">' + n + 'x</button>';
           }).join('') + '</div>'
-        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" placeholder="atau tulis sendiri, mis. 7" value="' + (d.lev && [1,2,3,5,10,20,25,50].indexOf(d.lev) < 0 ? d.lev : '') + '">'
+        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" placeholder="atau tulis sendiri, mis. 7" value="' + (d.lev && LEV_CEPAT.indexOf(d.lev) < 0 ? d.lev : '') + '">'
         + diagram('lev', d.sym)
         + tidakTahu('<p>Kalau tidak ketemu, hitung dari dua angka di kartumu: <b>nilai posisi ÷ margin</b>. Contoh nilai posisi 2.341 USDT dan margin 234 USDT berarti ±10x. Kalau tetap tidak tahu, pilih 1x dulu — untung-rugi utamanya tetap benar, hanya persen modalnya yang meleset, dan bisa diubah kapan pun.</p>')
         + tombol('Lanjut');
@@ -8491,12 +8770,13 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       pasangTidakTahu();
       pasangDasar(function () {
         var n = bacaAngka(el('panduInput').value) || d.lev;
-        if (!n || n < 1 || n > 200) return awas('Leverage biasanya 1 sampai 125x. Periksa lagi ya.', true);
-        d.lev = Math.round(n);
+        if (!n || n < 1 || n > LEV_MAX) return awas('Di terminal ini leverage 1 sampai 250x mentok. Bursa dan koin sungguhan batasnya beda-beda — periksa lagi angka di kartumu ya.', true);
+        d.lev = batasiLev(n);
         if (d.lev > 20 && !pandu.lolos.lev) {
           pandu.lolos.lev = true;
-          return awas('Leverage ' + d.lev + 'x itu liar: harga melawanmu ±' + fmt(100 / d.lev, 1) +
-            '% saja modal bisa habis. Bukan dilarang — hanya pastikan kau sadar. Ketuk Lanjut sekali lagi untuk terus.');
+          var awasLev = peringatanLeverage(d.lev);
+          return awas((awasLev ? awasLev.pesan : 'Leverage ' + d.lev + 'x itu liar.') +
+            ' Bukan dilarang — hanya pastikan kau sadar. Ketuk Lanjut sekali lagi untuk terus.');
         }
         maju();
       });
@@ -8630,7 +8910,10 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   window.__rgjTurUji = { mulaiTur: mulaiTur, bukaPandu: bukaPandu, harga: function () { return harga; },
     setHarga: function (h) { harga = h; gambarSemua(); }, keadaan: function () { return { peran: peran, sim: sim, manual: manual, tiket: tiket }; },
     bacaHarga: bacaHarga, fmtHarga: fmtHarga, desimalHarga: desimalHarga,
-    bacaMargin: bacaMargin, fmtJumlah: fmtJumlah, sliderKeMargin: sliderKeMargin, marginKeSlider: marginKeSlider };
+    bacaMargin: bacaMargin, fmtJumlah: fmtJumlah, sliderKeMargin: sliderKeMargin, marginKeSlider: marginKeSlider,
+    batasiLev: batasiLev, sliderKeLev: sliderKeLev, levKeSlider: levKeSlider,
+    likuidasiKira: likuidasiKira, jarakLikuidasiPersen: jarakLikuidasiPersen,
+    peringatanLeverage: peringatanLeverage, LEV_MAX: LEV_MAX };
 
   /* ===== denyut harga: hanya saat perlu, umur selalu jujur ===== */
   function gambarSemua() { gambarTiket(); gambarSim(); gambarManual(); }

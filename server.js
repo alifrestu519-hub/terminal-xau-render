@@ -1779,6 +1779,7 @@ async function agentRisiko(a, modes) {
           return [(pct > 0 ? 'Naik ' : 'Turun ') + Math.abs(pct) + '%', aCoinPx(h2), aSigned(p2, 2) + ' USDT', margin > 0 ? aPct(p2 / margin * 100, 1) : '—'];
         }) });
       }
+      if (pos.lev >= 50) blocks.push(aNote('PERINGATAN LEVERAGE LIAR: ' + aNum(pos.lev, 0) + 'x berarti gerakan melawanmu jauh di bawah 2% sudah bisa mendekati likuidasi; di 250x perkiraannya cuma sekitar 0,3%. Satu sumbu candle atau lompatan harga mark bisa menghabiskan modal, dan biaya buka+tutup saja memakan potongan besar dari margin. Banyak bursa/koin tidak menawarkan leverage setinggi ini — angka resmi likuidasi tetap dari bursamu.'));
       blocks.push(aNote('Perkiraan pemeriksa: belum biaya dan funding, harga bursa tempatmu bisa beda sedikit. Angka resmi tetap di aplikasi bursamu. Aku tidak bisa membuka atau menutup posisi apa pun.'));
     }
   } else if (modes.includes('posisi') && a.peran === 'tamu' && !a.pos) {
@@ -2211,7 +2212,7 @@ function askCleanContext(c) {
 function askCleanPosition(p) {
   if (!p || typeof p !== 'object') return null;
   const num = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? n : null; };
-  const entry = num(p.entry, 0.0000001, 1e7), size = num(p.size, 0.0000001, 1e7), lev = num(p.lev, 1, 200);
+  const entry = num(p.entry, 0.0000001, 1e7), size = num(p.size, 0.0000001, 1e7), lev = num(p.lev, 1, 250) /* RAK 25e: mentok halaman Posisi */;
   if (!entry || !size || !lev) return null;
   return {
     /* RAK 25: posisi manual (tamu/pemula) membawa koinnya sendiri;

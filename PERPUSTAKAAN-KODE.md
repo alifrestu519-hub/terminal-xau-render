@@ -12,6 +12,32 @@ Cara memakai: cari teks penanda raknya, mis. `RAK 06`, di kedua berkas.
 Nomor baris sengaja TIDAK dipakai sebagai patokan (bergeser tiap suntingan);
 patokannya penanda rak + nama fungsi/ID di tabel ini.
 
+## Indeks cepat — perintah Restu langsung ke raknya
+
+| Kalau Restu bilang | Pergi ke | Penanda pencarian persis |
+|---|---|---|
+| halaman Posisi / simulasi futures / Enter / PnL simulasi | RAK 25 | `pagePosisi`, `simTiket`, `gambarTiket`, `bukaSimulasi`, `gambarSim` |
+| Harga Masuk / entry / koma / koin kecil | RAK 25b | `RAK 25b`, `simEntryInput`, `simAktifEntryInput`, `bacaHarga`, `fmtHarga` |
+| tombol putih / Long hijau / Short merah | RAK 25c | `RAK 25c`, `simEnterBtn`, `sim-enter-long`, `sim-enter-short` |
+| ukuran order / margin / 0,01 USDT / slider modal | RAK 25d | `RAK 25d`, `bacaMargin`, `simMarginSlider`, `simAktifMargin` |
+| leverage / 250x / geser bingung / tombol cepat / likuidasi dekat | RAK 25e | `RAK 25e`, `LEV_MAX`, `sliderKeLev`, `pasangKontrolLev`, `peringatanLeverage` |
+| Posisi terlalu kecil / besarkan / jangan zoom / jempol | RAK 25f | `RAK 25f`, `#pagePosisi` di CSS paling akhir, `.pandu-kartu` |
+| tamu / pemula / teman masuk / pemandu / Posisi Saya | RAK 25 | `GUEST_PASSWORD`, `posCardTamu`, `bukaPandu`, `gambarPandu`, `mulaiTur` |
+| popup Tanya AI / balon AI / melayang / kotak ketik AI | RAK 09 + 09b | `RAK 09b`, `askAiPanel`, `askSyncViewport`, `askBukaPanel` |
+| judul tab / BASI di tab / menunggu harga / favikon orca | RAK 11i | `RAK 11i`, `updateTabTitle`, `updateFavicon` |
+| grafik / candle / skala harga | RAK 04 + 04b | `drawChart`, `RAK 04b` |
+| harga mati / streaming / biquote | RAK 03 | `connectBiquote`, `onTick` |
+| berita / likuidasi pasar / halving / utang | RAK 17/18/19/20 | penanda raknya |
+| menu / halaman sendiri / lipat panel | RAK 16/12b/23 | penanda raknya |
+| warna / font / logo orca | RAK 11g/11h/22b/22c | penanda raknya |
+| server lambat / CDN / cache / keamanan | RAK 24 + 02 | `RAK 24`, `setSecurityHeaders` |
+
+Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
+`index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
+disebut raknya -> rapikan rak + indeks ini pada suntingan yang sama.
+CSS vonis terakhir sengaja bertumpuk di akhir blok `<style>` (rak terbaru
+paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
+
 ## Daftar rak
 
 ### RAK 01 — Login & sesi RGJPROJECT
@@ -466,7 +492,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
   EVAA mark Gate; sumber+umur tertulis) — pilih koin,
   LONG/SHORT, Harga Masuk utama (RAK 25b di bawah), slider margin log
   0,01-1.000 USDT + ketik sampai 100.000.000 (RAK 25d), slider leverage
-  1-50x berperingatan, TP/SL opsional terperiksa sisinya dari Harga
+  leverage 1-250x mentok berperingatan (RAK 25e di bawah), TP/SL opsional terperiksa sisinya dari Harga
   Masuk, Enter besar hijau/merah mengikuti pilihan (RAK 25c), posisi
   aktif PnL/ROI langsung, slider
   margin/leverage aktif mengubah seketika, likuidasi perkiraan kasar
@@ -557,6 +583,86 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
   harga hidup dan rasa jari tetap HP Restu sesudah deploy.
 - Perintah: "harga masuk", "Harga Masuk", "tombol putih besar",
   "Long hijau Short merah", "ukuran order", "0,01 USDT".
+
+### RAK 25e/25f — Leverage 250x + halaman Posisi besar tanpa zoom (11 Des 2026 malam, vonis HP Restu)
+- Fungsi: (25e) Leverage **1-250x mentok** di tiket, posisi aktif, DAN
+  pemandu Posisi Saya. Slider logaritmik 0-2000 (seperempat seretan
+  4x, separuh 16x, tiga perempat 63x — halus di bawah, cepat di atas,
+  menjangkau semua 250 angka), tombol cepat **1/5/10/20/50/100/125/250**,
+  minus/plus persis 1x (mati di ujung), ketik sendiri (999 mentok
+  kelihatan 250). Satu mesin kontrol `pasangKontrolLev` untuk tiket dan
+  aktif, jadi keduanya tidak bisa beda perilaku; simpanan lama dipagari
+  `batasiLev`. Peringatan jujur: >10x hati-hati, >=50x merah LEVERAGE
+  LIAR dengan jarak likuidasi, biaya buka+tutup sebagai persen modal
+  (250x = 25%), funding belum dihitung, banyak bursa/koin tidak
+  menawarkan setinggi itu. **Jebakan yang ditutup:** margin pemeliharaan
+  tetap 0,5% membalik harga likuidasi 250x ke sisi salah (modal cuma
+  0,4%); `mmrKira` mengecil di atas 50x (250x = 0,1%, jarak ±0,3%),
+  rumus 10x/50x lama persis tidak berubah. Server `askCleanPosition`
+  dinaikkan 200 -> 250 supaya AI tidak membuang posisi 250x, + catatan
+  leverage liar di `agentRisiko`.
+  (25f) Seluruh `#pagePosisi` + pemandu dibesarkan satu rak: catatan
+  14,5px, label 12,5, harga 34-44, koin 78px, Long/Short 94-98, Harga
+  Masuk 78px/24-32px, margin+leverage 68px (angka leverage 30px),
+  slider 72px ber-rel 14px + pegangan 40px, tombol cepat 58-60,
+  grid 16-17px membungkus (elipsis dimatikan), TP/SL 68px bertumpuk di
+  HP, Enter 108-112, PnL 32-42, aksi 64+. Label kontrol satu baris
+  sendiri supaya kotak angka tidak terjepit. Halaman lain tidak ikut.
+- Berkas: `index.html` penanda RAK 25e (CSS `.sim-lev-*`, HTML tiket,
+  JS `LEV_MIN/LEV_MAX/LEV_CEPAT/sliderKeLev/levKeSlider/mmrKira`/`jarakLikuidasiPersen`/`likuidasiKira`/
+  `peringatanLeverage`/`gambarKontrolLev`/`pasangKontrolLev`/
+  `LEV_TIKET`/`LEV_AKTIF`) + RAK 25f (CSS `#pagePosisi` dan
+  `.pandu-kartu` di akhir `<style>`); `server.js` penanda RAK 25e;
+  uji `~/workspace/tools/playwright-shots/uji-leverage-250.mjs`.
+- Jangan disentuh: slider leverage jangan kembali lurus 1-250 (angka
+  harian jadi mustahil kena); mmr jangan kembali tetap 0,5%; kontrol
+  aktif jangan dipagari lebih rendah dari tiket; likuidasi tetap
+  perkiraan ±; ukuran 25f jangan bocor ke halaman lain; angka grid
+  Posisi jangan kembali elipsis.
+- Uji: `uji-leverage-250.mjs` 56/56 headless 320/390 (peta slider,
+  semua tombol cepat, minus/plus/ketik 999, seret ujung, 250x aktif +
+  muat ulang, pemandu 250x diperingatkan, ukuran terukur, nol
+  terpotong, judul tab + popup AI di bawah) + `uji-harga-masuk.mjs`
+  dan `uji-tamu-pemula.mjs` lama lolos sesudah kait leverage-nya
+  disesuaikan. Tangkapan 320 diperiksa mata.
+- Perintah: "leverage 250", "mentok", "geser bingung", "tombol
+  cepat", "terlalu kecil", "besarkan semuanya", "tidak harus zoom".
+
+### RAK 09b — Popup Tanya AI besar tapi melayang (11 Des 2026 malam, Restu + koreksinya: jangan penuh)
+- Fungsi: HP panel AI tinggi **84% layar yang terlihat**, tepi halaman
+  kelihatan di atas/sekeliling, bayangan melayang; desktop 520px /
+  maks 86svh. Judul 18-20px, tombol agen/cepat 48-50px, isi obrolan
+  15,5-16px, kotak ketik + tombol Tanya 66px/18px, tutup ✕ 50-52px
+  jelas. Di HP tombol kecilkan disembunyikan (kerjanya sama dengan
+  tutup, judul tidak terjepit). `askSyncViewport` memakai 84% dari
+  visualViewport yang sama — keyboard naik panel melayang di atasnya,
+  tidak kembali penuh. Tutup = hilang bersih, kunci gulir lepas,
+  balon orca kembali.
+- Berkas: `index.html` penanda RAK 09b (CSS akhir `<style>` +
+  `askSyncViewport`); mesin agennya tetap RAK 09.
+- Jangan disentuh: jangan kembalikan top/bottom 8px atau
+  `vv.height - 16` (itu penuh, ditolak Restu); obrolan tetap guliran
+  sendiri; tutup wajib melepas `ask-lock`.
+- Uji: di `uji-leverage-250.mjs` — 320x844 terukur 84,0% (709px),
+  celah atas 125px, font/kotak/tutup besar, tutup bersih.
+- Perintah: "popup AI lebih besar", "jangan penuh", "80-85%",
+  "tetap melayang", "kotak ketik AI".
+
+### RAK 11i — Judul tab rapi, menunggu harga (11 Des 2026 malam, Restu bertanya kenapa BASI)
+- Fungsi: tab berbunyi **"XAU 3.724,01 · RGJPROJECT"** (simbol aktif di
+  depan, ikut koin grafik). Data tua/belum ada: **"· menunggu harga"**,
+  kata BASI tidak diteriakkan di tab; tanda BASI tegas TETAP di dalam
+  halaman tempat keputusan diambil. Favikon orca + titik hijau/merah/
+  abu kesegaran tidak berubah.
+- Berkas: `index.html` penanda RAK 11i (`updateTabTitle`,
+  `updateFavicon`, `<title>` awal).
+- Jangan disentuh: jangan hapus BASI di dalam halaman demi tab yang
+  tenang; harga terakhir di tab tua wajib ditemani "menunggu harga"
+  supaya tidak dikira hidup.
+- Uji: di `uji-leverage-250.mjs` — segar persis `XAU 3.724,01 ·
+  RGJPROJECT`, tua `... · menunggu harga · RGJPROJECT` tanpa BASI,
+  favikon orca ada.
+- Perintah: "judul tab", "BASI", "menunggu harga", "tab HP".
 
 ## Aturan menambah rak baru
 
