@@ -849,7 +849,20 @@ background:linear-gradient(160deg,rgba(28,26,38,.94),rgba(8,10,19,.94));box-shad
 .ai-basis b{color:var(--text)}
 .ai-basis div+div{margin-top:3px}
 .ai-warn{margin-top:9px;font-size:10.5px;line-height:1.45;color:#cbbd97}
-@media(max-width:640px){.ai-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-panel{padding:10px}.ai-actions{width:100%}.ai-actions button{flex:1}}
+.ai-layer{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+.ai-layer button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(201,169,106,.4);background:rgba(255,255,255,.04);color:var(--muted);font-size:11.5px;font-weight:900;letter-spacing:.03em;cursor:pointer;touch-action:manipulation}
+.ai-layer button.active{color:#171106;background:linear-gradient(135deg,var(--gold2),var(--gold));border-color:transparent}
+.ai-layer small{flex-basis:100%;color:var(--muted);font-size:10.5px}
+.ai-sken{margin-top:10px;border:1px solid rgba(255,255,255,.1);border-radius:13px;padding:10px;background:rgba(0,0,0,.2)}
+.ai-sken.long{border-color:rgba(47,214,143,.38)}
+.ai-sken.short{border-color:rgba(255,123,115,.42)}
+.ai-sken h4{margin:0 0 3px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+.ai-sken.long h4{color:#2fd68f}.ai-sken.short h4{color:#ff8b82}
+.ai-sken h4 em{font-style:normal;font-size:9.5px;letter-spacing:.12em;color:#171106;background:linear-gradient(135deg,var(--gold2),var(--gold));border-radius:999px;padding:2px 8px;vertical-align:2px;margin-left:4px}
+.ai-sken .ai-grid{margin-top:7px}
+.ai-sken p{margin:4px 0 0;font-size:11.5px;line-height:1.6;color:var(--muted)}
+.ai-sken p b{color:var(--text)}
+@media(max-width:640px){.ai-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-panel{padding:10px}.ai-actions{width:100%}.ai-actions button{flex:1}.ai-layer button{flex:1;padding:0 6px}}
 /* RAK 08 — BERITA/KALENDER/WASPADA HALAMAN */
 
 /* ===== Berita & wawasan pasar kompleks (11 Des 2026) ===== */
@@ -3030,6 +3043,7 @@ document.addEventListener('pointerdown',e=>{
   if (!btn || !panel) return;
   var A = null;          /* hasil analisis terakhir */
   var tampil = false;
+  var lapisan = 'utama'; /* grafik hanya satu skenario: utama|long|short */
   function kunciKini() { return chartSym + '|' + (typeof TF !== 'undefined' && TF ? TF : '1m'); }
   function tfLabel() { return (typeof TF !== 'undefined' && TF ? TF : '1m').toUpperCase(); }
   function jam(t) {
@@ -3137,54 +3151,121 @@ document.addEventListener('pointerdown',e=>{
       htf={n:besar.length,e9:be9,e21:be21,naik:be9>be21&&price>be21,turun:be9<be21&&price<be21};
       skor+=htf.naik?1:htf.turun?-1:0; }
     var sideways=skor===0;
-    var naik=skor>0 || (sideways && sup && res && price-sup.p<=res.p-price) || (sideways&&!res);
-    var entry,sl,tp,dasarSL,dasarTP,dasarEntry;
-    if(naik){
-      entry=sup?sup.zona.b:price-0.5*atr;
-      dasarEntry=sup?'tepi atas zona permintaan terklaster ('+sup.sentuh+' sentuhan), bukan harga live':'tidak ada zona bawah teruji, acuan 0,5×ATR di bawah tutup terakhir';
-      sl=Math.min(sup?sup.zona.a-0.25*atr:entry-0.9*atr, entry-0.9*atr);
-      dasarSL=(sup?'di luar zona permintaan '+fmtSym(sup.zona.a)+'–'+fmtSym(sup.zona.b)+' ('+sup.sentuh+' sentuhan), buffer struktur':'tanpa struktur bawah')+'; jarak dipagari minimal 0,9×ATR agar derau candle tidak menyapunya';
-      if(res){ tp=res.zona.a-0.1*atr;
-        dasarTP='SEBELUM tembok penawaran '+fmtSym(res.zona.a)+'–'+fmtSym(res.zona.b)+' ('+res.sentuh+' sentuhan), bukan persis di resisten'; }
-      else { tp=entry+1.8*(entry-sl); dasarTP='tidak ada tembok atas pada '+data.length+' candle tertutup, target ATR bersyarat 1,8× risiko'; }
-    } else {
-      entry=res?res.zona.a:price+0.5*atr;
-      dasarEntry=res?'tepi bawah zona penawaran terklaster ('+res.sentuh+' sentuhan), bukan harga live':'tidak ada zona atas teruji, acuan 0,5×ATR di atas tutup terakhir';
-      sl=Math.max(res?res.zona.b+0.25*atr:entry+0.9*atr, entry+0.9*atr);
-      dasarSL=(res?'di luar zona penawaran '+fmtSym(res.zona.a)+'–'+fmtSym(res.zona.b)+' ('+res.sentuh+' sentuhan), buffer struktur':'tanpa struktur atas')+'; jarak dipagari minimal 0,9×ATR agar derau candle tidak menyapunya';
-      if(sup){ tp=sup.zona.b+0.1*atr;
-        dasarTP='SEBELUM tembok permintaan '+fmtSym(sup.zona.a)+'–'+fmtSym(sup.zona.b)+' ('+sup.sentuh+' sentuhan), bukan persis di support'; }
-      else { tp=entry-1.8*(sl-entry); dasarTP='tidak ada tembok bawah pada '+data.length+' candle tertutup, target ATR bersyarat 1,8× risiko'; }
+    var breakoutAtas=res?res.zona.b+0.1*atr:atapC.h+0.1*atr;
+    var breakoutBawah=sup?sup.zona.a-0.1*atr:lantaiC.l-0.1*atr;
+    var diTengah=!!(sup&&res&&res.p>sup.p&&price>sup.p+0.3*(res.p-sup.p)&&price<sup.p+0.7*(res.p-sup.p));
+    /* Adil 11 Des sore (keluhan Restu: kebanyakan hanya buy): dulu SATU
+       rencana dari skor tren, dan EMA9/21 + harga vs EMA21 + 5xTF semuanya
+       menghitung tren yang sama, RSI tidak pernah melahirkan sisi lawan,
+       seri selalu buy. Sekarang long di support dan short pendek di
+       resisten SELALU dihitung dengan aturan cermin yang persis sama;
+       skor tren hanya memilih mana yang utama. Sisi tanpa zona teruji
+       atau RR < 1,3 ditulis tidak layak, levelnya tidak dikarang. */
+    function buatSkenario(sisi){
+      var long=sisi==='long', zona=long?sup:res, lawan=long?res:sup;
+      var nama=long?'Skenario long di support':'Skenario short pendek di resisten';
+      if(!zona) return { sisi:sisi,nama:nama,ada:false,layak:false,entry:null,tp:null,sl:null,rr:null,
+        status:'TIDAK LAYAK — TANPA ZONA',
+        alasanStatus:'Tidak ada zona '+(long?'permintaan (support swing) di bawah':'penawaran (resisten swing) di atas')+' harga pada '+data.length+' candle tertutup ini, jadi entry/TP/SL sisi ini tidak dikarang dari ATR saja. Tunggu swing baru terbentuk.' };
+      var entry,sl,tp,dasarEntry,dasarSL,dasarTP;
+      if(long){
+        entry=zona.zona.b;
+        dasarEntry='tepi atas zona permintaan terklaster ('+zona.sentuh+' sentuhan), bukan harga live';
+        sl=Math.min(zona.zona.a-0.25*atr, entry-0.9*atr);
+        dasarSL='di luar zona permintaan '+fmtSym(zona.zona.a)+'–'+fmtSym(zona.zona.b)+' ('+zona.sentuh+' sentuhan), buffer struktur; jarak dipagari minimal 0,9×ATR agar derau candle tidak menyapunya';
+        if(lawan){ tp=lawan.zona.a-0.1*atr;
+          dasarTP='SEBELUM tembok penawaran '+fmtSym(lawan.zona.a)+'–'+fmtSym(lawan.zona.b)+' ('+lawan.sentuh+' sentuhan), bukan persis di resisten'; }
+        else { tp=entry+1.8*(entry-sl); dasarTP='tidak ada tembok atas pada '+data.length+' candle tertutup, target acuan 1,8× risiko (bukan tembok teruji)'; }
+      } else {
+        entry=zona.zona.a;
+        dasarEntry='tepi bawah zona penawaran terklaster ('+zona.sentuh+' sentuhan), bukan harga live';
+        sl=Math.max(zona.zona.b+0.25*atr, entry+0.9*atr);
+        dasarSL='di luar zona penawaran '+fmtSym(zona.zona.a)+'–'+fmtSym(zona.zona.b)+' ('+zona.sentuh+' sentuhan), buffer struktur; jarak dipagari minimal 0,9×ATR agar derau candle tidak menyapunya';
+        if(lawan){ tp=lawan.zona.b+0.1*atr;
+          dasarTP='SEBELUM tembok permintaan '+fmtSym(lawan.zona.a)+'–'+fmtSym(lawan.zona.b)+' ('+lawan.sentuh+' sentuhan), bukan persis di support'; }
+        else { tp=entry-1.8*(sl-entry); dasarTP='tidak ada tembok bawah pada '+data.length+' candle tertutup, target acuan 1,8× risiko (bukan tembok teruji)'; }
+      }
+      var risiko=Math.abs(entry-sl), imbalan=long?tp-entry:entry-tp;
+      var rr=risiko>0?imbalan/risiko:null;
+      var jarakZona=Math.abs(price-entry);
+      var status,alasanStatus;
+      if(jarakZona>3*atr&&!diTengah){ status='TUNGGU — ZONA TERLALU JAUH';
+        alasanStatus='Zona retest '+fmt(jarakZona/atr,1)+'×ATR dari harga. Bila harga sampai sana struktur sudah berubah, jadi ini peta bersyarat, bukan rencana hidup; kotak TP/SL tidak digambar dan wajib hitung ulang saat harga mendekat.'; }
+      else if(rr==null||rr<1.3){ status='TUNGGU — TIDAK LAYAK';
+        alasanStatus='RR jujur '+(rr==null?'—':'1 : '+fmt(rr,2))+' di bawah 1,3 setelah TP ditaruh sebelum tembok dan SL diberi ruang ATR. Kotak TP/SL sengaja tidak digambar; tunggu harga di tepi zona atau struktur baru.'; }
+      else if(jarakZona<=0.3*atr){ status='DI ZONA RETEST';
+        alasanStatus='Tutup terakhir dalam 0,3×ATR dari entry acuan. Tetap butuh syarat pemicu di bawah, bukan perintah entry.'; }
+      else { status=diTengah?'TUNGGU — HARGA DI TENGAH':'TUNGGU RETEST';
+        alasanStatus='Harga '+fmt(jarakZona/atr,2)+'×ATR dari entry zona'+(jarakZona>3*atr?' — terlalu jauh untuk rencana hidup, kotak tidak digambar':'')+(diTengah?' dan berada di tengah support–resisten':'')+'. Rencana bersyarat di zona, jangan kejar harga sekarang.'; }
+      var pemicu=long
+        ? 'harga turun menyentuh zona permintaan '+fmtSym(zona.zona.a)+'–'+fmtSym(zona.zona.b)+', lalu satu candle '+tfLabel()+' TERTUTUP kembali di atas '+fmtSym(entry)+' (zona menahan). Tanpa tutup itu, ini baru peta, bukan pemicu.'
+        : 'harga naik menyentuh zona penawaran '+fmtSym(zona.zona.a)+'–'+fmtSym(zona.zona.b)+', lalu satu candle '+tfLabel()+' TERTUTUP kembali di bawah '+fmtSym(entry)+' (zona menolak). Tanpa tutup itu, ini baru peta, bukan pemicu.';
+      var pembatal=long
+        ? 'candle tertutup di bawah '+fmtSym(breakoutBawah)+' (zona permintaan jebol + 0,1×ATR) — skenario long ini gugur, jangan digeser-geser SL-nya.'
+        : 'candle tertutup di atas '+fmtSym(breakoutAtas)+' (zona penawaran jebol + 0,1×ATR) — skenario short pendek ini gugur, jangan digeser-geser SL-nya.';
+      var catatanRsi='';
+      if(rsi!=null&&rsi>=70) catatanRsi=long
+        ? ' RSI '+fmt(rsi,1)+' sudah jenuh naik: long hanya masuk akal sesudah retest zona, mengejar harga sekarang berisiko kena koreksi.'
+        : ' RSI '+fmt(rsi,1)+' jenuh naik: itu alasan short pendek di resisten layak dipetakan, tetapi RSI tinggi saja bukan pemicu — syarat pemicu tutup candle tetap wajib.';
+      else if(rsi!=null&&rsi<=30) catatanRsi=long
+        ? ' RSI '+fmt(rsi,1)+' jenuh turun: pantulan dari zona mungkin, tetapi syarat tutup candle tetap wajib.'
+        : ' RSI '+fmt(rsi,1)+' sudah jenuh turun: short hanya masuk akal sesudah harga naik retest resisten, mengejar turun sekarang berisiko kena pantulan.';
+      return { sisi:sisi,nama:nama,ada:true,entry:entry,tp:tp,sl:sl,rr:rr,risiko:risiko,imbalan:imbalan,
+        jarakZona:jarakZona,status:status,alasanStatus:alasanStatus+catatanRsi,
+        layak:rr!=null&&rr>=1.3&&jarakZona<=3*atr,
+        dasarEntry:dasarEntry,dasarTP:dasarTP,dasarSL:dasarSL,pemicu:pemicu,pembatal:pembatal,
+        jebol:long?breakoutAtas:breakoutBawah };
     }
-    var risiko=Math.abs(entry-sl), imbalan=naik?tp-entry:entry-tp;
-    var rr=risiko>0?imbalan/risiko:null;
-    var jarakZona=Math.abs(price-entry);
-    var diTengah=sup&&res&&res.p>sup.p&&price>sup.p+0.3*(res.p-sup.p)&&price<sup.p+0.7*(res.p-sup.p);
-    var status,alasanStatus;
-    if(jarakZona>3*atr&&!diTengah){ status='TUNGGU — ZONA TERLALU JAUH';
-      alasanStatus='Zona retest '+fmt(jarakZona/atr,1)+'×ATR dari harga. Bila harga sampai sana struktur sudah berubah, jadi RR jauh tidak ditampilkan sebagai rencana hidup; tunggu struktur/retest baru.'; }
-    else if(rr==null||rr<1.3){ status='TUNGGU — TIDAK LAYAK';
-      alasanStatus='RR jujur '+(rr==null?'—':'1 : '+fmt(rr,2))+' di bawah 1,3 setelah TP ditaruh sebelum tembok dan SL diberi ruang ATR. Kotak TP/SL sengaja tidak digambar; tunggu harga di tepi zona atau struktur baru.'; }
-    else if(jarakZona<=0.3*atr){ status='DI ZONA RETEST';
-      alasanStatus='Tutup terakhir dalam 0,3×ATR dari entry acuan. Tetap butuh konfirmasi candle tertutup, bukan perintah entry.'; }
-    else { status=diTengah?'TUNGGU — HARGA DI TENGAH':'TUNGGU RETEST';
-      alasanStatus='Harga '+fmt(jarakZona/atr,2)+'×ATR dari entry zona'+(jarakZona>3*atr?' — terlalu jauh untuk rencana hidup, kotak tidak digambar':'')+(diTengah?' dan berada di tengah support–resisten':'')+'. Rencana bersyarat di zona, jangan kejar harga sekarang.'; }
+    var skenario={ long:buatSkenario('long'), short:buatSkenario('short') };
+    /* Skor tren HANYA memilih yang utama, tidak menghapus sisi lawan.
+       Sideways: tepi yang lebih dekat; sama dekat = RR yang lebih baik,
+       bukan buy otomatis. Satu sisi tanpa zona = sisi lain yang utama. */
+    var utama;
+    if(skenario.long.ada&&!skenario.short.ada) utama='long';
+    else if(skenario.short.ada&&!skenario.long.ada) utama='short';
+    else if(skor>0) utama='long';
+    else if(skor<0) utama='short';
+    else if(skenario.long.ada&&skenario.short.ada){
+      var bedaJarak=skenario.long.jarakZona-skenario.short.jarakZona;
+      utama=Math.abs(bedaJarak)<=0.05*atr
+        ? ((skenario.short.rr||0)>(skenario.long.rr||0)?'short':'long')
+        : (bedaJarak<0?'long':'short');
+    } else utama='long';
+    var rinci=[];
+    rinci.push('struktur '+struktur);
+    if(e9!=null&&e21!=null) rinci.push('EMA9 '+(e9>e21?'di atas':'di bawah')+' EMA21');
+    if(e21!=null) rinci.push('harga '+(price>e21?'di atas':'di bawah')+' EMA21');
+    if(htf) rinci.push('5×'+tfLabel()+' '+(htf.naik?'searah ke atas':htf.turun?'searah ke bawah':'campuran'));
+    var U=skenario[utama], L=skenario[utama==='long'?'short':'long'];
+    var alasanUtama='Yang utama '+(utama==='long'?'long di support':'short pendek di resisten')+' karena '
+      +(sideways&&skenario.long.ada&&skenario.short.ada
+        ? 'skor tren 0 (sideways), jadi dipilih tepi yang lebih dekat/RR lebih baik — bukan buy otomatis'
+        : 'skor tren '+(skor>0?'+':'')+skor+' ('+rinci.join(', ')+')')
+      +'. Sisi lawan tetap dihitung penuh di bawah dengan aturan yang sama'
+      +(!U.layak&&L.layak?' — dan jujur: yang utama sedang TIDAK hidup ('+U.status+'), sedangkan sisi lawan justru layak dipetakan sekarang':'')
+      +'.';
+    lapisan='utama';
     return {
       kunci:kunciKini(),sym:chartSym,tf:tfLabel(),dibuat:Date.now(),
       sumber:SYM_CFG[chartSym].sumber,jumlah:data.length,price:price,live:live,
-      hargaDari:dasarEntry,atr:atr,e9:e9,e21:e21,ma20:ma20,rsi:rsi,
-      struktur:struktur,skor:skor,naik:naik,sideways:sideways,htf:htf,
-      status:status,alasanStatus:alasanStatus,layak:rr!=null&&rr>=1.3&&jarakZona<=3*atr,
+      atr:atr,e9:e9,e21:e21,ma20:ma20,rsi:rsi,
+      struktur:struktur,skor:skor,naik:utama==='long',sideways:sideways,htf:htf,
+      skenario:skenario,utama:utama,alasanUtama:alasanUtama,diTengah:diTengah,
+      /* cermin skenario utama untuk pembaca lama */
+      status:U.status,alasanStatus:U.alasanStatus,layak:U.layak,hargaDari:U.dasarEntry||'',
+      entry:U.entry,sl:U.sl,tp:U.tp,dasarSL:U.dasarSL||'',dasarTP:U.dasarTP||'',
+      risiko:U.risiko,imbalan:U.imbalan,rr:U.rr,
       sup:sup,res:res,lantai:lantaiC.l,lantaiT:lantaiC.t,atap:atapC.h,atapT:atapC.t,
-      entry:entry,sl:sl,tp:tp,dasarSL:dasarSL,dasarTP:dasarTP,
-      risiko:risiko,imbalan:imbalan,rr:rr,
-      breakoutAtas:res?res.zona.b+0.1*atr:atapC.h+0.1*atr,
-      breakoutBawah:sup?sup.zona.a-0.1*atr:lantaiC.l-0.1*atr,
+      breakoutAtas:breakoutAtas,breakoutBawah:breakoutBawah,
       zonaBawah:sup?sup.zona:null,zonaAtas:res?res.zona:null,
       sesi:chartSym==='XAU'?sesiXau():null,candleTerakhir:akhir.t
     };
   }
-  function persen(jarak) { return A && A.entry ? fmt(jarak / A.entry * 100, 2) + '%' : '—'; }
+  function skenTampil() {
+    if (!A || A.galat || !A.skenario) return null;
+    return A.skenario[lapisan === 'utama' ? A.utama : lapisan] || null;
+  }
+  function persenS(S, jarak) { return S && S.entry ? fmt(jarak / S.entry * 100, 2) + '%' : '—'; }
   function sel(label, nilai, kecil, cls) {
     return '<div class="ai-cell ' + (cls || '') + '"><span>' + label + '</span><b>' + nilai + '</b>' + (kecil ? '<small>' + kecil + '</small>' : '') + '</div>';
   }
@@ -3196,43 +3277,67 @@ document.addEventListener('pointerdown',e=>{
         + '<div class="ai-actions"><button type="button" id="aiUlangGalat">↻ Coba lagi</button><button type="button" id="aiHapusGalat" class="danger">Hapus</button></div></div>'
         + '<div class="ai-verdict">' + A.galat + '</div>';
     } else {
-      var arah = A.status + ' · ' + (A.sideways ? 'sideways, rencana tepi terdekat' : A.naik ? 'condong naik' : 'condong turun');
+      var U = A.skenario[A.utama];
+      var arah = (A.sideways ? 'SIDEWAYS — dua tepi dipetakan' : A.utama === 'long' ? 'UTAMA LONG DI SUPPORT' : 'UTAMA SHORT PENDEK DI RESISTEN')
+        + ' · ' + U.status;
       var rsiCatatan = A.rsi == null ? '' : A.rsi >= 70 ? ' RSI sudah tinggi, ruang koreksi perlu diwaspadai.' : A.rsi <= 30 ? ' RSI sudah rendah, ruang pantulan perlu diwaspadai.' : '';
-      var rrCatatan = A.rr == null ? '' : ' ' + A.alasanStatus;
+      function kartu(S) {
+        var kepala = '<div class="ai-sken ' + S.sisi + '"><h4>' + (S.sisi === 'long' ? '▲ Long di support' : '▼ Short pendek di resisten')
+          + (A.utama === S.sisi ? '<em>UTAMA</em>' : '<em style="background:rgba(255,255,255,.14);color:var(--text)">LAWAN</em>') + '</h4>'
+          + '<p><b>' + S.status + '.</b> ' + S.alasanStatus + '</p>';
+        if (!S.ada) return kepala + '</div>';
+        return kepala
+          + '<div class="ai-grid">'
+          + sel('Entry zona', fmtSym(S.entry), S.dasarEntry)
+          + sel('Rasio risiko RR', S.rr == null ? '—' : '1 : ' + fmt(S.rr,2), 'imbalan ' + fmtSym(S.imbalan) + ' ÷ risiko ' + fmtSym(S.risiko) + (S.rr != null && S.rr < 1.3 ? ' · di bawah 1,3 = tidak layak' : ''), 'rr')
+          + sel('TP acuan', fmtSym(S.tp), 'jarak ' + fmtSym(S.imbalan) + ' · ' + persenS(S,S.imbalan) + ' · ' + fmt(S.imbalan/A.atr,2) + '×ATR', 'tp')
+          + sel('SL acuan', fmtSym(S.sl), 'jarak ' + fmtSym(S.risiko) + ' · ' + persenS(S,S.risiko) + ' · ' + fmt(S.risiko/A.atr,2) + '×ATR', 'sl')
+          + '</div>'
+          + '<p><b>Syarat pemicu:</b> ' + S.pemicu + '</p>'
+          + '<p><b>Pembatal:</b> ' + S.pembatal + '</p>'
+          + '<p><b>Dasar TP:</b> ' + S.dasarTP + '. <b>Dasar SL:</b> ' + S.dasarSL + '.</p>'
+          + '</div>';
+      }
+      function tombolLapisan(nilai, teks) {
+        return '<button type="button" data-ai-lapisan="' + nilai + '"' + (lapisan === nilai ? ' class="active" aria-pressed="true"' : ' aria-pressed="false"') + '>' + teks + '</button>';
+      }
       panel.innerHTML =
         '<div class="ai-head"><h3>✦ Analisis AI · ' + SYM_CFG[A.sym].nama + ' ' + A.tf
         + '<small>' + A.sumber + ' · ' + A.jumlah + ' candle TERTUTUP · tutup terakhir ' + jam(A.candleTerakhir) + ' · dihitung ' + jam(A.dibuat) + (A.sesi ? ' · sesi ' + A.sesi : '') + '</small></h3>'
         + '<div class="ai-actions"><button type="button" id="aiUlang">↻ Hitung ulang</button><button type="button" id="aiSembunyi">Sembunyikan</button><button type="button" id="aiHapus" class="danger">Hapus analisis</button></div></div>'
-        + '<div class="ai-verdict"><b>' + arah + '</b> — ' + A.struktur + ', tutup terakhir ' + fmtSym(A.price) + (A.live != null ? ' (live ' + fmtSym(A.live) + ', tidak dipakai menentukan level)' : '') + ' terhadap EMA9 ' + fmtSym(A.e9) + ' dan EMA21 ' + fmtSym(A.e21) + '.' + rsiCatatan + rrCatatan + '</div>'
-        + '<div class="ai-grid">'
-        + sel('Entry acuan', fmtSym(A.entry), A.hargaDari)
-        + sel('TP acuan', fmtSym(A.tp), 'jarak ' + fmtSym(A.imbalan) + ' · ' + persen(A.imbalan) + ' · ' + fmt(A.imbalan/A.atr,2) + '×ATR', 'tp')
-        + sel('SL acuan', fmtSym(A.sl), 'jarak ' + fmtSym(A.risiko) + ' · ' + persen(A.risiko) + ' · ' + fmt(A.risiko/A.atr,2) + '×ATR', 'sl')
-        + sel('Rasio risiko RR', A.rr == null ? '—' : '1 : ' + fmt(A.rr,2), 'imbalan ' + fmtSym(A.imbalan) + ' ÷ risiko ' + fmtSym(A.risiko), 'rr')
+        + '<div class="ai-verdict"><b>' + arah + '</b> — ' + A.struktur + ', tutup terakhir ' + fmtSym(A.price) + (A.live != null ? ' (live ' + fmtSym(A.live) + ', tidak dipakai menentukan level)' : '') + ' terhadap EMA9 ' + fmtSym(A.e9) + ' dan EMA21 ' + fmtSym(A.e21) + '.' + rsiCatatan + ' ' + A.alasanUtama + '</div>'
+        + '<div class="ai-layer" role="group" aria-label="Lapisan skenario di grafik">'
+        + tombolLapisan('utama', 'Utama (' + (A.utama === 'long' ? 'long' : 'short') + ')')
+        + tombolLapisan('long', '▲ Long')
+        + tombolLapisan('short', '▼ Short pendek')
+        + '<small>Grafik hanya menggambar satu skenario supaya candle bersih; panel ini memuat keduanya. Zona support dan resisten selalu tampil.</small></div>'
+        + kartu(A.skenario[A.utama])
+        + kartu(A.skenario[A.utama === 'long' ? 'short' : 'long'])
+        + '<div class="ai-grid" style="margin-top:10px">'
         + sel('Support', A.sup ? fmtSym(A.sup.p) : '—', A.sup ? A.sup.sentuh + ' sentuhan · swing terakhir ' + jam(A.sup.t) : 'tidak ada swing di bawah')
         + sel('Resisten', A.res ? fmtSym(A.res.p) : '—', A.res ? A.res.sentuh + ' sentuhan · swing terakhir ' + jam(A.res.t) : 'tidak ada swing di atas')
         + sel('Lantai · Atap', fmtSym(A.lantai) + ' · ' + fmtSym(A.atap), 'rentang ' + fmtSym(A.atap-A.lantai) + ' dari ' + A.jumlah + ' candle')
-        + sel('ATR14 · RSI14', fmtSym(A.atr) + ' · ' + (A.rsi == null ? '—' : fmt(A.rsi,1)), 'volatilitas ' + fmt(A.atr/A.entry*100,2) + '% per candle ' + A.tf)
+        + sel('ATR14 · RSI14', fmtSym(A.atr) + ' · ' + (A.rsi == null ? '—' : fmt(A.rsi,1)), 'volatilitas ' + fmt(A.atr/A.price*100,2) + '% per candle ' + A.tf)
         + '</div>'
         + '<div class="ai-basis">'
-        + '<div><b>Dasar TP:</b> ' + A.dasarTP + '.</div>'
-        + '<div><b>Dasar SL:</b> ' + A.dasarSL + '. ATR14 = ' + fmtSym(A.atr) + '.</div>'
         + '<div><b>Zona kotak:</b> ' + (A.zonaBawah ? 'permintaan ' + fmtSym(A.zonaBawah.a) + '–' + fmtSym(A.zonaBawah.b) + ' di sekitar support' : 'permintaan tidak digambar, tidak ada support swing')
         + ' · ' + (A.zonaAtas ? 'penawaran ' + fmtSym(A.zonaAtas.a) + '–' + fmtSym(A.zonaAtas.b) + ' di sekitar resisten' : 'penawaran tidak digambar, tidak ada resisten swing') + '; tebal zona dari ATR.</div>'
-        + '<div><b>Skenario jebol atas:</b> tutup candle di atas ' + fmtSym(A.breakoutAtas) + ' (level atas + 0,1×ATR) membuka ruang ke atap/target berikutnya; gagal bertahan di atasnya berarti jebol belum terbukti.</div>'
-        + '<div><b>Skenario jebol bawah:</b> tutup candle di bawah ' + fmtSym(A.breakoutBawah) + ' (level bawah − 0,1×ATR) membuka ruang ke lantai; kembali ke atasnya berarti jebol belum terbukti.</div>'
-        + '<div><b>Mengapa MA/EMA:</b> MA20 ' + fmtSym(A.ma20) + ' · EMA9 ' + fmtSym(A.e9) + ' · EMA21 ' + fmtSym(A.e21) + '. Harga ' + (A.e21 != null && A.price > A.e21 ? 'di atas' : 'di bawah') + ' EMA21, artinya harga sekarang ' + (A.e21 != null && A.price > A.e21 ? 'lebih kuat daripada rata-rata gerak terakhir' : 'lebih lemah daripada rata-rata gerak terakhir') + '. EMA9 ' + (A.e9 != null && A.e21 != null && A.e9 > A.e21 ? 'di atas' : 'di bawah') + ' EMA21, artinya gerak pendek ' + (A.e9 != null && A.e21 != null && A.e9 > A.e21 ? 'sedang memimpin ke atas' : 'sedang tertinggal ke bawah') + '; selisihnya ' + (A.e9 != null && A.e21 != null ? fmtSym(Math.abs(A.e9-A.e21)) + ' (' + fmt(Math.abs(A.e9-A.e21)/A.atr,2) + '×ATR)' : '—') + '. Ini potret sekarang, bukan ramalan.</div>'
+        + '<div><b>Skenario jebol atas:</b> tutup candle di atas ' + fmtSym(A.breakoutAtas) + ' (level atas + 0,1×ATR) menggugurkan short pendek dan membuka ruang ke atap/target berikutnya; gagal bertahan di atasnya berarti jebol belum terbukti.</div>'
+        + '<div><b>Skenario jebol bawah:</b> tutup candle di bawah ' + fmtSym(A.breakoutBawah) + ' (level bawah − 0,1×ATR) menggugurkan long dan membuka ruang ke lantai; kembali ke atasnya berarti jebol belum terbukti.</div>'
+        + '<div><b>Mengapa MA/EMA:</b> MA20 ' + fmtSym(A.ma20) + ' · EMA9 ' + fmtSym(A.e9) + ' · EMA21 ' + fmtSym(A.e21) + '. Harga ' + (A.e21 != null && A.price > A.e21 ? 'di atas' : 'di bawah') + ' EMA21, artinya harga sekarang ' + (A.e21 != null && A.price > A.e21 ? 'lebih kuat daripada rata-rata gerak terakhir' : 'lebih lemah daripada rata-rata gerak terakhir') + '. EMA9 ' + (A.e9 != null && A.e21 != null && A.e9 > A.e21 ? 'di atas' : 'di bawah') + ' EMA21, artinya gerak pendek ' + (A.e9 != null && A.e21 != null && A.e9 > A.e21 ? 'sedang memimpin ke atas' : 'sedang tertinggal ke bawah') + '; selisihnya ' + (A.e9 != null && A.e21 != null ? fmtSym(Math.abs(A.e9-A.e21)) + ' (' + fmt(Math.abs(A.e9-A.e21)/A.atr,2) + '×ATR)' : '—') + '. EMA hanya memilih yang utama, tidak menghapus skenario lawan. Ini potret sekarang, bukan ramalan.</div>'
         + '<div><b>Mengapa RSI:</b> RSI14 ' + (A.rsi == null ? 'belum cukup data' : fmt(A.rsi,1) + ' artinya momentum ' + (A.rsi >= 70 ? 'sangat kencang ke atas dan mulai jenuh, jadi mengejar harga berisiko kena koreksi' : A.rsi <= 30 ? 'sangat tertekan ke bawah dan mulai jenuh jual, jadi pantulan mungkin tetapi belum tentu' : A.rsi >= 55 ? 'condong naik, pembeli sedikit lebih aktif' : A.rsi <= 45 ? 'condong turun, penjual sedikit lebih aktif' : 'seimbang, belum ada pihak yang jelas memimpin')) + '.</div>'
         + '<div><b>Konteks timeframe besar:</b> ' + (A.htf ? A.htf.n + ' candle gabungan 5×' + A.tf + ' dari candle tertutup yang sama · EMA9 ' + fmtSym(A.htf.e9) + ' · EMA21 ' + fmtSym(A.htf.e21) + ' · ' + (A.htf.naik ? 'searah ke atas' : A.htf.turun ? 'searah ke bawah' : 'campuran, tidak menguatkan salah satu sisi') : 'data halaman belum cukup untuk 5×' + A.tf + ', jadi analisis ini hanya timeframe aktif') + '.</div>'
-        + '<div><b>Kotak TP/SL:</b> ' + (A.layak ? 'kotak hijau ruang entry zona ke TP, kotak merah entry ke SL.' : 'tidak digambar karena RR tidak layak; yang tampil hanya zona dan level tunggu.') + '</div>'
         + '</div>'
-        + '<div class="ai-warn">Peta level dari data, bukan jaminan dan bukan perintah entry. TP/SL hanya acuan risiko; spread, slippage, biaya, dan berita belum dipotong. Gambar tanganmu tidak disentuh lapisan ini.</div>';
+        + '<div class="ai-warn">Dua skenario bersyarat dari data, bukan jaminan dan bukan perintah entry — short pendek di resisten sama bersyaratnya dengan long di support. TP/SL hanya acuan risiko; spread, slippage, biaya, dan berita belum dipotong. Gambar tanganmu tidak disentuh lapisan ini.</div>';
     }
     panel.hidden = false;
     var ulang = document.getElementById('aiUlang') || document.getElementById('aiUlangGalat'), sem = document.getElementById('aiSembunyi'), hap = document.getElementById('aiHapus') || document.getElementById('aiHapusGalat');
     if (ulang) ulang.onclick = function () { A = hitung(); tampil = true; renderPanel(); drawChart(); };
     if (sem) sem.onclick = function () { tampil = false; renderPanel(); drawChart(); };
     if (hap) hap.onclick = function () { A = null; tampil = false; renderPanel(); drawChart(); };
+    panel.querySelectorAll('[data-ai-lapisan]').forEach(function (b) {
+      b.onclick = function () { lapisan = b.getAttribute('data-ai-lapisan'); renderPanel(); drawChart(); };
+    });
   }
   btn.onclick = function () {
     if (tampil && A && A.kunci === kunciKini()) { tampil = false; }
@@ -3247,7 +3352,9 @@ document.addEventListener('pointerdown',e=>{
   window.__aiChartPrices = function () {
     if (!sah()) return [];
     /* lantai/atap 120 candle TIDAK ikut skala: akan memampatkan candle tampil */
-    return A.layak ? [A.tp, A.sl, A.entry] : [A.entry];
+    var S = skenTampil();
+    if (!S || !S.ada) return [];
+    return S.layak ? [S.tp, S.sl, S.entry] : [S.entry];
   };
   window.__drawAiAnalysis = function (ctx, g) {
     if (!g || !sah()) return;
@@ -3264,21 +3371,23 @@ document.addEventListener('pointerdown',e=>{
     }
     zona(A.zonaBawah,'rgba(47,214,143,.10)','rgba(47,214,143,.55)');
     zona(A.zonaAtas,'rgba(255,107,107,.09)','rgba(255,123,115,.55)');
-    if (A.layak) {
+    var S=skenTampil();
+    if (!S || !S.ada) { ctx.restore(); return; } /* zona tetap tampil, sisi ini tanpa level karangan */
+    if (S.layak) {
       var xTerakhir=8+Math.max(0,g.viewLen-0.5)*(g.candleW/Math.max(g.viewLen,1));
       var bx=Math.max(x1+30,Math.min(xTerakhir,x2-96));
-      [[A.tp,'rgba(47,214,143,.15)','rgba(47,214,143,.8)'],
-       [A.sl,'rgba(255,80,80,.14)','rgba(255,107,107,.8)']].forEach(function(r){
-        var yE=Y(A.entry),yP=Y(r[0]),atas=Math.min(yE,yP),tinggi=Math.max(3,Math.abs(yP-yE));
+      [[S.tp,'rgba(47,214,143,.15)','rgba(47,214,143,.8)'],
+       [S.sl,'rgba(255,80,80,.14)','rgba(255,107,107,.8)']].forEach(function(r){
+        var yE=Y(S.entry),yP=Y(r[0]),atas=Math.min(yE,yP),tinggi=Math.max(3,Math.abs(yP-yE));
         ctx.fillStyle=r[1]; ctx.fillRect(bx,atas,x2-bx,tinggi);
         ctx.strokeStyle=r[2]; ctx.lineWidth=1; ctx.strokeRect(bx+.5,atas+.5,x2-bx-1,tinggi-1);
       });
     }
-    var jebol=A.naik?A.breakoutAtas:A.breakoutBawah;
-    var garis2=A.layak
-      ? [[A.tp,'#2fd68f','TP',[],1.6],[A.entry,'#f3ead2',A.status.indexOf('TUNGGU')===0?'TUNGGU':'ZONA',[3,3],1.2],
-         [A.sl,'#ff6b6b','SL',[],1.6],[jebol,'#e8d29e','JEBOL',[8,5],1.2]]
-      : [[A.entry,'#e8d29e','TUNGGU',[3,3],1.4],[jebol,'rgba(232,210,158,.75)','JEBOL',[8,5],1.1]];
+    var namaSisi=S.sisi==='long'?'LONG':'SHORT';
+    var garis2=S.layak
+      ? [[S.tp,'#2fd68f','TP',[],1.6],[S.entry,'#f3ead2',namaSisi,[3,3],1.2],
+         [S.sl,'#ff6b6b','SL',[],1.6],[S.jebol,'#e8d29e','JEBOL',[8,5],1.2]]
+      : [[S.entry,'#e8d29e',namaSisi+'?', [3,3],1.4],[S.jebol,'rgba(232,210,158,.75)','JEBOL',[8,5],1.1]];
     garis2.forEach(function(r){
       var y=Y(r[0]); if(y<6||y>10+g.plotH)return;
       ctx.strokeStyle=r[1]; ctx.lineWidth=r[4]; ctx.setLineDash(r[3]);
@@ -3306,7 +3415,7 @@ document.addEventListener('pointerdown',e=>{
     });
     ctx.restore();
   };
-  window.__aiChartUji = { hitung: hitung, keadaan: function () { return { tampil: tampil, A: A }; } };
+  window.__aiChartUji = { hitung: hitung, keadaan: function () { return { tampil: tampil, A: A, lapisan: lapisan, sken: skenTampil() }; } };
 })();
 
 /* RAK 05 — PEMILIH SIMBOL (popup koin, tombol di grafik) */

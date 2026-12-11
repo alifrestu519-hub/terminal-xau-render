@@ -81,6 +81,12 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
   simbol/timeframe analisis lama otomatis sembunyi. Peta level, bukan jaminan
   dan bukan perintah entry. Lantai/atap 120 candle sengaja tidak ikut skala
   grafik agar candle tidak memampat.
+  Sejak 11 Des sore (keluhan "kebanyakan hanya buy"): long di support DAN
+  short pendek di resisten selalu dihitung cermin (`buatSkenario`, `A.skenario`,
+  `A.utama`); skor tren hanya memilih utama, sideways tepi terdekat/RR.
+  Grafik satu lapisan lewat tombol Utama/Long/Short pendek (`lapisan`,
+  `skenTampil`), panel memuat keduanya + pemicu/pembatal; sisi tanpa zona
+  atau RR<1,3 = tidak layak, level tidak dikarang.
 
 ### RAK 07 — Futures & EVAA
 - Fungsi: BTC/ETH/SOL/DOGE/HYPE OKX, EVAA Gate, panel Posisi Futures Ku (margin sama Gate), chart koin.
