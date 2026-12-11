@@ -5173,6 +5173,17 @@ function recordAuthFailure(ip, now) {
 // /logout, /undangan/daftar, posForm tanpa action), jadi kandidat
 // penegakannya form-action 'self'; selama report-only ia hanya
 // melapor bila ada target asing, tidak memblokir login/logout.
+// worker-src 'none' (12 Des 2026, MDN): tanpa direktif ini, worker-src
+// mewarisi child-src lalu script-src 'self' — artinya kandidat
+// penegakan masih mengizinkan skrip sisipan mendaftarkan Worker /
+// Service Worker se-asal. Service worker yang terdaftar bisa menyadap
+// dan mengubah SEMUA fetch halaman (harga, login) dan bertahan di
+// browser — vektor persistensi paling berbahaya. Terminal tidak memakai
+// Worker/SharedWorker/ServiceWorker sama sekali (terverifikasi grep
+// index.html + server.js + bot-kertas.js: tanpa Worker, serviceWorker,
+// sw.js, workbox, register, importScripts, Blob), jadi kandidatnya
+// 'none' penuh; selama report-only ia hanya melapor bila ada worker
+// yang dicoba, tidak memblokir apa pun.
 // COOP (11 Des 2026, OWASP HTTP Headers): Cross-Origin-Opener-Policy
 // same-origin mengisolasi jendela terminal dari dokumen lintas-asal —
 // situs lain yang membuka terminal (atau dibuka darinya) tidak lagi
@@ -5206,6 +5217,7 @@ const CSP_REPORT_ONLY = [
   "connect-src 'self' https://biquote.io https://www.okx.com wss://ws.okx.com:8443 wss://ws.okx.com:443 https://btcscan.org https://blockchain.info https://api.fiscaldata.treasury.gov",
   "object-src 'none'",
   "frame-src 'none'",
+  "worker-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'self'",
   "form-action 'self'",
