@@ -434,10 +434,264 @@ body.chart-expanded{overflow:hidden}
 .fut-chart.expanded{inset:0;border-radius:0;padding:12px}
 .fut-chart.expanded #futChart{height:calc(100dvh - 215px);min-height:360px}
 }
+
+/* ============================================================
+   RGJPROJECT — Obsidian & Champagne
+   Rombakan tampilan nyata 11 Des 2026: terminal exchange besar,
+   kaca gelap berlapis, garis emas rambut, tipografi berjenjang.
+   Hanya lapisan visual: data/streaming/logika tidak disentuh.
+   ============================================================ */
+:root{
+--bg:#05070d;--panel:rgba(13,16,26,.88);--panel2:rgba(255,255,255,.035);
+--line:rgba(201,169,106,.22);--line-soft:rgba(232,225,205,.085);
+--gold:#c9a96a;--gold2:#e8d29e;--gold-deep:#8f7440;
+--text:#f0ebdd;--muted:#9299ad;--green:#34c58e;--red:#e0635f;
+--radius:20px;
+--shadow:0 24px 60px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,248,225,.07);
+--serif:"Playfair Display",Georgia,"Times New Roman",serif;
+--sans:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+--mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace}
+body{font-family:var(--sans);background:
+radial-gradient(1100px 560px at 50% -260px,rgba(201,169,106,.20),transparent 62%),
+radial-gradient(700px 520px at 112% 22%,rgba(38,58,140,.20),transparent 64%),
+radial-gradient(640px 460px at -12% 78%,rgba(72,44,120,.14),transparent 64%),
+radial-gradient(1500px 900px at 50% 118%,rgba(143,116,64,.10),transparent 60%),
+linear-gradient(180deg,#0a0d18 0%,#05070d 42%,#03040a 100%);
+background-attachment:fixed}
+/* butir film halus di atas nebula, di bawah isi */
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+background-image:radial-gradient(rgba(255,248,225,.055) 1px,transparent 1.4px);
+background-size:3px 3px;mix-blend-mode:overlay}
+/* watermark rumah: besar, transparan, tidak mengganggu bacaan */
+.watermark{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:0;
+pointer-events:none;user-select:none;font-family:var(--serif);font-weight:700;
+font-size:clamp(52px,11.5vw,190px);letter-spacing:.14em;white-space:nowrap;
+color:transparent;-webkit-text-stroke:1px rgba(201,169,106,.10)}
+.app{gap:14px;padding:14px 14px calc(110px + env(safe-area-inset-bottom))}
+
+/* ---------- permukaan kaca berlapis ---------- */
+.topbar,.card,.page-head,.stat,.panel-menu,.futures-grid{
+background:linear-gradient(165deg,rgba(30,34,52,.92),rgba(11,14,24,.94) 46%,rgba(7,9,17,.96));
+border:1px solid var(--line);box-shadow:var(--shadow);
+backdrop-filter:blur(18px) saturate(1.15);-webkit-backdrop-filter:blur(18px) saturate(1.15)}
+.card,.page-head{border-radius:var(--radius);padding:18px}
+.card{position:relative}
+.card:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+background:linear-gradient(180deg,rgba(255,248,225,.05),transparent 22%)}
+
+/* ---------- header: panggung harga ---------- */
+.topbar{position:relative;overflow:hidden;border-radius:22px;padding:18px 20px;gap:18px}
+.topbar:before{content:"";position:absolute;inset:0 0 auto;height:2px;
+background:linear-gradient(90deg,transparent,var(--gold-deep) 18%,var(--gold2) 50%,var(--gold-deep) 82%,transparent)}
+.topbar:after{content:"";position:absolute;right:-70px;top:-90px;width:300px;height:200px;pointer-events:none;
+background:radial-gradient(closest-side,rgba(201,169,106,.20),transparent)}
+.logo{width:52px;height:52px;flex-basis:52px;font-family:var(--serif);font-size:20px;font-weight:700;
+color:#211806;background:radial-gradient(circle at 32% 26%,#f6e3b4,var(--gold) 58%,#7c6234);
+border:1px solid rgba(246,227,180,.75);
+box-shadow:0 0 0 4px rgba(201,169,106,.14),0 0 0 5px rgba(201,169,106,.35),0 12px 30px rgba(201,169,106,.30),inset 0 1px 0 rgba(255,255,255,.7)}
+h1{font-family:var(--serif);font-size:25px;font-weight:700;letter-spacing:.02em}
+h1 span{color:var(--gold2);font-style:italic}
+.source{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.ticker{gap:10px;position:relative;z-index:1}
+.tickbox{min-width:128px;padding:9px 18px 10px;border-radius:16px;
+background:linear-gradient(180deg,rgba(255,248,225,.06),rgba(0,0,0,.42));
+border:1px solid rgba(201,169,106,.28);
+box-shadow:inset 0 1px 0 rgba(255,248,225,.10),inset 0 -14px 24px rgba(0,0,0,.35)}
+.label{font-size:9.5px;letter-spacing:.30em;color:#b7a67f;font-weight:800}
+.price{font-family:var(--mono);font-size:31px;font-weight:700;letter-spacing:-.03em;line-height:1.18;
+text-shadow:0 4px 22px rgba(0,0,0,.6)}
+.bid{color:#f0807a}.ask{color:#4ad8a4}
+.midbox{padding:2px 8px;gap:2px}
+.mid{font-family:var(--mono);font-size:15px;color:#e8dfc6;font-weight:700}
+.spreadline{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase}
+.spreadline b{font-family:var(--mono);color:var(--gold2);font-size:13px;letter-spacing:0}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;
+background:rgba(52,197,142,.10);border:1px solid rgba(52,197,142,.45);color:#5fe0ae;
+font-size:10px;letter-spacing:.26em;box-shadow:0 0 22px rgba(52,197,142,.14)}
+.badge:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);
+box-shadow:0 0 0 4px rgba(52,197,142,.16),0 0 12px rgba(52,197,142,.9)}
+.status{border-radius:14px;padding:10px 16px;font-size:12.5px;letter-spacing:.02em;
+background:linear-gradient(90deg,rgba(201,169,106,.13),rgba(201,169,106,.03));
+border:1px solid rgba(201,169,106,.30);border-left:3px solid var(--gold)}
+.status.hidup{background:linear-gradient(90deg,rgba(52,197,142,.12),rgba(52,197,142,.02));
+border-color:rgba(52,197,142,.32);border-left-color:var(--green)}
+.status.gagal{background:linear-gradient(90deg,rgba(224,99,95,.14),rgba(224,99,95,.03));
+border-color:rgba(224,99,95,.40);border-left-color:var(--red)}
+
+/* ---------- judul panel berjenjang ---------- */
+h2{font-size:12px;font-weight:850;letter-spacing:.20em;text-transform:uppercase;color:#d9d2bd}
+h2:before{content:"";display:inline-block;width:20px;height:1px;margin-right:10px;vertical-align:middle;
+background:linear-gradient(90deg,var(--gold),transparent)}
+h2 .gold{color:var(--gold2);letter-spacing:.14em}
+.page-head{position:relative;overflow:hidden;padding:20px 22px}
+.page-head:before{content:"";position:absolute;inset:0 0 auto;height:2px;
+background:linear-gradient(90deg,transparent,var(--gold-deep) 20%,var(--gold2) 50%,var(--gold-deep) 80%,transparent)}
+.page-head h2{font-family:var(--serif);font-size:27px;font-weight:700;letter-spacing:.02em;text-transform:none;color:var(--text)}
+.page-head h2:before{display:none}
+.note{font-size:11.5px;line-height:1.7;color:#7e869c}
+
+/* ---------- menu panel tersegmentasi ---------- */
+.panel-menu{border-radius:999px;padding:5px;gap:4px}
+.panel-menu button{border-radius:999px;border-color:transparent;background:transparent;
+padding:10px 16px;font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.panel-menu button.active{background:linear-gradient(180deg,#e8d29e,#c9a96a 55%,#a9884e);color:#211806;
+box-shadow:0 8px 22px rgba(201,169,106,.30),inset 0 1px 0 rgba(255,255,255,.65)}
+
+/* ---------- grafik dalam bingkai ---------- */
+.chart-card{padding:18px}
+#chart{border:1px solid rgba(201,169,106,.20);border-radius:16px;
+background:radial-gradient(760px 340px at 50% 0%,rgba(38,58,140,.16),transparent 66%),
+linear-gradient(180deg,rgba(8,11,20,.92),rgba(4,6,12,.96));
+box-shadow:inset 0 1px 0 rgba(255,248,225,.06),inset 0 0 60px rgba(0,0,0,.45)}
+#tfBtns{background:rgba(0,0,0,.38);border:1px solid var(--line-soft);border-radius:999px;padding:4px;gap:2px}
+#tfBtns button{border:0;background:transparent;border-radius:999px;padding:7px 14px;
+font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.06em}
+#tfBtns button.active{background:linear-gradient(180deg,#e8d29e,#c9a96a 55%,#a9884e);color:#211806;
+box-shadow:0 6px 16px rgba(201,169,106,.28)}
+.toolbar{background:linear-gradient(180deg,rgba(20,24,40,.85),rgba(6,8,15,.9));
+border:1px solid rgba(201,169,106,.18);border-radius:16px;padding:8px 5px}
+.toolbar button{font-family:var(--mono);border-radius:11px;padding:9px 2px}
+.toolbar button.active{background:linear-gradient(180deg,#e8d29e,#c9a96a 55%,#a9884e);color:#211806;
+box-shadow:0 6px 16px rgba(201,169,106,.26)}
+.toolbar .sep{background:linear-gradient(90deg,transparent,rgba(201,169,106,.5),transparent)}
+#chartTip{background:rgba(9,11,20,.96);border:1px solid rgba(201,169,106,.55);border-radius:14px;
+padding:11px 13px;box-shadow:0 18px 44px rgba(0,0,0,.65);font-family:var(--mono)}
+
+/* ---------- panel kanan: vonis, statistik, baris data ---------- */
+.verdict{border-left:1px solid var(--line);overflow:hidden;
+background:radial-gradient(420px 200px at 0% 0%,rgba(201,169,106,.20),transparent 66%),
+linear-gradient(165deg,rgba(32,34,50,.95),rgba(9,11,20,.97))}
+.verdict:before{content:"";position:absolute;left:0;top:14%;bottom:14%;width:3px;border-radius:99px;
+background:linear-gradient(180deg,transparent,var(--gold2),var(--gold-deep),transparent)}
+.verdict .big{font-family:var(--serif);font-size:44px;font-weight:700;letter-spacing:.10em;
+color:var(--gold2);text-shadow:0 6px 30px rgba(201,169,106,.30)}
+.verdict .why{font-size:13px;color:#c6cbd9;line-height:1.75}
+.stat{border-radius:18px;padding:15px 16px}
+.stat .k{font-size:9.5px;letter-spacing:.24em;color:#b7a67f}
+.stat .v{font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:-.02em;margin-top:6px}
+.row{padding:11px 2px;font-size:13px;border-bottom:1px solid var(--line-soft)}
+.row>span{color:#a7adbf}
+.row b{font-family:var(--mono);font-weight:700;color:#f2ecdb}
+.plan .dir{font-family:var(--serif);font-size:21px;letter-spacing:.12em;color:var(--gold2)}
+.session-chip{background:rgba(0,0,0,.34);border-color:var(--line-soft);padding:7px 11px}
+.session-chip b{font-family:var(--mono)}
+#sessionGlobe{filter:drop-shadow(0 10px 26px rgba(38,58,140,.55))}
+
+/* ---------- tabel matriks ---------- */
+.mtf-wrap{border-radius:16px;border-color:rgba(201,169,106,.18);background:rgba(3,5,10,.55)}
+.mtf{font-family:var(--mono);font-size:12px}
+.mtf th{font-family:var(--sans);font-size:9.5px;letter-spacing:.20em;color:#b7a67f;
+background:linear-gradient(180deg,rgba(201,169,106,.14),rgba(201,169,106,.04));padding:11px 8px}
+.mtf td{padding:10px 8px}
+.mtf tbody tr:hover td{background:rgba(201,169,106,.07)}
+.mtf td:first-child{color:var(--gold2);font-weight:700}
+
+/* ---------- tombol & isian ---------- */
+button{background:linear-gradient(180deg,#e8d29e,#c9a96a 55%,#a9884e);color:#211806;
+border-radius:999px;letter-spacing:.04em;
+box-shadow:0 10px 26px rgba(201,169,106,.24),inset 0 1px 0 rgba(255,255,255,.65)}
+button.del,button.win,button.lose{box-shadow:none}
+.zone-form input,.risk-grid input,.ask-ai-form input{background:rgba(3,5,10,.78);
+border:1px solid rgba(201,169,106,.26);border-radius:14px;padding:12px 15px;font-family:var(--mono)}
+.zone-form input:focus,.risk-grid input:focus,.ask-ai-form input:focus{
+border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,169,106,.15)}
+.risk-grid label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#b7a67f;font-weight:800}
+
+/* ---------- Futures: daftar pasar exchange ---------- */
+.futures-grid{border-radius:22px}
+.futures-head{padding:13px 18px;font-size:9.5px;letter-spacing:.24em;color:#b7a67f;
+background:linear-gradient(180deg,rgba(201,169,106,.13),rgba(201,169,106,.03))}
+.future-card{padding:15px 18px;transition:background-color .18s ease}
+.future-card:hover{background:linear-gradient(90deg,rgba(201,169,106,.08),transparent 65%)}
+.future-card.selected{background:linear-gradient(90deg,rgba(201,169,106,.16),rgba(201,169,106,.03) 70%);
+box-shadow:inset 3px 0 0 var(--gold2)}
+.coin-logo{filter:saturate(.72) brightness(.96);border:1px solid rgba(255,248,225,.35);
+box-shadow:0 0 0 3px rgba(255,248,225,.06),0 10px 24px rgba(0,0,0,.45)}
+.future-name{font-size:16px;letter-spacing:.04em}
+.future-pair{border-color:rgba(201,169,106,.35);color:#cbb582;background:rgba(201,169,106,.08)}
+.future-last{font-family:var(--mono);font-size:23px;font-weight:700}
+.future-chg{font-family:var(--mono);font-size:12.5px}
+.fut-detail span{font-size:8.5px;letter-spacing:.20em;color:#8b8fa3}
+.fut-detail b{font-family:var(--mono);font-size:12.5px;color:#e9e2cf}
+.future-tap{color:var(--gold);font-family:var(--serif)}
+#futChart{border:1px solid rgba(201,169,106,.22);border-radius:18px;
+background:radial-gradient(700px 300px at 50% 0%,rgba(38,58,140,.16),transparent 66%),linear-gradient(180deg,rgba(8,11,20,.94),rgba(4,6,12,.97));
+box-shadow:inset 0 0 60px rgba(0,0,0,.45)}
+#futChartTf button{font-family:var(--mono);border-radius:999px}
+#futChartTf button.active{background:linear-gradient(180deg,#e8d29e,#c9a96a 55%,#a9884e);color:#211806}
+.fut-chart-last{font-family:var(--mono);font-size:25px}
+.fut-chart-head h2{font-family:var(--serif);font-size:24px;letter-spacing:.03em;text-transform:none}
+.fut-chart-head h2:before{display:none}
+
+/* ---------- Analisis / Kalender / Jurnal ---------- */
+.coin-index-value{font-family:var(--mono);font-size:40px;color:var(--gold2);
+text-shadow:0 6px 30px rgba(201,169,106,.25)}
+.coin-index-list span{border-radius:14px;background:rgba(3,5,10,.6);
+border-color:rgba(201,169,106,.16);padding:10px 6px;letter-spacing:.14em}
+.coin-index-list b{font-family:var(--mono);font-size:13px;letter-spacing:0}
+.feed-item{padding:11px 2px}
+.feed-time{font-family:var(--mono);color:#cbb582}
+.feed-name{font-weight:700;color:#e6e0cf}
+.feed-badge{border-color:rgba(201,169,106,.45);background:rgba(201,169,106,.10);color:var(--gold2);
+letter-spacing:.16em;padding:5px 10px}
+#news .row{padding:12px 2px}
+#news .row b{font-family:var(--sans);font-size:14px;color:#ece5d2}
+#news .row span{font-family:var(--mono);font-size:11px;color:#a99a76;letter-spacing:.04em}
+.ask-ai:before{height:2px;background:linear-gradient(90deg,transparent,var(--gold-deep) 20%,var(--gold2) 50%,var(--gold-deep) 80%,transparent)}
+.ask-ai-answer{background:linear-gradient(165deg,rgba(24,27,42,.9),rgba(5,7,13,.95));
+border:1px solid rgba(201,169,106,.24);border-radius:16px;padding:16px;line-height:1.8}
+.ask-ai-examples button{box-shadow:none;letter-spacing:.06em}
+.journal-summary span{border-radius:16px;background:rgba(3,5,10,.6);
+border-color:rgba(201,169,106,.16);padding:12px 6px;letter-spacing:.14em;text-transform:uppercase;font-size:10px}
+.journal-summary b{font-family:var(--mono);font-size:22px;color:var(--gold2);margin-bottom:3px}
+.journal-item,.zone{padding:13px 2px}
+.journal-dir{font-family:var(--serif);letter-spacing:.14em;font-size:16px}
+.journal-detail{font-family:var(--mono);font-size:12px;color:#c6cbd9}
+
+/* ---------- navigasi bawah: dok kaca melayang ---------- */
+.bottom-nav{width:min(640px,calc(100% - 18px));padding:7px;gap:3px;border-radius:26px;
+background:linear-gradient(180deg,rgba(24,28,45,.92),rgba(6,8,15,.96));
+border:1px solid rgba(201,169,106,.34);
+box-shadow:0 28px 70px rgba(0,0,0,.70),0 4px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,248,225,.12);
+backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2)}
+.bottom-nav button{position:relative;border-radius:19px;min-height:62px;gap:5px;
+font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#8d94a8;box-shadow:none}
+.bottom-nav button svg{width:22px;height:22px;stroke-width:1.55}
+.bottom-nav button:hover{color:#d9d2bd;background:rgba(255,248,225,.05)}
+.bottom-nav button.active{background:linear-gradient(180deg,rgba(201,169,106,.26),rgba(201,169,106,.10));
+color:var(--gold2);border:1px solid rgba(201,169,106,.50);font-weight:850;
+box-shadow:inset 0 1px 0 rgba(255,248,225,.18),0 10px 26px rgba(0,0,0,.45)}
+.bottom-nav button.active:after{content:"";position:absolute;left:50%;top:6px;transform:translateX(-50%);
+width:22px;height:2px;border-radius:99px;background:var(--gold2);
+box-shadow:0 0 12px rgba(232,210,158,.95)}
+.bottom-nav button.active svg{filter:drop-shadow(0 4px 10px rgba(201,169,106,.45))}
+
+@media(max-width:640px){
+.app{padding:10px 10px calc(106px + env(safe-area-inset-bottom));gap:11px}
+.topbar{padding:15px 15px 16px;border-radius:20px}
+.logo{width:44px;height:44px;flex-basis:44px;font-size:17px}
+h1{font-size:20px}
+.tickbox{min-width:0;padding:8px 8px 9px}
+.price{font-size:25px}
+.card,.page-head{padding:15px;border-radius:18px}
+.page-head h2{font-size:23px}
+.verdict .big{font-size:36px}
+.panel-menu button{padding:9px 13px;font-size:10.5px}
+.future-card{padding:13px 14px}
+.future-last{font-size:20px}
+.bottom-nav button{min-height:60px;font-size:9px;letter-spacing:.10em}
+.watermark{font-size:15vw}
+.badge{display:none}
+}
+@media(min-width:1024px){
+.price{font-size:34px}
+.future-last{font-size:24px}
+}
 </style>
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
+<div class="watermark" aria-hidden="true">RGJPROJECT</div>
 <div class="app">
  <div class="page active" id="pageBeranda">
   <header class="topbar">
