@@ -47,6 +47,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | floating profit / timpa lot / kesimpulan floating / hindsight / sesudah SL entry lagi / MFE MAE waktu | RAK 28k | `RAK 28k`, `kesimpulanFloating`, `catatPemicuFloating`, `pemicuSaatFloating`, `tutupTerakhirSebelumBuka` |
 | tick panik / spread lebar / SL buta / volatilitas / ATR melonjak / posisi baru ditahan / lompatan harga / tick rusak | RAK 29a | `RAK 29a`, `nilaiTick`, `pagarTick`, `ukurVolatilitas`, `modeVolatilitas`, `isiVolatilitas` |
 | cache candle lambat / pemicu telat / pasar tutup / akhir pekan / jeda harian / harga basi / tick basi / jeda cache / jam pasar | RAK 29b | `RAK 29b`, `buatCacheCandleCepat`, `cacheCandleCepat`, `jadwalPasarEmas`, `gerbangSegarEntry`, `AMBANG_SEGAR_ENTRY`, `isiPasarKesegaran` |
+| uji beban / banjir tick / gap SL TP / stop-out / candle rusak / restart bot / rencana mustahil / ATR kecil tidak masuk / spike hilang | RAK 29c | `RAK 29c`, `mustahilMasukSpread`, `ATR_MIN_SPREAD`, `dataDibuang`, `pendengarTickDiterima`, `tickBaru`, `mustahilSpread` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -1604,6 +1605,98 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   jadwal PrimeXBT; ambang segar hanya digeser dengan rekaman baru.
 - Perintah: "pemicu telat", "cache candle", "pasar tutup", "akhir
   pekan", "harga basi", "jam pasar".
+
+### RAK 29c — Uji beban bot + rencana mustahil masuk (12 Des 2026, PAKET 3; satu perubahan besar sekali naik)
+- Di atas RAK 29b (potret `paket-29b-cache-jam-pasar/` tidak
+  disentuh). Berkas: `bot-kertas.js` penanda `RAK 29c` + `server.js`
+  penanda `RAK 29c` (`pendengarTickDiterima` di blok pagar tick 29a +
+  pemasangannya sesudah bot dibuat) + berkas ini. index.html tidak
+  disentuh; rapor sensitivitas paket 4 tidak disentuh. Uji beban
+  LOGIKA SUNGGUHAN (bot asli diimpor, hanya deps/jam diganti, pola
+  replay forensik): data NYATA `uji/forensik-volatil-20261212/`
+  (1.452 tick hidup + candle M1/M5 semalam) + sintetis BERLABEL
+  untuk yang tidak ada di rekaman. Diperbaiki HANYA empat yang
+  terbukti rusak (merah dulu, lalu hijau); strategi, lot 0,10, maks
+  6, pagar 200 USC, RR, berita, volatilitas 29a, jam
+  pasar/kesegaran 29b, lawan-pendek utuh. Kertas saja.
+- (1) FORENSIK #3 TUTUP. Vonis dari kode: `cobaEntry` menilai
+  `t.spread > 0,15 x r.atr` dan `r.atr` DIBEKUKAN `rencanaDari` saat
+  rencana dibuat, bukan ATR kini; spread efektif cent >= lantai
+  $0,35, jadi ATR beku <2,333 mustahil masuk SELAMANYA (bukan
+  "belum bisa"), dan rencana itu ikut memblokir zona yang sama
+  dipersenjatai ulang saat ATR pulih. Kini kandidat layak yang
+  mustahil TIDAK dipersenjatai tapi berjejak: corong
+  `mustahilSpread` total+per jenis, satu sinyal per episode
+  ATR-rendah per jalur, label `gerbangSpread` di analisis/halaman
+  (ATR vs ambang 2,33); warisan yang sudah bersenjata dilabeli
+  merah MUSTAHIL MASUK di laporan/halaman lalu digugurkan berlabel
+  evaluasi pertama. `FRAKSI_SPREAD_ATR` satu tetapan untuk gerbang
+  DAN label; gerbang/lantai tidak dilonggarkan (spread $0,60 tetap
+  ditolak teruji). Hanya model cent. NYATA semalam: 93 kandidat M1
+  mustahil tidak dipersenjatai, nol rencana mustahil bersenjata di
+  212 evaluasi; di uji server ATR M1 hidup 1,97-2,11 pun sedang di
+  bawah ambang dan berlabel apa adanya.
+- (2) Candle OHLC rusak dulu lolos (nol menggelembungkan ATR ke
+  273,6; high<low TERBUKTI melahirkan entry). Kini OHLC wajib sah
+  (500-20.000 sama pagar tick, high>=buka/tutup/low, low<=buka/
+  tutup), yang dibuang dihitung `dataDibuang`
+  (rusak/dobel/belumTutup) dan tampil di kartu analisis; lubang 10
+  candle tidak ditambal, dobel satu, acak diurutkan, masa depan di
+  luar, pemicu rusak nol entry lalu pemicu sah berikutnya masuk.
+  Rentang lebar yang OHLC-nya sah tidak dibuang ambang karangan —
+  mode volatilitas 29a yang menahan.
+- (3) Spike TP/SL di antara poll 250 ms dulu hilang (pantauTick
+  hanya membaca tick terakhir). Server memanggil `bot.tickBaru()`
+  pada TIAP tick lolos pagar 29a (galat bot ditangkap + diag
+  teredam, jalur tick tidak ikut jatuh; env bot mati = pendengar
+  tidak dipasang); interval 250 ms tetap jaring batas
+  waktu/restart. Teruji blok server persis di vm: 3700 -> spike
+  3692 (80 ms) -> 3701 (160 ms) = SL kena 3691,825 gap $3,175.
+- (4) Stop-out gap raksasa dulu `gapDariLevel` null; kini tutup apa
+  pun yang tick-nya melewati TP/SL mencatat gap + `levelTerlewati`.
+- TERBUKTI SEHAT, tidak disentuh (angka uji): 1.452 tick nyata nol
+  hilang, MFE $8,052/MAE $0,588 persis ekstrem bid efektif; banjir
+  sintetis 60.000 tick 1.000/dtk (rekaman 121/menit) 0,074 ms/tick
+  rata, terburuk ±20 ms (simpan berkala), 6 posisi + 1.000
+  tertutup, keadaan +475 byte, heap +0,5 MB, spike TP 1 tick kena
+  6/6; evaluasi nyata rata 1,41/maks 17,20 ms, sintetis 300
+  candle-baru rata 0,43/maks 15,80 ms. Gap $15-20 TP/SL long+short
+  keluar di tick pertama (-202,25/+247,75 USC, gap tercatat, pagar
+  harian tertembus berlabel bukan dipotong); 6 SL gap $10 =
+  -613,5 USC utuh + jeda 4 SL 2 jam, 6 TP $21,865 target, gap $25
+  stop-out 6/6 ekuitas -$5,135 berlabel modal habis. Buta 20 menit
+  nol karangan -> SL di tick kembali berlabel basi 1200 dtk, entry
+  basi ditahan 29b. Restart posisi/rencana/arsip/jatah 120 USC utuh
+  + TP kena; warisan cent-2000 tutup bid mentah lalu arsip+migrasi.
+  Dobel nol: 5 evaluasi ulang + 200 tick sama + 2 restart = 1
+  entry, 1 tutup, PnL sekali.
+- BATAS JUJUR: sintetis membuktikan logika, BUKAN broker/feed nyata
+  (gap/slip PrimeXBT, spread panik, laju tick SignalR sungguhan
+  belum terukur; tick SignalR tidak ada di VM uji lokal, pendengar
+  teruji blok persis di vm + server naik tanpa crash). Ekuitas
+  replay nyata bukan bukti untung (kalender kosong, deteksi kasus
+  terbaik). Simpan berkala sinkron bisa ±20 ms pada tick yang
+  kebetulan menyimpan — jauh di bawah irama feed terekam, tapi
+  bukan nol. Candle sah-OHLC yang harganya nyasar jauh masih bisa
+  menggelembungkan ATR sampai mode volatilitas lepas.
+- Uji: `uji-beban-29c.js` 11/11 + `uji-pemilik-beban-29c.mjs` 19/19
+  (server sungguhan volume simulasi posisi+rencana sah+mustahil
+  warisan+arsip, tamu 404 empat rute, tanpa sesi 401, 390/1280 nol
+  luber/error `uji/rak29c-*.png` diperiksa mata, bot otomatis
+  menggugurkan mustahil + analisis nyata berlabel). Lama: unit
+  21/21, 28g 11/11, 28h 5/5, 28j 5/5, 28k 4/4, 29a 7/7 + server
+  15/15, 29b 7/7 + server 19/19, hidup 28f 38/38, lipat 58/58.
+  Dua fikstur lama diperbarui beralasan tertulis: unit ATR 2,00 kini
+  gugur mustahil di evaluasi pertama (gerbang sama), 28g sumbu
+  +$0,20/sisi (ATR 2,029 -> 2,429, struktur/zona sama) karena
+  keempat rencana lamanya memang mustahil masuk.
+- Jangan disentuh: jangan longgarkan 0,15xATR/lantai $0,35 supaya
+  M1 sepi bisa masuk (itu keputusan strategi Restu, bukan
+  perbaikan); jangan buang candle sah dengan ambang rentang
+  karangan; jangan lepas pendengar tick demi hemat CPU tanpa
+  hitungan baru; ekuitas negatif jangan dipotong rapi.
+- Perintah: "uji beban", "banjir tick", "gap", "stop-out", "candle
+  rusak", "rencana mustahil", "ATR kecil", "spike hilang".
 
 ## Aturan menambah rak baru
 

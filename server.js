@@ -269,6 +269,18 @@ function nilaiTick(price, now) {
     + ' dtk (jatah $' + jatah.toFixed(2) + '); dikarantina ' + kk.jumlah + '/' + TICK_KONFIRMASI_MIN + ' tick konfirmasi', now);
 }
 
+/* RAK 29c — TIAP TICK DITERIMA SAMPAI KE BOT (12 Des 2026, PAKET 3).
+   Uji beban membuktikan poll pantauTick 250 ms buta terhadap spike
+   yang kena TP/SL lalu kembali di antaranya (tick yang dibaca hanya
+   yang TERAKHIR). Pendengar ini dipasang sesudah bot kertas dibuat
+   (hanya bila bot otomatis hidup) dan dipanggil pada tiap tick yang
+   lolos pagar 29a di atas — tick ditolak/karantina TIDAK pernah
+   sampai ke bot. Galat pendengar ditangkap + diag teredam: bot yang
+   galat tidak boleh menjatuhkan jalur tick/grafik (aturan tetap
+   28e). Interval 250 ms bot tetap jalan sebagai jaring batas
+   waktu/restart. Terukur uji-beban-29c: 60.000 tick jauh di bawah
+   1 ms/tick walau 6 posisi + 1.000 tertutup. */
+let pendengarTickDiterima = null;
 function acceptPrice(price, nowMs) {
   const now = Number.isFinite(nowMs) ? nowMs : Date.now();
   const vonis = nilaiTick(price, now);
@@ -293,6 +305,11 @@ function acceptPrice(price, nowMs) {
     + (vonis.kualitas !== 'normal' ? ' (' + vonis.kualitas + ')' : '') + '.';
   state.lastError = null;
   broadcast();
+  /* RAK 29c: sesudah grafik, bot melihat tick yang SAMA ini juga */
+  if (pendengarTickDiterima) {
+    try { pendengarTickDiterima(now); }
+    catch (e) { catatPagarTick('bot-tick', 'bot kertas galat di tick diterima (jalur tick tetap jalan): ' + String(e && e.message || e).slice(0, 160), now); }
+  }
   return vonis;
 }
 /* AKHIR RAK 29a pagar tick */
@@ -5024,6 +5041,11 @@ try {
     dataDir: DATA_DIR, awet: DATA_AWET,
     otomatis: process.env.TERMINAL_BOT_KERTAS !== 'mati',
   });
+  /* RAK 29c: tiap tick lolos pagar langsung dipantau bot (spike
+     antar-poll 250 ms tidak hilang); bot dimatikan lewat env =
+     pendengar tidak dipasang sama sekali. */
+  if (process.env.TERMINAL_BOT_KERTAS !== 'mati' && botKertas.tickBaru)
+    pendengarTickDiterima = (now) => botKertas.tickBaru(now);
 } catch (e) {
   console.error('[bot-kertas] GAGAL MULAI, website tetap jalan tanpa bot:', (e && e.stack) || e);
   pushDiag('bot kertas gagal mulai: ' + String(e && e.message || e).slice(0, 200));
@@ -5118,6 +5140,16 @@ function recordAuthFailure(ip, now) {
 /* RAK 02 — KEAMANAN SERVER (header/CSP/HSTS) */
 // Header keamanan dasar untuk SEMUA respons (halaman, API, SSE, 401, 404).
 // Terminal tidak memakai kamera/mikrofon/lokasi/pembayaran, jadi dimatikan.
+// Perluasan Permissions-Policy (12 Des 2026, MDN/OWASP): fitur berdaya
+// yang tidak pernah dipakai terminal ikut dimatikan di tingkat browser —
+// perangkat keras (usb/serial/hid/bluetooth/midi), tangkap layar
+// (display-capture), sensor gerak (accelerometer/gyroscope/magnetometer),
+// dan pelacakan topik iklan (browsing-topics) — supaya skrip sisipan atau
+// bingkai asing tidak bisa memintanya atas nama origin ini. Terverifikasi
+// grep index.html: tidak ada pemakaian satu pun, tidak ada iframe.
+// SENGAJA tidak disentuh: fullscreen, screen-wake-lock, clipboard,
+// autoplay, dan publickey-credentials (passkey) — bisa dibutuhkan fitur
+// terminal/login kelak; mematikannya justru merusak.
 // CSP bertahap (11 Des 2026): kebijakan kandidat dikirim sebagai
 // Content-Security-Policy-Report-Only — browser MELAPORKAN pelanggaran ke
 // /api/csp-report TANPA memblokir apa pun, jadi streaming/chart/menu tidak
@@ -5169,7 +5201,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
