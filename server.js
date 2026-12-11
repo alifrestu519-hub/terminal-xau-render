@@ -3690,6 +3690,7 @@ const MEREK_TIPE = {
   'favikon-orca-32.png': 'image/png', 'ikon-orca-180.png': 'image/png',
   'ikon-orca-192.png': 'image/png', 'ikon-orca-512.png': 'image/png',
   'ikon-orca-maskable-192.png': 'image/png', 'ikon-orca-maskable-512.png': 'image/png',
+  'tangkapan-login-780.png': 'image/png',
   'geist.woff2': 'font/woff2', 'geist-mono.woff2': 'font/woff2',
 };
 const asetMemori = new Map();
