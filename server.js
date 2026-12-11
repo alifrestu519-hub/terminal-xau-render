@@ -4172,6 +4172,7 @@ function tanganiUndanganPemilik(req, res, url) {
    rute pemilik tetap pemilik saja, tamu/tanpa sesi tidak melihat
    apa pun, termasuk saat botnya mati. */
 const RUTE_BOT_KERTAS = ['/pemilik', '/api/pemilik/bot', '/api/pemilik/bot/grafik',
+  '/api/pemilik/bot/hidup', /* RAK 28f: SSE tick hidup pemilik; bot mati = 503 pemilik / 404 tamu, sama seperti rute bot lain */
   '/api/pemilik/bot/saklar', '/api/pemilik/bot/evaluasi'];
 let botKertas;
 try {

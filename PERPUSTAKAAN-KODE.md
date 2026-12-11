@@ -38,6 +38,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | tekanan pasar / funding / open interest / OI / long short / pedagang besar / tembok order / sesak sebelah mana | RAK 27 | `RAK 27`, `pageTekanan`, `/api/tekanan`, `tekIsi`, `panelSesak`, `tekRingkasFutures`, `tekRingkasPosisi` |
 | semua bursa / Binance / Bybit / Bitget / Hyperliquid / Deribit / gabungan OI / bursa mati | RAK 27b | `RAK 27b`, `bursa[]`, `gabungan`, panel Semua Bursa |
 | ruang pemilik / bot kertas / $10 ke $20 / rapor zona / akurat meleset / SL terlalu sempit / TP terlalu jauh | RAK 28 | `RAK 28`, `bot-kertas.js`, `/pemilik`, `/api/pemilik/bot`, `rgjMenuPemilik` |
+| ruang pemilik lambat / PnL lambat / harga naik turun lambat / candle berjalan pemilik / ekuitas hidup | RAK 28f | `RAK 28f`, `/api/pemilik/bot/hidup`, `potretHidup`, `pnlJalanPosisi`, `masukkanTickJalan` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -1024,6 +1025,81 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
      ketahuan dan kembali versi sehat itu murah.
 - Perintah: "bagus, aturan tetap".
 
+
+### RAK 28f — Ruang Pemilik secepat tick (11 Des 2026 23.26 WIB, Restu: gerak nya masih sangat lambat, PnL dan naik turun harganya)
+- Sebelumnya: laporan penuh tiap 5 detik, grafik 15 detik candle
+  tertutup saja, garis harga dari tick laporan 5 detik. Kini SSE
+  khusus pemilik `GET /api/pemilik/bot/hidup` mendorong payload
+  kecil yang dihitung SERVER: tick efektif+mentah+receivedAt+segar,
+  per posisi {hargaKini, PnL jalan, R}, PnL jalan total, ekuitas
+  realisasi + ekuitas hidup, tanda tangan keadaan (putaran,
+  hidup/selesai, id posisi terbuka, entryTotal, jumlah tertutup),
+  waktu server. Rumus PnL jalan DIEKSTRAK jadi satu `pnlJalanPosisi`
+  yang dipakai `laporan()` DAN `potretHidup` — tidak ada rumus ganda.
+- Dorong hanya saat tick berubah (receivedAt/bid/ask mentah) atau
+  tanda tangan berubah. Satu interval bersama ±50 ms HANYA selama
+  ada klien tersambung (berhenti saat klien terakhir putus, unref,
+  galat ditangkap sendiri), heartbeat komentar ±25 detik, maks 8
+  klien (ke-9 429), header sama /events (no-store, X-Accel-Buffering
+  no). Jalur tick Beranda TIDAK disentuh: tidak ada hook ke
+  acceptPrice/broadcast, bot hanya membaca ulang deps.tick().
+  Rute baru masuk RUTE_BOT_KERTAS server.js: bot mati = 503 pemilik /
+  404 tamu, tanpa sesi 401, pagar pisah RAK 28e utuh.
+- Halaman: EventSource, per tick hanya simpul ber-id/data-atribut
+  (#hidup-tick + label basi, #hidup-ekuitas, harga kini + PnL/R tiap
+  posisi, hitungan kepala panel posisi), BUKAN render() penuh. Warna
+  ikut tanda. Ekuitas besar tetap REALISASI berlabel; baris baru
+  "Ekuitas hidup $X = Y USC (realisasi ± PnL jalan, belum terkunci)";
+  tanpa posisi harga tetap bergerak + PnL jalan $0; tanpa tick PnL
+  null berlabel, tidak dikarang. Tick yang menua di layar (sumber
+  diam) dilabeli basi lagi dari jam server payload (pagar 30 dtk
+  yang sama); sambungan putus berlabel merah, tidak beku terlihat
+  segar. Sesudah render() penuh angka hidup terakhir diterapkan lagi.
+- Candle berjalan grafik pemilik (pola ember RAK 03b skala kecil):
+  dari tick SSE (mid), ember berjangkar waktu buka candle terakhir
+  sumber per TF (M1 60 dtk, M5 300 dtk; jangkar kedua TF dimuat sejak
+  awal dari cache bot), tick tua ditolak, gap = satu candle baru tanpa
+  karangan, digambar lebih terang + sumbu/tepi putus-putus + legenda.
+  Candle tertutup resmi yang dimuat (15 dtk) membuang candle berjalan
+  embernya — data resmi menang. Gambar digabung maks ±20x/detik, tiap
+  tick tetap masuk H/L, tidak menggambar saat document.hidden.
+  EventSource sengaja tetap tersambung saat tersembunyi (payload kecil
+  hanya saat berubah, H/L utuh saat kembali, tanpa kedip sambung
+  ulang); yang berhenti hanya gambar canvas.
+- Laporan penuh 5 detik -> ±15 detik, tetapi SEGERA saat tanda tangan
+  keadaan SSE berubah (entry/posisi tutup/status; pagar 1 dtk +
+  antrean satu muat ulang) dan saat halaman kembali terlihat.
+- BATAS JUJUR: jeda sampai ±50 ms interval + jaringan ke HP; terukur
+  lokal 8 sampel suntik tick -> DOM berubah 17-53 ms (SSE 18-53 ms).
+  Candle berjalan hanya dari tick yang diterima halaman SEJAK DIBUKA,
+  ekor resmi menyusul saat tertutup. Tick tetap biquote secepat sumber
+  mengirim — biquote diam = harga diam, itu sumbernya bukan halaman,
+  dan tidak ada gerak karangan. TP/SL bot sendiri tetap dipantau
+  pantauTick 250 ms di server, TIDAK berubah; strategi, gerbang,
+  ukuran, spread, entry tidak disentuh paket ini (satu perubahan
+  besar sekali naik, aturan tetap RAK 28e).
+- Berkas: `bot-kertas.js` penanda `RAK 28f` (server: tickPublik,
+  pnlJalanPosisi, tandaKeadaan, potretHidup, tanganiHidup; halaman:
+  mulaiHidup, terapkanHidup, masukkanTickJalan, mintaGambarGrafik);
+  `server.js` satu baris rute di RUTE_BOT_KERTAS saja; index.html
+  tidak disentuh.
+- Jangan disentuh: rumus PnL satu fungsi (jangan salin ke halaman),
+  pagar pemilik/404 tamu, interval hanya selama ada klien, label
+  basi/putus, data resmi menang atas candle berjalan.
+- Uji: `~/workspace/tools/playwright-shots/uji-pemilik-hidup-28f.mjs`
+  38/38 (keadaan produksi cent-2000-mt5 M1 long + M5 short terbuka +
+  tertutup + arsip; jeda terukur; PnL DOM = server persis; ekuitas
+  hidup = realisasi + PnL; tick diam nol dorongan; render tidak
+  mundur; tanda tangan -> laporan segera; basi; tanpa posisi; putus
+  berlabel + sambung ulang; interval berhenti; 429 klien ke-9; candle
+  H/L/C, tick tua, gap, resmi menggantikan lewat interval 15 dtk
+  sungguhan, M5; server.js sungguhan volume simulasi + login + bot
+  otomatis, tamu 404, tanpa sesi 401, /events jalan; bot diledakkan
+  saat dimuat = website naik, hidup 503/404). Uji lama: unit bot
+  21/21, pemilik lipat 58/58. Tangkapan `uji/rak28f-pemilik-*.png`
+  diperiksa mata.
+- Perintah Restu: "gerak nya masih sangat lambat", "pnl dan naik
+  turun harga nya".
 
 ## Aturan menambah rak baru
 

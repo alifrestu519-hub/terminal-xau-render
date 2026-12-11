@@ -902,6 +902,126 @@ function buatBotKertas(deps) {
     } finally { evaluasiJalan = false; }
   }
 
+  /* ---------- RAK 28f: tick hidup Ruang Pemilik ----------
+     Restu 11 Des 2026 23.26 WIB: "Gerak nya masih sangat lambat ya
+     kawan pnl dan naik turun harga nya" — halaman dulu muat ulang
+     laporan penuh tiap 5 detik. Kini payload KECIL didorong SSE
+     khusus pemilik secepat tick berubah. Rumus PnL jalan SATU fungsi
+     ini, dipakai laporan() DAN potret hidup, supaya angka cepat dan
+     angka laporan tidak pernah bisa meleset satu sama lain.
+     Strategi/gerbang/ukuran/spread TIDAK disentuh paket ini; TP/SL
+     bot sendiri tetap dipantau pantauTick 250 ms seperti semula.
+     Jalur tick Beranda (/events, broadcast di server.js) juga tidak
+     disentuh: di sini hanya deps.tick() yang dibaca ulang. */
+  function tickPublik(t) {
+    return t ? { bid: t.bid, ask: t.ask, spread: bulat(t.spread, 4), mid: t.mid,
+      bidMentah: t.bidMentah, askMentah: t.askMentah, spreadMentah: bulat(t.spreadMentah, 4),
+      lantaiDipakai: !!t.lantaiDipakai, receivedAt: t.receivedAt, segar: t.segar, source: t.source || '' } : null;
+  }
+  function pnlJalanPosisi(p, t) {
+    let pnlJalan = null, hargaKini = null;
+    if (t) {
+      hargaKini = p.sisi === 'long' ? t.bid : t.ask;
+      const keluar = p.sisi === 'long' ? hargaKini - SELISIH_PER_ONS : hargaKini + SELISIH_PER_ONS;
+      pnlJalan = bulat((p.sisi === 'long' ? keluar - p.entry : p.entry - keluar) * p.ons
+        - p.komisiEntry - (KOMISI_PERSEN / 100) * keluar * p.ons, 4);
+    }
+    return { hargaKini, pnlJalan,
+      rJalan: pnlJalan != null && p.risikoDolar > 0 ? bulat(pnlJalan / p.risikoDolar, 3) : null };
+  }
+  /* Tanda tangan keadaan: berubah persis saat halaman wajib muat
+     laporan penuh (entry baru, posisi tutup, saklar/status, putaran
+     baru). Harga bergerak saja TIDAK mengubahnya. */
+  function tandaKeadaan() {
+    return [state.putaran.nomor, state.hidup ? 1 : 0,
+      state.putaran.selesai ? state.putaran.selesai.jenis : '',
+      state.posisi.map((p) => p.id).join(','),
+      state.entryTotal.M1, state.entryTotal.M5, state.tertutup.length].join('|');
+  }
+  function potretHidup(now) {
+    now = now || Date.now();
+    const t = tickSegar(now);
+    const posisi = state.posisi.map((p) => Object.assign(
+      { id: p.id, tf: p.tf, sisi: p.sisi }, pnlJalanPosisi(p, t)));
+    /* Tanpa tick PnL posisi tidak dikarang (null); tanpa posisi PnL
+       jalan memang $0 dan ekuitas hidup = realisasi. */
+    const pnlJalanTotal = posisi.length && posisi.some((p) => p.pnlJalan == null) ? null
+      : bulat(posisi.reduce((a, p) => a + p.pnlJalan, 0), 4);
+    const ekuitasRealisasi = bulat(state.ekuitas, 4);
+    return { ok: true, waktuServer: now, tanda: tandaKeadaan(), tick: tickPublik(t),
+      posisi, pnlJalanTotal, ekuitasRealisasi,
+      ekuitasHidup: pnlJalanTotal == null ? null : bulat(ekuitasRealisasi + pnlJalanTotal, 4) };
+  }
+  /* Satu interval bersama +-50 ms HANYA selama ada klien SSE pemilik
+     tersambung (berhenti saat klien terakhir putus, unref, galat
+     ditangkap sendiri). Dorong hanya saat tick berubah
+     (receivedAt/bid/ask mentah) atau tanda tangan keadaan berubah —
+     tick diam = tidak ada lalu lintas selain heartbeat +-25 detik,
+     dan harga tidak digerakkan karangan. Jeda jujurnya: sampai
+     +-50 ms interval ini + jaringan; secepat sumber biquote
+     mengirim, bukan lebih cepat dari sumbernya. */
+  const klienHidup = new Set();
+  let intervalHidup = null, kunciHidupTerakhir = null, heartbeatHidupAt = 0;
+  function kunciHidup(j) {
+    const t = j.tick;
+    return (t ? [t.receivedAt, t.bidMentah, t.askMentah].join('|') : 'tanpa-tick') + '#' + j.tanda;
+  }
+  function kirimHidup(teks) {
+    for (const res of [...klienHidup]) {
+      try { res.write(teks); } catch (_) { klienHidup.delete(res); }
+    }
+    if (!klienHidup.size) berhentiIntervalHidup();
+  }
+  function berhentiIntervalHidup() {
+    if (intervalHidup) { clearInterval(intervalHidup); intervalHidup = null; }
+    kunciHidupTerakhir = null;
+  }
+  function denyutHidup() {
+    try {
+      const now = Date.now();
+      const j = potretHidup(now), kunci = kunciHidup(j);
+      if (kunci !== kunciHidupTerakhir) {
+        kunciHidupTerakhir = kunci; heartbeatHidupAt = now;
+        kirimHidup('data: ' + JSON.stringify(j) + '\n\n');
+      } else if (now - heartbeatHidupAt >= 25000) {
+        heartbeatHidupAt = now;
+        kirimHidup(': ping\n\n');
+      }
+    } catch (e) { console.log('[bot-kertas] denyut hidup:', e && e.message); }
+  }
+  function tanganiHidup(req, res) {
+    if (klienHidup.size >= 8) { /* ruang satu orang; pagar wajar */
+      res.setHeader('Retry-After', '30');
+      deps.sendJson(res, 429, { ok: false, error: 'terlalu banyak sambungan hidup Ruang Pemilik' });
+      return true;
+    }
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    const pertama = !klienHidup.size;
+    klienHidup.add(res);
+    const j = potretHidup(Date.now());
+    /* Klien pertama menetapkan kunci (potret awalnya sudah terkirim);
+       klien berikutnya TIDAK menyentuh kunci, supaya tick yang baru
+       berubah tetap didorong ke klien yang sudah tersambung. */
+    if (pertama) { kunciHidupTerakhir = kunciHidup(j); heartbeatHidupAt = Date.now(); }
+    try { res.write('data: ' + JSON.stringify(j) + '\n\n'); } catch (_) {}
+    if (!intervalHidup) {
+      intervalHidup = setInterval(denyutHidup, 50);
+      if (intervalHidup.unref) intervalHidup.unref();
+    }
+    const bersih = () => {
+      klienHidup.delete(res);
+      if (!klienHidup.size) berhentiIntervalHidup();
+    };
+    req.on('close', bersih);
+    res.on('close', bersih);
+    return true;
+  }
+
   /* ---------- laporan / API ---------- */
   function laporan(now) {
     now = now || Date.now();
@@ -926,17 +1046,7 @@ function buatBotKertas(deps) {
     const urutPnl = state.tertutup.slice().sort((a, b) => b.pnl - a.pnl);
     const potret = (p) => p ? { kapan: p.tutupWib, tf: p.tf, sisi: p.sisi, jenisZona: p.jenisZona, sentuhan: p.sentuhan,
       sebabTutup: p.sebabTutup, r: p.r, pnl: p.pnl, entry: bulat(p.entry, 2), hargaKeluar: bulat(p.hargaKeluar, 2) } : null;
-    const posisiJalan = state.posisi.map((p) => {
-      let pnlJalan = null, hargaKini = null;
-      if (t) {
-        hargaKini = p.sisi === 'long' ? t.bid : t.ask;
-        const keluar = p.sisi === 'long' ? hargaKini - SELISIH_PER_ONS : hargaKini + SELISIH_PER_ONS;
-        pnlJalan = bulat((p.sisi === 'long' ? keluar - p.entry : p.entry - keluar) * p.ons
-          - p.komisiEntry - (KOMISI_PERSEN / 100) * keluar * p.ons, 4);
-      }
-      return Object.assign({}, p, { hargaKini, pnlJalan,
-        rJalan: pnlJalan != null && p.risikoDolar > 0 ? bulat(pnlJalan / p.risikoDolar, 3) : null });
-    });
+    const posisiJalan = state.posisi.map((p) => Object.assign({}, p, pnlJalanPosisi(p, t)));
     const terakhir = state.tertutup[state.tertutup.length - 1] || null;
     /* Ringkasan harian WIB (11 Des 2026, Restu: laporan lengkap tanpa
        celah) — dihitung dari semua posisi putaran ini, bukan potongan
@@ -962,9 +1072,8 @@ function buatBotKertas(deps) {
       status: state.putaran.selesai ? state.putaran.selesai.jenis : state.hidup ? 'jalan otomatis' : 'berhenti (saklar Restu)',
       pagarAktif: pagarAktif(now), kalenderGalat: state.kalenderGalat, galat: state.galat,
       evaluasiTerakhir: state.evaluasiTerakhir,
-      tick: t ? { bid: t.bid, ask: t.ask, spread: bulat(t.spread, 4), mid: t.mid,
-        bidMentah: t.bidMentah, askMentah: t.askMentah, spreadMentah: bulat(t.spreadMentah, 4),
-        lantaiDipakai: !!t.lantaiDipakai, receivedAt: t.receivedAt, segar: t.segar, source: t.source || '' } : null,
+      tick: tickPublik(t),
+      tandaKeadaan: tandaKeadaan(),
       putaran: { nomor: state.putaran.nomor, mulaiAt: state.putaran.mulaiAt, mulaiWib: jamWib(state.putaran.mulaiAt),
         sudahBerjalanMs: (state.putaran.selesai ? state.putaran.selesai.at : now) - state.putaran.mulaiAt,
         selesai: state.putaran.selesai },
@@ -1101,6 +1210,11 @@ main{max-width:1180px}
 @media(min-width:760px){#grafik-bot{height:440px}}
 .legenda{display:flex;gap:14px;flex-wrap:wrap;color:#AEAEB2;font-size:12.5px;margin-top:8px}
 .legenda i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* RAK 28f: baris hidup secepat tick (angka tabular supaya tidak menari) */
+.hidup-ekuitas{font-family:'Geist Mono',monospace;font-variant-numeric:tabular-nums;font-size:15.5px;line-height:1.55;margin:6px 0 0;overflow-wrap:anywhere}
+.hidup-ekuitas small{display:block;color:#AEAEB2;font-family:Geist,system-ui,sans-serif;font-size:12.5px}
+#hidup-tick{font-variant-numeric:tabular-nums}
+.hidup-putus{color:#FF453A;font-weight:800}
 </style>
 <script>
 (function(){
@@ -1262,20 +1376,159 @@ function isiUkuran(d){
   +'<p class="kecil2"><b>Target 2.000 USC:</b> untung $10 di 0,1 ons = <b>$'+n(r.gerakBersihKeTarget,0)+' gerak harga bersih kumulatif</b> sesudah biaya (di 0,01 lot $1.000 gerak, di 0,05 lot $200). Dalam R tergantung SL-nya: risiko khas M1 ±45 USC berarti ±22R bersih, khas M5 ±85 USC berarti ±12R — lebih cepat sampai, dan sama cepatnya turun. Tidak ada klaim profit.</p>';
 }
 
+/* RAK 28f — HIDUP SECEPAT TICK (11 Des 2026 23.26 WIB, Restu: gerak
+   nya masih sangat lambat, PnL dan naik turun harganya). SSE khusus
+   pemilik /api/pemilik/bot/hidup mendorong payload kecil yang
+   dihitung SERVER dengan rumus PnL yang sama dengan laporan; di sini
+   hanya simpul ber-id/data-atribut yang diperbarui per tick, BUKAN
+   render() penuh. Laporan penuh kini +-15 detik, tetapi segera saat
+   tanda tangan keadaan berubah (entry/posisi tutup/status) dan saat
+   halaman kembali terlihat. Angka tidak pernah digerakkan karangan:
+   tick basi tetap berlabel basi, sumber diam = harga diam. */
+var hidupTerakhir=null, hidupDiterimaAt=0, hidupSambungan=null; /* null=menyambung */
+function teksTick(t,segar){
+ if(!t)return 'tick belum ada';
+ return 'Bid '+n(t.bid)+' · Ask '+n(t.ask)+' · spread efektif '+n(t.spread,3)
+  +(t.spreadMentah!=null?' (biquote mentah '+n(t.spreadMentah,3)+(t.lantaiDipakai?', lantai MT5 dipakai':'')+')':'')
+  +(segar?'':' · <b class="merah">tick basi</b>');
+}
+function teksEkuitasHidup(realisasi,pnlTotal,ekuitasHidup,jumlahPosisi){
+ if(!jumlahPosisi)return 'Ekuitas hidup <b>'+u(realisasi,4)+'</b> = '+n(realisasi*100,2)+' USC'
+  +'<small>tidak ada posisi terbuka · PnL jalan $0 · harga di atas tetap bergerak secepat tick sumber</small>';
+ if(pnlTotal==null||ekuitasHidup==null)return 'Ekuitas hidup belum bisa dihitung — tick belum ada, angka tidak dikarang.';
+ return 'Ekuitas hidup <b class="'+warna(pnlTotal)+'">'+u(ekuitasHidup,4)+'</b> = '+n(ekuitasHidup*100,2)+' USC'
+  +'<small>realisasi '+u(realisasi,4)+' '+(pnlTotal<0?'−':'+')+' PnL jalan <b class="'+warna(pnlTotal)+'">'+u(Math.abs(pnlTotal),4)+'</b> · '+jumlahPosisi+' posisi terbuka · secepat tick, belum terkunci sampai posisi tutup</small>';
+}
+function segarkanLabelSambungan(){
+ var e=document.getElementById('hidup-sambungan'); if(!e)return;
+ e.className=hidupSambungan===false?'hidup-putus':'';
+ e.textContent=hidupSambungan===false?' · sambungan hidup putus, menyambung ulang…'
+  :hidupSambungan===null?' · menyambung harga hidup…':'';
+}
+/* Tick yang segar saat didorong bisa menua di layar bila sumber diam
+   (server hanya mendorong saat berubah): label basi dihitung ulang
+   dari jam server payload + waktu berjalan di halaman, pagar 30
+   detik yang sama dengan server. Beku tidak pernah terlihat segar. */
+function tickMasihSegar(){
+ var j=hidupTerakhir; if(!j||!j.tick)return false;
+ var jamServerKini=j.waktuServer+(Date.now()-hidupDiterimaAt);
+ return !!j.tick.segar&&jamServerKini-j.tick.receivedAt<=30000;
+}
+function terapkanHidup(){
+ segarkanLabelSambungan();
+ var j=hidupTerakhir; if(!j)return;
+ var e=document.getElementById('hidup-tick');
+ if(e)e.innerHTML=teksTick(j.tick,tickMasihSegar());
+ e=document.getElementById('hidup-ekuitas');
+ if(e)e.innerHTML=teksEkuitasHidup(j.ekuitasRealisasi,j.pnlJalanTotal,j.ekuitasHidup,(j.posisi||[]).length);
+ (j.posisi||[]).forEach(function(p){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-hidup-harga]'),function(x){
+   if(x.getAttribute('data-hidup-harga')===String(p.id))x.textContent=n(p.hargaKini);});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-hidup-pnl]'),function(x){
+   if(x.getAttribute('data-hidup-pnl')!==String(p.id))return;
+   x.className=warna(p.pnlJalan);
+   x.innerHTML=p.pnlJalan==null?'—':u(p.pnlJalan,4)+'<br><small>'+tanda(p.rJalan,3)+'R</small>';});
+ });
+ var kepala=document.querySelector('[data-lipat="posisi"] .lipat-hitung');
+ if(kepala&&data)kepala.textContent=(j.posisi||[]).length+' terbuka'
+  +((j.posisi||[]).length&&j.pnlJalanTotal!=null?' · '+u(j.pnlJalanTotal,4):'');
+}
+setInterval(function(){
+ if(!hidupTerakhir)return;
+ var e=document.getElementById('hidup-tick');
+ if(e)e.innerHTML=teksTick(hidupTerakhir.tick,tickMasihSegar());
+},1000);
+/* Candle berjalan dari tick SSE (pola ember RAK 03b Beranda, skala
+   kecil): ember berjangkar waktu buka candle terakhir sumber per TF,
+   tick tua ditolak, gap = satu candle baru tanpa karangan di tengah,
+   data resmi menang saat candle tertutupnya dimuat. Kejujuran:
+   candle ini hanya dari tick yang diterima halaman SEJAK DIBUKA —
+   ekor sebelum halaman dibuka tidak ada, candle resmi menyusul saat
+   tertutup. Kedua TF diisi tiap tick supaya ganti TF tidak bolong. */
+var candleJalan={M1:[],M5:[]}, candleTickTerakhirAt=0;
+function saringCandleJalan(tf){
+ var g=grafikData[tf], bars=(g&&g.bars)||[], akhir=bars[bars.length-1];
+ if(!akhir)return;
+ var langkah=tf==='M5'?300000:60000;
+ candleJalan[tf]=candleJalan[tf].filter(function(c){
+  return c.t>akhir.t&&(c.t-akhir.t)%langkah===0;});
+}
+function masukkanTickJalan(t){
+ if(!t||!isFinite(t.mid)||!isFinite(t.receivedAt)||t.receivedAt<=0)return;
+ if(t.receivedAt<candleTickTerakhirAt)return; /* tick tua: jangan mundurkan candle */
+ candleTickTerakhirAt=t.receivedAt;
+ ['M1','M5'].forEach(function(tf){
+  var langkah=tf==='M5'?300000:60000;
+  saringCandleJalan(tf);
+  var bars=(grafikData[tf]&&grafikData[tf].bars)||[], resmi=bars[bars.length-1];
+  if(resmi&&t.receivedAt<resmi.t+langkah)return; /* ember itu sudah tertutup resmi */
+  var daftar=candleJalan[tf], acuan=daftar[daftar.length-1]||resmi;
+  if(!acuan){
+   daftar.push({t:Math.floor(t.receivedAt/langkah)*langkah,o:t.mid,h:t.mid,l:t.mid,c:t.mid,jalan:true});
+   return;
+  }
+  if(t.receivedAt<acuan.t)return;
+  var ember=acuan.t+Math.floor((t.receivedAt-acuan.t)/langkah)*langkah;
+  var akhir=daftar[daftar.length-1];
+  if(akhir&&ember===akhir.t){
+   akhir.h=Math.max(akhir.h,t.mid); akhir.l=Math.min(akhir.l,t.mid); akhir.c=t.mid;
+  }else if(!akhir||ember>akhir.t){
+   daftar.push({t:ember,o:t.mid,h:t.mid,l:t.mid,c:t.mid,jalan:true});
+   if(daftar.length>160)candleJalan[tf]=daftar.slice(-160);
+  }
+ });
+}
+/* Gambar digabung maks +-20x/detik (tiap tick tetap masuk H/L di atas,
+   jadi ekor tidak hilang); tidak menggambar saat halaman tersembunyi. */
+var gambarTerakhirAt=0, gambarTimer=null;
+function mintaGambarGrafik(){
+ if(document.hidden||gambarTimer)return;
+ var sisa=50-(Date.now()-gambarTerakhirAt);
+ if(sisa<=0){gambarTerakhirAt=Date.now();gambarGrafik();return;}
+ gambarTimer=setTimeout(function(){gambarTimer=null;
+  if(document.hidden)return; gambarTerakhirAt=Date.now(); gambarGrafik();},sisa);
+}
+var muatSegeraAt=0;
+function mulaiHidup(){
+ if(!window.EventSource)return;
+ var es=new EventSource('/api/pemilik/bot/hidup');
+ es.onopen=function(){hidupSambungan=true;segarkanLabelSambungan();};
+ es.onerror=function(){hidupSambungan=false;segarkanLabelSambungan();};
+ es.onmessage=function(ev){
+  var j; try{j=JSON.parse(ev.data);}catch(e){return;}
+  if(!j||!j.ok)return;
+  hidupTerakhir=j; hidupDiterimaAt=Date.now(); hidupSambungan=true;
+  masukkanTickJalan(j.tick);
+  terapkanHidup();
+  mintaGambarGrafik();
+  /* Keadaan berubah (entry/tutup/status): laporan penuh segera,
+     berpagar 1 detik supaya galat muat tidak jadi badai permintaan. */
+  if(data&&j.tanda!==data.tandaKeadaan&&Date.now()-muatSegeraAt>1000){
+   muatSegeraAt=Date.now(); muat();
+  }
+ };
+}
+/* EventSource SENGAJA tetap tersambung saat halaman disembunyikan:
+   payload-nya kecil dan hanya saat tick berubah, H/L candle berjalan
+   tetap utuh saat Restu kembali, dan tidak ada kedip sambung-ulang
+   yang membingungkan. Yang dihentikan saat tersembunyi hanya gambar
+   canvas (bagian mahalnya); sambung ulang otomatis EventSource apa
+   adanya bila jaringan putus, berlabel di layar. */
+
 /* Grafik utama Ruang Pemilik (11 Des 2026, Restu: tambahkan chart
    utama beserta zona hijau merah TP SL biar aku bisa lihat juga).
    Canvas ringan sendiri: candle TERTUTUP persis yang dinilai bot
-   (rute pemilik ber-cache, dimuat 15 detik sekali), harga hidup dari
-   tick laporan 5 detik, zona+entry/TP/SL rencana dan posisi jalur
+   (rute pemilik ber-cache, dimuat 15 detik sekali) + candle berjalan
+   dan harga hidup dari tick SSE RAK 28f, zona+entry/TP/SL rencana dan posisi jalur
    terpilih. Skala menampung level yang wajar; yang jauh jadi penanda
    tepi, bukan memeras candle jadi garis. */
 var grafikTf='M1', grafikData={M1:null,M5:null}, grafikAt={M1:0,M5:0};
 try{grafikTf=localStorage.getItem('rgj-pemilik-grafik-tf')==='M5'?'M5':'M1';}catch(e){}
-function muatGrafik(){
- var tf=grafikTf;
+function muatGrafik(tfPilihan){
+ var tf=tfPilihan||grafikTf;
  fetch('/api/pemilik/bot/grafik?tf='+tf,{headers:{'Accept':'application/json'}})
   .then(function(r){return r.json();})
-  .then(function(j){if(j&&j.bars){grafikData[tf]=j;grafikAt[tf]=Date.now();gambarGrafik();}})
+  .then(function(j){if(j&&j.bars){grafikData[tf]=j;grafikAt[tf]=Date.now();saringCandleJalan(tf);gambarGrafik();}})
   .catch(function(){});
 }
 function gambarGrafik(){
@@ -1287,14 +1540,17 @@ function gambarGrafik(){
  var x=cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0);
  x.fillStyle='#000'; x.fillRect(0,0,W,H);
  var ket=document.getElementById('grafik-ket');
- var semua=(g&&g.bars)||[];
+ var tick=hidupTerakhir?hidupTerakhir.tick:d.tick;
+ saringCandleJalan(tf);
+ var resmi=(g&&g.bars)||[];
+ var semua=resmi.concat(candleJalan[tf]);
  var kanan=64,bawah=24,atas=10,kiri=6, lebarPlot=W-kiri-kanan, tinggiPlot=H-atas-bawah;
  var muat=Math.max(36,Math.min(150,Math.floor(lebarPlot/7)));
  var bars=semua.slice(-muat);
  if(bars.length<2){
   x.fillStyle='#AEAEB2'; x.font='600 14px Geist,system-ui,sans-serif'; x.textAlign='center';
   x.fillText(g?'Candle tertutup '+tf+' belum cukup dari sumber bot.':'Memuat candle '+tf+' dari cache bot…',W/2,H/2);
-  window.__rgjGrafik={tf:tf,candle:bars.length,zona:0,garis:[],tepi:0};
+  window.__rgjGrafik={tf:tf,candle:bars.length,tertutup:0,candleJalan:[],zona:0,garis:[],tepi:0};
   if(ket)ket.textContent='Candle tertutup yang sama dengan yang dinilai bot; tidak ada harga karangan.';
   return;
  }
@@ -1305,7 +1561,7 @@ function gambarGrafik(){
   butir.push({jenis:'RENCANA',sisi:r.sisi,zonaA:r.zonaA,zonaB:r.zonaB,entry:r.entry,tp:r.tp,sl:r.sl});});
  var lo=Math.min.apply(null,bars.map(function(c){return c.l;}));
  var hi=Math.max.apply(null,bars.map(function(c){return c.h;}));
- if(d.tick){lo=Math.min(lo,d.tick.mid);hi=Math.max(hi,d.tick.mid);}
+ if(tick){lo=Math.min(lo,tick.mid);hi=Math.max(hi,tick.mid);}
  var rentangCandle=Math.max(hi-lo,0.01), garis=[];
  butir.forEach(function(b){
   var panah=b.sisi==='long'?'▲ long':'▼ short';
@@ -1348,12 +1604,20 @@ function gambarGrafik(){
  });
  var langkah=lebarPlot/bars.length, badan=Math.max(2,Math.min(11,langkah*0.66));
  bars.forEach(function(c,i){
-  var cx=kiri+langkah*(i+0.5), naik=c.c>=c.o, warna=naik?'#30D158':'#FF453A';
-  x.strokeStyle=warna; x.setLineDash([]); x.beginPath();
+  var cx=kiri+langkah*(i+0.5), naik=c.c>=c.o;
+  /* Candle berjalan RAK 28f: lebih terang + sumbu dan tepi badan
+     putus-putus, supaya tidak pernah disangka candle tertutup resmi. */
+  var warna=c.jalan?(naik?'#7DFFA8':'#FF8A80'):(naik?'#30D158':'#FF453A');
+  x.strokeStyle=warna; x.setLineDash(c.jalan?[3,2]:[]); x.beginPath();
   x.moveTo(cx,Y(c.h)); x.lineTo(cx,Y(c.l)); x.stroke();
   x.fillStyle=warna;
   var y1=Y(Math.max(c.o,c.c)), y2=Y(Math.min(c.o,c.c));
   x.fillRect(cx-badan/2,y1,badan,Math.max(1.5,y2-y1));
+  if(c.jalan){
+   x.strokeStyle='#FFFFFF'; x.setLineDash([3,2]); x.lineWidth=1.2;
+   x.strokeRect(cx-badan/2-1.5,y1-1.5,badan+3,Math.max(1.5,y2-y1)+3);
+   x.lineWidth=1; x.setLineDash([]);
+  }
  });
  x.fillStyle='#8E8E93'; x.textAlign='center'; x.font='600 10.5px "Geist Mono",monospace';
  [0,0.33,0.66,0.99].forEach(function(f){
@@ -1381,20 +1645,24 @@ function gambarGrafik(){
   x.fillStyle='rgba(0,0,0,.82)'; x.fillRect(kiri+4,y-8,Math.min(w,lebarPlot-8),16);
   x.fillStyle=l.warna; x.fillText(l.teks,kiri+10,y+4,lebarPlot-16);
  });
- if(d.tick&&d.tick.mid>=lo&&d.tick.mid<=hi){
-  var ym=Y(d.tick.mid);
+ if(tick&&tick.mid>=lo&&tick.mid<=hi){
+  var ym=Y(tick.mid);
   x.strokeStyle='rgba(255,255,255,.85)'; x.setLineDash([2,3]); x.beginPath();
   x.moveTo(kiri,ym); x.lineTo(kiri+lebarPlot,ym); x.stroke(); x.setLineDash([]);
   x.fillStyle='#FFFFFF'; x.fillRect(kiri+lebarPlot+2,ym-9,kanan-4,18);
   x.fillStyle='#000'; x.font='800 11px "Geist Mono",monospace';
-  x.fillText(n(d.tick.mid),kiri+lebarPlot+6,ym+4);
+  x.fillText(n(tick.mid),kiri+lebarPlot+6,ym+4);
  }
- window.__rgjGrafik={tf:tf,candle:bars.length,zona:zonaDigambar,
+ var jalanTampil=bars.filter(function(c){return c.jalan;});
+ window.__rgjGrafik={tf:tf,candle:bars.length,tertutup:bars.length-jalanTampil.length,
+  candleJalan:jalanTampil.map(function(c){return {t:c.t,o:c.o,h:c.h,l:c.l,c:c.c};}),
+  tickMid:tick?tick.mid:null,zona:zonaDigambar,
   garis:garis.map(function(l){return l.teks;}),tepi:tepi.length,lo:lo,hi:hi,
   posisi:butir.filter(function(b){return b.jenis==='POSISI';}).length,
   rencana:butir.filter(function(b){return b.jenis==='RENCANA';}).length};
- if(ket)ket.textContent=bars.length+' candle '+tf+' tertutup'+(g.sumber?' · '+g.sumber:'')
-  +' · garis putih harga tengah hidup (bid/ask efektif '+(d.tick?n(d.tick.bid)+' / '+n(d.tick.ask):'—')+')'
+ if(ket)ket.textContent=(bars.length-jalanTampil.length)+' candle '+tf+' tertutup'+(g.sumber?' · '+g.sumber:'')
+  +(jalanTampil.length?' · '+jalanTampil.length+' candle berjalan garis putus dari tick yang diterima halaman sejak dibuka (ekor resmi menyusul saat tertutup, data resmi menang)':'')
+  +' · garis putih harga tengah hidup (bid/ask efektif '+(tick?n(tick.bid)+' / '+n(tick.ask):'—')+')'
   +' · '+zonaDigambar+' zona, '+garis.length+' garis entry/TP/SL jalur ini'
   +(tepi.length?' · '+tepi.length+' level jauh jadi penanda tepi':'')
   +'. Jalur lain: ketuk '+(tf==='M1'?'M5':'M1')+'.';
@@ -1413,13 +1681,16 @@ function render(){
  else if(d.hidup)tombol='<button class="saklar berhenti" id="saklar">■ Berhenti — jangan entry baru</button><p class="kecil2">Berhenti = tidak ada sinyal/entry baru. Posisi kertas yang sudah jalan <b>tetap dipantau</b> sampai TP/SL/batas waktu supaya rapornya utuh.</p>';
  else tombol='<button class="saklar nyala" id="saklar">▶ Jalankan lagi bot kertas</button><p class="kecil2">Posisi yang masih jalan tetap dipantau selama berhenti.</p>';
  var hi=d.hariIni;
+ var pnlJalanAwal=d.posisiJalan.length&&d.posisiJalan.some(function(p){return p.pnlJalan==null;})?null
+  :Math.round(jumlah(d.posisiJalan,'pnlJalan')*10000)/10000;
  /* Yang penting selalu di atas dan tidak dilipat: ekuitas, kemajuan,
     hasil total, hasil hari ini, saklar. Paragraf panjangnya pindah ke
     panel asumsi di bawah, angkanya tidak berubah. */
  h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor,
   '<p><span class="lencana '+(d.hidup&&!selesai?'hidup':'mati')+'">'+esc(d.status.toUpperCase())+'</span> '
-  +(d.tick?'Bid '+n(d.tick.bid)+' · Ask '+n(d.tick.ask)+' · spread efektif '+n(d.tick.spread,3)+(d.tick.spreadMentah!=null?' (biquote mentah '+n(d.tick.spreadMentah,3)+(d.tick.lantaiDipakai?', lantai MT5 dipakai':'')+')':'')+(d.tick.segar?'':' · <b class="merah">tick basi</b>'):'tick belum ada')+'</p>'
-  +'<div class="ekuitas-besar">'+u(d.ekuitas)+' <small>= '+n(d.akun?d.akun.ekuitasCent:d.ekuitas*100,0)+' USC · dari 1.000 · target 2.000 USC · cent 1:2000</small></div>'
+  +'<span id="hidup-tick">'+teksTick(d.tick,!!(d.tick&&d.tick.segar))+'</span><span id="hidup-sambungan"></span></p>'
+  +'<div class="ekuitas-besar">'+u(d.ekuitas)+' <small>realisasi = '+n(d.akun?d.akun.ekuitasCent:d.ekuitas*100,0)+' USC · dari 1.000 · target 2.000 USC · cent 1:2000</small></div>'
+  +'<div class="hidup-ekuitas" id="hidup-ekuitas">'+teksEkuitasHidup(d.ekuitas,pnlJalanAwal,pnlJalanAwal==null?null:Math.round((d.ekuitas+pnlJalanAwal)*10000)/10000,d.posisiJalan.length)+'</div>'
   +'<div class="bilah" role="progressbar" aria-valuenow="'+d.kemajuanPersen+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+Math.max(0,Math.min(100,d.kemajuanPersen))+'%"></i></div>'
   +'<p class="kecil2">Kemajuan '+n(d.kemajuanPersen,1)+'% · sisa '+u(d.sisaKeTarget)+' ke target · puncak '+u(d.puncakEkuitas)+'. Ukuran dasar <b>0,10 lot cent = 0,1 ons tetap</b> (keputusan Restu; leverage 1:2000 hanya mengecilkan margin), jadi risiko ikut jarak SL: $1 jarak = 10 USC. Target butuh $100 gerak harga bersih kumulatif — bot tetap tidak memaksa entry, dan satu posisi tidak boleh melewati sisa jatah rugi harian ('+n((d.akun?d.akun.sisaJatahRugiHarian:0)*100,0)+' USC sekarang). Margin terpakai '+u(d.akun?d.akun.marginTerpakai:0,4)+' · bebas '+u(d.akun?d.akun.marginBebas:d.ekuitas,4)+' · stop-out 0%.</p>'
   +'<div class="angka">'
@@ -1434,7 +1705,7 @@ function render(){
   '<p>Gerbang RR/zona/pemicu/berita/spread tidak dilonggarkan demi banyak entry. Ini corong jujurnya, dinilai per candle tertutup baru:</p>'
   +corongBaris('Gabungan',d.corong.gabungan)+corongBaris('M1',d.corong.M1)+corongBaris('M5',d.corong.M5));
  var blokPosisi=kartuLipat('posisi',d.posisiJalan.length+' terbuka'+(d.posisiJalan.length?' · '+u(jumlah(d.posisiJalan,'pnlJalan'),4):''),true)('Posisi sedang jalan', d.posisiJalan.length?d.posisiJalan.map(function(p){
-   return '<div class="baris"><div><b>'+esc(p.tf)+' '+(p.sisi==='long'?'▲ long':'▼ short')+' · '+(p.lotCent!=null?n(p.lotCent,2)+' lot cent ('+n(p.ons,2)+' ons)':n(p.ons,4)+' ons lama')+'</b><small>entry '+n(p.entry)+' ('+(p.sisi==='long'?'ASK':'BID')+' '+n(p.entryTick)+', spread '+n(p.spreadEntry,3)+') · harga kini '+n(p.hargaKini)+' · SL '+n(p.sl)+' · TP '+n(p.tp)+' · RR nyata 1 : '+n(p.rrNyata)+'<br>zona '+esc(p.jenisZona)+' '+n(p.zonaA)+'–'+n(p.zonaB)+' · '+p.sentuhan+' sentuhan · '+(p.utama?'utama':'lawan')+' · '+esc(p.sesi)+' · dibuka '+esc(p.bukaWib)+' · batas waktu '+waktuWib(p.batasWaktuAt)+'<br>risiko '+u(p.risikoDolar,4)+' · nilai posisi '+u(p.nilaiPosisi)+(p.margin!=null?' · margin '+u(p.margin,4)+' (1:2000, efektif '+n(p.leverageEfektif,1)+'× modal)':'')+(p.pagarUkuran&&p.pagarUkuran.length?' (dipagari '+esc(p.pagarUkuran.join(', '))+')':'')+' · MFE '+n(p.mfeJarak)+' · MAE '+n(p.maeJarak)+'<br>Dasar SL: '+esc(p.dasarSL)+'<br>Dasar TP: '+esc(p.dasarTP)+'</small>'+buktiPemicu(p)+'</div><b class="'+warna(p.pnlJalan)+'">'+(p.pnlJalan==null?'—':u(p.pnlJalan,4)+'<br><small>'+tanda(p.rJalan,3)+'R</small>')+'</b></div>';
+   return '<div class="baris"><div><b>'+esc(p.tf)+' '+(p.sisi==='long'?'▲ long':'▼ short')+' · '+(p.lotCent!=null?n(p.lotCent,2)+' lot cent ('+n(p.ons,2)+' ons)':n(p.ons,4)+' ons lama')+'</b><small>entry '+n(p.entry)+' ('+(p.sisi==='long'?'ASK':'BID')+' '+n(p.entryTick)+', spread '+n(p.spreadEntry,3)+') · harga kini <span data-hidup-harga="'+esc(p.id)+'">'+n(p.hargaKini)+'</span> · SL '+n(p.sl)+' · TP '+n(p.tp)+' · RR nyata 1 : '+n(p.rrNyata)+'<br>zona '+esc(p.jenisZona)+' '+n(p.zonaA)+'–'+n(p.zonaB)+' · '+p.sentuhan+' sentuhan · '+(p.utama?'utama':'lawan')+' · '+esc(p.sesi)+' · dibuka '+esc(p.bukaWib)+' · batas waktu '+waktuWib(p.batasWaktuAt)+'<br>risiko '+u(p.risikoDolar,4)+' · nilai posisi '+u(p.nilaiPosisi)+(p.margin!=null?' · margin '+u(p.margin,4)+' (1:2000, efektif '+n(p.leverageEfektif,1)+'× modal)':'')+(p.pagarUkuran&&p.pagarUkuran.length?' (dipagari '+esc(p.pagarUkuran.join(', '))+')':'')+' · MFE '+n(p.mfeJarak)+' · MAE '+n(p.maeJarak)+'<br>Dasar SL: '+esc(p.dasarSL)+'<br>Dasar TP: '+esc(p.dasarTP)+'</small>'+buktiPemicu(p)+'</div><b data-hidup-pnl="'+esc(p.id)+'" class="'+warna(p.pnlJalan)+'">'+(p.pnlJalan==null?'—':u(p.pnlJalan,4)+'<br><small>'+tanda(p.rJalan,3)+'R</small>')+'</b></div>';
   }).join(''):'<p class="kosong">Tidak ada posisi terbuka. Bot menunggu data pemicu muncul, tidak menebak arah.</p>');
  var blokRencana=kartuLipat('rencana',d.rencanaBersenjata.length+' menunggu pemicu',false)('Rencana bersenjata — data yang ditunggu',
   d.rencanaBersenjata.length?d.rencanaBersenjata.map(function(r){
@@ -1500,7 +1771,7 @@ function render(){
  var blokGrafik='<section class="kartu sebaris"><div class="grafik-kepala"><h2>Grafik XAU · zona, TP &amp; SL bot</h2>'
   +['M1','M5'].map(function(tf){return '<button type="button" class="tf-tombol'+(grafikTf===tf?' aktif':'')+'" data-grafik-tf="'+tf+'" aria-pressed="'+(grafikTf===tf)+'">'+tf+'</button>';}).join('')
   +'</div><canvas id="grafik-bot" aria-label="Grafik candle XAU dengan zona dan garis entry TP SL bot"></canvas>'
-  +'<div class="legenda"><span><i style="background:rgba(48,209,88,.35)"></i>zona permintaan / long</span><span><i style="background:rgba(255,69,58,.35)"></i>zona penawaran / short</span><span style="color:#D6B25E">— entry</span><span style="color:#30D158">- - TP</span><span style="color:#FF453A">- - SL</span><span>┄ harga hidup</span></div>'
+  +'<div class="legenda"><span><i style="background:rgba(48,209,88,.35)"></i>zona permintaan / long</span><span><i style="background:rgba(255,69,58,.35)"></i>zona penawaran / short</span><span style="color:#D6B25E">— entry</span><span style="color:#30D158">- - TP</span><span style="color:#FF453A">- - SL</span><span>┄ harga hidup</span><span>▭ candle berjalan (putus-putus)</span></div>'
   +'<p class="kecil2" id="grafik-ket" style="margin:6px 0 0">Memuat candle dari cache bot…</p></section>';
  /* Urutan Restu: penting di atas, rincian dilipat di bawahnya. */
  h+=blokGrafik+blokPosisi+blokRencana+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
@@ -1512,6 +1783,10 @@ function render(){
    render(); if(Date.now()-grafikAt[grafikTf]>15000)muatGrafik();
   });
  });
+ /* RAK 28f: angka hidup terakhir langsung diterapkan lagi sesudah
+    render penuh, supaya layar tidak mundur ke tick laporan yang
+    lebih tua. */
+ terapkanHidup();
  gambarGrafik();
  if(Date.now()-grafikAt[grafikTf]>15000)muatGrafik();
  Array.prototype.forEach.call(el.querySelectorAll('[data-lipat-tombol]'),function(t){
@@ -1532,16 +1807,29 @@ function render(){
    .catch(function(){sibuk=false;muat();});
  });
 }
+var muatJalan=false, muatLagi=false;
 function muat(){
+ if(muatJalan){muatLagi=true;return;}
+ muatJalan=true;
  fetch('/api/pemilik/bot',{headers:{'Accept':'application/json'}}).then(function(r){return r.json();})
- .then(function(j){if(j&&j.ok){data=j;render();}else el.innerHTML='<div class="galat">Rapor tidak bisa dibaca.</div>';})
- .catch(function(){if(!data)el.innerHTML='<div class="galat">Server belum menjawab. Coba muat ulang.</div>';});
+ .then(function(j){if(j&&j.ok){data=j;render();}else if(!data)el.innerHTML='<div class="galat">Rapor tidak bisa dibaca.</div>';})
+ .catch(function(){if(!data)el.innerHTML='<div class="galat">Server belum menjawab. Coba muat ulang.</div>';})
+ .then(function(){muatJalan=false;if(muatLagi){muatLagi=false;muat();}});
 }
 muat();
-setInterval(function(){if(!document.hidden&&!sibuk)muat();},5000);
+/* Jangkar ember kedua TF dimuat sejak awal (cache bot, murah) supaya
+   candle berjalan M1 dan M5 sama-sama berjangkar candle sumber,
+   bukan menebak menit bulat untuk TF yang belum pernah dibuka. */
+muatGrafik('M1'); muatGrafik('M5');
+mulaiHidup();
+/* RAK 28f: laporan penuh 5 detik -> +-15 detik (hemat baterai dan
+   jaringan); harga/PnL/candle berjalan datang dari SSE, dan laporan
+   tetap segera dimuat saat tanda tangan keadaan berubah atau halaman
+   kembali terlihat. */
+setInterval(function(){if(!document.hidden&&!sibuk)muat();},15000);
 setInterval(function(){if(!document.hidden)muatGrafik();},15000);
 window.addEventListener('resize',function(){gambarGrafik();});
-document.addEventListener('visibilitychange',function(){if(!document.hidden)muat();});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){muat();gambarGrafik();}});
 })();
 </script>`;
     return deps.halaman('Ruang Pemilik', isi);
@@ -1549,7 +1837,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)muat
 
   /* Candle grafik pemilik: cache evaluasi bot dulu (<20 dtk), baru
      ambilCandle server (yang sendirinya ber-cache) bila kosong/basi.
-     Hanya candle TERTUTUP; harga hidup dari tick laporan halaman. */
+     Hanya candle TERTUTUP resmi; candle berjalan dibangun halaman
+     dari tick SSE RAK 28f dan dibuang begitu ember ini tertutup. */
   async function dataGrafik(tf, now) {
     let c = cacheCandle[tf];
     if (!c || now - c.at > 20000) {
@@ -1568,6 +1857,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)muat
   function tangani(req, res, url) {
     const p = url.pathname;
     const ruteKita = p === '/pemilik' || p === '/api/pemilik/bot' || p === '/api/pemilik/bot/grafik'
+      || p === '/api/pemilik/bot/hidup'
       || p === '/api/pemilik/bot/saklar' || p === '/api/pemilik/bot/evaluasi';
     if (!ruteKita) return false;
     if (deps.sessionRole(req) !== 'pemilik') {
@@ -1575,6 +1865,9 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)muat
     }
     if (p === '/pemilik' && req.method === 'GET') { deps.kirimHalaman(req, res, 200, halamanPemilik()); return true; }
     if (p === '/api/pemilik/bot' && req.method === 'GET') { deps.sendJson(res, 200, laporan(Date.now())); return true; }
+    /* RAK 28f: SSE tick hidup. Pemeriksaan pemilik di atas berlaku
+       persis sama: tamu 404, tanpa sesi tidak pernah sampai sini. */
+    if (p === '/api/pemilik/bot/hidup' && req.method === 'GET') return tanganiHidup(req, res);
     if (p === '/api/pemilik/bot/grafik' && req.method === 'GET') {
       const tf = url.searchParams.get('tf') === 'M5' ? 'M5' : 'M1';
       dataGrafik(tf, Date.now())
@@ -1630,7 +1923,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)muat
         return r;
       },
       lupakanKalender: () => { kalenderCache = { at: 0, events: null, galat: '' }; },
-      spreadEfektif, pnlHarga, dataGrafik, cacheCandle, onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
+      spreadEfektif, pnlHarga, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan,
+      keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
       tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR }, migrasiBilaSiap,
     },
   };
