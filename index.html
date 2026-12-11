@@ -2403,7 +2403,7 @@ renderPlan();
 window.__zoom=ZOOM_AWAL;window.__panX=0;window.__panY=0;var chartEl=document.getElementById('chart');
 chartEl.style.cursor='grab';
 document.getElementById('toolReset').onclick=function(){window.__zoom=ZOOM_AWAL;window.__panX=0;window.__panY=0;window.__cross=null;drawChart();};
-chartEl.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY>0?1.15:1/1.15);drawChart();},{passive:false});
+chartEl.addEventListener('wheel',e=>{e.preventDefault();window.__cross=null;zoomBy(e.deltaY>0?1.15:1/1.15);drawChart();},{passive:false});
 /* Cubit sebanding jarak jari, diukur dari AWAL gerakan: jari melebar dua
    kali = candle tampil separuh. Dulu tiap event touchmove menggeser zoom
    5 candle, jadi satu cubit biasa langsung mentok dan candle raksasa. */
@@ -2415,12 +2415,61 @@ function pinchSelesai(e){if(e.touches.length<2)pinchDist0=0;}
 chartEl.addEventListener('touchend',pinchSelesai);
 chartEl.addEventListener('touchcancel',pinchSelesai);
 var dragPtr=null,dragX=0,dragY=0,activePtrs={};
-chartEl.addEventListener('pointerdown',e=>{activePtrs[e.pointerId]=1;if(Object.keys(activePtrs).length===1){setCrosshair(e.clientX,e.clientY);drawChart();dragPtr=e.pointerId;dragX=e.clientX;dragY=e.clientY;chartEl.style.cursor='grabbing';try{chartEl.setPointerCapture(e.pointerId);}catch(err){}}else{dragPtr=null;window.__cross=null;drawChart();}});
-chartEl.addEventListener('pointermove',e=>{if(dragPtr!==e.pointerId){if(e.pointerType==='mouse'&&Object.keys(activePtrs).length===0){setCrosshair(e.clientX,e.clientY);drawChart();}return;}e.preventDefault();setCrosshair(e.clientX,e.clientY);var sc=window.__chartScale;if(!sc)return;var dx=e.clientX-dragX,dy=e.clientY-dragY;dragX=e.clientX;dragY=e.clientY;window.__panX=(window.__panX||0)+dx/(sc.plotW/sc.viewLen);window.__panY=(window.__panY||0)+dy*sc.range/Math.max(sc.plotH,1);drawChart();setCrosshair(e.clientX,e.clientY);drawChart();});
-function endDrag(e){delete activePtrs[e.pointerId];if(dragPtr===e.pointerId){dragPtr=null;chartEl.style.cursor='grab';}}
+/* Penunjuk (garis kuning tanggal + kotak OHLC) bisa DIMATIKAN (11 Des 2026,
+   keluhan Restu: muncul tiap klik tapi tidak bisa hilang). Dulu setiap
+   sentuhan memasangnya dan geseran memasangnya ulang, tanpa jalan keluar.
+   Sekarang: ketuk candle = muncul/pindah; ketuk lagi di tempat yang sama
+   (dalam 18px, toleransi jari) = hilang; ketuk di luar grafik atau panel
+   lain = hilang; mulai geser (>8px, jadi ketukan yang goyah sedikit tidak
+   menggeser grafik), cubit/roda zoom, Gambar, dan Analisis AI = hilang.
+   Tanpa pewaktu: selama dibaca penunjuk tetap tinggal, tick live yang
+   menggambar ulang tidak menghapusnya. */
+var ptrAwal=null; /* {x,y,bergerak} sentuhan satu jari yang sedang jalan */
+function crossPx(){ /* titik penunjuk kini dalam piksel grafik, null bila tak tampil */
+  var cr=window.__cross,g=window.__chartGeom;
+  if(!cr||!g||!g.viewLen||cr.idx<g.startIdx||cr.idx>=g.startIdx+g.viewLen)return null;
+  return {x:8+(cr.idx-g.startIdx+0.5)*(g.candleW/g.viewLen),
+          y:8+(g.hi-cr.price)/Math.max(g.hi-g.lo,1e-9)*g.plotH};
+}
+chartEl.addEventListener('pointerdown',e=>{
+  activePtrs[e.pointerId]=1;
+  if(Object.keys(activePtrs).length!==1){dragPtr=null;ptrAwal=null;window.__cross=null;drawChart();return;}
+  var rect=chartEl.getBoundingClientRect(),p=crossPx();
+  if(p&&Math.hypot(e.clientX-rect.left-p.x,e.clientY-rect.top-p.y)<=18)window.__cross=null; /* ketuk tempat sama = mati */
+  else setCrosshair(e.clientX,e.clientY);
+  drawChart();
+  dragPtr=e.pointerId;dragX=e.clientX;dragY=e.clientY;
+  ptrAwal={x:e.clientX,y:e.clientY,bergerak:false};
+  chartEl.style.cursor='grabbing';
+  try{chartEl.setPointerCapture(e.pointerId);}catch(err){}
+});
+chartEl.addEventListener('pointermove',e=>{
+  if(dragPtr!==e.pointerId){
+    if(e.pointerType==='mouse'&&Object.keys(activePtrs).length===0){setCrosshair(e.clientX,e.clientY);drawChart();}
+    return;
+  }
+  e.preventDefault();
+  if(ptrAwal&&!ptrAwal.bergerak){
+    if(Math.hypot(e.clientX-ptrAwal.x,e.clientY-ptrAwal.y)<=8)return; /* masih ketukan, bukan geseran */
+    ptrAwal.bergerak=true;window.__cross=null; /* geseran mulai: penunjuk hilang dan tidak dipasang ulang */
+  }
+  var sc=window.__chartScale;if(!sc)return;
+  var dx=e.clientX-dragX,dy=e.clientY-dragY;dragX=e.clientX;dragY=e.clientY;
+  window.__panX=(window.__panX||0)+dx/(sc.plotW/sc.viewLen);
+  window.__panY=(window.__panY||0)+dy*sc.range/Math.max(sc.plotH,1);
+  drawChart();
+});
+function endDrag(e){delete activePtrs[e.pointerId];if(dragPtr===e.pointerId){dragPtr=null;ptrAwal=null;chartEl.style.cursor='grab';}}
 chartEl.addEventListener('pointerup',endDrag);
 chartEl.addEventListener('pointercancel',endDrag);
 chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window.__cross=null;drawChart();}});
+/* Ketuk di mana pun di luar kanvas grafik (panel lain, menu, tombol Gambar,
+   Analisis AI, zoom +/-, ganti simbol) mematikan penunjuk. Fase capture
+   supaya berlaku sebelum tombolnya sendiri bekerja; sentuhan di kanvas
+   tidak disentuh, mode gambar tetap mencegat seperti semula. */
+document.addEventListener('pointerdown',e=>{
+  if(window.__cross&&e.target!==chartEl){window.__cross=null;drawChart();}
+},true);
 
 /* RAK 06 — ALAT GAMBAR (geser badan, pegangan, Fibonacci) */
 /* ===== alat gambar grafik XAU v2 — bisa digeser, mirip TradingView (11 Des 2026) =====
