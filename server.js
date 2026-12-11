@@ -35,6 +35,34 @@ const sseClients = new Set();
 let socket = null;
 let reconnectTimer = null;
 let connecting = false;
+let serverListening = false;
+
+function pushDiag(msg) {
+  state.diag.push(new Date().toISOString() + ' ' + msg);
+  if (state.diag.length > 20) state.diag.splice(0, state.diag.length - 20);
+}
+
+/* Penjaga proses (11 Des 2026): uji berita membuktikan error handshake
+   SignalR biquote yang tidak tertangkap bisa MENJATUHKAN SELURUH website —
+   satu sumber harga tersendat tidak boleh membunuh login, halaman, dan
+   semua API. Server ini tanpa keadaan berharga (cache tick + proxy), jadi
+   sesudah mendengarkan, error liar cukup dicatat PENUH (stack ke log
+   server + ringkasan ke diag, tidak disembunyikan) dan proses tetap hidup;
+   harga yang berhenti tetap tampil BASI apa adanya, tidak dikarang segar.
+   SEBELUM server berhasil mendengarkan, uncaughtException tetap fatal
+   (exit 1) agar kegagalan naik sungguhan — port bentrok, berkas hilang —
+   terlihat dan hosting mengulang, bukan jadi proses zombie tanpa server. */
+function logProcessError(kind, err) {
+  try {
+    console.error('[penjaga] ' + kind + ':', (err && err.stack) || err);
+    pushDiag(kind + ' tertangkap: ' + String(err && err.message || err).slice(0, 200));
+  } catch (_) { /* penjaga tidak boleh ikut jatuh */ }
+}
+process.on('unhandledRejection', (reason) => logProcessError('unhandledRejection', reason));
+process.on('uncaughtException', (err) => {
+  logProcessError('uncaughtException', err);
+  if (!serverListening) process.exit(1);
+});
 
 function snapshot() {
   const now = Date.now();
@@ -154,18 +182,73 @@ async function connectMetaApiSdk() {
 }
 
 
+/* Sambungan biquote dengan pagar penuh (11 Des 2026). Celah lama: handler
+   onreconnected async tanpa catch (invoke gagal = unhandledRejection yang
+   bisa menjatuhkan proses), dan onclose tidak ditangani — reconnect
+   otomatis SignalR menyerah sesudah ±42 detik lalu harga mati selamanya
+   sampai deploy berikut. Sekarang: satu sambungan saja (single-flight),
+   semua jalur gagal — handshake, berlangganan, berlangganan ulang, tutup
+   — bermuara ke satu penjadwal reconnect backoff 2→60 detik + jitter,
+   hitungan percobaan direset hanya sesudah berlangganan terbukti berhasil.
+   Error tetap masuk log + diag apa adanya. */
+let biquoteConn = null;
+let biquoteTimer = null;
+let biquoteAttempt = 0;
+
+function scheduleBiquote(reason) {
+  if (biquoteTimer) return; // single-flight: satu jadwal saja
+  biquoteAttempt += 1;
+  const delay = Math.min(60000, 2000 * 2 ** Math.min(biquoteAttempt - 1, 5))
+    + Math.floor(Math.random() * 1000);
+  const why = String(reason || 'terputus').slice(0, 160);
+  console.error('[biquote] putus (' + why + '), coba lagi dalam ' + Math.round(delay / 1000) + ' dtk, percobaan ke-' + biquoteAttempt);
+  pushDiag('biquote putus (' + why + '), coba lagi ' + Math.round(delay / 1000) + ' dtk ke-' + biquoteAttempt);
+  biquoteTimer = setTimeout(() => {
+    biquoteTimer = null;
+    connectBiquote().catch((err) => scheduleBiquote(err && err.message || err));
+  }, delay);
+}
+
 async function connectBiquote() {
+  if (biquoteConn) return;
+  let connection = null;
   try {
     const signalR = require('@microsoft/signalr');
-    const connection = new signalR.HubConnectionBuilder().withUrl('https://biquote.io/hubs/tick').withAutomaticReconnect().build();
-    connection.on('ReceiveTick', tick => acceptPrice({symbol:tick.symbol,bid:tick.bid,ask:tick.ask,timestamp:tick.timestamp,source:'biquote MT5'}));
-    connection.onreconnected(async () => { await connection.invoke('Subscribe',[SYMBOL]); });
+    connection = new signalR.HubConnectionBuilder().withUrl('https://biquote.io/hubs/tick').withAutomaticReconnect().build();
+    biquoteConn = connection;
+    connection.on('ReceiveTick', tick => {
+      if (!tick) return;
+      acceptPrice({symbol:tick.symbol,bid:tick.bid,ask:tick.ask,timestamp:tick.timestamp,source:'biquote MT5'});
+    });
+    connection.onreconnecting((err) => {
+      pushDiag('biquote menyambung ulang otomatis: ' + String(err && err.message || err || '').slice(0, 160));
+    });
+    connection.onreconnected(async () => {
+      try {
+        await connection.invoke('Subscribe', [SYMBOL]);
+        biquoteAttempt = 0;
+        pushDiag('biquote tersambung ulang + berlangganan ulang');
+      } catch (err) {
+        /* Tersambung tanpa langganan = tidak akan ada tick; tutup dan
+           serahkan ke penjadwal backoff, jangan jadi rejection liar. */
+        if (biquoteConn === connection) biquoteConn = null;
+        scheduleBiquote('berlangganan ulang gagal: ' + (err && err.message || err));
+        connection.stop().catch(() => {});
+      }
+    });
+    connection.onclose((err) => {
+      if (biquoteConn && biquoteConn !== connection) return; // sambungan lama, sudah diganti
+      biquoteConn = null;
+      scheduleBiquote(err && err.message || 'sambungan ditutup');
+    });
     await connection.start();
-    await connection.invoke('Subscribe',[SYMBOL]);
-    state.diag.push(new Date().toISOString() + ' biquote subscribed');
-  } catch(err) {
-    state.diag.push(new Date().toISOString() + ' biquote gagal ' + String(err && err.message || err).slice(0,200));
-    setTimeout(connectBiquote,5000);
+    await connection.invoke('Subscribe', [SYMBOL]);
+    biquoteAttempt = 0;
+    pushDiag('biquote subscribed');
+  } catch (err) {
+    if (biquoteConn === connection) biquoteConn = null;
+    scheduleBiquote('handshake/berlangganan gagal: ' + (err && err.message || err));
+    if (connection) connection.stop().catch(() => {});
   }
 }
 
@@ -403,6 +486,170 @@ function evaaCandles(bar) {
       .reverse();
     if (rows.length < 2) throw new Error('candle EVAA kosong');
     return { ok: true, source: 'Gate.io Perp via server', fetchedAt: new Date().toISOString(), instId: 'EVAA_USDT', bar, data: rows };
+  });
+}
+
+/* ===== Berita pasar nyata + kalender ekonomi via server (11 Des 2026) =====
+   Sumber terbukti hidup saat dipasang, gratis tanpa kunci:
+   - Federal Reserve resmi (press_monetary.xml) — FOMC dan kebijakan moneter.
+   - FXStreet RSS berita forex/komoditas — segar hitungan menit.
+   - Investing.com RSS Economy (judul Reuters) — ekonomi dunia.
+   Kitco RSS 404 dan CoinDesk 429 saat diuji, jadi tidak dipakai.
+   Hanya JUDUL + sumber + jam + tautan asli yang diteruskan (isi artikel
+   tetap di situs asalnya). Judul dibersihkan dari HTML/entitas, tautan
+   wajib https dan host-nya cocok dengan sumbernya. Cache 5 menit +
+   dedupe lewat futProxy; satu sumber gagal tidak menjatuhkan yang lain,
+   status tiap sumber dilaporkan jujur. Kalender: proxy biquote
+   kepentingan tinggi + menengah digabung, cache 3 menit, field
+   aktual/perkiraan/sebelumnya apa adanya dari sumber. */
+const NEWS_SOURCES = [
+  { name: 'Federal Reserve', host: 'www.federalreserve.gov', path: '/feeds/press_monetary.xml', linkHosts: ['www.federalreserve.gov', 'federalreserve.gov'], keepAll: true, max: 5 },
+  { name: 'FXStreet', host: 'www.fxstreet.com', path: '/rss/news', linkHosts: ['www.fxstreet.com', 'fxstreet.com'], max: 30 },
+  { name: 'Investing', host: 'www.investing.com', path: '/rss/news_14.rss', linkHosts: ['www.investing.com', 'investing.com'], max: 20 },
+];
+
+function httpsGetText(hostname, pathname, label) {
+  return new Promise((resolve, reject) => {
+    const req = https.get({
+      hostname,
+      path: pathname,
+      headers: { 'User-Agent': 'Mozilla/5.0 (Terminal XAU)', Accept: 'application/rss+xml, text/xml, application/json, */*' },
+      timeout: 8000,
+    }, (up) => {
+      let body = '';
+      up.setEncoding('utf8');
+      up.on('data', (chunk) => { body += chunk; if (body.length > 1_500_000) req.destroy(new Error('respons terlalu besar')); });
+      up.on('end', () => {
+        if (up.statusCode !== 200) return reject(new Error(label + ' HTTP ' + up.statusCode));
+        resolve(body);
+      });
+    });
+    const deadline = setTimeout(() => req.destroy(new Error(label + ' timeout')), 10000);
+    req.on('close', () => clearTimeout(deadline));
+    req.on('timeout', () => req.destroy(new Error(label + ' timeout')));
+    req.on('error', reject);
+  });
+}
+
+function cleanNewsText(s) {
+  return String(s == null ? '' : s)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => { const c = Number(n); return c > 31 && c < 0x110000 ? String.fromCodePoint(c) : ' '; })
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, n) => { const c = parseInt(n, 16); return c > 31 && c < 0x110000 ? String.fromCodePoint(c) : ' '; })
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function rssField(item, tag) {
+  const m = item.match(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'i'));
+  return m ? m[1] : '';
+}
+
+/* Cap relevansi dari judul saja — pengelompokan topik, bukan vonis arah. */
+function newsTag(title) {
+  const t = ' ' + title.toLowerCase() + ' ';
+  if (/\b(gold|xau|bullion|silver|precious)\b/.test(t)) return 'Emas';
+  if (/\b(bitcoin|btc|ethereum|eth|crypto|cryptocurrency|solana|dogecoin)\b/.test(t)) return 'Kripto';
+  if (/\b(fomc|federal reserve|fed|powell|rate cut|rate hike|interest rate|monetary)\b/.test(t)) return 'Fed & Suku Bunga';
+  if (/\b(inflation|cpi|ppi|pce|payroll|nonfarm|jobs report|unemployment|gdp|retail sales)\b/.test(t)) return 'Data Ekonomi';
+  if (/\b(dollar|usd|dxy|treasury|yields?|bonds?)\b/.test(t)) return 'Dolar';
+  return null;
+}
+
+function parseRss(xml, src) {
+  const items = [];
+  const blocks = String(xml).match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+  for (const block of blocks.slice(0, src.max + 15)) {
+    const title = cleanNewsText(rssField(block, 'title')).slice(0, 220);
+    const link = cleanNewsText(rssField(block, 'link'));
+    let dateText = cleanNewsText(rssField(block, 'pubDate'));
+    if (!title || !link) continue;
+    let u;
+    try { u = new URL(link); } catch (_) { continue; }
+    if (u.protocol !== 'https:' || !src.linkHosts.includes(u.hostname)) continue;
+    /* Investing menulis "2026-12-11 06:42:20" tanpa zona; jamnya cocok
+       UTC saat diuji, jadi dinyatakan UTC terang-terangan. */
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(dateText)) dateText = dateText.replace(' ', 'T') + 'Z';
+    const at = Date.parse(dateText);
+    if (!Number.isFinite(at)) continue;
+    /* Ramalan teknikal pasangan mata uang ("AUD/USD Price Forecast…")
+       adalah kebisingan untuk terminal emas; emas/kripto tetap lolos. */
+    if (/price forecast/i.test(title) && !/\b(gold|xau|silver|bitcoin|btc|ethereum)\b/i.test(title)) continue;
+    items.push({ title, link: u.href, source: src.name, at: new Date(at).toISOString(), tag: newsTag(title) || (src.keepAll ? 'Fed & Suku Bunga' : 'Pasar'), relevant: !!newsTag(title) || !!src.keepAll });
+  }
+  return items;
+}
+
+function marketNews() {
+  return futProxy('news:market', 5 * 60 * 1000, async () => {
+    const settled = await Promise.all(NEWS_SOURCES.map(async (src) => {
+      try {
+        const xml = await httpsGetText(src.host, src.path, src.name);
+        const items = parseRss(xml, src);
+        if (!items.length) throw new Error('feed kosong');
+        return { name: src.name, ok: true, items: items.slice(0, src.max) };
+      } catch (err) {
+        return { name: src.name, ok: false, error: String(err && err.message || err).slice(0, 120), items: [] };
+      }
+    }));
+    const all = settled.flatMap((s) => s.items);
+    if (!all.length) throw new Error('semua sumber berita gagal');
+    const relevant = all.filter((i) => i.relevant);
+    /* Utamakan yang relevan emas/dolar/Fed/data/kripto; bila sedang sepi,
+       lengkapi dengan berita pasar terbaru lain berlabel Pasar. */
+    const chosen = relevant.length >= 8 ? relevant : relevant.concat(all.filter((i) => !i.relevant).slice(0, 8 - relevant.length));
+    const seen = new Set();
+    const items = chosen
+      .filter((i) => { const k = i.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+      .slice(0, 24)
+      .map(({ relevant: _r, ...rest }) => rest);
+    return {
+      ok: true,
+      source: 'Federal Reserve + FXStreet + Investing (RSS via server)',
+      fetchedAt: new Date().toISOString(),
+      sources: settled.map((s) => ({ name: s.name, ok: s.ok, error: s.error || null, count: s.items.length })),
+      items,
+    };
+  });
+}
+
+function economicCalendar() {
+  return futProxy('calendar:upcoming', 3 * 60 * 1000, async () => {
+    const [highText, mediumText] = await Promise.all([
+      httpsGetText('biquote.io', '/api/calendar/upcoming?limit=30&importance=high', 'biquote'),
+      httpsGetText('biquote.io', '/api/calendar/upcoming?limit=40&importance=medium', 'biquote'),
+    ]);
+    let rows = [];
+    for (const text of [highText, mediumText]) {
+      try { const j = JSON.parse(text); if (Array.isArray(j)) rows = rows.concat(j); } catch (_) { /* satu jalur rusak tidak menjatuhkan yang lain */ }
+    }
+    const seen = new Set();
+    const events = rows
+      .filter((e) => e && Number.isFinite(Date.parse(e.time)) && e.name)
+      .filter((e) => { const k = e.id || e.time + e.name; if (seen.has(k)) return false; seen.add(k); return true; })
+      .sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
+      .map((e) => ({
+        id: e.id || null, time: e.time, currency: e.currency || '', countryCode: e.countryCode || '',
+        name: String(e.name).slice(0, 160), importance: e.importance || '', type: e.type || '',
+        unit: e.unit || '', digits: Number.isFinite(Number(e.digits)) ? Number(e.digits) : 2,
+        actual: e.actual == null ? null : Number(e.actual),
+        forecast: e.forecast == null ? null : Number(e.forecast),
+        previous: e.previous == null ? null : Number(e.previous),
+      }));
+    if (!events.length) throw new Error('kalender kosong');
+    return { ok: true, source: 'Kalender biquote via server', fetchedAt: new Date().toISOString(), events };
+  });
+}
+
+function xauDaily() {
+  return futProxy('xau:daily', 5 * 60 * 1000, async () => {
+    const text = await httpsGetText('biquote.io', '/api/XAUUSD/ohlc?interval=1d&limit=3', 'biquote');
+    const j = JSON.parse(text);
+    if (!j || !Array.isArray(j.bars) || !j.bars.length) throw new Error('candle harian kosong');
+    return { ok: true, source: 'OHLC harian biquote via server', fetchedAt: new Date().toISOString(), bars: j.bars };
   });
 }
 
@@ -997,6 +1244,27 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (url.pathname === '/api/news') {
+    marketNews()
+      .then((payload) => sendJson(res, 200, payload))
+      .catch((err) => sendJson(res, 502, { ok: false, source: 'RSS via server', error: String(err && err.message || err).slice(0, 160) }));
+    return;
+  }
+
+  if (url.pathname === '/api/calendar') {
+    economicCalendar()
+      .then((payload) => sendJson(res, 200, payload))
+      .catch((err) => sendJson(res, 502, { ok: false, source: 'Kalender biquote via server', error: String(err && err.message || err).slice(0, 160) }));
+    return;
+  }
+
+  if (url.pathname === '/api/xau/daily') {
+    xauDaily()
+      .then((payload) => sendJson(res, 200, payload))
+      .catch((err) => sendJson(res, 502, { ok: false, source: 'OHLC harian biquote via server', error: String(err && err.message || err).slice(0, 160) }));
+    return;
+  }
+
   if (url.pathname === '/events') {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
@@ -1043,7 +1311,8 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
+  serverListening = true;
   console.log(`Terminal XAU Render jalan di port ${PORT} (configured=${configured})`);
-  connectBiquote();
-connectMetaApi();
+  connectBiquote().catch((err) => scheduleBiquote(err && err.message || err));
+  connectMetaApi();
 });

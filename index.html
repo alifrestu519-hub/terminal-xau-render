@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#05070f">
 <meta name="color-scheme" content="dark">
+<!-- Preconnect dua asal data yang dipakai dalam detik pertama (OHLC/kalender
+     biquote + ticker/candle OKX): DNS+TCP+TLS jalan duluan, fetch pertama
+     tinggal satu round-trip (web.dev: hemat 100–500 ms). crossorigin wajib
+     karena fetch() CORS anonim — tanpa itu koneksi hangat tidak bisa dipakai
+     ulang. Hanya dua asal kritis; jangan tambah lagi tanpa bukti dipakai awal. -->
+<link rel="preconnect" href="https://biquote.io" crossorigin>
+<link rel="preconnect" href="https://www.okx.com" crossorigin>
 <title>Terminal XAU — Harga Live</title>
 <style>
 :root{color-scheme:dark;--bg:#05070f;--panel:rgba(13,18,32,.82);--panel2:rgba(255,255,255,.04);--line:rgba(212,175,55,.20);
@@ -803,6 +810,47 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
 .draw-colors{margin-left:0}
 .draw-hint{flex-basis:100%}
 }
+/* ===== Berita & wawasan pasar kompleks (11 Des 2026) ===== */
+.waspada{display:flex;gap:11px;align-items:center;margin:10px 0 2px;padding:12px 14px;border-radius:14px;
+  border:1px solid rgba(232,120,90,.55);background:linear-gradient(120deg,rgba(90,26,18,.55),rgba(40,14,16,.72) 55%,rgba(20,12,20,.8));
+  box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,190,150,.18);font-size:12.5px;line-height:1.55;color:#f3ddd2}
+.waspada[hidden]{display:none}
+.waspada-cap{flex:0 0 auto;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,160,120,.7);
+  color:#ffc4a3;font-size:10px;font-weight:900;letter-spacing:.18em;background:rgba(120,34,20,.45)}
+.waspada-jam{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffd9a8;font-size:14px}
+@media (prefers-reduced-motion:no-preference){.waspada-cap{animation:waspadaNapas 2.4s ease-in-out infinite}}
+@keyframes waspadaNapas{0%,100%{box-shadow:0 0 0 0 rgba(232,120,90,0)}50%{box-shadow:0 0 14px 2px rgba(232,120,90,.35)}}
+.besar-atas,.kal-atas{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.besar-mata{font-family:Georgia,'Times New Roman',serif;font-size:15px;letter-spacing:.22em;color:var(--gold2)}
+.feed-badge.tinggi{border-color:rgba(232,120,90,.65);color:#ffb894;background:rgba(120,34,20,.32)}
+.besar-nama{font-family:Georgia,'Times New Roman',serif;font-size:23px;line-height:1.25;margin:8px 0 4px;color:#f2e7cf}
+.besar-jam{font-size:12.5px;color:var(--muted,#9aa3b8)}
+.besar-jam b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:17px;color:var(--gold2);letter-spacing:.04em}
+.besar-angka{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0 9px}
+.besar-angka span{display:flex;flex-direction:column;gap:3px;padding:10px 11px;border-radius:12px;
+  border:1px solid var(--line-soft);background:rgba(8,10,20,.55);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#9aa3b8)}
+.besar-angka b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:17px;letter-spacing:0;color:#f2e7cf;text-transform:none}
+.kal-item,.dunia-item{padding:12px 2px;border-bottom:1px solid var(--line-soft)}
+.kal-item:last-child,.dunia-item:last-child{border-bottom:0}
+.kal-item.tinggi{padding-left:11px;border-left:2px solid rgba(232,150,90,.75)}
+.kal-item.lewat{opacity:.62}
+.kal-jam{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--gold2)}
+.kal-mata{font-size:11px;font-weight:900;letter-spacing:.14em;color:#e8dcc0}
+.kal-nama{font-size:15px;font-weight:700;line-height:1.4;margin:5px 0 3px;color:#f0ead9}
+.kal-nama em{font-size:11px;font-weight:400;color:var(--muted,#9aa3b8)}
+.kal-angka{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted,#9aa3b8);margin:4px 0}
+.kal-angka b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#f2e7cf;font-size:13px}
+.kal-kenapa{font-size:12px;line-height:1.6;color:#aeb6c9}
+.dunia-umur{font-size:11px;color:var(--muted,#9aa3b8)}
+.dunia-judul{display:block;font-size:14.5px;font-weight:700;line-height:1.5;margin:5px 0 3px;color:#f0ead9;text-decoration:none}
+.dunia-judul:hover,.dunia-judul:focus{color:var(--gold2);text-decoration:underline;text-underline-offset:3px}
+.dunia-sumber{font-size:11px;letter-spacing:.06em;color:var(--muted,#9aa3b8)}
+.wawas-item{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;padding:11px 2px;border-bottom:1px solid var(--line-soft);font-size:13px;line-height:1.65;color:#c9d0e0}
+.wawas-item:last-child{border-bottom:0}
+.wawas-item>span{font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);padding-top:3px}
+.wawas-item b{color:#f2e7cf;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.wawas-item b.pos{color:#7fd6a4}.wawas-item b.neg{color:#f09a8a}
+@media (max-width:520px){.wawas-item{grid-template-columns:1fr;gap:3px}.besar-nama{font-size:20px}.besar-angka b{font-size:15px}}
 </style>
 </head>
 <body>
@@ -829,6 +877,7 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
   </header>
 
   <div class="status" id="statusBox">Menyambung ke server terminal…</div>
+  <div class="waspada" id="waspadaBanner" role="alert" hidden></div>
 
   <nav class="panel-menu" id="panelMenu" aria-label="Menu panel terminal">
     <button type="button" data-menu="pasar">Pasar</button>
@@ -1117,6 +1166,16 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
     <p class="note">Indeks 5 koin, feed berita, Tanya AI, matriks timeframe, sesi, dan risiko. Hanya data, tanpa vonis arah.</p>
   </div>
   <div class="analysis-extra" id="analysisExtra">
+    <section class="card" aria-label="Wawasan pasar dari data terminal">
+      <h2>Wawasan Pasar <span class="gold">· data terminal sendiri</span></h2>
+      <div id="wawasanPasar"><div class="feed-status">Menyusun wawasan dari data yang tampil…</div></div>
+      <div class="feed-status" id="wawasanStatus">Data saja, bukan saran investasi.</div>
+    </section>
+    <section class="card" aria-label="Berita dunia segar">
+      <h2>Berita Dunia <span class="gold">· segar, jam WIB</span></h2>
+      <div id="beritaDunia"><div class="feed-status">Memuat judul terbaru…</div></div>
+      <div class="feed-status" id="beritaDuniaStatus">Federal Reserve + FXStreet + Investing via server.</div>
+    </section>
     <section class="card" aria-label="Indeks 5 koin">
       <h2>Indeks 5 Koin <span class="gold">· rata-rata 24J</span></h2>
       <div class="coin-index-main"><div class="coin-index-value" id="coinIndexValue">—</div><div class="coin-index-meta" id="coinIndexMeta">Menunggu data Futures…</div></div>
@@ -1124,7 +1183,7 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
       <p class="note">Rata-rata sederhana perubahan 24 jam BTC, ETH, SOL, DOGE, HYPE dari OKX Perp. Bukan indeks resmi.</p>
     </section>
     <section class="card" aria-label="Feed berita pasar">
-      <h2>Feed Berita <span class="gold">· WIB</span></h2>
+      <h2>Jadwal Terdekat <span class="gold">· WIB</span></h2>
       <div class="feed-list" id="analysisFeed"><div class="feed-status">Memuat berita…</div></div>
       <div class="feed-status" id="analysisFeedStatus">Kalender biquote · kepentingan menengah ke atas.</div>
     </section>
@@ -1152,6 +1211,17 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
     <p class="note">Jadwal berita mendatang jam WIB, mata uang, dan tingkat kepentingan dari data kalender yang sama dengan panel berita Beranda.</p>
     <div class="row"><span>Berita penting berikutnya</span><b id="calendarCountdown">—</b></div>
   </div>
+  <div class="waspada" id="waspadaBannerKalender" role="alert" hidden></div>
+  <section class="card" aria-label="Berita berdampak tinggi berikutnya">
+    <h2>Berita Besar Berikutnya <span class="gold">· berdampak tinggi</span></h2>
+    <div id="beritaBesar"><div class="feed-status">Memuat kalender…</div></div>
+  </section>
+  <section class="card" aria-label="Kalender ekonomi lengkap">
+    <h2>Kalender Ekonomi <span class="gold">· aktual · perkiraan · sebelumnya</span></h2>
+    <div id="kalenderLengkap"><div class="feed-status">Memuat kalender…</div></div>
+    <div class="feed-status" id="kalenderStatus">Kalender biquote via server.</div>
+    <p class="note">Penjelasan tiap peristiwa bersifat umum — kenapa pasar biasanya memperhatikannya, bukan ramalan arah. Angka apa adanya dari sumber; tanda — berarti sumber belum mengisinya.</p>
+  </section>
   <div class="calendar-grid" id="calendarGrid"></div>
  </section>
 
@@ -3402,6 +3472,312 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     b.onclick = function () { applyPage(b.dataset.page); };
   });
   applyPage(current);
+})();
+</script>
+<script>
+/* ===== Berita & wawasan pasar kompleks (11 Des 2026) =====
+   Kalender ekonomi biquote via server (tinggi+menengah, aktual/
+   perkiraan/sebelumnya apa adanya), banner WASPADA bila berita
+   berdampak tinggi <60 menit, feed judul nyata Federal Reserve +
+   FXStreet + Investing via server, dan wawasan dari data terminal
+   sendiri. Semua DATA: tanpa label siap buy/sell/wait, tanpa ramalan
+   arah. Modul mandiri — streaming, gambar, jurnal tidak disentuh. */
+(function () {
+  'use strict';
+  function esc(x) {
+    return String(x == null ? '' : x).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function el(id) { return document.getElementById(id); }
+  function fetchJson(url, ms) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 12000) : null;
+    return fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { if (timer) clearTimeout(timer); return j; },
+            function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+  function jamWib(t) {
+    return new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+  function umurTeks(ms) {
+    var m = Math.max(0, Math.floor(ms / 60000));
+    if (m < 1) return 'baru saja';
+    if (m < 60) return m + ' menit lalu';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + ' jam ' + (m % 60) + ' menit lalu';
+    return Math.floor(h / 24) + ' hari lalu';
+  }
+  function hitungMundur(ms) {
+    if (ms <= 0) return 'sedang berlangsung / baru rilis';
+    var sec = Math.floor(ms / 1000);
+    var d = Math.floor(sec / 86400); sec %= 86400;
+    var h = Math.floor(sec / 3600); sec %= 3600;
+    var m = Math.floor(sec / 60); var ss = sec % 60;
+    function pad(n) { return String(n).padStart(2, '0'); }
+    return (d ? d + ' hari ' : '') + pad(h) + ':' + pad(m) + ':' + pad(ss);
+  }
+
+  /* Penjelasan UMUM kenapa peristiwa biasanya diperhatikan pasar emas/
+     dolar — buku pelajaran singkat, bukan ramalan arah rilis ini. */
+  function kenapaPenting(e) {
+    var n = String(e.name || '').toLowerCase();
+    var usd = e.currency === 'USD';
+    if (/fomc|federal funds|fed interest|interest rate decision|rate decision|monetary policy/.test(n))
+      return 'Keputusan suku bunga bank sentral: penggerak terbesar dolar dan emas, volatilitas biasanya melonjak di menit rilis.';
+    if (/cpi|inflation|hicp|pce|price index/.test(n))
+      return 'Data inflasi' + (usd ? ' AS' : '') + ': pasar memakainya menebak langkah suku bunga berikutnya, jadi dolar dan emas sering bergerak keras bila angkanya jauh dari perkiraan.';
+    if (/ppi|producer price/.test(n))
+      return 'Harga di tingkat produsen: petunjuk awal inflasi bulan berikutnya, diperhatikan karena berhubungan dengan suku bunga.';
+    if (/nonfarm|payroll|employment change|jobs/.test(n))
+      return 'Data tenaga kerja: salah satu penentu utama keputusan suku bunga, rilisnya sering menggerakkan emas dua arah dalam hitungan menit.';
+    if (/unemployment/.test(n))
+      return 'Tingkat pengangguran: cermin kesehatan ekonomi yang ikut menentukan arah suku bunga.';
+    if (/jobless claims|claims/.test(n))
+      return 'Klaim tunjangan pengangguran mingguan: denyut pasar kerja terbaru, dampaknya biasanya lebih kecil dari data bulanan.';
+    if (/gdp/.test(n))
+      return 'Pertumbuhan ekonomi: ekonomi yang terlalu panas atau melambat mengubah harapan suku bunga.';
+    if (/retail sales/.test(n))
+      return 'Belanja konsumen: mesin utama ekonomi AS, kejutan besar bisa menggeser harapan suku bunga.';
+    if (/ism|pmi|manufacturing|services index/.test(n))
+      return 'Survei aktivitas bisnis: bacaan cepat kondisi ekonomi sebelum data resmi keluar.';
+    if (/speech|testimony|press conference|remarks/.test(n))
+      return 'Pidato pejabat bank sentral: satu kalimat soal suku bunga bisa menggerakkan dolar dan emas, walau sering juga tidak ada yang baru.';
+    if (/oil|rig|crude|inventories/.test(n))
+      return 'Data energi: lebih berpengaruh ke minyak, dampak ke emas biasanya tidak langsung lewat inflasi.';
+    if (/trade balance|current account/.test(n))
+      return 'Neraca perdagangan: dampak langsung ke emas biasanya kecil kecuali angkanya sangat mengejutkan.';
+    if (/building permits|housing|home sales/.test(n))
+      return 'Data perumahan: petunjuk ekonomi dan kredit, dampak ke emas umumnya terbatas.';
+    return e.importance === 'high'
+      ? 'Ditandai berdampak tinggi oleh kalender: pasar ' + (e.currency || '') + ' biasanya bereaksi, dan emas ikut lewat dolar.'
+      : 'Berdampak menengah: biasanya hanya menggerakkan pasar bila angkanya jauh dari perkiraan.';
+  }
+  function nilai(e, v) {
+    if (v == null || !isFinite(v)) return '—';
+    var d = isFinite(e.digits) ? Math.max(0, Math.min(4, e.digits)) : 2;
+    return Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) + (e.unit === 'percent' ? '%' : '');
+  }
+  function tingkatTeks(e) { return e.importance === 'high' ? 'TINGGI' : 'Menengah'; }
+
+  var calEvents = [], calAt = 0, calBusy = false;
+  function beritaBesar() {
+    var now = Date.now();
+    return calEvents.filter(function (e) { return e.importance === 'high' && Date.parse(e.time) > now - 30 * 60000; })[0] || null;
+  }
+  function renderBanner() {
+    var big = beritaBesar();
+    var now = Date.now();
+    var ms = big ? Date.parse(big.time) - now : null;
+    var show = !!(big && ms < 60 * 60000 && ms > -30 * 60000);
+    ['waspadaBanner', 'waspadaBannerKalender'].forEach(function (id) {
+      var b = el(id); if (!b) return;
+      b.hidden = !show;
+      if (!show) return;
+      var html = '<span class="waspada-cap">WASPADA</span><span class="waspada-isi"><b>' +
+        esc(big.currency) + ' · ' + esc(big.name) + '</b> ' +
+        (ms > 0 ? 'dalam <b class="waspada-jam">' + hitungMundur(ms) + '</b>' : 'baru rilis') +
+        ' · ' + esc(jamWib(big.time)) + ' WIB · berdampak tinggi, emas bisa bergerak keras. Hati-hati entry mepet rilis.</span>';
+      if (b.__html !== html) { b.innerHTML = html; b.__html = html; }
+    });
+  }
+  function renderKalender() {
+    var now = Date.now();
+    var big = beritaBesar();
+    var bigEl = el('beritaBesar');
+    if (bigEl) {
+      if (!big) bigEl.innerHTML = '<div class="feed-status">Tidak ada berita berdampak tinggi dalam daftar kalender saat ini.</div>';
+      else {
+        var ms = Date.parse(big.time) - now;
+        bigEl.innerHTML =
+          '<div class="besar-atas"><span class="besar-mata">' + esc(big.currency) + '</span>' +
+          '<span class="feed-badge tinggi">Berdampak tinggi</span></div>' +
+          '<div class="besar-nama">' + esc(big.name) + '</div>' +
+          '<div class="besar-jam">' + esc(jamWib(big.time)) + ' WIB · <b id="beritaBesarMundur">' + hitungMundur(ms) + '</b></div>' +
+          '<div class="besar-angka"><span>Aktual<b>' + nilai(big, big.actual) + '</b></span>' +
+          '<span>Perkiraan<b>' + nilai(big, big.forecast) + '</b></span>' +
+          '<span>Sebelumnya<b>' + nilai(big, big.previous) + '</b></span></div>' +
+          '<p class="note">' + esc(kenapaPenting(big)) + ' Angka aktual muncul sesudah rilis bila sumber mengisinya.</p>';
+      }
+    }
+    var list = el('kalenderLengkap');
+    if (list) {
+      /* 12 terdekat + semua berdampak tinggi 10 hari ke depan, agar
+         berita besar tidak tenggelam di bawah deretan menengah. */
+      var layak = calEvents.filter(function (e) { return Date.parse(e.time) > now - 3600000; });
+      var rows = layak.slice(0, 12);
+      layak.forEach(function (e) {
+        if (e.importance === 'high' && Date.parse(e.time) < now + 10 * 86400000 && rows.indexOf(e) < 0) rows.push(e);
+      });
+      rows.sort(function (a, b) { return Date.parse(a.time) - Date.parse(b.time); });
+      rows = rows.slice(0, 24);
+      list.innerHTML = rows.length ? rows.map(function (e) {
+        var lewat = Date.parse(e.time) <= now;
+        return '<article class="kal-item' + (e.importance === 'high' ? ' tinggi' : '') + (lewat ? ' lewat' : '') + '">' +
+          '<div class="kal-atas"><span class="kal-jam">' + esc(jamWib(e.time)) + ' WIB</span>' +
+          '<span class="kal-mata">' + esc(e.currency) + '</span>' +
+          '<span class="feed-badge' + (e.importance === 'high' ? ' tinggi' : '') + '">' + tingkatTeks(e) + '</span></div>' +
+          '<div class="kal-nama">' + esc(e.name) + (lewat ? ' <em>· sudah lewat</em>' : '') + '</div>' +
+          ((e.actual != null || e.forecast != null || e.previous != null)
+            ? '<div class="kal-angka"><span>Aktual <b>' + nilai(e, e.actual) + '</b></span><span>Perkiraan <b>' + nilai(e, e.forecast) + '</b></span><span>Sebelumnya <b>' + nilai(e, e.previous) + '</b></span></div>'
+            : '') +
+          '<div class="kal-kenapa">' + esc(kenapaPenting(e)) + '</div></article>';
+      }).join('') : '<div class="feed-status">Kalender kosong dari sumber.</div>';
+    }
+    renderBanner();
+  }
+  function loadKalender() {
+    if (calBusy) return;
+    calBusy = true;
+    fetchJson('/api/calendar', 25000).then(function (j) {
+      if (!j || !Array.isArray(j.events) || !j.events.length) throw new Error('kosong');
+      calEvents = j.events; calAt = Date.now();
+      renderKalender();
+      var st = el('kalenderStatus');
+      if (st) { st.textContent = 'Kalender biquote via server · ' + j.events.length + ' peristiwa tinggi+menengah · diperbarui ' + jamWib(j.fetchedAt || Date.now()) + ' WIB' + (j.stale ? ' · cache terakhir, sumber sedang gagal' : '') + '.'; st.className = 'feed-status'; }
+    }).catch(function () {
+      var st = el('kalenderStatus');
+      if (st) { st.textContent = calAt ? 'Kalender gagal diperbarui · daftar terakhir dipertahankan.' : 'Kalender gagal dimuat dari server. Coba lagi sebentar.'; st.className = 'feed-status gagal'; }
+    }).then(function () { calBusy = false; if (!calAt) setTimeout(loadKalender, 20000); }, function () { calBusy = false; });
+  }
+  /* Hitung mundur + banner hidup tiap detik tanpa menggambar ulang daftar. */
+  setInterval(function () {
+    if (!calEvents.length) return;
+    var big = beritaBesar();
+    var m = el('beritaBesarMundur');
+    if (big && m) { var t = hitungMundur(Date.parse(big.time) - Date.now()); if (m.textContent !== t) m.textContent = t; }
+    renderBanner();
+  }, 1000);
+
+  var newsAt = 0, newsBusy = false;
+  function loadBerita() {
+    if (newsBusy) return;
+    newsBusy = true;
+    fetchJson('/api/news', 25000).then(function (j) {
+      if (!j || !Array.isArray(j.items) || !j.items.length) throw new Error('kosong');
+      newsAt = Date.now();
+      var list = el('beritaDunia');
+      if (list) list.innerHTML = j.items.slice(0, 14).map(function (i) {
+        return '<article class="dunia-item"><div class="kal-atas"><span class="kal-jam">' + esc(jamWib(i.at)) + ' WIB</span>' +
+          '<span class="dunia-umur">' + esc(umurTeks(Date.now() - Date.parse(i.at))) + '</span>' +
+          '<span class="feed-badge">' + esc(i.tag) + '</span></div>' +
+          '<a class="dunia-judul" href="' + esc(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title) + '</a>' +
+          '<div class="dunia-sumber">' + esc(i.source) + ' · ketuk judul untuk artikel asli</div></article>';
+      }).join('');
+      var st = el('beritaDuniaStatus');
+      if (st) {
+        var gagal = (j.sources || []).filter(function (s) { return !s.ok; }).map(function (s) { return s.name; });
+        st.textContent = 'Judul asli Federal Reserve + FXStreet + Investing · disaring emas/dolar/Fed/data/kripto · diperbarui ' + jamWib(j.fetchedAt || Date.now()) + ' WIB' +
+          (gagal.length ? ' · sumber sedang gagal: ' + gagal.join(', ') : '') + (j.stale ? ' · cache terakhir' : '') + '. Judul bahasa Inggris apa adanya dari sumber.';
+        st.className = 'feed-status';
+      }
+    }).catch(function () {
+      var st = el('beritaDuniaStatus');
+      if (st) { st.textContent = newsAt ? 'Berita gagal diperbarui · daftar terakhir dipertahankan.' : 'Berita gagal dimuat dari server. Coba lagi sebentar.'; st.className = 'feed-status gagal'; }
+    }).then(function () { newsBusy = false; if (!newsAt) setTimeout(loadBerita, 20000); }, function () { newsBusy = false; });
+  }
+
+  /* ===== Wawasan pasar dari data terminal sendiri ===== */
+  var d1Bar = null, d1Prev = null, d1At = 0;
+  /* Cadangan kripto wawasan: bila halaman Futures belum dibuka, ambil
+     sendiri dari proxy server yang sama (OKX + Gate), cache server
+     menjaga bebannya. DOM Futures tetap didahulukan bila sudah hidup. */
+  var wawasKoin = [], wawasEvaa = null;
+  function loadWawasKripto() {
+    fetchJson('/api/futures/tickers', 15000).then(function (j) {
+      var rows = (j && j.data) || [];
+      var k = rows.map(function (d) {
+        var lastP = Number(d.last), open = Number(d.open24h);
+        return { sym: String(d.instId || '').split('-')[0], v: open > 0 ? (lastP - open) / open * 100 : NaN };
+      }).filter(function (x) { return x.sym && isFinite(x.v); });
+      if (k.length) { wawasKoin = k; renderWawasan(); }
+    }).catch(function () {});
+    fetchJson('/api/futures/evaa', 15000).then(function (j) {
+      if (j && j.data && isFinite(Number(j.data.last))) { wawasEvaa = j.data; renderWawasan(); }
+    }).catch(function () {});
+  }
+  function loadD1() {
+    fetchJson('/api/xau/daily', 20000).then(function (d) {
+      var bars = (d && d.bars) || [];
+      if (bars.length) { d1Bar = bars[0]; d1Prev = bars[1] || null; d1At = Date.now(); renderWawasan(); }
+    }).catch(function () { /* data terakhir dipertahankan */ });
+  }
+  function teksDom(id) { var e = el(id); return e ? e.textContent.trim() : '—'; }
+  function angkaDom(s) {
+    var m = String(s || '').replace(/\./g, '').replace(',', '.').match(/-?\d+(\.\d+)?/);
+    return m ? Number(m[0]) : NaN;
+  }
+  function baris(label, isi) { return '<div class="wawas-item"><span>' + label + '</span><div>' + isi + '</div></div>'; }
+  function renderWawasan() {
+    var box = el('wawasanPasar'); if (!box) return;
+    var rows = [];
+    var sesi = [['Asia', 'sessionAsia'], ['London', 'sessionLondon'], ['New York', 'sessionNy']]
+      .map(function (s) { return { nama: s[0], st: teksDom(s[1]) }; });
+    var hidup = sesi.filter(function (s) { return /hidup|aktif|buka/i.test(s.st); }).map(function (s) { return s.nama; });
+    rows.push(baris('Sesi', hidup.length
+      ? '<b>' + esc(hidup.join(' + ')) + '</b> sedang hidup' + (hidup.length > 1 ? ' — tumpang tindih sesi, biasanya jam paling ramai' : '') + '.'
+      : 'Tidak ada sesi besar yang hidup menurut jam perkiraan terminal — biasanya pasar lebih sepi.'));
+    var mid = (typeof last !== 'undefined' && last && isFinite(last.mid)) ? last.mid : null;
+    if (d1Bar && isFinite(d1Bar.open)) {
+      var kini = mid != null ? mid : d1Bar.close;
+      var gerak = kini - d1Bar.open;
+      var pct = d1Bar.open ? gerak / d1Bar.open * 100 : 0;
+      var rentang = d1Bar.high - d1Bar.low;
+      var posisi = rentang > 0 ? Math.round((kini - d1Bar.low) / rentang * 100) : null;
+      rows.push(baris('Emas hari ini', 'Dari buka harian ' + fmt(d1Bar.open) + ' kini <b class="' + (gerak >= 0 ? 'pos' : 'neg') + '">' +
+        (gerak >= 0 ? '+' : '') + fmt(gerak) + ' (' + (pct >= 0 ? '+' : '') + fmt(pct) + '%)</b>.' +
+        (d1Prev ? ' Tutup kemarin ' + fmt(d1Prev.close) + '.' : '')));
+      rows.push(baris('Rentang hari', 'Rendah ' + fmt(d1Bar.low) + ' — tinggi ' + fmt(d1Bar.high) + ' (lebar <b>' + fmt(rentang) + '</b>)' +
+        (posisi != null ? ', harga berada di <b>' + posisi + '%</b> rentang itu dari bawah' : '') + '. Candle harian biquote, masih berjalan.'));
+    } else rows.push(baris('Emas hari ini', 'Candle harian belum masuk — tidak dikarang.'));
+    /* EMA/RSI dari hitungan terminal langsung, bukan teks layar
+       ("menunggu 1/9" pernah terbaca sebagai angka 1 saat uji). */
+    function emaAkhir(period) {
+      try { var arr = emaSeries(period); for (var i = arr.length - 1; i >= 0; i--) if (arr[i] != null) return arr[i]; } catch (e) {}
+      return NaN;
+    }
+    var e9 = emaAkhir(9), e21 = emaAkhir(21), rsi = (function () { try { var r = rsi14(); return r == null ? NaN : r; } catch (e) { return NaN; } })();
+    if (mid != null && isFinite(e9) && isFinite(e21)) {
+      function rel(v) { var d = mid - v; return (d >= 0 ? '+' : '') + fmt(d) + ' dari ' + fmt(v); }
+      rows.push(baris('Harga vs rata-rata', 'Harga tengah <b>' + fmt(mid) + '</b> · EMA9 ' + rel(e9) + ' · EMA21 ' + rel(e21) +
+        (isFinite(rsi) ? ' · RSI14 <b>' + fmt(rsi, 1) + '</b> (skala 0–100)' : '') +
+        '. Ini posisi data timeframe tampil, bukan perintah entry.'));
+    }
+    var koin = [];
+    var listEl = el('coinIndexList');
+    if (listEl) Array.prototype.forEach.call(listEl.children, function (s) {
+      var sym = (s.childNodes[0] && s.childNodes[0].textContent || '').trim();
+      var b = s.querySelector('b');
+      var v = b ? angkaDom(b.textContent) : NaN;
+      if (sym && isFinite(v) && b.textContent.indexOf('—') < 0) koin.push({ sym: sym, v: /↘|-/.test(b.textContent) ? -Math.abs(v) : v });
+    });
+    if (!koin.length && wawasKoin.length) koin = wawasKoin.slice();
+    if (koin.length) {
+      var urut = koin.slice().sort(function (a, b) { return b.v - a.v; });
+      function kp(k) { return '<b>' + esc(k.sym) + ' ' + (k.v >= 0 ? '+' : '') + fmt(k.v) + '%</b>'; }
+      rows.push(baris('Kripto 24 jam', 'Terkuat ' + kp(urut[0]) + ' · terlemah ' + kp(urut[urut.length - 1]) +
+        ' · rata-rata ' + koin.length + ' koin <b>' + (function () { var a = koin.reduce(function (x, k) { return x + k.v; }, 0) / koin.length; return (a >= 0 ? '+' : '') + fmt(a) + '%'; })() + '</b> (OKX Perp).'));
+    } else rows.push(baris('Kripto 24 jam', 'Data Futures belum masuk — buka halaman Futures sekali agar terisi.'));
+    var evaa = teksDom('futEvaaLast'), evaaChg = teksDom('futEvaaChg');
+    if (evaa && evaa !== '—') rows.push(baris('EVAA Gate', 'Terakhir <b>' + esc(evaa) + '</b>' + (evaaChg !== '—' ? ' · ' + esc(evaaChg) + ' 24 jam' : '') + '. Posisi lengkapnya di halaman Futures.'));
+    else if (wawasEvaa) rows.push(baris('EVAA Gate', 'Terakhir <b>' + fmt(Number(wawasEvaa.last), 4) + '</b>' + (isFinite(Number(wawasEvaa.changePct)) ? ' · ' + (Number(wawasEvaa.changePct) >= 0 ? '+' : '') + fmt(Number(wawasEvaa.changePct)) + '% 24 jam' : '') + '. Posisi lengkapnya di halaman Futures.'));
+    var big = beritaBesar();
+    if (big) rows.push(baris('Berita besar', '<b>' + esc(big.currency) + ' · ' + esc(big.name) + '</b> ' + esc(jamWib(big.time)) + ' WIB, dalam ' + hitungMundur(Date.parse(big.time) - Date.now()) + '.'));
+    var html = rows.join('');
+    if (box.__html !== html) { box.innerHTML = html; box.__html = html; }
+    var st = el('wawasanStatus');
+    if (st) st.textContent = 'Disusun hanya dari data yang sedang tampil di terminal ini · ' + jamWib(Date.now()) + ' WIB. Data saja, bukan saran investasi.';
+  }
+
+  loadKalender(); loadBerita(); loadD1(); loadWawasKripto(); renderWawasan();
+  setInterval(loadKalender, 3 * 60 * 1000);
+  setInterval(loadBerita, 5 * 60 * 1000);
+  setInterval(loadD1, 5 * 60 * 1000);
+  setInterval(loadWawasKripto, 60000);
+  setInterval(renderWawasan, 5000);
+  /* Kait uji: memungkinkan uji banner dengan data tiruan di headless. */
+  window.__beritaUji = { setKalender: function (ev) { calEvents = ev; calAt = Date.now(); renderKalender(); }, renderWawasan: renderWawasan };
 })();
 </script>
 </body>
