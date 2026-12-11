@@ -464,9 +464,11 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
   Futures): simulasi futures harga nyata (XAU tick server, BTC-HYPE
   mark price resmi OKX Perp (harga terakhir hanya cadangan berlabel),
   EVAA mark Gate; sumber+umur tertulis) — pilih koin,
-  LONG/SHORT, slider margin log 1-1.000 USDT (+ketik), slider leverage
-  1-50x berperingatan, TP/SL opsional terperiksa sisinya, ENTER =
-  entry harga saat diketuk, posisi aktif PnL/ROI langsung, slider
+  LONG/SHORT, Harga Masuk utama (RAK 25b di bawah), slider margin log
+  0,01-1.000 USDT + ketik sampai 100.000.000 (RAK 25d), slider leverage
+  1-50x berperingatan, TP/SL opsional terperiksa sisinya dari Harga
+  Masuk, Enter besar hijau/merah mengikuti pilihan (RAK 25c), posisi
+  aktif PnL/ROI langsung, slider
   margin/leverage aktif mengubah seketika, likuidasi perkiraan kasar
   isolated berlabel ±, bersih sesudah biaya ±0,05%×2, funding tidak
   dipotong dan dijelaskan, peringatan TP/SL/likuidasi tersentuh,
@@ -503,6 +505,58 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
   (gagal-tertutup), nol error JS, tidak terpotong).
 - Perintah: "temanku ingin masuk", "mode pemula", "halaman posisi",
   "simulasi futures", "slider margin", "pemandu isi posisi".
+
+### RAK 25b/25c/25d — Harga Masuk + Enter berwarna + ukuran order akurat (11 Des 2026 malam, vonis HP Restu)
+- Fungsi: (25b) Kotak besar berlabel persis **Harga Masuk** langkah 3
+  tiket: bawaan mengikuti harga nyata koin terpilih, sekali diketik
+  jadi harga masuk pengguna sendiri dan tidak ditimpa denyut harga,
+  tombol **Pakai harga sekarang**, ganti koin kembali mengikuti harga.
+  PnL/ROI pratinjau, jumlah, likuidasi, TP/SL, dan posisi yang dibuka
+  semuanya dihitung dari Harga Masuk itu. Peringatan beda >=10% dari
+  harga sekarang; >=50% atau sudah melewati likuidasi perkiraan butuh
+  konfirmasi sebelum Enter/koreksi. Posisi aktif punya kotak Harga
+  Masuk sama besar + **Koreksi Harga Masuk** + Pakai harga sekarang;
+  koreksi menghitung ulang PnL/ROI/jumlah/likuidasi dan tersimpan di
+  localStorage HP itu. Desimal mengikuti koin: XAU/BTC/ETH 2, SOL 3,
+  HYPE 4, DOGE/EVAA 6; harga <1 sekurang-kurangnya 6, <0,01
+  sekurang-kurangnya 8, <0,0001 sampai 10, jadi koin sangat kecil
+  tidak tampil 0,00. Koma maupun titik diterima; dua pemisah =
+  pemisah terakhir desimal, satu pemisah ambigu (46.821 vs 142,300)
+  diputuskan kedekatannya dengan harga nyata koin itu.
+  (25c) Pilihan LONG hijau Apple `#30D158` dan SHORT merah `#FF453A`
+  sama besar persis dan selalu berwarna (yang aktif berbingkai putih,
+  lawannya diredupkan sedikit, tetap bisa ditekan). Tombol putih besar
+  lama diganti Enter besar yang **mengikuti pilihan seketika**: hijau
+  `ENTER LONG` atau merah `ENTER SHORT`, lengkap koin/leverage/Harga
+  Masuk; transisi warna tombol umum dimatikan di sini supaya tidak ada
+  sesaat pun warna lama tertinggal.
+  (25d) Margin ketikan **0,01-100.000.000 USDT persis 2 desimal** di
+  tiket dan posisi aktif, koma/titik/ribuan Indonesia maupun US.
+  Slider log hanya jalan cepat 0,01-1.000: pegangannya boleh mentok,
+  ketikan 250.000,50 tidak pernah dipotong gambar ulang; slider baru
+  mengubah angka bila benar-benar digeser. Jumlah koin sampai 12
+  desimal dan PnL/nilai kecil berdesimal tambahan, jadi order 0,01 BTC
+  tetap terbaca, bukan nol.
+- Berkas: `index.html` penanda RAK 25b/25c/25d (`DESIMAL_HARGA`/
+  `bacaHarga`/`fmtHarga`/`bacaMargin`/`fmtJumlah`/`simEntryInput`/
+  `simAktifEntryInput`/`simEnterBtn`/`bukaSimulasi`), uji
+  `~/workspace/tools/playwright-shots/uji-harga-masuk.mjs`.
+  `server.js` tidak disentuh.
+- Jangan disentuh: Harga Masuk isian sendiri tidak boleh ditimpa
+  denyut harga; TP/SL dinilai dari Harga Masuk, bukan harga sekarang;
+  slider tidak boleh memagari ketikan; warna Enter tidak boleh kembali
+  putih atau tertahan transisi; likuidasi tetap perkiraan berlabel ±.
+- Uji: `uji-harga-masuk.mjs` 45/45 headless 320/390 (koma/titik,
+  ribuan ambigu, 2/6/8/10 desimal, margin 0,01 + 250.000,50 +
+  pagu 100.000.000, slider mentok tidak memotong, PnL/ROI/likuidasi
+  pratinjau, awas 10/50% + batal, Short merah sungguhan membuka SHORT,
+  koreksi aktif tersimpan, Long hijau, TP dari Harga Masuk, EVAA dan
+  harga 0,0000012345, tombol sama besar/muat, nol error JS) +
+  `uji-tamu-pemula.mjs` lama 37/37 + 7 blok skrip `node --check`.
+  Tangkapan layar diperiksa mata. Harga uji stub terkendali; vonis
+  harga hidup dan rasa jari tetap HP Restu sesudah deploy.
+- Perintah: "harga masuk", "Harga Masuk", "tombol putih besar",
+  "Long hijau Short merah", "ukuran order", "0,01 USDT".
 
 ## Aturan menambah rak baru
 

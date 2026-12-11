@@ -2102,7 +2102,7 @@ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sim-geser-kepala .sim-label{flex:1;min-width:0}
 .sim-nilai{font-family:var(--mono);font-size:20px;font-weight:850;color:#FFFFFF;white-space:nowrap}
 .sim-nilai small{font-size:10.5px;color:#AEAEB2;font-weight:800}
-.sim-nilai input{width:96px;background:#000000;border:1px solid #3A3A3C;border-radius:9px;color:#FFFFFF;
+.sim-nilai input{width:152px;max-width:48vw;box-sizing:border-box;background:#000000;border:1px solid #3A3A3C;border-radius:9px;color:#FFFFFF;
 font-family:var(--mono);font-size:17px;font-weight:850;padding:7px 9px;text-align:right;outline:none}
 .sim-slider{width:100%;height:44px;accent-color:#D6B25E;cursor:pointer;background:none}
 .sim-ujung{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#8E8E93;margin-top:-4px}
@@ -2112,11 +2112,55 @@ font-family:var(--mono);font-size:17px;font-weight:850;padding:7px 9px;text-alig
 text-transform:uppercase;color:#AEAEB2;font-weight:850}
 .sim-tpsl input{background:#000000;color:#FFFFFF;border:1px solid #3A3A3C;border-radius:11px;
 padding:12px 13px;font-family:var(--mono);font-size:15px;outline:none;width:100%;box-sizing:border-box;min-height:50px}
-.sim-enter{width:100%;min-height:62px;margin-top:18px;border:0;border-radius:14px;background:#FFFFFF;
-color:#000000;font-size:16px;font-weight:950;letter-spacing:.08em;cursor:pointer}
+/* RAK 25c — LONG HIJAU, SHORT MERAH, ENTER MENGIKUTI PILIHAN.
+   Vonis HP Restu: tombol putih besar di bawah hanya kelihatan Long.
+   Sekarang pilihan Long/Short sama besar dan selalu berwarna, lalu
+   tombol besar pembuka posisi berubah hijau/merah + namanya mengikuti
+   pilihan yang sedang aktif. Short tidak bisa hilang lagi. */
+#simArah button{min-height:72px;font-size:17px;border-width:2px}
+#simArah button.naik{border-color:#30D158;background:#30D158;color:#000000}
+#simArah button.turun{border-color:#FF453A;background:#FF453A;color:#FFFFFF}
+#simArah button.naik small,#simArah button.turun small{color:inherit;opacity:.84}
+#simArah button:not(.terpilih){filter:brightness(.68) saturate(.88)}
+#simArah button.terpilih{border-color:#FFFFFF;box-shadow:0 0 0 3px rgba(255,255,255,.26);filter:none}
+.sim-enter{width:100%;min-width:0;min-height:86px;margin-top:18px;border:2px solid rgba(255,255,255,.72);
+border-radius:15px;font-size:19px;font-weight:950;letter-spacing:.06em;line-height:1.25;cursor:pointer;
+padding:13px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center}
+.sim-enter small{display:block;max-width:100%;font-family:var(--mono);font-size:11.5px;font-weight:850;
+letter-spacing:0;line-height:1.45;overflow-wrap:anywhere;color:inherit;opacity:.84}
+.sim-enter-long{background:#30D158;color:#000000;box-shadow:0 12px 34px rgba(48,209,88,.20)}
+.sim-enter-short{background:#FF453A;color:#FFFFFF;box-shadow:0 12px 34px rgba(255,69,58,.22)}
 .sim-enter:active{transform:scale(.985)}
 .sim-enter:disabled{opacity:.45}
-@media(max-width:640px){.sim-harga{font-size:29px}.sim-sumber{text-align:left;margin-left:0}}
+@media(max-width:380px){#simArah button{min-height:76px;font-size:16px;padding:8px 4px}
+.sim-enter{font-size:18px;min-height:90px}.sim-enter small{font-size:10.5px}}
+#simArah button,.sim-enter{transition:transform .14s var(--ease-out)}
+@media(prefers-reduced-motion:reduce){.sim-enter:active{transform:none}}
+/* RAK 25b — HARGA MASUK: angka utama tiket dan posisi aktif.
+   Restu: tanpa harga masuk, posisi orang tidak bisa dibaca. */
+.sim-masuk{margin-top:18px;padding:15px;border:1px solid rgba(214,178,94,.72);border-radius:14px;
+background:linear-gradient(170deg,rgba(214,178,94,.13),#1C1C1E 58%);box-shadow:0 0 0 3px rgba(214,178,94,.08)}
+.sim-masuk .sim-label{margin:0 0 10px;color:#D6B25E;font-size:11.5px}
+.sim-masuk-baris{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:stretch}
+.sim-masuk input{width:100%;min-width:0;box-sizing:border-box;min-height:64px;border-radius:12px;
+border:1px solid rgba(214,178,94,.75);background:#000000;color:#FFFFFF;font-family:var(--mono);
+font-size:clamp(20px,6vw,28px);font-weight:850;letter-spacing:-.02em;padding:12px 15px;outline:none;
+font-variant-numeric:tabular-nums}
+.sim-masuk input:focus{border-color:#FFFFFF;box-shadow:0 0 0 3px rgba(214,178,94,.28)}
+.sim-masuk button{min-height:52px;border-radius:11px;border:1px solid #3A3A3C;background:#2C2C2E;
+color:#FFFFFF;font-weight:900;font-size:12.5px;line-height:1.3;padding:9px 14px;cursor:pointer;box-shadow:none}
+.sim-masuk button:active{transform:scale(.98)}
+.sim-masuk button:disabled{opacity:.45}
+.sim-masuk-aksi{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+.sim-masuk-aksi .sim-masuk-utama{background:#FFFFFF;color:#000000;border-color:#FFFFFF}
+.sim-masuk-status{margin-top:10px;font-size:13px;line-height:1.6;color:#FFFFFF;font-weight:750}
+.sim-masuk .note{margin-top:7px}
+.sim-masuk .pandu-awas{margin-top:11px}
+.pos-grid b.pos{color:#30D158}.pos-grid b.neg{color:#FF453A}
+@media(max-width:640px){.sim-harga{font-size:29px}.sim-sumber{text-align:left;margin-left:0}
+.sim-masuk{padding:13px}.sim-masuk-baris{grid-template-columns:minmax(0,1fr)}
+.sim-masuk-baris button{width:100%}.sim-masuk-aksi{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.sim-masuk button:active{transform:none}}
 </style>
 
 
@@ -2717,7 +2761,7 @@ color:#000000;font-size:16px;font-weight:950;letter-spacing:.08em;cursor:pointer
     <button type="button" class="halaman-kembali" data-kembali="futures" aria-label="Kembali">‹ Kembali</button>
     <div class="logo page-symbol" aria-hidden="true">◎</div>
     <h2>Posisi <span class="gold">· simulasi futures, harga nyata</span></h2>
-    <p class="note">Pilih koin, geser modal dan leverage, pilih naik atau turun, lalu Enter. Harganya nyata dan bergerak langsung, tetapi uangnya <b>simulasi</b> — bukan bursa sungguhan, tidak ada dana yang bergerak, dan terminal ini tidak tersambung ke akun bursamu.</p>
+    <p class="note">Pilih koin, periksa <b>Harga Masuk</b>, geser modal dan leverage, pilih naik atau turun, lalu Enter. Harganya nyata dan bergerak langsung, tetapi uangnya <b>simulasi</b> — bukan bursa sungguhan, tidak ada dana yang bergerak, dan terminal ini tidak tersambung ke akun bursamu.</p>
   </div>
 
   <section class="card sim-kartu" id="simTiket" aria-label="Tiket simulasi futures">
@@ -2734,32 +2778,52 @@ color:#000000;font-size:16px;font-weight:950;letter-spacing:.08em;cursor:pointer
       <button type="button" class="turun" data-sim-side="short">▼ SHORT<small>bertaruh harga TURUN</small></button>
     </div>
 
-    <div class="sim-geser-kepala"><span class="sim-label">3 · Modal (margin)</span>
-      <span class="sim-nilai"><input id="simMarginInput" inputmode="decimal" autocomplete="off" aria-label="Margin USDT"> <small>USDT</small></span></div>
-    <input type="range" class="sim-slider" id="simMarginSlider" min="0" max="100" step="0.5" aria-label="Geser margin">
-    <div class="sim-ujung"><span>1 USDT</span><span>uang simulasi yang kau taruh</span><span>1.000</span></div>
+    <!-- RAK 25b: Harga Masuk utama. Bawaan mengikuti harga nyata;
+         sekali diketik jadi harga masuk pengguna sendiri sampai ia
+         mengetuk Pakai harga sekarang atau mengganti koin. -->
+    <div class="sim-masuk" id="simMasuk">
+      <div class="sim-label">3 · Harga Masuk</div>
+      <div class="sim-masuk-baris">
+        <input id="simEntryInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Harga Masuk" placeholder="Harga Masuk">
+        <button type="button" id="simEntrySekarangBtn">Pakai harga sekarang</button>
+      </div>
+      <div class="sim-masuk-status" id="simEntryStatus">Menunggu harga nyata…</div>
+      <p class="note">Ini angka terpenting untuk membaca posisimu. Baru mau masuk? Biarkan saja, ia mengikuti harga nyata. Posisimu sudah dibuka di bursa? Ganti dengan angka <b>Entry Price / Avg. Entry</b> persis dari kartu posisimu. Koma maupun titik boleh; desimal koin kecil tidak dipotong jadi 0,00.</p>
+      <div class="pandu-awas" id="simEntryAwas" hidden></div>
+    </div>
 
-    <div class="sim-geser-kepala"><span class="sim-label">4 · Leverage (pengali)</span>
+    <div class="sim-geser-kepala"><span class="sim-label">4 · Modal (margin)</span>
+      <span class="sim-nilai"><input id="simMarginInput" inputmode="decimal" autocomplete="off" aria-label="Margin USDT"> <small>USDT</small></span></div>
+    <input type="range" class="sim-slider" id="simMarginSlider" min="0" max="100" step="0.1" aria-label="Geser margin">
+    <div class="sim-ujung"><span>0,01 USDT</span><span>slider hanya jalan cepat</span><span>1.000</span></div>
+    <p class="note">Ketik sendiri boleh <b>0,01 sampai 100.000.000 USDT</b>, persis 2 desimal — contoh 0,01, 12,35, atau 250.000,50. Slider yang mentok <b>tidak memotong ketikanmu</b>; ia baru mengubah angka kalau benar-benar kau geser.</p>
+
+    <div class="sim-geser-kepala"><span class="sim-label">5 · Leverage (pengali)</span>
       <span class="sim-nilai" id="simLevNilai">5<small>x</small></span></div>
     <input type="range" class="sim-slider" id="simLevSlider" min="1" max="50" step="1" value="5" aria-label="Geser leverage">
     <div class="sim-ujung"><span>1x aman</span><span id="simLevKata">pengali untung DAN rugi</span><span>50x liar</span></div>
     <div class="pandu-awas" id="simLevAwas" hidden></div>
 
     <div class="pos-grid sim-turunan">
+      <span>Untung / rugi sekarang<b id="simTiketPnl">—</b></span>
+      <span>ROI dari modal<b id="simTiketRoi">—</b></span>
       <span>Nilai posisi<b id="simNotional">—</b></span>
       <span>Jumlah<b id="simSize">—</b></span>
       <span>Likuidasi ±<b class="liq" id="simLiq">—</b></span>
       <span>Harga gerak 1% =<b id="simSatu">—</b></span>
     </div>
 
-    <div class="sim-label">5 · Rem dan target (boleh kosong)</div>
+    <div class="sim-label">6 · Rem dan target (boleh kosong)</div>
     <div class="sim-tpsl">
       <label>Target untung (TP)<input id="simTp" inputmode="decimal" autocomplete="off" placeholder="kosong = tidak ada"></label>
       <label>Batas rugi (SL)<input id="simSl" inputmode="decimal" autocomplete="off" placeholder="sangat disarankan"></label>
     </div>
     <div class="pandu-awas" id="simTiketAwas" hidden></div>
-    <button type="button" class="sim-enter" id="simEnterBtn">ENTER · Buka Posisi Simulasi</button>
-    <p class="note">Harga masukmu = harga nyata saat tombol ini diketuk. Perkiraan biaya buka+tutup bursa (±0,05% sekali jalan dari nilai posisi) ditampilkan terpisah di posisi; funding berkala bursa tidak dipotong di simulasi ini. Harga likuidasi perkiraan kasar gaya isolated — bursa sungguhan beda karena margin pemeliharaan, biaya, dan funding.</p>
+    <!-- RAK 25c: tombol besar ini TIDAK putih dan tidak diam di Long.
+         Hijau bertuliskan ENTER LONG saat Long dipilih, merah
+         bertuliskan ENTER SHORT saat Short dipilih. -->
+    <button type="button" class="sim-enter sim-enter-long" id="simEnterBtn" aria-label="Enter Long, bertaruh harga naik"><span id="simEnterJudul">▲ ENTER LONG</span><small id="simEnterKecil">harga NAIK</small></button>
+    <p class="note">Posisi dibuka dari <b>Harga Masuk</b> di atas — harga nyata sekarang bila tidak kau ubah, atau harga masukmu sendiri bila kau ketik. Perkiraan biaya buka+tutup bursa (±0,05% sekali jalan dari nilai posisi) ditampilkan terpisah di posisi; funding berkala bursa tidak dipotong di simulasi ini. Harga likuidasi perkiraan kasar gaya isolated — bursa sungguhan beda karena margin pemeliharaan, biaya, dan funding.</p>
   </section>
 
   <section class="card pos-card" id="simAktif" aria-label="Posisi simulasi aktif" hidden>
@@ -2771,9 +2835,21 @@ color:#000000;font-size:16px;font-weight:950;letter-spacing:.08em;cursor:pointer
       <div><div class="pos-pnl-label">Untung / rugi · langsung</div><div class="pos-pnl" id="simPnl">—</div></div>
       <div><div class="pos-pnl-label">ROI dari modal</div><div class="pos-roi" id="simRoi">—</div></div>
     </div>
+    <!-- RAK 25b: Harga Masuk aktif sama jelasnya dan bisa dikoreksi. -->
+    <div class="sim-masuk" id="simAktifMasuk">
+      <div class="sim-label">Harga Masuk</div>
+      <input id="simAktifEntryInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Koreksi Harga Masuk posisi aktif">
+      <div class="sim-masuk-aksi">
+        <button type="button" class="sim-masuk-utama" id="simAktifEntryBtn">Koreksi Harga Masuk</button>
+        <button type="button" id="simAktifEntrySekarangBtn">Pakai harga sekarang</button>
+      </div>
+      <div class="sim-masuk-status" id="simAktifEntryStatus">—</div>
+      <p class="note">Salah salin dari bursa? Perbaiki angkanya lalu ketuk Koreksi — untung/rugi, ROI, jumlah, dan likuidasi perkiraan langsung dihitung ulang. Modal dan leverage tetap.</p>
+      <div class="pandu-awas" id="simAktifEntryAwas" hidden></div>
+    </div>
     <div class="pos-grid">
       <span>Harga sekarang<b class="mark" id="simAktifHarga">—</b></span>
-      <span>Kau masuk di<b id="simAktifEntry">—</b></span>
+      <span>Harga Masuk<b id="simAktifEntry">—</b></span>
       <span>Jumlah<b id="simAktifSize">—</b></span>
       <span>Nilai posisi<b id="simAktifNotional">—</b></span>
       <span>Likuidasi ±<b class="liq" id="simAktifLiq">—</b></span>
@@ -2787,8 +2863,9 @@ color:#000000;font-size:16px;font-weight:950;letter-spacing:.08em;cursor:pointer
     </div>
     <div class="pandu-awas" id="simAktifAwas" hidden></div>
     <div class="sim-geser-kepala"><span class="sim-label">Modal (margin) · geser, langsung berubah</span>
-      <span class="sim-nilai" id="simAktifMarginNilai">—</span></div>
-    <input type="range" class="sim-slider" id="simAktifMargin" min="0" max="100" step="0.5" aria-label="Geser margin posisi aktif">
+      <span class="sim-nilai"><input id="simAktifMarginInput" inputmode="decimal" autocomplete="off" aria-label="Margin posisi aktif USDT"> <small>USDT</small></span></div>
+    <input type="range" class="sim-slider" id="simAktifMargin" min="0" max="100" step="0.1" aria-label="Geser margin posisi aktif">
+    <div class="sim-ujung"><span>0,01 USDT</span><span>ketik sampai 100.000.000</span><span>slider 1.000</span></div>
     <div class="sim-geser-kepala"><span class="sim-label">Leverage · geser, langsung berubah</span>
       <span class="sim-nilai" id="simAktifLevNilai">—</span></div>
     <input type="range" class="sim-slider" id="simAktifLev" min="1" max="50" step="1" aria-label="Geser leverage posisi aktif">
@@ -7730,6 +7807,130 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var n = parseFloat(raw);
     return isFinite(n) && n > 0 ? n : null;
   }
+  /* RAK 25b — desimal Harga Masuk mengikuti koin, lalu melebar sendiri
+     untuk harga sangat kecil. XAU/BTC/ETH 2, SOL 3, HYPE 4, DOGE/EVAA 6;
+     di bawah 1 sekurang-kurangnya 6, di bawah 0,01 sekurang-kurangnya 8,
+     di bawah 0,0001 sampai 10 — koin kecil tidak pernah tampil 0,00
+     hanya karena formatnya. Batas 10 adalah batas yang diminta Restu. */
+  var DESIMAL_HARGA = { XAU: 2, BTC: 2, ETH: 2, SOL: 3, DOGE: 6, HYPE: 4, EVAA: 6 };
+  function desimalHarga(sym, n) {
+    var d = DESIMAL_HARGA[sym] == null ? 2 : DESIMAL_HARGA[sym];
+    var a = Math.abs(Number(n));
+    if (!a || !isFinite(a)) return d;
+    if (a < 0.0001) d = Math.max(d, 10);
+    else if (a < 0.01) d = Math.max(d, 8);
+    else if (a < 1) d = Math.max(d, 6);
+    return Math.min(10, d);
+  }
+  function fmtHarga(n, sym) { return n == null || !isFinite(n) ? '—' : fmt(n, desimalHarga(sym, n)); }
+  function bulatkanHarga(n, sym) {
+    n = Number(n);
+    if (!isFinite(n) || n <= 0) return null;
+    var b = Number(n.toFixed(desimalHarga(sym, n)));
+    return b > 0 ? b : null;
+  }
+  /* Koma maupun titik. Bila keduanya ada, pemisah terakhir adalah
+     desimalnya (46.821,50 dan 46,821.50 sama-sama benar). Satu pemisah
+     yang ambigu seperti 46.821 / 142,300 diputuskan dari harga nyata
+     koin itu: tafsiran yang dekat dengan pasar yang menang, bukan
+     tebakan format negara. Tanpa acuan, pemisah tunggal = desimal,
+     kecuali pola ribuan penuh. */
+  function bacaHarga(v, sym, acuan) {
+    var raw = String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/^(?:USDT|USD|\$)/i, '').replace(/(?:USDT|USD)$/i, '');
+    if (!raw || !/^\d[\d.,]*$/.test(raw)) return null;
+    var titik = raw.lastIndexOf('.'), koma = raw.lastIndexOf(','), n = null;
+    function angka(teks) { var x = parseFloat(teks); return isFinite(x) && x > 0 ? x : null; }
+    if (titik >= 0 && koma >= 0) {
+      var akhir = Math.max(titik, koma);
+      n = angka(raw.slice(0, akhir).replace(/[.,]/g, '') + '.' + raw.slice(akhir + 1).replace(/[.,]/g, ''));
+    } else if (titik < 0 && koma < 0) n = angka(raw);
+    else {
+      var sep = titik >= 0 ? '.' : ',', bagian = raw.split(sep);
+      if (bagian.length > 2) {
+        n = bagian.slice(1).every(function (b) { return b.length === 3; })
+          ? angka(bagian.join(''))
+          : angka(bagian.slice(0, -1).join('') + '.' + bagian[bagian.length - 1]);
+      } else {
+        var desimal = angka(bagian[0] + '.' + bagian[1]);
+        var ribuan = bagian[1].length === 3 ? angka(bagian.join('')) : null;
+        if (ribuan && acuan > 0)
+          n = Math.abs(Math.log(ribuan / acuan)) < Math.abs(Math.log(desimal / acuan)) ? ribuan : desimal;
+        else n = desimal;
+      }
+    }
+    return n ? bulatkanHarga(n, sym) : null;
+  }
+  function statusHargaMasuk(awalan, entry, px) {
+    if (!entry) return 'Isi Harga Masuk dulu — tanpa angka ini untung/rugi posisimu tidak bisa dibaca.';
+    if (!px) return awalan + ' · menunggu harga nyata untuk membandingkannya.';
+    var pct = (px - entry) / entry * 100;
+    if (Math.abs(pct) < 0.005) return awalan + ' · harga sekarang persis di Harga Masuk.';
+    return awalan + ' · harga sekarang ' + fmt(Math.abs(pct), Math.abs(pct) < 10 ? 2 : 1) + '% ' +
+      (pct > 0 ? 'di atas' : 'di bawah') + ' Harga Masuk.';
+  }
+  function peringatanHargaMasuk(entry, px, sym, side, lev, termasukLikuidasi) {
+    if (!entry || !px) return null;
+    var jauh = Math.abs(entry - px) / px * 100;
+    var liq = termasukLikuidasi ? likuidasiKira(entry, lev, side) : null;
+    if (liq && (side === 'long' ? px <= liq : px >= liq))
+      return { berat: true, salah: true, pesan: 'Sebentar — dari Harga Masuk ' + fmtHarga(entry, sym) +
+        ', harga sekarang ' + fmtHarga(px, sym) + ' sudah melewati likuidasi perkiraan ' + fmtHarga(liq, sym) +
+        ' pada leverage ' + lev + 'x. Periksa koin, koma, jumlah nol, dan leverage. Kalau memang posisi lama yang sudah hangus, angka ini akan menunjukkannya apa adanya.' };
+    if (jauh >= 50)
+      return { berat: true, salah: true, pesan: 'Jauh sekali — Harga Masuk ' + fmtHarga(entry, sym) +
+        ' berbeda ' + fmt(jauh, 1) + '% dari harga ' + sym + ' sekarang ' + fmtHarga(px, sym) +
+        '. Seringnya koma bergeser atau kelebihan/kekurangan nol. Periksa Entry Price di bursamu; kalau memang benar, boleh lanjut.' };
+    if (jauh >= 10)
+      return { berat: false, salah: false, pesan: 'Cukup jauh — Harga Masuk berbeda ' + fmt(jauh, 1) +
+        '% dari harga ' + sym + ' sekarang. Bisa memang posisi lama, tetapi periksa sekali lagi koma dan jumlah nolnya.' };
+    return null;
+  }
+  function tampilPeringatan(id, awas) {
+    var a = el(id); if (!a) return;
+    a.hidden = !awas; a.textContent = awas ? awas.pesan : '';
+    a.className = 'pandu-awas' + (awas && awas.salah ? ' pandu-salah' : '');
+  }
+  /* RAK 25d — ukuran order akurat. Ketikan 0,01–100.000.000 USDT
+     dengan 2 desimal; slider log hanya jalan cepat 0,01–1.000 dan
+     posisinya yang mentok tidak pernah menimpa ketikan. Jumlah koin
+     dan PnL kecil mendapat desimal tambahan, bukan dibulatkan ke nol. */
+  var MARGIN_MIN = 0.01, MARGIN_MAX_KETIK = 100000000, MARGIN_MAX_SLIDER = 1000;
+  function bacaMargin(v) {
+    var raw = String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/^(?:USDT|USD|\$)/i, '').replace(/(?:USDT|USD)$/i, '');
+    if (!raw || !/^\d[\d.,]*$/.test(raw)) return null;
+    var titik = raw.lastIndexOf('.'), koma = raw.lastIndexOf(','), n;
+    if (titik >= 0 && koma >= 0) {
+      var akhir = Math.max(titik, koma);
+      n = parseFloat(raw.slice(0, akhir).replace(/[.,]/g, '') + '.' + raw.slice(akhir + 1).replace(/[.,]/g, ''));
+    } else if (koma >= 0) {
+      var b = raw.split(',');
+      n = b.length > 2 && b.slice(1).every(function (x) { return x.length === 3; })
+        ? parseFloat(b.join('')) : parseFloat(raw.replace(',', '.'));
+    } else if (titik >= 0) {
+      var d = raw.split('.');
+      /* Indonesia: 100.000 dan 1.234.567 ribuan; 0.01 dan 12.35 desimal. */
+      n = d.length > 2 || (d[1].length === 3 && Number(d[0]) > 0)
+        ? parseFloat(d.join('')) : parseFloat(raw);
+    } else n = parseFloat(raw);
+    if (!isFinite(n) || n <= 0) return null;
+    return Math.max(MARGIN_MIN, Math.min(MARGIN_MAX_KETIK, Math.round(n * 100) / 100));
+  }
+  function fmtMargin(n) { return fmt(n, 2); }
+  function desimalKecil(n, dasar) {
+    var a = Math.abs(Number(n));
+    if (!a || !isFinite(a)) return dasar;
+    if (a < 0.0001) return 12;
+    if (a < 0.01) return Math.max(dasar, 8);
+    if (a < 1) return Math.max(dasar, 6);
+    if (a < 100) return Math.max(dasar, 4);
+    return dasar;
+  }
+  function fmtJumlah(n) { return n == null || !isFinite(n) ? '—' : fmt(n, desimalKecil(n, Math.abs(n) >= 10000 ? 2 : 4)); }
+  function fmtUsdt(n) { return n == null || !isFinite(n) ? '—' : fmt(n, desimalKecil(n, 2)); }
+  function fmtTandaUsdt(n) {
+    return n == null || !isFinite(n) ? '—'
+      : (n > 0 ? '+' : (n < 0 ? '−' : '')) + fmt(Math.abs(n), desimalKecil(n, 2));
+  }
   function simpan(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function muat(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 
@@ -7783,11 +7984,12 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     return side === 'long' ? Math.max(0, entry * (1 - 1 / lev + mmr)) : entry * (1 + 1 / lev - mmr);
   }
   function pnlDari(pos, px) { return (pos.side === 'long' ? px - pos.entry : pos.entry - px) * pos.size; }
-  function jarakTeks(label, target, px, kosong) {
+  function jarakTeks(label, target, px, kosong, sym) {
+    var fh = function (n) { return sym ? fmtHarga(n, sym) : fmtPx(n); };
     if (target == null) return label + ' <b>' + kosong + '</b>';
-    if (!px) return label + ' <b>' + fmtPx(target) + '</b> · menunggu harga';
+    if (!px) return label + ' <b>' + fh(target) + '</b> · menunggu harga';
     var pct = (target - px) / px * 100;
-    return label + ' <b>' + fmtPx(target) + '</b> · harga harus ' + (pct >= 0 ? 'naik' : 'turun') +
+    return label + ' <b>' + fh(target) + '</b> · harga harus ' + (pct >= 0 ? 'naik' : 'turun') +
       ' <b>' + fmt(Math.abs(pct), 1) + '%</b> lagi';
   }
 
@@ -7824,9 +8026,15 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var SIM_KEY = 'rgj-simulasi-v1', MANUAL_KEY = 'rgj-posisi-manual-v1';
   var sim = muat(SIM_KEY);            /* {sym,side,entry,margin,lev,tp,sl,pada} | null */
   var manual = muat(MANUAL_KEY);      /* {sym,side,entry,size,lev,tp,sl} | null */
-  var tiket = { sym: 'BTC', side: 'long', margin: 50, lev: 5 };
-  function sliderKeMargin(v) { return Math.round(Math.pow(10, v / 100 * 3) * 2) / 2; } /* 1..1000 log */
-  function marginKeSlider(m) { return Math.max(0, Math.min(100, Math.log10(Math.max(1, Math.min(1000, m))) / 3 * 100)); }
+  var tiket = { sym: 'BTC', side: 'long', margin: 50, lev: 5, entry: null, entryIkuti: true };
+  function sliderKeMargin(v) {
+    var n = Math.pow(10, -2 + Math.max(0, Math.min(100, v)) / 100 * 5); /* 0,01..1.000 log */
+    return Math.max(MARGIN_MIN, Math.min(MARGIN_MAX_SLIDER, Math.round(n * 100) / 100));
+  }
+  function marginKeSlider(m) {
+    /* Hanya posisi pegangan yang dipagari; margin ketikan tidak disentuh. */
+    return Math.max(0, Math.min(100, (Math.log10(Math.max(MARGIN_MIN, Math.min(MARGIN_MAX_SLIDER, m))) + 2) / 5 * 100));
+  }
 
   var koinWrap = el('simKoin');
   KOIN.forEach(function (sym) {
@@ -7834,17 +8042,33 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     b.type = 'button'; b.dataset.sym = sym;
     b.innerHTML = sym + '<small>—</small>';
     b.title = NAMA_KOIN[sym];
-    b.onclick = function () { tiket.sym = sym; el('simTp').value = ''; el('simSl').value = ''; awasTiket(null); gambarTiket(); };
+    b.onclick = function () { tiket.sym = sym; tiket.entry = null; tiket.entryIkuti = true; el('simTp').value = ''; el('simSl').value = ''; awasTiket(null); gambarTiket(); };
     koinWrap.appendChild(b);
   });
   document.querySelectorAll('#simArah button').forEach(function (b) {
     b.onclick = function () { tiket.side = b.dataset.simSide; awasTiket(null); gambarTiket(); };
   });
+  el('simEntryInput').addEventListener('input', function () {
+    var h = harga[tiket.sym];
+    tiket.entryIkuti = false;
+    tiket.entry = bacaHarga(this.value, tiket.sym, h && h.px);
+    awasTiket(null); gambarTiket();
+  });
+  el('simEntryInput').addEventListener('change', function () {
+    if (!tiket.entryIkuti && tiket.entry) this.value = fmtHarga(tiket.entry, tiket.sym);
+  });
+  el('simEntrySekarangBtn').onclick = function () {
+    tiket.entryIkuti = true; tiket.entry = null; el('simEntryInput').blur(); awasTiket(null); gambarTiket();
+  };
   el('simMarginSlider').addEventListener('input', function () { tiket.margin = sliderKeMargin(Number(this.value)); gambarTiket(); });
+  el('simMarginInput').addEventListener('input', function () {
+    var n = bacaMargin(this.value);
+    if (n) { tiket.margin = n; gambarTiket(); }
+  });
   el('simMarginInput').addEventListener('change', function () {
-    var n = bacaAngka(this.value);
-    if (n) tiket.margin = Math.max(1, Math.min(100000, n));
-    gambarTiket();
+    var n = bacaMargin(this.value);
+    if (n) tiket.margin = n;
+    this.value = fmtMargin(tiket.margin); gambarTiket();
   });
   el('simLevSlider').addEventListener('input', function () { tiket.lev = Number(this.value); gambarTiket(); });
   function awasTiket(pesan, salah) {
@@ -7856,16 +8080,30 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     koinWrap.querySelectorAll('button').forEach(function (b) {
       b.classList.toggle('terpilih', b.dataset.sym === tiket.sym);
       var h = harga[b.dataset.sym];
-      b.querySelector('small').textContent = h ? fmtPx(h.px) : '—';
+      b.querySelector('small').textContent = h ? fmtHarga(h.px, b.dataset.sym) : '—';
     });
     document.querySelectorAll('#simArah button').forEach(function (b) {
       b.classList.toggle('terpilih', b.dataset.simSide === tiket.side);
     });
     var h = harga[tiket.sym], px = h && h.px;
     teks('simHargaLabel', 'Harga ' + tiket.sym + ' sekarang · ' + NAMA_KOIN[tiket.sym]);
-    teks('simHarga', px ? fmtPx(px) : '—');
+    teks('simHarga', px ? fmtHarga(px, tiket.sym) : '—');
     teks('simSumber', umurTeks(h));
-    if (document.activeElement !== el('simMarginInput')) el('simMarginInput').value = fmt(tiket.margin, tiket.margin % 1 ? 1 : 0);
+    /* RAK 25b: Harga Masuk bawaan mengikuti harga nyata; isian sendiri
+       tidak pernah ditimpa denyut harga. Semua turunan dari entry ini,
+       bukan dari harga sekarang yang diam-diam dianggap entry. */
+    if (tiket.entryIkuti) tiket.entry = px ? bulatkanHarga(px, tiket.sym) : null;
+    var entry = tiket.entry, kotakMasuk = el('simEntryInput');
+    if (tiket.entryIkuti && document.activeElement !== kotakMasuk)
+      kotakMasuk.value = entry ? fmtHarga(entry, tiket.sym) : '';
+    kotakMasuk.placeholder = px ? fmtHarga(px, tiket.sym) : 'Harga Masuk';
+    el('simEntrySekarangBtn').disabled = !px;
+    teks('simEntryStatus', !px && tiket.entryIkuti ? 'Menunggu harga nyata…' : statusHargaMasuk(
+      tiket.entryIkuti ? 'Mengikuti harga nyata sekarang' : 'Harga Masukmu sendiri', entry, px));
+    tampilPeringatan('simEntryAwas', !entry && px
+      ? { salah: true, pesan: 'Harga Masuk belum terbaca. Tulis angkanya saja, koma atau titik boleh — contoh ' + fmtHarga(px, tiket.sym) + '.' }
+      : peringatanHargaMasuk(entry, px, tiket.sym, tiket.side, tiket.lev, true));
+    if (document.activeElement !== el('simMarginInput')) el('simMarginInput').value = fmtMargin(tiket.margin);
     el('simMarginSlider').value = marginKeSlider(tiket.margin);
     el('simLevSlider').value = tiket.lev;
     el('simLevNilai').innerHTML = tiket.lev + '<small>x</small>';
@@ -7877,36 +8115,96 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         fmt(100 / tiket.lev, 1) + '% saja sudah menghabiskan modal. Di peta Likuidasi, yang hangus besar-besar kebanyakan begini.';
     } else awas.hidden = true;
     var notional = tiket.margin * tiket.lev;
-    teks('simNotional', fmt(notional) + ' USDT');
-    teks('simSize', px ? fmt(notional / px, notional / px < 1 ? 5 : 3) + ' ' + tiket.sym : '—');
-    teks('simLiq', px ? fmtPx(likuidasiKira(px, tiket.lev, tiket.side)) : '—');
-    teks('simSatu', fmtTanda(notional * 0.01) + ' USDT');
-    el('simEnterBtn').disabled = !px;
-    el('simEnterBtn').textContent = px
-      ? 'ENTER · ' + (tiket.side === 'long' ? 'LONG' : 'SHORT') + ' ' + tiket.sym + ' ' + tiket.lev + 'x di ' + fmtPx(px)
-      : 'Menunggu harga nyata…';
+    var size = entry ? notional / entry : null;
+    var pnl = entry && px && size ? pnlDari({ side: tiket.side, entry: entry, size: size }, px) : null;
+    var roi = pnl == null ? null : pnl / tiket.margin * 100;
+    var cls = pnl > 0 ? 'pos' : (pnl < 0 ? 'neg' : '');
+    teks('simTiketPnl', pnl == null ? '—' : fmtTandaUsdt(pnl) + ' USDT');
+    teks('simTiketRoi', roi == null ? '—' : fmtTanda(roi, 1) + '%');
+    el('simTiketPnl').className = cls; el('simTiketRoi').className = cls;
+    teks('simNotional', fmtUsdt(notional) + ' USDT');
+    teks('simSize', size ? fmtJumlah(size) + ' ' + tiket.sym : '—');
+    teks('simLiq', entry ? fmtHarga(likuidasiKira(entry, tiket.lev, tiket.side), tiket.sym) : '—');
+    teks('simSatu', '±' + fmtUsdt(notional * 0.01) + ' USDT');
+    var rincianEnter = !px ? 'menunggu harga nyata…'
+      : !entry ? 'isi Harga Masuk dulu'
+      : tiket.sym + ' ' + tiket.lev + 'x · Harga Masuk ' + fmtHarga(entry, tiket.sym);
+    var tombolEnter = el('simEnterBtn'), longAktif = tiket.side === 'long';
+    tombolEnter.disabled = !px || !entry;
+    tombolEnter.className = 'sim-enter ' + (longAktif ? 'sim-enter-long' : 'sim-enter-short');
+    tombolEnter.setAttribute('aria-label', longAktif
+      ? 'Enter Long, bertaruh harga naik' : 'Enter Short, bertaruh harga turun');
+    teks('simEnterJudul', longAktif ? '▲ ENTER LONG' : '▼ ENTER SHORT');
+    teks('simEnterKecil', (longAktif ? 'harga NAIK' : 'harga TURUN') + ' · ' + rincianEnter);
   }
-  el('simEnterBtn').onclick = function () {
+  function bukaSimulasi(side) {
+    /* Sisi dari pilihan Long/Short yang sedang menyala; warna dan nama
+       tombol besar sudah membuktikannya sebelum diketuk. */
+    tiket.side = side; awasTiket(null); gambarTiket();
     var h = harga[tiket.sym];
     if (!h) return;
-    var tp = bacaAngka(el('simTp').value), sl = bacaAngka(el('simSl').value), px = h.px;
+    var px = h.px, entry = tiket.entryIkuti ? bulatkanHarga(px, tiket.sym) : tiket.entry;
+    if (!entry) return awasTiket('Isi Harga Masuk dulu — itu angka terpenting untuk membaca posisimu.', true);
+    var tp = bacaHarga(el('simTp').value, tiket.sym, entry), sl = bacaHarga(el('simSl').value, tiket.sym, entry);
     var naik = tiket.side === 'long';
-    if (tp && (naik ? tp <= px : tp >= px)) return awasTiket('Target untung (TP) ' + (naik ? 'LONG harus DI ATAS' : 'SHORT harus DI BAWAH') + ' harga sekarang ' + fmtPx(px) + '. Perbaiki, atau kosongkan dulu.', true);
-    if (sl && (naik ? sl >= px : sl <= px)) return awasTiket('Batas rugi (SL) ' + (naik ? 'LONG harus DI BAWAH' : 'SHORT harus DI ATAS') + ' harga sekarang ' + fmtPx(px) + '. Perbaiki, atau kosongkan dulu.', true);
+    if (tp && (naik ? tp <= entry : tp >= entry)) return awasTiket('Target untung (TP) ' + (naik ? 'LONG harus DI ATAS' : 'SHORT harus DI BAWAH') + ' Harga Masuk ' + fmtHarga(entry, tiket.sym) + '. Perbaiki, atau kosongkan dulu.', true);
+    if (sl && (naik ? sl >= entry : sl <= entry)) return awasTiket('Batas rugi (SL) ' + (naik ? 'LONG harus DI BAWAH' : 'SHORT harus DI ATAS') + ' Harga Masuk ' + fmtHarga(entry, tiket.sym) + '. Perbaiki, atau kosongkan dulu.', true);
+    var awasMasuk = peringatanHargaMasuk(entry, px, tiket.sym, tiket.side, tiket.lev, true);
+    if (awasMasuk && awasMasuk.berat && !confirm(awasMasuk.pesan + '\n\nYakin Harga Masuk ini benar?')) return;
     if (sim && !confirm('Masih ada posisi simulasi aktif. Ganti dengan yang baru ini?')) return;
     awasTiket(null);
-    sim = { sym: tiket.sym, side: tiket.side, entry: px, margin: tiket.margin, lev: tiket.lev, tp: tp, sl: sl, pada: Date.now() };
+    sim = { sym: tiket.sym, side: tiket.side, entry: entry, entrySendiri: !tiket.entryIkuti,
+      margin: tiket.margin, lev: tiket.lev, tp: tp, sl: sl, pada: Date.now() };
     simpan(SIM_KEY, sim);
     gambarSemua();
     el('simAktif').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  }
+  el('simEnterBtn').onclick = function () { bukaSimulasi(tiket.side); };
   function simSize() { return sim ? sim.margin * sim.lev / sim.entry : null; }
   el('simAktifMargin').addEventListener('input', function () {
     if (!sim) return; sim.margin = sliderKeMargin(Number(this.value)); simpan(SIM_KEY, sim); gambarSim();
   });
+  el('simAktifMarginInput').addEventListener('change', function () {
+    if (!sim) return;
+    var n = bacaMargin(this.value);
+    if (n) { sim.margin = n; simpan(SIM_KEY, sim); }
+    this.value = fmtMargin(sim.margin); gambarSim();
+  });
+  el('simAktifMarginInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); this.blur(); }
+  });
   el('simAktifLev').addEventListener('input', function () {
     if (!sim) return; sim.lev = Number(this.value); simpan(SIM_KEY, sim); gambarSim();
   });
+  var aktifEntryPesan = null;
+  function terapkanEntryAktif(entry, sendiri) {
+    if (!sim || !entry) return false;
+    var h = harga[sim.sym], px = h && h.px;
+    var awas = peringatanHargaMasuk(entry, px, sim.sym, sim.side, sim.lev, true);
+    if (awas && awas.berat && !confirm(awas.pesan + '\n\nYakin Harga Masuk ini benar?')) return false;
+    sim.entry = entry; sim.entrySendiri = !!sendiri; aktifEntryPesan = null;
+    simpan(SIM_KEY, sim); gambarSim(); return true;
+  }
+  el('simAktifEntryInput').addEventListener('input', function () { aktifEntryPesan = null; });
+  el('simAktifEntryInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); el('simAktifEntryBtn').click(); }
+  });
+  el('simAktifEntryBtn').onclick = function () {
+    if (!sim) return;
+    var h = harga[sim.sym];
+    var entry = bacaHarga(el('simAktifEntryInput').value, sim.sym, (h && h.px) || sim.entry);
+    if (!entry) {
+      aktifEntryPesan = { salah: true, pesan: 'Harga Masuk belum terbaca. Tulis angkanya saja, koma atau titik boleh — contoh ' + fmtHarga(sim.entry, sim.sym) + '.' };
+      gambarSim(); return;
+    }
+    terapkanEntryAktif(entry, true);
+  };
+  el('simAktifEntrySekarangBtn').onclick = function () {
+    if (!sim) return;
+    var h = harga[sim.sym];
+    el('simAktifEntryInput').blur();
+    if (h) terapkanEntryAktif(bulatkanHarga(h.px, sim.sym), false);
+  };
   el('simTutupBtn').onclick = function () {
     if (!sim) return;
     var h = harga[sim.sym], px = h && h.px;
@@ -7916,7 +8214,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     sim = null; simpan(SIM_KEY, null);
     gambarSemua();
     if (pnl != null) awasTiket('Posisi simulasi ' + terakhir.sym + ' ditutup di ' + fmtPx(px) +
-      ' — hasilnya ' + fmtTanda(pnl) + ' USDT sebelum biaya. Uang mainan, pelajarannya sungguhan. Mau coba lagi dengan rem SL?');
+      ' — hasilnya ' + fmtTandaUsdt(pnl) + ' USDT sebelum biaya. Uang mainan, pelajarannya sungguhan. Mau coba lagi dengan rem SL?');
     el('simTiket').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   el('simAiBtn').onclick = function () {
@@ -7932,29 +8230,37 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var badge = el('simAktifBadge');
     badge.textContent = (sim.side === 'long' ? '▲ LONG' : '▼ SHORT') + ' · ' + sim.lev + 'x · SIMULASI';
     badge.classList.toggle('short', sim.side === 'short');
-    teks('simAktifHarga', px ? fmtPx(px) : '—');
-    teks('simAktifEntry', fmtPx(sim.entry));
-    teks('simAktifSize', fmt(size, size < 1 ? 5 : 3) + ' ' + sim.sym);
-    teks('simAktifNotional', fmt(sim.margin * sim.lev) + ' USDT');
+    teks('simAktifHarga', px ? fmtHarga(px, sim.sym) : '—');
+    teks('simAktifEntry', fmtHarga(sim.entry, sim.sym));
+    if (document.activeElement !== el('simAktifEntryInput'))
+      el('simAktifEntryInput').value = fmtHarga(sim.entry, sim.sym);
+    el('simAktifEntrySekarangBtn').disabled = !px;
+    teks('simAktifEntryStatus', statusHargaMasuk(
+      sim.entrySendiri ? 'Harga Masukmu sendiri' : 'Harga Masuk terkunci', sim.entry, px));
+    tampilPeringatan('simAktifEntryAwas', aktifEntryPesan ||
+      peringatanHargaMasuk(sim.entry, px, sim.sym, sim.side, sim.lev, false));
+    teks('simAktifSize', fmtJumlah(size) + ' ' + sim.sym);
+    teks('simAktifNotional', fmtUsdt(sim.margin * sim.lev) + ' USDT');
     var liq = likuidasiKira(sim.entry, sim.lev, sim.side);
-    teks('simAktifLiq', fmtPx(liq));
-    teks('simAktifTp', sim.tp ? fmtPx(sim.tp) : 'tidak ada');
-    teks('simAktifSl', sim.sl ? fmtPx(sim.sl) : 'TIDAK ADA');
+    teks('simAktifLiq', fmtHarga(liq, sim.sym));
+    teks('simAktifTp', sim.tp ? fmtHarga(sim.tp, sim.sym) : 'tidak ada');
+    teks('simAktifSl', sim.sl ? fmtHarga(sim.sl, sim.sym) : 'TIDAK ADA');
     el('simAktifMargin').value = marginKeSlider(sim.margin);
     el('simAktifLev').value = sim.lev;
-    el('simAktifMarginNilai').innerHTML = fmt(sim.margin, sim.margin % 1 ? 1 : 0) + ' <small>USDT</small>';
+    if (document.activeElement !== el('simAktifMarginInput'))
+      el('simAktifMarginInput').value = fmtMargin(sim.margin);
     el('simAktifLevNilai').innerHTML = sim.lev + '<small>x</small>';
-    teks('simAktifStatus', umurTeks(h) + ' · dibuka ' + new Date(sim.pada).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB');
+    teks('simAktifStatus', umurTeks(h) + ' · ' + (sim.entrySendiri ? 'dicatat' : 'dibuka') + ' ' + new Date(sim.pada).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB');
     if (px) {
       var pnl = pnlDari(pos, px), roi = pnl / sim.margin * 100;
       var biaya = sim.margin * sim.lev * 0.001; /* ±0,05% buka + ±0,05% tutup */
       var cls = pnl > 0 ? ' pos' : (pnl < 0 ? ' neg' : '');
       var pe = el('simPnl'), re = el('simRoi');
-      pe.innerHTML = fmtTanda(pnl) + ' <small>USDT</small>'; pe.className = 'pos-pnl' + cls;
+      pe.innerHTML = fmtTandaUsdt(pnl) + ' <small>USDT</small>'; pe.className = 'pos-pnl' + cls;
       re.textContent = fmtTanda(roi, 1) + '%'; re.className = 'pos-roi' + cls;
-      teks('simAktifBersih', fmtTanda(pnl - biaya) + ' USDT');
-      el('simDistLiq').innerHTML = jarakTeks('Likuidasi ±', liq, px, '—') + ' — di titik itu modal simulasi habis';
-      el('simDistTpSl').innerHTML = jarakTeks('Target', sim.tp, px, 'tidak dipasang') + '<br>' + jarakTeks('Batas rugi', sim.sl, px, 'TIDAK ADA rem');
+      teks('simAktifBersih', fmtTandaUsdt(pnl - biaya) + ' USDT');
+      el('simDistLiq').innerHTML = jarakTeks('Likuidasi ±', liq, px, '—', sim.sym) + ' — di titik itu modal simulasi habis';
+      el('simDistTpSl').innerHTML = jarakTeks('Target', sim.tp, px, 'tidak dipasang', sim.sym) + '<br>' + jarakTeks('Batas rugi', sim.sl, px, 'TIDAK ADA rem', sim.sym);
       var awas = el('simAktifAwas'), pesan = '';
       var naik = sim.side === 'long';
       if (naik ? px <= liq : px >= liq) pesan = 'Harga sudah melewati perkiraan likuidasi. Di bursa sungguhan posisi ini hampir pasti sudah ditutup paksa dan modalnya habis. Ini simulasi — tutup dan coba lagi dengan leverage lebih kecil atau SL.';
@@ -7977,22 +8283,22 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     badge.textContent = manual.sym + ' · ' + (manual.side === 'long' ? '▲ LONG' : '▼ SHORT') + ' · ' + manual.lev + 'x';
     badge.classList.toggle('short', manual.side === 'short');
     var margin = manual.entry * manual.size / manual.lev;
-    teks('tamuPosHarga', px ? fmtPx(px) : '—');
-    teks('tamuPosEntry', fmtPx(manual.entry));
-    teks('tamuPosSize', fmt(manual.size, manual.size < 1 ? 5 : 3) + ' ' + manual.sym);
-    teks('tamuPosMargin', fmt(margin) + ' USDT');
-    teks('tamuPosTp', manual.tp ? fmtPx(manual.tp) : 'tidak ada');
-    teks('tamuPosSl', manual.sl ? fmtPx(manual.sl) : 'TIDAK ADA');
-    teks('tamuPosImpas', fmtPx(manual.entry));
-    teks('tamuPosSatu', px ? fmtTanda(px * 0.01 * manual.size) + ' USDT' : '—');
+    teks('tamuPosHarga', px ? fmtHarga(px, manual.sym) : '—');
+    teks('tamuPosEntry', fmtHarga(manual.entry, manual.sym));
+    teks('tamuPosSize', fmtJumlah(manual.size) + ' ' + manual.sym);
+    teks('tamuPosMargin', fmtUsdt(margin) + ' USDT');
+    teks('tamuPosTp', manual.tp ? fmtHarga(manual.tp, manual.sym) : 'tidak ada');
+    teks('tamuPosSl', manual.sl ? fmtHarga(manual.sl, manual.sym) : 'TIDAK ADA');
+    teks('tamuPosImpas', fmtHarga(manual.entry, manual.sym));
+    teks('tamuPosSatu', px ? fmtTandaUsdt(px * 0.01 * manual.size) + ' USDT' : '—');
     teks('tamuPosStatus', umurTeks(h));
     if (px) {
       var pnl = pnlDari(manual, px), cls = pnl > 0 ? ' pos' : (pnl < 0 ? ' neg' : '');
       var pe = el('tamuPosPnl'), re = el('tamuPosRoi');
-      pe.innerHTML = fmtTanda(pnl) + ' <small>USDT</small>'; pe.className = 'pos-pnl' + cls;
+      pe.innerHTML = fmtTandaUsdt(pnl) + ' <small>USDT</small>'; pe.className = 'pos-pnl' + cls;
       re.textContent = fmtTanda(pnl / margin * 100, 1) + '%'; re.className = 'pos-roi' + cls;
-      el('tamuPosDistTp').innerHTML = jarakTeks('Target untung', manual.tp, px, 'tidak dipasang');
-      el('tamuPosDistSl').innerHTML = jarakTeks('Batas rugi', manual.sl, px, 'TIDAK ADA — penurunan tidak punya rem');
+      el('tamuPosDistTp').innerHTML = jarakTeks('Target untung', manual.tp, px, 'tidak dipasang', manual.sym);
+      el('tamuPosDistSl').innerHTML = jarakTeks('Batas rugi', manual.sl, px, 'TIDAK ADA — penurunan tidak punya rem', manual.sym);
     }
   }
   el('tamuPosHapusBtn').onclick = function () {
@@ -8231,7 +8537,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         + '<div><span>Target untung (TP)</span><b>' + (d.tp ? fmtPx(d.tp) : 'tidak ada') + '</b></div>'
         + '<div><span>Batas rugi (SL)</span><b>' + (d.sl ? fmtPx(d.sl) : 'TIDAK ADA') + '</b></div>'
         + '<div><span>Likuidasi perkiraan ±</span><b>' + fmtPx(likuidasiKira(d.entry, d.lev, d.side)) + '</b></div>'
-        + (pnl != null ? '<div><span>Untung/rugi sekarang ±</span><b>' + fmtTanda(pnl) + ' USDT</b></div>' : '')
+        + (pnl != null ? '<div><span>Untung/rugi sekarang ±</span><b>' + fmtTandaUsdt(pnl) + ' USDT</b></div>' : '')
         + '</div>'
         + '<p class="kecil">Bandingkan untung-rugi di atas dengan PnL di bursamu — harus dekat (beda kecil itu biaya dan funding). Kalau bedanya jauh, ada angka yang keliru; kembali dan perbaiki. Likuidasi hanya perkiraan kasar, angka resmi bursamu yang berlaku.</p>'
         + (!d.sl ? '<div class="pandu-awas">Posisi ini tanpa batas rugi (SL). Satu berita besar bisa menghabiskan modal sebelum kau sempat membuka HP. Pertimbangkan memasangnya di bursamu sesudah ini.</div>' : '')
@@ -8251,7 +8557,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     { halaman: 'beranda', target: '.ticker', judul: 'Harga sekarang', teks: 'Bid itu harga kalau kau menjual, Ask kalau kau membeli. Selisih kecilnya namanya spread. Kalau muncul tulisan BASI, harganya berhenti bergerak — jangan ambil keputusan dari harga basi.' },
     { halaman: 'beranda', target: '#chart', judul: 'Grafik candle', teks: 'Tiap batang satu potong waktu: hijau harga naik, merah turun. Cubit untuk zoom, geser untuk melihat masa lalu, dan seret angka harga di kanan untuk memendek-memanjangkan candle seperti TradingView.' },
     { halaman: 'beranda', target: '#symBtn', judul: 'Ganti koin', teks: 'Tombol ini mengganti grafik emas jadi BTC, ETH, dan kawan-kawannya. Harganya semua nyata, sumbernya tertulis.' },
-    { halaman: 'posisi', target: '#simTiket', judul: 'Belajar posisi tanpa uang sungguhan', teks: 'Di sini kau bisa simulasi futures: pilih koin, geser modal dan leverage, pilih naik atau turun, lalu Enter. Harganya nyata, uangnya mainan. Punya posisi sungguhan di bursa? Di bawah ada panel Posisi Saya yang memandumu mengisi pelan-pelan.' },
+    { halaman: 'posisi', target: '#simTiket', judul: 'Belajar posisi tanpa uang sungguhan', teks: 'Di sini kau bisa simulasi futures: pilih koin, periksa Harga Masuk (angka terpentingnya), geser modal dan leverage, pilih naik atau turun, lalu Enter. Harganya nyata, uangnya mainan. Punya posisi sungguhan di bursa? Di bawah ada panel Posisi Saya yang memandumu mengisi pelan-pelan.' },
     { halaman: 'berita', judul: 'Berita yang menggerakkan harga', teks: 'Berita dan jadwal ekonomi diurutkan dengan skor dampak. Berita suku bunga dan inflasi Amerika biasanya yang paling mengguncang emas — hari seperti itu harga bisa liar.' },
     { halaman: 'likuidasi', judul: 'Peta yang hangus', teks: 'Kotak-kotak ini orang yang posisinya ditutup paksa karena modalnya habis. Ini pengingat paling jujur kenapa leverage besar berbahaya.' },
     { halaman: 'beranda', target: '#askAiBubble', judul: 'Bingung? Tanya saja', teks: 'Balon ini tim AI terminal. Tanya dengan bahasamu sendiri, contohnya "emas sekarang bagaimana?" atau "posisiku bagaimana?". Tombol Jelaskan di atas juga bisa menerangkan halaman apa pun yang sedang terbuka. Selamat belajar — pelan-pelan saja.' }
@@ -8322,7 +8628,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   if (menuTur) menuTur.onclick = function () { tutupLaciDulu(function () { mulaiTur(false); }); };
   if (menuJelas) menuJelas.onclick = function () { tutupLaciDulu(jelaskan); };
   window.__rgjTurUji = { mulaiTur: mulaiTur, bukaPandu: bukaPandu, harga: function () { return harga; },
-    setHarga: function (h) { harga = h; gambarSemua(); }, keadaan: function () { return { peran: peran, sim: sim, manual: manual, tiket: tiket }; } };
+    setHarga: function (h) { harga = h; gambarSemua(); }, keadaan: function () { return { peran: peran, sim: sim, manual: manual, tiket: tiket }; },
+    bacaHarga: bacaHarga, fmtHarga: fmtHarga, desimalHarga: desimalHarga,
+    bacaMargin: bacaMargin, fmtJumlah: fmtJumlah, sliderKeMargin: sliderKeMargin, marginKeSlider: marginKeSlider };
 
   /* ===== denyut harga: hanya saat perlu, umur selalu jujur ===== */
   function gambarSemua() { gambarTiket(); gambarSim(); gambarManual(); }
