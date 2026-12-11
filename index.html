@@ -1048,6 +1048,42 @@ background:transparent;border:1px solid transparent;color:var(--text);box-shadow
 .sym-px b{font-size:13.5px}
 }
 @media(prefers-reduced-motion:reduce){.sym-pop,.sym-chev{transition:none!important}.sym-pop{transform:none}}
+
+/* ===== tombol ganti simbol DI DALAM grafik, pojok kiri atas (11 Des 2026) =====
+   Keluhan Restu: pemilih di kepala halaman kelihatan tidak bisa ditekan.
+   Sekarang tombol melayang jelas di atas candle: bingkai emas tegas,
+   latar gelap, panah dalam lingkaran emas, tulisan "Ganti simbol",
+   area sentuh 52px. Kepala halaman tinggal merek diam (tidak dobel).
+   Sentuhan aman: handler gambar/zoom hanya mengklaim target canvas
+   persis, jadi tombol ini tidak berebut jari dengan coretan. */
+.sym-brand{display:flex;align-items:center;gap:11px;padding:4px 4px}
+.sym-brand .logo,.sym-brand .coin-logo{width:42px;height:42px;flex:0 0 42px}
+.chart-main .sym-btn{position:absolute;top:10px;left:10px;z-index:15;
+display:flex;align-items:center;gap:9px;min-height:52px;padding:7px 9px 7px 8px;
+border-radius:16px;border:1.5px solid rgba(212,178,106,.85);
+background:linear-gradient(165deg,rgba(30,34,54,.96),rgba(6,8,15,.96));
+box-shadow:0 12px 30px rgba(0,0,0,.62),0 0 0 3px rgba(201,169,106,.12),inset 0 1px 0 rgba(255,248,225,.18);
+color:var(--text);cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;
+transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease}
+.chart-main .sym-btn:hover{border-color:#e8d29e;box-shadow:0 12px 30px rgba(0,0,0,.62),0 0 0 4px rgba(201,169,106,.20),inset 0 1px 0 rgba(255,248,225,.22)}
+.chart-main .sym-btn:active{transform:scale(.96)}
+.chart-main .sym-btn:focus-visible{outline:2px solid #e8d29e;outline-offset:2px}
+.chart-main .sym-btn .logo,.chart-main .sym-btn .coin-logo{width:34px;height:34px;flex:0 0 34px;font-size:14px}
+.chart-main .sym-text b{font-family:var(--mono,monospace);font-size:14.5px;font-weight:800;letter-spacing:.03em;line-height:1.15;color:#f3ead2}
+.chart-main .sym-text small{color:#d8bc7e;font-size:8.5px;font-weight:900;letter-spacing:.16em}
+.chart-main .sym-chev{display:flex;align-items:center;justify-content:center;width:26px;height:26px;flex:0 0 26px;
+border-radius:50%;background:linear-gradient(180deg,#e8d29e,#c9a96a 55%,#a9884e);color:#211806;
+font-size:14px;font-weight:900;line-height:1;box-shadow:0 5px 14px rgba(201,169,106,.38),inset 0 1px 0 rgba(255,255,255,.65)}
+/* popup melayang di atas segalanya, diposisikan JS menempel tombol:
+   tidak terpotong overflow bingkai grafik, menggulir sendiri bila layar pendek */
+.sym-pop{position:fixed;z-index:95;max-height:calc(100vh - 16px);max-height:calc(100svh - 16px);overflow-y:auto;overscroll-behavior:contain}
+.sym-backdrop{z-index:94}
+@media(max-width:640px){
+.chart-main .sym-btn{top:8px;left:8px;min-height:50px;padding:6px 8px 6px 7px;gap:8px;border-radius:15px}
+.chart-main .sym-text b{font-size:13.5px}
+.sym-pop{width:calc(100vw - 16px)}
+}
+@media(prefers-reduced-motion:reduce){.chart-main .sym-btn{transition:none!important}.chart-main .sym-btn:active{transform:none}}
 </style>
 </head>
 <body>
@@ -1057,17 +1093,11 @@ background:transparent;border:1px solid transparent;color:var(--text);box-shadow
  <div class="page active" id="pageBeranda">
   <header class="topbar">
     <div class="brand">
-      <button type="button" class="sym-btn" id="symBtn" aria-haspopup="listbox" aria-expanded="false" title="Ketuk untuk ganti simbol grafik">
-        <span class="logo" id="symLogo" aria-hidden="true">Au</span>
-        <span class="sym-text"><b id="symName">XAU/USD <span>Terminal</span></b><small id="symSub">Ketuk · ganti simbol</small></span>
-        <span class="sym-chev" aria-hidden="true">▾</span>
-      </button>
+      <div class="sym-brand">
+        <span class="logo" id="brandLogo" aria-hidden="true">Au</span>
+        <span class="sym-text"><b id="brandName">XAU/USD <span>Terminal</span></b><small id="brandSub">Emas · biquote MT5</small></span>
+      </div>
       <div class="source"><span id="sourceLabel">Streaming tick asli</span></div>
-    </div>
-    <div class="sym-pop" id="symPop" role="listbox" aria-label="Pilih simbol grafik utama" hidden>
-      <div class="sym-pop-head"><h2>Pilih Simbol <span class="gold">· grafik utama</span></h2><span id="symPopStatus">harga nyata</span></div>
-      <div class="sym-list" id="symList"></div>
-      <div class="sym-pop-foot">XAU streaming tick biquote MT5 · BTC–HYPE OKX perpetual · EVAA Gate perpetual. Perpetual bukan spot. Gambar tiap simbol tersimpan terpisah di HP ini.</div>
     </div>
     <div class="ticker">
       <div class="tickbox"><div class="label">Bid</div><div class="price bid" id="bid">—</div></div>
@@ -1081,7 +1111,6 @@ background:transparent;border:1px solid transparent;color:var(--text);box-shadow
     </form>
   </header>
 
-  <div class="sym-backdrop" id="symBackdrop" hidden></div>
   <div class="status" id="statusBox">Menyambung ke server terminal…</div>
   <div class="offline-bar" id="offlineBar" role="status" hidden><span class="dot" aria-hidden="true"></span><span>Koneksi HP terputus menurut browser — harga di layar berhenti bergerak. Jangan entry dari harga ini; tunggu sambungan kembali, lalu cek umur data sebelum bertindak.</span></div>
   <div class="waspada" id="waspadaBanner" role="alert" hidden></div>
@@ -1115,6 +1144,11 @@ background:transparent;border:1px solid transparent;color:var(--text);box-shadow
         </nav>
         <div class="chart-main">
           <canvas id="chart" width="640" height="260"></canvas>
+          <button type="button" class="sym-btn" id="symBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Ganti simbol grafik" title="Ketuk untuk ganti simbol grafik">
+            <span class="logo" id="symLogo" aria-hidden="true">Au</span>
+            <span class="sym-text"><b id="symName">XAU/USD</b><small id="symSub">Ganti simbol</small></span>
+            <span class="sym-chev" aria-hidden="true">▾</span>
+          </button>
           <div id="chartTip" aria-hidden="true"></div>
           <div class="draw-bar" id="drawBar">
             <div class="draw-row">
@@ -1450,6 +1484,13 @@ background:transparent;border:1px solid transparent;color:var(--text);box-shadow
  </section>
 </div>
 
+<!-- Popup simbol di luar .app: tidak terpotong grafik, tidak ditimpa balon AI/menu bawah -->
+  <div class="sym-backdrop" id="symBackdrop" hidden></div>
+    <div class="sym-pop" id="symPop" role="listbox" aria-label="Pilih simbol grafik utama" hidden>
+      <div class="sym-pop-head"><h2>Pilih Simbol <span class="gold">· grafik utama</span></h2><span id="symPopStatus">harga nyata</span></div>
+      <div class="sym-list" id="symList"></div>
+      <div class="sym-pop-foot">XAU streaming tick biquote MT5 · BTC–HYPE OKX perpetual · EVAA Gate perpetual. Perpetual bukan spot. Gambar tiap simbol tersimpan terpisah di HP ini.</div>
+    </div>
 <nav class="bottom-nav" id="bottomNav" aria-label="Menu halaman">
   <button type="button" data-page="beranda" class="active" aria-pressed="true">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/></svg>
@@ -2868,11 +2909,20 @@ function symRenderPopup() {
     list.appendChild(row);
   });
 }
+function symPosisiPopup() {
+  var pop = document.getElementById('symPop'), btn = document.getElementById('symBtn');
+  if (pop.hidden || !btn) return;
+  var r = btn.getBoundingClientRect();
+  var w = pop.offsetWidth, h = pop.offsetHeight;
+  var kiri = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+  var atas = Math.max(8, Math.min(r.bottom + 8, window.innerHeight - h - 8));
+  pop.style.left = kiri + 'px'; pop.style.top = atas + 'px';
+}
 function symBukaPopup() {
   var pop = document.getElementById('symPop'), bd = document.getElementById('symBackdrop');
   symRenderPopup();
   pop.hidden = false; bd.hidden = false;
-  document.querySelector('.topbar').classList.add('sym-open');
+  symPosisiPopup();
   document.getElementById('symBtn').setAttribute('aria-expanded', 'true');
   requestAnimationFrame(function () { pop.classList.add('open'); });
   var segarkan = function () {
@@ -2890,13 +2940,14 @@ function symBukaPopup() {
 function symTutupPopup() {
   var pop = document.getElementById('symPop'), bd = document.getElementById('symBackdrop');
   pop.classList.remove('open'); pop.hidden = true; bd.hidden = true;
-  document.querySelector('.topbar').classList.remove('sym-open');
   document.getElementById('symBtn').setAttribute('aria-expanded', 'false');
   clearInterval(symPopTimer); symPopTimer = null;
 }
-document.getElementById('symBtn').onclick = function () {
+document.getElementById('symBtn').onclick = function (e) {
+  e.stopPropagation();
   if (document.getElementById('symPop').hidden) symBukaPopup(); else symTutupPopup();
 };
+window.addEventListener('resize', symPosisiPopup);
 document.getElementById('symBackdrop').onclick = symTutupPopup;
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && !document.getElementById('symPop').hidden) symTutupPopup();
@@ -2994,11 +3045,15 @@ function pilihSimbol(sym) {
   var cfg = SYM_CFG[sym];
   var logo = document.getElementById('symLogo');
   logo.className = cfg.logoCls; logo.textContent = cfg.logo;
-  document.getElementById('symName').innerHTML = '';
-  document.getElementById('symName').appendChild(document.createTextNode(cfg.nama + ' '));
+  setText('symName', cfg.nama);
+  setText('symSub', 'Ganti simbol');
+  var bLogo = document.getElementById('brandLogo');
+  bLogo.className = cfg.logoCls; bLogo.textContent = cfg.logo;
+  document.getElementById('brandName').innerHTML = '';
+  document.getElementById('brandName').appendChild(document.createTextNode(cfg.nama + ' '));
   var sp = document.createElement('span'); sp.textContent = 'Terminal';
-  document.getElementById('symName').appendChild(sp);
-  setText('symSub', cfg.sub + ' · ketuk ganti');
+  document.getElementById('brandName').appendChild(sp);
+  setText('brandSub', cfg.sub);
   setText('verdictLabel', 'Analisis Pasar · ' + cfg.nama);
   document.getElementById('chartTitle').innerHTML = '';
   document.getElementById('chartTitle').appendChild(document.createTextNode('Grafik ' + sym + ' '));
