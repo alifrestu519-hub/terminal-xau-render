@@ -2602,6 +2602,37 @@ bottom:calc(14px + env(safe-area-inset-bottom))}
 .rgj-isi-menu small{display:block;font-size:12px}}
 @media(min-width:1080px){
 .rgj-laci-isi{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* RAK 30 — JAM PASAR BERANDA (12 Des 2026, Restu: jam pasar tutup
+   kasih tulisan di Beranda agar kelihatan + jadwal lengkap + liburnya;
+   font/warna jangan berubah-ubah). Hanya Geist/Geist Mono dan variabel
+   Apple OLED yang sudah ada; tanpa font, warna, atau gradien baru.
+   Hitungan tampilan mandiri di browser: bot, tick/candle, cache, dan
+   logika jam pasar bot tidak dibaca untuk diubah dan tidak disentuh. */
+.jam-pasar{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gold);
+border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);font-family:var(--sans)}
+.jam-pasar-kepala{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.jam-pasar-judul{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.jam-pasar-status{font-size:22px;line-height:1.1;font-weight:900;letter-spacing:.06em;color:var(--gold)}
+.jam-pasar-status.buka{color:var(--green)}.jam-pasar-status.tutup{color:var(--red)}
+.jam-pasar-status.jeda{color:var(--gold)}
+.jam-pasar-utama{margin-left:auto;text-align:right;min-width:0}
+.jam-pasar-utama b{display:block;font-family:var(--mono);font-size:14px;color:var(--text);font-variant-numeric:tabular-nums}
+.jam-pasar-utama span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.jam-pasar-libur{margin-top:9px;padding:9px 11px;border:1px solid var(--gold);border-radius:12px;
+color:var(--gold);font-size:12.5px;font-weight:800;line-height:1.5}
+.jam-pasar details{margin-top:9px;border-top:1px solid var(--line)}
+.jam-pasar summary{cursor:pointer;padding:11px 2px 3px;color:var(--gold);font-size:13px;font-weight:850;list-style:none}
+.jam-pasar summary::-webkit-details-marker{display:none}
+.jam-pasar summary:after{content:"  ▾"}.jam-pasar details[open] summary:after{content:"  ▴"}
+.jam-pasar-isi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;padding:8px 0 2px}
+.jam-pasar h3{margin:4px 0 2px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}
+.jam-pasar .row{font-size:12.5px;padding:7px 2px}
+.jam-pasar .row b{font-family:var(--mono)}
+.jam-pasar-sumber{grid-column:1/-1;color:var(--muted);font-size:11.5px;line-height:1.65}
+.jam-pasar-sumber a{color:var(--gold)}
+@media(max-width:640px){.jam-pasar-utama{margin-left:0;text-align:left;width:100%}
+.jam-pasar-isi{grid-template-columns:minmax(0,1fr)}.jam-pasar-status{font-size:24px}}
 </style>
 
 
@@ -2690,6 +2721,26 @@ bottom:calc(14px + env(safe-area-inset-bottom))}
     <span class="pita-cap"><i aria-hidden="true"></i>LIVE</span>
     <div class="pita-jendela"><div class="pita-isi" id="pitaIsi"></div></div>
   </div>
+
+
+  <!-- RAK 30 — JAM PASAR BERANDA (status jadwal umum emas + jadwal lengkap + libur) -->
+  <section class="jam-pasar" id="jamPasar" aria-label="Jam pasar emas, jadwal buka tutup dan libur">
+    <div class="jam-pasar-kepala">
+      <div><div class="jam-pasar-judul">Pasar emas · jadwal umum</div>
+        <div class="jam-pasar-status" id="jamPasarStatus">—</div></div>
+      <div class="jam-pasar-utama"><b id="jamPasarBerikut">Menghitung jadwal…</b>
+        <span id="jamPasarKini">WIB — · New York —</span></div>
+    </div>
+    <div class="jam-pasar-libur" id="jamPasarLiburKini" hidden></div>
+    <details id="jamPasarRinci">
+      <summary>Jadwal lengkap buka, tutup &amp; libur</summary>
+      <div class="jam-pasar-isi">
+        <div><h3>Seminggu · jam WIB pekan ini</h3><div id="jamPasarMingguan"></div></div>
+        <div><h3>Libur khusus terdekat · acuan CME</h3><div id="jamPasarLibur"></div></div>
+        <div class="jam-pasar-sumber" id="jamPasarSumber"></div>
+      </div>
+    </details>
+  </section>
 
   <nav class="panel-menu" id="panelMenu" aria-label="Menu panel terminal">
     <button type="button" data-menu="pasar">Pasar</button>
@@ -10006,6 +10057,160 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       return { ada: !!data, terpilih: terpilih, jumlahPoll: jumlahPoll, sibuk: sibuk,
         gagalTerakhir: gagalTerakhir, koin: data ? data.koin.map(function (k) { return k && k.sym; }) : [] }; },
     ambil: ambil, pilih: pilih };
+})();
+</script>
+
+<script>
+/* RAK 30 — JAM PASAR BERANDA (skrip tampilan mandiri)
+   Jadwal UMUM emas yang diminta Restu: Minggu 18.00 sampai Jumat
+   17.00 America/New_York, jeda harian 17.00-18.00 Senin-Kamis.
+   Semua batas dibuat sebagai jam dinding New York lalu diubah ke
+   waktu mutlak lewat Intl, jadi EST/EDT dan DST tidak ditebak dari
+   selisih tetap. Ini BUKAN logika bot dan tidak memberi makan bot:
+   tidak ada fetch, tidak menyentuh tick/candle/cache/Ruang Pemilik.
+   Libur khusus di bawah hanya tanggal catatan libur resmi CME Group
+   yang dibaca 12 Des 2026 (cmegroup.com/trading-hours). CME sendiri
+   bilang jam libur bisa berubah dan biasanya dipastikan kira-kira
+   dua minggu sebelumnya; beberapa libur hanya dipersingkat/berhenti
+   sebagian. Karena itu tanggalnya jadi peringatan acuan, BUKAN
+   pengubah status dan BUKAN jadwal spot/PrimeXBT. Jadwal persis
+   PrimeXBT MT5 belum terbukti dari MT5 Restu, jadi tidak dikarang. */
+(function () {
+  'use strict';
+  var NY = 'America/New_York', WIB = 'Asia/Jakarta';
+  var LIBUR_CME = [
+    ['2026-12-25','Natal'], ['2027-01-01','Tahun Baru'],
+    ['2027-01-18','Martin Luther King Jr. Day'],
+    ['2027-02-15',"Presidents' Day"], ['2027-03-26','Good Friday'],
+    ['2027-05-31','Memorial Day'], ['2027-06-18','Juneteenth'],
+    ['2027-07-05','Independence Day (diperingati)'],
+    ['2027-09-06','Labor Day'], ['2027-11-25','Thanksgiving'],
+    ['2027-12-24','Natal (diperingati)']
+  ];
+  var fmtNY = new Intl.DateTimeFormat('en-US', { timeZone: NY, year:'numeric',
+    month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit',
+    second:'2-digit', hourCycle:'h23' });
+  function bagianNY(t) {
+    var o = {};
+    fmtNY.formatToParts(new Date(t)).forEach(function (x) { o[x.type] = x.value; });
+    return { y:+o.year, m:+o.month, d:+o.day, h:+o.hour % 24, mi:+o.minute, s:+o.second };
+  }
+  /* Jam dinding New York -> epoch. Tebakan awal UTC dikoreksi dari
+     jam dinding yang benar-benar terbaca di zona itu; dua putaran
+     cukup untuk EST/EDT. Batas kita 17.00/18.00 tidak jatuh di jam
+     hilang/ganda pergantian DST (02.00), jadi tidak ada tafsir ganda. */
+  function nyKeEpoch(y,m,d,h) {
+    var mau = Date.UTC(y,m-1,d,h,0,0), t = mau;
+    for (var i=0;i<3;i++) {
+      var b=bagianNY(t), terbaca=Date.UTC(b.y,b.m-1,b.d,b.h,b.mi,b.s);
+      t += mau-terbaca;
+    }
+    return t;
+  }
+  function geserTanggal(y,m,d,n) {
+    var x=new Date(Date.UTC(y,m-1,d+n));
+    return {y:x.getUTCFullYear(),m:x.getUTCMonth()+1,d:x.getUTCDate(),
+      hari:x.getUTCDay()};
+  }
+  function batas(tanggal,h) { return nyKeEpoch(tanggal.y,tanggal.m,tanggal.d,h); }
+  /* Satu pekan berjangkar Minggu New York. Peristiwa terurut waktu:
+     buka Minggu 18.00; Senin-Kamis jeda 17.00 lalu buka 18.00;
+     Jumat tutup 17.00. Sabtu tidak punya peristiwa. */
+  function pekan(minggu) {
+    var ev=[{t:batas(minggu,18),jenis:'buka',label:'Buka pekan'}], i, hari;
+    for (i=1;i<=4;i++) { hari=geserTanggal(minggu.y,minggu.m,minggu.d,i);
+      ev.push({t:batas(hari,17),jenis:'jeda',label:'Jeda harian'});
+      ev.push({t:batas(hari,18),jenis:'buka',label:'Buka lagi'}); }
+    hari=geserTanggal(minggu.y,minggu.m,minggu.d,5);
+    ev.push({t:batas(hari,17),jenis:'tutup',label:'Tutup akhir pekan'});
+    return ev;
+  }
+  function keadaan(sekarang) {
+    var b=bagianNY(sekarang), kini=geserTanggal(b.y,b.m,b.d,0);
+    var minggu=geserTanggal(b.y,b.m,b.d,-kini.hari);
+    var mingguLalu=geserTanggal(minggu.y,minggu.m,minggu.d,-7);
+    var mingguDepan=geserTanggal(minggu.y,minggu.m,minggu.d,7);
+    var ev=pekan(mingguLalu).concat(pekan(minggu),pekan(mingguDepan))
+      .sort(function(a,c){return a.t-c.t;});
+    var lalu=null, berikut=null;
+    ev.forEach(function(e){ if(e.t<=sekarang) lalu=e; else if(!berikut) berikut=e; });
+    var status = !lalu || lalu.jenis==='tutup' ? 'TUTUP'
+      : lalu.jenis==='jeda' ? 'JEDA HARIAN' : 'BUKA';
+    /* Pekan yang dipajang: pekan berjalan; sesudah tutup Jumat,
+       pekan berikutnya supaya jadwalnya yang akan datang. */
+    var jangkar = status==='TUTUP' && berikut ? mingguDepan : minggu;
+    if (status==='TUTUP' && kini.hari===0) jangkar=minggu;
+    return {status:status,berikut:berikut,minggu:jangkar,peristiwa:pekan(jangkar),
+      ny:b};
+  }
+  function teks(t,zona,detik) {
+    return new Intl.DateTimeFormat('id-ID',{timeZone:zona,weekday:'short',
+      day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',
+      second:detik?'2-digit':undefined,hourCycle:'h23'}).format(new Date(t))
+      .replace(/:/g,'.');
+  }
+  function jamSaja(t,zona) {
+    return new Intl.DateTimeFormat('id-ID',{timeZone:zona,hour:'2-digit',
+      minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(t))
+      .replace(/:/g,'.');
+  }
+  function mundur(ms) {
+    var s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600),
+      m=Math.floor(s%3600/60), d=s%60, hari=Math.floor(h/24);
+    function p(n){return String(n).padStart(2,'0');}
+    return (hari?hari+' hari ':'')+p(h%24)+':'+p(m)+':'+p(d);
+  }
+  function kunciNY(b){return b.y+'-'+String(b.m).padStart(2,'0')+'-'+String(b.d).padStart(2,'0');}
+  function tanggalLibur(k) {
+    var a=k.split('-').map(Number);
+    return new Intl.DateTimeFormat('id-ID',{timeZone:'UTC',weekday:'short',
+      day:'2-digit',month:'short',year:'numeric'})
+      .format(new Date(Date.UTC(a[0],a[1]-1,a[2])));
+  }
+  function esc(x){return String(x).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  var tandaMingguan='', tandaLibur='';
+  function gambar(sekarang) {
+    sekarang = sekarang == null ? Date.now() : sekarang;
+    var k=keadaan(sekarang), el=function(id){return document.getElementById(id);};
+    if(!el('jamPasar')) return k;
+    var st=el('jamPasarStatus'); st.textContent=k.status;
+    st.className='jam-pasar-status '+(k.status==='BUKA'?'buka':k.status==='TUTUP'?'tutup':'jeda');
+    var kata=k.berikut.jenis==='buka'?'Buka':k.berikut.jenis==='jeda'?'Jeda harian':'Tutup';
+    el('jamPasarBerikut').textContent=kata+' '+teks(k.berikut.t,WIB)+' WIB · '+mundur(k.berikut.t-sekarang)+' lagi';
+    el('jamPasarKini').textContent='WIB '+jamSaja(sekarang,WIB)+' · New York '+jamSaja(sekarang,NY)+
+      ' · '+(k.status==='TUTUP'?'libur akhir pekan':'jadwal umum emas');
+    var hariIni=kunciNY(k.ny), liburKini=LIBUR_CME.filter(function(x){return x[0]===hariIni;})[0];
+    var kotak=el('jamPasarLiburKini'); kotak.hidden=!liburKini;
+    if(liburKini) kotak.textContent='LIBUR KHUSUS CME HARI INI · '+liburKini[1]+
+      ' — jam dapat dipersingkat atau berhenti. Status di atas tetap jadwal umum; jadwal persis PrimeXBT belum terbukti.';
+    var tm=k.peristiwa.map(function(e){return e.t;}).join(',');
+    if(tm!==tandaMingguan){ tandaMingguan=tm;
+      var nama=['Buka pekan','Jeda Senin','Buka lagi','Jeda Selasa','Buka lagi',
+        'Jeda Rabu','Buka lagi','Jeda Kamis','Buka lagi','Tutup akhir pekan'];
+      el('jamPasarMingguan').innerHTML=k.peristiwa.map(function(e,i){
+        return '<div class="row"><span>'+esc(nama[i])+'</span><b>'+esc(teks(e.t,WIB))+' WIB</b></div>';
+      }).join('')+'<div class="row"><span>Libur akhir pekan</span><b>Jumat 17.00 → Minggu 18.00 NY</b></div>';
+    }
+    var dekat=LIBUR_CME.filter(function(x){return x[0]>=hariIni;}).slice(0,6);
+    var tl=dekat.map(function(x){return x[0];}).join(',');
+    if(tl!==tandaLibur){ tandaLibur=tl;
+      el('jamPasarLibur').innerHTML=dekat.length?dekat.map(function(x){
+        return '<div class="row"><span>'+esc(x[1])+'</span><b>'+esc(tanggalLibur(x[0]))+'</b></div>';
+      }).join(''):'<div class="row"><span>Daftar acuan habis</span><b>perlu dibaca ulang</b></div>';
+      el('jamPasarSumber').innerHTML='Dasar tertulis: jadwal umum emas Minggu 18.00–Jumat 17.00 '+
+        'New York, jeda harian 17.00–18.00 Senin–Kamis; DST Amerika dihitung otomatis, jadi jam WIB '+
+        'bergeser satu jam saat EST/EDT berganti. Libur akhir pekan adalah tutup Jumat sampai buka Minggu. '+
+        'Tanggal libur khusus adalah acuan catatan libur resmi <a href="https://www.cmegroup.com/trading-hours" '+
+        'target="_blank" rel="noopener noreferrer">CME Group</a> yang dibaca 12 Des 2026; CME menyatakan jam '+
+        'libur dapat berubah dan biasanya dipastikan kira-kira dua minggu sebelumnya, dan sebagian libur hanya '+
+        'dipersingkat. Ini bukan jadwal resmi spot atau PrimeXBT — jadwal persis PrimeXBT MT5 belum terbukti '+
+        'dari MT5 Restu. Tick segar di grafik tetap bukti harga yang benar-benar datang.';
+    }
+    return k;
+  }
+  gambar(); setInterval(gambar,1000);
+  window.__rgjJamPasarUji={keadaan:keadaan,gambar:gambar,nyKeEpoch:nyKeEpoch,libur:LIBUR_CME};
 })();
 </script>
 </body>

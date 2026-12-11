@@ -1782,6 +1782,44 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
 - Perintah: "sensitivitas", "L461", "harga masuk lebih buruk",
   "spread 2x", "layak uang nyata", "pagar $0,20".
 
+### RAK 30 — Jam pasar Beranda + libur (12 Des 2026 02.23 WIB, Restu)
+- Fungsi: panel kelihatan di Beranda sebelum menu panel/grafik:
+  status BUKA/TUTUP/JEDA HARIAN, peristiwa berikutnya + hitung
+  mundur, jam WIB dan New York hidup, rincian terlipat 10 peristiwa
+  sepekan dalam WIB, libur akhir pekan, dan enam libur khusus
+  terdekat acuan CME. Jadwal umum Minggu 18.00-Jumat 17.00
+  America/New_York, jeda 17.00-18.00 Senin-Kamis; batas jam dinding
+  New York diubah lewat Intl, jadi DST otomatis (EST buka Senin
+  06.00 WIB, EDT 05.00 WIB).
+- Berkas: hanya `index.html`, cari persis
+  `RAK 30 — JAM PASAR BERANDA` (CSS, HTML `jamPasar`, skrip mandiri
+  di akhir). Uji `uji/uji-jam-pasar-rak30.js` +
+  `~/workspace/tools/playwright-shots/uji-jam-pasar-rak30.mjs`,
+  gambar `uji/rak30-jam-pasar-{320,390,1280}.png`.
+- Kunci uji bot: hitungan tampilan murni, nol fetch/EventSource;
+  `bot-kertas.js`, `server.js`, strategi, tick/candle, cache,
+  logika jam pasar bot, dan Ruang Pemilik tidak disentuh
+  (hash server/bot sama dengan main sebelum naik).
+- Gaya tetap Restu: hanya Geist/Geist Mono dan variabel Apple OLED
+  yang sudah ada; uji menolak hex/rgba/gradien baru di CSS rak ini.
+- Libur jujur: tanggal 25 Des 2026 sampai 24 Des 2027 dari catatan
+  libur resmi CME Group yang dibaca 12 Des 2026. CME bilang jam
+  libur bisa berubah/dipastikan kira-kira dua minggu sebelumnya dan
+  sebagian hanya dipersingkat, jadi libur khusus hanya peringatan
+  acuan dan TIDAK mengubah status umum. Bukan jadwal spot/PrimeXBT;
+  jadwal persis PrimeXBT MT5 belum terbukti dari MT5 Restu. Daftar
+  habis sesudah 2027 = panel bilang perlu dibaca ulang, bukan karang.
+- Uji: unit 13/13 (EST/EDT, DST mulai 8 Mar + selesai 1 Nov 2026,
+  Sabtu, batas Minggu, jeda Senin/Kamis, Jumat tutup, 10 peristiwa,
+  Natal, sumber, gaya, nol fetch), browser 27/27 di 320/390/1280
+  (kelihatan sebelum grafik, terlipat, rincian, nol luber/pageerror),
+  server lokal sungguhan bot mati di data sementara: / 200 berisi
+  panel, /healthz 200. Vonis HP Restu belum ada.
+- Jangan disentuh: jangan jadikan panel ini gerbang bot/entry,
+  jangan klaim CME = PrimeXBT, jangan tebak jam persis libur khusus.
+- Perintah: "jam pasar", "pasar tutup", "jadwal buka tutup", "libur".
+
+
 ## Aturan menambah rak baru
 
 1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 29, 30, …).
@@ -1796,3 +1834,44 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
    ID unik, uji lokal terbatas waktu (jaringan VM bisa tersendat — pakai stub),
    lalu cek ulang mati/basi. Terpasang bukan berarti selesai.
 6. Cadangan sebelum suntingan besar: salin berkas ke /tmp dengan nama bertanggal.
+
+## Pengingat Restu — jembatan MT5 (12 Desember 2026, 02.18 WIB)
+
+> Website kita menganalisis → bot memutuskan → jembatan MT5 meneruskan order → MT5/broker mengeksekusi → hasilnya kembali ke website. Jembatan tidak menganalisis. Ia hanya kurir perintah.
+
+Istilah tetap untuk Restu: penyedia seperti MetaApi/MetaRPC disebut
+**jembatan MT5**; VPS adalah rumah sewaan tempat MT5 hidup. Jembatan
+tidak pintar sendiri dan tidak mengambil keputusan trading. Catatan ini
+pengingat saja, bukan izin menyalakan trading, mengubah bot, atau
+deploy selama kunci uji kertas sampai penilaian 19 Desember 2026.
+
+## ATURAN TETAP — gaya website tidak berubah-ubah (perintah Restu 12 Desember 2026, 02.24 WIB)
+
+> "Gaya website jadi aturan tetap agar tidak berubah ubah font dan warna"
+
+Gaya website Terminal XAU yang sudah ada adalah **aturan tetap**, bukan
+pilihan per fitur. Setiap fitur baru — termasuk panel jam pasar Beranda
+yang sedang dikerjakan saat aturan ini lahir — wajib mengikuti font,
+warna, panel, garis, dan aksen yang sudah ada. Jangan memperkenalkan
+font baru, palet baru, gradien baru, atau warna aksen baru diam-diam.
+Satu-satunya pengecualian: Restu sendiri memerintahkan perubahan gaya.
+
+Font tetap (lokal, sudah dimuat halaman):
+
+- **Geist** untuk teks (`/merek/geist.woff2`)
+- **Geist Mono** untuk angka/harga (`/merek/geist-mono.woff2`)
+
+Palet tetap Apple OLED (variabel CSS yang sudah ada di `index.html` —
+pakai variabelnya, jangan tulis warna lepas baru):
+
+- Latar `#000000` (`--bg`), panel `#1C1C1E` (`--panel`), panel kedua
+  `#2C2C2E`, garis `#3A3A3C` (`--line`)
+- Teks `#FFFFFF` (`--text`), redup `#AEAEB2` (`--muted`)
+- Aksen kecil saja: lavender `#B0A0C0` (`--lav`), sampanye/emas
+  `#D6B25E` (`--gold`) — ungu jangan kebanyakan
+- Naik `#30D158` (`--green`), turun `#FF453A` (`--red`), peringatan
+  `#FF9F0A`, EMA21 `#0A84FF`
+
+Panel, sudut, garis, ukuran sentuh, dan kepadatan mengikuti panel yang
+sudah ada. Bila sebuah fitur terasa butuh warna di luar palet ini,
+berhenti dan tanyakan ke Restu — jangan putuskan sendiri.
