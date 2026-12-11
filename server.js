@@ -2391,7 +2391,7 @@ const CSP_REPORT_ONLY = [
   "style-src 'self'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' https://biquote.io https://www.okx.com wss://ws.okx.com:8443 wss://ws.okx.com:443",
+  "connect-src 'self' https://biquote.io https://www.okx.com wss://ws.okx.com:8443 wss://ws.okx.com:443 https://btcscan.org https://blockchain.info https://api.fiscaldata.treasury.gov",
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'self'",
@@ -2431,6 +2431,7 @@ function loginPage(errorText) {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="RGJPROJECT">
+<link rel="icon" type="image/png" sizes="64x64" href="/merek/favikon-paus-64.png"><link rel="apple-touch-icon" sizes="180x180" href="/merek/ikon-paus-180.png">
 <title>RGJPROJECT · Terminal XAU</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -2510,15 +2511,35 @@ font-size:9.5px;font-weight:800;letter-spacing:.20em;text-transform:uppercase;co
 .lock i{width:6px;height:6px;border-radius:50%;background:#34c58e;box-shadow:0 0 10px rgba(52,197,142,.95)}
 @media(max-width:480px){.card{padding:32px 22px 26px;border-radius:22px}h1{font-size:22px}
 .watermark{font-size:17.5vw}.ring{width:66px;height:66px;font-size:22px}}
+/* Poles RAK 01 (11 Des 2026): kedatangan halus, kilau emas, umpan
+   balik tekan, HP sangat kecil/pendek. CSS saja — form, cookie,
+   token, dan rem tebakan tidak disentuh. */
+@keyframes kartuDatang{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes kilauEmas{0%{background-position:200% 0}100%{background-position:-100% 0}}
+.card{animation:kartuDatang .7s cubic-bezier(.23,1,.32,1) both;
+box-shadow:0 40px 90px rgba(0,0,0,.62),0 8px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,248,225,.14),inset 0 0 0 1px rgba(201,169,106,.08)}
+.card:before{background:linear-gradient(90deg,transparent,rgba(201,169,106,.85),#f3dfae,rgba(201,169,106,.85),transparent);background-size:220% 100%;animation:kilauEmas 7s linear infinite}
+.ring{box-shadow:0 0 0 1px rgba(201,169,106,.35),0 10px 30px rgba(0,0,0,.5),0 0 34px rgba(201,169,106,.16),inset 0 1px 0 rgba(255,248,225,.25)}
+input{transition:border-color .2s,box-shadow .2s,background .2s}
+input:focus{box-shadow:0 0 0 3px rgba(201,169,106,.16),0 6px 18px rgba(0,0,0,.3)}
+button[type=submit]{transition:transform .16s cubic-bezier(.23,1,.32,1),box-shadow .2s,filter .2s}
+button[type=submit]:active{transform:scale(.97)}
+.lock i{animation:kilauEmas 3s linear infinite}
+@media(max-width:350px){.card{padding:26px 16px 22px}h1{font-size:19px;letter-spacing:.08em}.lock{letter-spacing:.1em;font-size:8.5px}}
+@media(max-height:560px){.card{padding-top:22px}.ring{width:52px;height:52px;font-size:18px}.foot{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){.card,.card:before,.lock i{animation:none}}
+.logo-paus-login{display:block;width:min(240px,72%);height:auto;margin:0 auto 6px;filter:drop-shadow(0 12px 30px rgba(150,135,190,.4))}
+.watermark{display:flex;flex-direction:column;align-items:center;gap:2vh;pointer-events:none}
+.watermark img{width:min(76vw,820px);height:auto;opacity:.12}
 </style>
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
-<div class="watermark" aria-hidden="true">RGJPROJECT</div>
+<div class="watermark" aria-hidden="true"><img src="/merek/watermark-paus.webp" alt="" decoding="async"><span>RGJPROJECT</span></div>
 <div class="horizon" aria-hidden="true"></div>
 <main class="card">
   <div class="crest">
-    <div class="ring" aria-hidden="true">RG</div>
+    <img class="logo-paus-login" src="/merek/logo-paus-560.webp" alt="Logo paus RGJPROJECT" width="240" height="127" decoding="async">
     <h1>RGJPROJECT</h1>
     <div class="sub">Terminal XAU · Akses Pribadi</div>
   </div>
@@ -2678,6 +2699,202 @@ function rateLimited(kategori, ip, now) {
 const ssePerIp = new Map();
 
 /* RAK 14 — ENDPOINT SERVER (semua rute; gerbang login dulu) */
+/* RAK 18 — PENGUMPUL LIKUIDASI KRIPTO (server, 11 Des 2026)
+   Fitur bintang Restu: siaran publik bursa langsung, dikumpulkan
+   server kita sendiri, disimpan bergulir 24 jam di memori.
+   Jalur publik gratis tanpa kunci:
+   - OKX  : REST liquidation-orders (benih 100/koin utama) + WS
+            liquidation-orders SWAP (teruji hidup dari VM 11 Des).
+   - Gate : WS futures.public_liquidates (langganan diterima saat uji;
+            nilai kontrak quanto_multiplier resmi per kontrak).
+   - Binance: WS !forceOrder@arr.  Bybit: WS allLiquidation.
+     Keduanya TIDAK tersambung dari VM uji (1006) — mungkin jaringan
+     VM, mungkin wilayah; di Railway dicoba sungguhan dan status tiap
+     bursa dilaporkan apa adanya ke halaman. Data hanya dari bursa
+     yang benar-benar mengirim; tidak ada angka karangan.
+   Sisi: yang dicatat posisi yang KENA (long terlikuidasi = order
+   paksa jual). Nilai = jumlah x nilai kontrak resmi x harga.
+   Kejadian tanpa nilai kontrak resmi DIBUANG, bukan ditebak 1:1.
+   Memori saja: restart server = kumpulan mulai lagi dari benih OKX,
+   dan "sejak" di API mengakuinya. */
+const likuidasi = {
+  kejadian: [],            // {t, bursa, sym, sisi:'long'|'short', usd, px}
+  kunci: new Set(),
+  sejak: Date.now(),
+  bursa: {},               // nama -> {status, terakhir, jumlah, galat}
+  ctOkx: {}, ctGate: {},
+};
+const LIK_KOIN = ['BTC', 'ETH', 'SOL', 'DOGE', 'XRP', 'BNB', 'ADA', 'LINK', 'AVAX', 'HYPE', 'EVAA', 'SUI'];
+function likStatus(nama, status, galat) {
+  const b = likuidasi.bursa[nama] || (likuidasi.bursa[nama] = { status: 'menunggu', terakhir: null, jumlah: 0, galat: null });
+  b.status = status;
+  if (galat) b.galat = String(galat).slice(0, 140);
+  return b;
+}
+function likCatat(t, bursa, sym, sisi, usd, px) {
+  t = Number(t); usd = Number(usd); px = Number(px);
+  sym = String(sym || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14);
+  if (!sym || !isFinite(t) || !isFinite(usd) || usd <= 0 || usd > 5e8) return;
+  if (t < 1e12) t *= 1000;
+  const now = Date.now();
+  if (t < now - 25 * 3600000 || t > now + 10 * 60000) return;
+  const k = bursa + '|' + sym + '|' + t + '|' + Math.round(usd) + '|' + sisi;
+  if (likuidasi.kunci.has(k)) return;
+  likuidasi.kunci.add(k);
+  likuidasi.kejadian.push({ t, bursa, sym, sisi, usd: Math.round(usd * 100) / 100, px: isFinite(px) ? px : null });
+  const b = likStatus(bursa, likuidasi.bursa[bursa] ? likuidasi.bursa[bursa].status : 'hidup');
+  b.terakhir = now; b.jumlah++;
+  if (likuidasi.kejadian.length > 30000) likPangkas();
+}
+function likPangkas() {
+  const batas = Date.now() - 24 * 3600000;
+  likuidasi.kejadian = likuidasi.kejadian.filter((e) => e.t >= batas).slice(-30000);
+  likuidasi.kunci = new Set(likuidasi.kejadian.map((e) =>
+    e.bursa + '|' + e.sym + '|' + e.t + '|' + Math.round(e.usd) + '|' + e.sisi));
+}
+setInterval(likPangkas, 10 * 60000).unref();
+
+async function likNilaiKontrak() {
+  try {
+    const j = JSON.parse(await httpsGetText('www.okx.com', '/api/v5/public/instruments?instType=SWAP', 'OKX instrumen'));
+    (j.data || []).forEach((d) => {
+      const v = Number(d.ctVal) * (Number(d.ctMult) || 1);
+      if (d.instId && v > 0) likuidasi.ctOkx[d.instId] = v;
+    });
+  } catch (e) { likStatus('OKX', 'menunggu', 'nilai kontrak: ' + e.message); }
+  await Promise.all(LIK_KOIN.map(async (s) => {
+    try {
+      const d = JSON.parse(await httpsGetText('api.gateio.ws', '/api/v4/futures/usdt/contracts/' + s + '_USDT', 'Gate kontrak'));
+      if (Number(d.quanto_multiplier) > 0) likuidasi.ctGate[s + '_USDT'] = Number(d.quanto_multiplier);
+    } catch (_) { /* kontrak tidak ada di Gate = dilewati */ }
+  }));
+}
+async function likBenihOkx() {
+  for (const s of ['BTC', 'ETH', 'SOL', 'DOGE', 'HYPE', 'XRP']) {
+    try {
+      const j = JSON.parse(await httpsGetText('www.okx.com',
+        '/api/v5/public/liquidation-orders?instType=SWAP&uly=' + s + '-USDT&state=filled&limit=100', 'OKX likuidasi'));
+      const d = (j.data && j.data[0] && j.data[0].details) || [];
+      const cv = likuidasi.ctOkx[s + '-USDT-SWAP'];
+      if (!cv) continue;
+      d.forEach((x) => likCatat(Number(x.ts), 'OKX', s, x.posSide === 'long' ? 'long' : 'short',
+        Math.abs(Number(x.sz)) * cv * Number(x.bkPx), Number(x.bkPx)));
+    } catch (e) { likStatus('OKX', likuidasi.bursa.OKX && likuidasi.bursa.OKX.status || 'menunggu', 'benih ' + s + ': ' + e.message); }
+  }
+}
+
+/* Satu penyambung WS tahan banting untuk semua bursa: reconnect
+   backoff + jitter, ping berkala, status jujur. Node >=22 punya
+   WebSocket bawaan; bila hosting lebih tua, modul mengaku mati
+   dan benih REST OKX tetap jalan. */
+function likSambung(nama, url, langganan, padaPesan, ping) {
+  if (typeof WebSocket === 'undefined') { likStatus(nama, 'tanpa-websocket', 'Node hosting tanpa WebSocket bawaan'); return; }
+  let coba = 0;
+  const sambung = () => {
+    let ws;
+    try { ws = new WebSocket(url); } catch (e) { likStatus(nama, 'gagal', e.message); return jadwal(); }
+    let pingTimer = null;
+    const jadwal = () => {
+      if (pingTimer) clearInterval(pingTimer);
+      coba++;
+      const tunggu = Math.min(120000, 3000 * Math.pow(1.8, Math.min(coba, 7))) + Math.random() * 2000;
+      setTimeout(sambung, tunggu).unref();
+    };
+    ws.onopen = () => {
+      coba = 0; likStatus(nama, 'hidup');
+      (langganan || []).forEach((m) => { try { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch (_) {} });
+      if (ping) pingTimer = setInterval(() => { try { ws.send(ping()); } catch (_) {} }, 20000);
+    };
+    ws.onmessage = (e) => {
+      try { padaPesan(JSON.parse(String(e.data))); } catch (_) { /* pong/teks bukan JSON */ }
+    };
+    ws.onerror = () => { likStatus(nama, 'terganggu', 'WebSocket error'); };
+    ws.onclose = (e) => { likStatus(nama, 'menyambung-ulang', 'tutup ' + (e && e.code)); jadwal(); };
+  };
+  sambung();
+}
+function likMulai() {
+  ['OKX', 'Gate', 'Binance', 'Bybit'].forEach((n) => likStatus(n, 'menyambung'));
+  likNilaiKontrak().then(() => likBenihOkx()).catch(() => {});
+  setInterval(() => { likBenihOkx().catch(() => {}); }, 5 * 60000).unref();
+
+  likSambung('OKX', 'wss://ws.okx.com:8443/ws/v5/public',
+    [{ op: 'subscribe', args: [{ channel: 'liquidation-orders', instType: 'SWAP' }] }],
+    (j) => (j.data || []).forEach((d) => {
+      const cv = likuidasi.ctOkx[d.instId];
+      if (!cv || !/-USDT-SWAP$/.test(d.instId || '')) return;
+      (d.details || []).forEach((x) => likCatat(Number(x.ts), 'OKX',
+        String(d.instId).split('-')[0], x.posSide === 'long' ? 'long' : 'short',
+        Math.abs(Number(x.sz)) * cv * Number(x.bkPx), Number(x.bkPx)));
+    }),
+    () => 'ping');
+
+  likSambung('Gate', 'wss://fx-ws.gateio.ws/v4/ws/usdt',
+    /* Satu langganan per kontrak: payload 12 sekaligus TIDAK dibalas
+       Gate saat diuji 11 Des, satu-satu semuanya success. */
+    LIK_KOIN.map((s) => ({ time: Math.floor(Date.now() / 1000), channel: 'futures.public_liquidates',
+      event: 'subscribe', payload: [s + '_USDT'] })),
+    (j) => {
+      if (j.channel !== 'futures.public_liquidates' || !Array.isArray(j.result)) return;
+      j.result.forEach((x) => {
+        const cv = likuidasi.ctGate[x.contract];
+        if (!cv || !Number(x.size)) return;
+        /* size Gate = sisi order paksa: positif beli (short kena),
+           negatif jual (long kena), sama seperti futures.trades. */
+        likCatat(Number(x.time) || Date.now(), 'Gate'  /* time Gate sudah milidetik (teruji 11 Des) */, String(x.contract).split('_')[0],
+          Number(x.size) > 0 ? 'short' : 'long',
+          Math.abs(Number(x.size)) * cv * Number(x.price), Number(x.price));
+      });
+    },
+    () => JSON.stringify({ time: Math.floor(Date.now() / 1000), channel: 'futures.ping' }));
+
+  likSambung('Binance', 'wss://fstream.binance.com/ws/!forceOrder@arr', null,
+    (j) => {
+      const o = j.o; if (!o || !/USDT$/.test(o.s || '')) return;
+      /* SELL = long dipaksa jual; BUY = short dipaksa beli.
+         Binance membatasi siaran ini (maks 1 order/detik/simbol). */
+      likCatat(Number(o.T), 'Binance', String(o.s).replace(/USDT$/, ''),
+        o.S === 'SELL' ? 'long' : 'short',
+        Number(o.q) * Number(o.ap || o.p), Number(o.ap || o.p));
+    });
+
+  likSambung('Bybit', 'wss://stream.bybit.com/v5/public/linear',
+    [{ op: 'subscribe', args: LIK_KOIN.filter((s) => s !== 'EVAA').map((s) => 'allLiquidation.' + s + 'USDT') }],
+    (j) => (Array.isArray(j.data) ? j.data : []).forEach((x) => {
+      if (!/USDT$/.test(x.s || '')) return;
+      likCatat(Number(x.T), 'Bybit', String(x.s).replace(/USDT$/, ''),
+        /sell/i.test(x.S || '') ? 'long' : 'short', Number(x.v) * Number(x.p), Number(x.p));
+    }),
+    () => JSON.stringify({ op: 'ping' }));
+}
+function likRingkasan() {
+  const now = Date.now();
+  const rentang = {};
+  for (const [nama, ms] of [['1j', 3600000], ['4j', 4 * 3600000], ['24j', 24 * 3600000]]) {
+    const ev = likuidasi.kejadian.filter((e) => e.t >= now - ms);
+    const per = {}, perBursa = {};
+    let longUsd = 0, shortUsd = 0;
+    ev.forEach((e) => {
+      const p = per[e.sym] || (per[e.sym] = { sym: e.sym, longUsd: 0, shortUsd: 0, n: 0, terbesar: 0 });
+      const q = perBursa[e.bursa] || (perBursa[e.bursa] = { bursa: e.bursa, longUsd: 0, shortUsd: 0, n: 0 });
+      if (e.sisi === 'long') { p.longUsd += e.usd; q.longUsd += e.usd; longUsd += e.usd; }
+      else { p.shortUsd += e.usd; q.shortUsd += e.usd; shortUsd += e.usd; }
+      p.n++; q.n++; p.terbesar = Math.max(p.terbesar, e.usd);
+    });
+    rentang[nama] = {
+      longUsd: Math.round(longUsd), shortUsd: Math.round(shortUsd), jumlah: ev.length,
+      koin: Object.values(per).sort((a, b) => (b.longUsd + b.shortUsd) - (a.longUsd + a.shortUsd)).slice(0, 14),
+      bursa: Object.values(perBursa).sort((a, b) => (b.longUsd + b.shortUsd) - (a.longUsd + a.shortUsd)),
+    };
+  }
+  return {
+    ok: true, sejak: likuidasi.sejak, kini: now, bursa: likuidasi.bursa, rentang,
+    terakhir: likuidasi.kejadian.slice().sort((a, b) => b.t - a.t).slice(0, 60),
+    catatan: 'Siaran publik bursa yang dikumpulkan server ini sejak waktu "sejak" (benih awal 100 order terakhir OKX per koin utama). Tiap bursa melaporkan berbeda dan ada yang membatasi siarannya, jadi total ini cakupan pengumpul kita, bukan seluruh pasar.',
+  };
+}
+
+
 const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
   setSecurityHeaders(req, res);
   if (!['GET', 'HEAD', 'POST'].includes(req.method)) {
@@ -2702,6 +2919,29 @@ const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
     res.setHeader('Retry-After', '60');
     sendJson(res, 429, { ok: false, error: 'terlalu banyak permintaan — tunggu sebentar' });
     req.resume(); return;
+  }
+
+  /* RAK 22 — MEREK PAUS: berkas logo daftar-putih persis (bukan folder
+     bebas, tidak ada jalan keluar folder), publik karena halaman login
+     memakainya sebelum sesi ada. Isinya hanya gambar merek. */
+  if (url.pathname.startsWith('/merek/')) {
+    const MEREK = {
+      'logo-paus-280.webp': 'image/webp', 'logo-paus-560.webp': 'image/webp',
+      'watermark-paus.webp': 'image/webp', 'favikon-paus-64.png': 'image/png',
+      'favikon-paus-32.png': 'image/png', 'ikon-paus-180.png': 'image/png',
+      'ikon-paus-192.png': 'image/png', 'ikon-paus-512.png': 'image/png',
+    };
+    const nama = url.pathname.slice(7);
+    if (!Object.prototype.hasOwnProperty.call(MEREK, nama) || req.method === 'POST') {
+      sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); req.resume(); return;
+    }
+    try {
+      const isi = fs.readFileSync(path.join(__dirname, 'merek', nama));
+      res.writeHead(200, { 'Content-Type': MEREK[nama], 'Content-Length': isi.length,
+        'Cache-Control': 'public, max-age=604800, immutable', 'X-Content-Type-Options': 'nosniff' });
+      res.end(req.method === 'HEAD' ? undefined : isi);
+    } catch (_) { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); }
+    return;
   }
 
   if (TERMINAL_PASSWORD) {
@@ -2832,6 +3072,11 @@ const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
     return;
   }
 
+  if (url.pathname === '/api/liquidations') {
+    sendJson(res, 200, likRingkasan());
+    return;
+  }
+
   if (url.pathname === '/api/news') {
     marketNews()
       .then((payload) => sendJson(res, 200, payload))
@@ -2936,4 +3181,5 @@ server.listen(PORT, () => {
   console.log(`Terminal XAU Render jalan di port ${PORT} (configured=${configured})`);
   connectBiquote().catch((err) => scheduleBiquote(err && err.message || err));
   connectMetaApi();
+  try { likMulai(); } catch (e) { pushDiag('likuidasi gagal mulai: ' + e.message); }
 });

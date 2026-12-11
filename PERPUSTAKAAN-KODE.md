@@ -169,9 +169,89 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 - Uji: matriks terisi, sesi hidup/mati benar, lot terhitung.
 - Perintah: "matriks", "bola dunia", "sesi", "kalkulator lot".
 
+### RAK 16 — Menu pojok atas berkelompok (11 Des 2026)
+- Fungsi: bilah kaca lengket (MENU + logo paus + merek), laci meluncur kiri
+  berkelompok PASAR/BERITA/DATA/PELACAK/SAYA; menu bawah tetap 5 jalan pintas.
+- Berkas: `index.html` RAK 16 (`rgjMenuBtn`, `rgjLaci`, `data-tujuan`/`data-ke`).
+- Jangan disentuh: laci hanya mengetuk tombol halaman lama lalu menggulir ke
+  panel — logika halaman/streaming tidak diubah. Kapsul halaman disembunyikan
+  di HP (bilah sempit), aktif terlihat di menu bawah.
+- Uji: laci buka/tutup/Escape/geser, tiap butir mendarat di panel benar.
+- Perintah: "menu pojok atas", "laci menu".
+
+### RAK 17 — Berita padat: feed hidup + skor dampak (11 Des 2026)
+- Fungsi: pita LIVE Beranda, feed skor 0-100 dengan DASAR TERTULIS per baris,
+  slider kepentingan, tab kategori, kata kunci sendiri tersimpan di HP
+  (`rgj-feed-kata-v1`, `rgj-feed-ambang-v1`). Data `/api/calendar` + `/api/news`.
+- Berkas: `index.html` RAK 17 (`rgjFeedKartu`, `pitaBerita`, `__rgjFeedUji`).
+- Jangan disentuh: skor = saringan perhatian kita, bukan skor resmi/ramalan;
+  dasarnya wajib tetap tampil.
+- Uji tiruan: FOMC mepet 97, CPI 92, ambang 80 menyisakan 2, kata kunci 1.
+- Perintah: "feed berita", "skor dampak", "slider kepentingan", "pita".
+
+### RAK 18 — Likuidasi kripto, pengumpul server (11 Des 2026, fitur bintang)
+- Fungsi: server menyambung siaran publik bursa langsung, simpan bergulir
+  24 jam di memori, `/api/liquidations`; halaman heatmap kotak, total,
+  long/short, per bursa, feed live, rentang 1/4/24 jam, status tiap bursa.
+- Berkas: `server.js` RAK 18 (`likMulai`, `likSambung`, `likRingkasan`);
+  `index.html` RAK 18 (`likuidasiKartu`, `renderLikuidasi`).
+- Teruji dari VM 11 Des: OKX WS+benih REST HIDUP (608 kejadian nyata),
+  Gate `futures.public_liquidates` HIDUP (kejadian EVAA/ETH nyata tertangkap;
+  langganan WAJIB satu kontrak per pesan, `time` sudah milidetik),
+  Binance `!forceOrder@arr` + Bybit `allLiquidation` 1006 dari VM — dicoba
+  sungguhan di Railway, statusnya tampil apa adanya.
+- Jangan disentuh: nilai kontrak resmi wajib (tanpa itu kejadian dibuang);
+  total = cakupan pengumpul kita sejak server menyala, BUKAN seluruh pasar;
+  restart = kumpulan mulai lagi dari benih OKX dan label mengakuinya.
+- Uji: server lokal, `/api/liquidations` bersesi 200 berisi kejadian nyata.
+- Perintah: "likuidasi", "heatmap", "pengumpul bursa".
+
+### RAK 19 — Pelacak: Halving Bitcoin + Utang AS (11 Des 2026)
+- Fungsi: halving dari blok publik nyata (btcscan, cadangan blockchain.info;
+  laju 2.016 blok terakhir), utang AS resmi Treasury Fiscal Data.
+- Berkas: `index.html` RAK 19 (`halvingKartu`, `utangKartu`, `__rgjLacakUji`).
+- Jangan disentuh: tanggal halving + angka utang berjalan = PERKIRAAN berlabel
+  dengan dasar tertulis; halving bukan jaminan harga naik.
+- Perintah: "halving", "utang AS", "pelacak".
+
+### RAK 20 — Rilis live (11 Des 2026)
+- Fungsi: rilis terdekat di Kalender, aktual vs perkiraan vs sebelumnya;
+  aktual belum diisi sumber diakui, tidak dikarang.
+- Berkas: `index.html` RAK 20 (`rilisLiveKartu`, `renderRilis`).
+- Perintah: "rilis live", "aktual vs perkiraan".
+
+### RAK 21 — Keamanan, halaman pengguna (11 Des 2026)
+- Fungsi: menu Keamanan — sesi, rem tebakan, batas laju, header, data di HP,
+  yang tidak pernah diminta (sandi dompet/seed/OTP), batas jujurnya.
+- Berkas: `index.html` RAK 21 (`keamananKartu`, di Jurnal).
+- Jangan disentuh: TANPA rincian teknis yang jadi peta penyerang; jangan
+  mengklaim mustahil ditembus.
+- Perintah: "keamanan", "security".
+
+### RAK 22 — Merek paus lavender grey (pilihan Restu 11 Des 2026)
+- Fungsi: logo paus RG di bilah atas, laci, login, watermark, favikon
+  (titik kesegaran digambar di atasnya), ikon HP 180/192/512.
+- Berkas: `merek/logo-paus-280/560.webp`, `watermark-paus.webp`,
+  `favikon-paus-*.png`, `ikon-paus-*.png` (dari webp pilihan Restu: putih
+  dibuat tembus pandang, terpotong rapi); rute `/merek/` daftar-putih persis
+  di `server.js` RAK 22, publik karena login memakainya.
+- Jangan disentuh: daftar putih persis, bukan folder bebas; berkas merek
+  lain di folder TIDAK disajikan.
+- Uji: logo 200, `../server.js` 401, berkas tak terdaftar 404.
+- Perintah: "logo paus", "merek", "favikon".
+
+### RAK 11c/11d — Anti-terpotong + tiap ukuran layar (11 Des 2026)
+- Biang terpotong: grid `1fr` tanpa `minmax(0,…)` (Analisis meledak 573px,
+  RSI keluar layar saat BTC), harga Bid/Ask meluber, status Futures ellipsis.
+- Aturan: semua grid `minmax(0,1fr)`, angka besar `clamp()`, patokan lebar
+  CSS 320/360-430/641-1023/1024+/1600+/miring pendek (zoom = lebar menyusut).
+- Uji: `~/workspace/tools/playwright-shots/audit-terminal-hp.mjs` — 320, 360,
+  390, 430, 768, 1024, 1440, 1728; hasil akhir 0 temuan di keadaan teruji
+  sesudah perbaikan EMA/pelacak tablet-desktop.
+
 ## Aturan menambah rak baru
 
-1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 16, 17, …).
+1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 23, 24, …).
    Fitur kecil yang menempel fitur lama masuk rak lama, cukup tambah baris di rak itu.
 2. Pasang penanda persis format ini di awal bloknya, di tiap berkas yang disentuh:
    `/* RAK 16 — NAMA RAK (ringkas) */`

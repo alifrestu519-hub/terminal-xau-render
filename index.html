@@ -30,7 +30,10 @@
 <!-- Favicon SVG data-URI (tanpa berkas/permintaan tambahan): logo RG emas +
      titik kesegaran data di pojok — abu belum ada data, hijau segar, merah
      basi. Warna titik diganti updateFavicon() hanya saat keadaan berubah. -->
-<link rel="icon" id="favicon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%2305070f%27%2F%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2725%27%20fill%3D%27none%27%20stroke%3D%27%23d4af37%27%20stroke-width%3D%274%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2741%27%20font-family%3D%27Arial%2Csans-serif%27%20font-size%3D%2724%27%20font-weight%3D%27900%27%20fill%3D%27%23f5d67b%27%20text-anchor%3D%27middle%27%3ERG%3C%2Ftext%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2712%27%20r%3D%279%27%20fill%3D%27%239aa6c4%27%20stroke%3D%27%2305070f%27%20stroke-width%3D%273%27%2F%3E%3C%2Fsvg%3E">
+<link rel="icon" id="favicon" type="image/png" sizes="64x64" href="/merek/favikon-paus-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/merek/ikon-paus-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/merek/ikon-paus-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/merek/ikon-paus-512.png">
 <style>
 :root{color-scheme:dark;--bg:#05070f;--panel:rgba(13,18,32,.82);--panel2:rgba(255,255,255,.04);--line:rgba(212,175,55,.20);
 --gold:#d4af37;--gold2:#f5d67b;--text:#f4f1e6;--muted:#9aa6c4;--green:#2fd68f;--red:#ff6b6b}
@@ -1157,12 +1160,494 @@ box-shadow:inset 0 1px 0 rgba(255,248,225,.12);white-space:nowrap}
 .candle-timer.ct-akhir{border-color:rgba(232,210,158,.9)}
 .candle-timer.ct-akhir b{color:#e8d29e}
 @media(max-width:640px){.chart-tf-wrap{justify-content:flex-start}.candle-timer{padding:6px 10px}.candle-timer b{font-size:14px}}
+
+/* RAK 11c — ANTI-TERPOTONG HP + KEMEWAHAN RINGAN (11 Des 2026 sore)
+   Keluhan Restu: "tampilan website masih ada yang terpotong kadang".
+   Audit headless 360/390/430px data panjang menemukan biangnya:
+   (1) tabel Matriks meledakkan grid Analisis ke 573px (grid 1fr tanpa
+       minmax(0,…) menurut lebar isi tabel) — terpotong di SEMUA HP;
+   (2) kotak EMA9/EMA21/RSI repeat(3,1fr) mendorong RSI keluar layar
+       saat angka BTC panjang; (3) harga Bid/Ask BTC meluber dari
+       kotaknya; (4) status Futures dipotong ellipsis; (5) judul balon
+       agen nowrap meluber; (6) menu panel Jurnal/Zona setengah terlihat.
+   Pelajaran skill yang dipakai: trading-website-pro (uji otomatis,
+   streaming jangan disentuh), high-end-visual (double-bezel kaca,
+   blur hanya elemen tetap — kartu bergulir di HP tanpa backdrop-blur
+   karena latarnya sudah nyaris pekat, jadi lebih ringan tanpa beda
+   terlihat; animasi hanya transform/opacity), Apple/Emil (tekan =
+   scale .97 seketika, easing cubic-bezier(.23,1,.32,1), popup tumbuh
+   dari pemicunya). Hanya CSS: fungsi/data/gulir tidak disentuh. */
+html,body{overflow-x:hidden;overflow-x:clip}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.analysis-grid,.calendar-grid,.journal-grid,.analysis-extra,.futures-grid{grid-template-columns:minmax(0,1fr)}
+.layout>*,.side>*,.analysis-grid>*,.calendar-grid>*,.journal-grid>*,.analysis-extra>*,
+.grid>*,.card,.page-head,.stat{min-width:0}
+@media(min-width:1024px){
+.analysis-grid,.journal-grid,.analysis-extra{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+.mtf-wrap{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+background:linear-gradient(90deg,transparent 88%,rgba(201,169,106,.10)),rgba(0,0,0,.18)}
+.mtf{min-width:480px}
+.ask-table-wrap{max-width:100%}
+.row>b{min-width:0;overflow-wrap:anywhere}
+.stat .v{white-space:nowrap;overflow:hidden}
+.ask-panel-title h2{white-space:normal;line-height:1.25}
+.future-status{white-space:normal;overflow:visible;text-overflow:clip;max-width:none;line-height:1.5}
+h1{white-space:normal;line-height:1.15}
+.source{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
+.verdict .big{overflow-wrap:anywhere}
+.coin-index-list>*{min-width:0}
+.pos-grid b,.fut-detail b{text-overflow:clip}
+
+/* ---------- kemewahan: kaca double-bezel, cahaya, kedalaman ---------- */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
+.card,.page-head,.stat{
+background:linear-gradient(165deg,rgba(38,43,66,.94),rgba(13,17,29,.96) 42%,rgba(7,9,17,.98));
+border:1px solid rgba(212,178,106,.26);
+box-shadow:0 26px 60px rgba(0,0,0,.55),0 3px 12px rgba(0,0,0,.4),
+inset 0 1px 0 rgba(255,248,225,.14),inset 0 0 0 1px rgba(255,248,225,.035),
+inset 0 -28px 44px rgba(0,0,0,.28)}
+.card:after{background:linear-gradient(180deg,rgba(255,248,225,.075),transparent 20%),
+radial-gradient(420px 150px at 12% -40px,rgba(201,169,106,.13),transparent 65%)}
+.topbar{box-shadow:0 30px 70px rgba(0,0,0,.62),0 4px 16px rgba(0,0,0,.42),
+inset 0 1px 0 rgba(255,248,225,.18),inset 0 0 0 1px rgba(255,248,225,.04)}
+/* kilau emas pelan di garis atas header: hanya transform, mati di gerak-dikurangi */
+.topbar:before{background:linear-gradient(90deg,transparent,var(--gold-deep) 16%,#f6e3b4 50%,var(--gold-deep) 84%,transparent);
+background-size:220% 100%}
+@media(prefers-reduced-motion:no-preference){
+.topbar:before{animation:rgjKilau 7s var(--ease-drawer) infinite alternate}
+@keyframes rgjKilau{from{background-position:0% 0}to{background-position:100% 0}}
+}
+.tickbox{border-color:rgba(212,178,106,.38);
+background:linear-gradient(180deg,rgba(255,248,225,.09),rgba(3,5,11,.72) 55%);
+box-shadow:inset 0 1px 0 rgba(255,248,225,.16),inset 0 -18px 28px rgba(0,0,0,.5),0 10px 26px rgba(0,0,0,.4)}
+.price{text-shadow:0 2px 18px rgba(0,0,0,.7),0 0 26px rgba(201,169,106,.10)}
+.price.ask{text-shadow:0 2px 18px rgba(0,0,0,.7),0 0 24px rgba(52,197,142,.28)}
+.price.bid{text-shadow:0 2px 18px rgba(0,0,0,.7),0 0 24px rgba(224,99,95,.26)}
+.stat .v,.pos-pnl,.coin-index-value{font-variant-numeric:tabular-nums;
+text-shadow:0 2px 14px rgba(0,0,0,.65)}
+#chart{border-radius:14px;box-shadow:inset 0 0 0 1px rgba(212,178,106,.16),0 18px 44px rgba(0,0,0,.45)}
+button{transition:transform .14s var(--ease-out),background-color .16s ease,border-color .16s ease,color .16s ease}
+button:active{transform:scale(.97)}
+.bottom-nav{box-shadow:0 24px 60px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,248,225,.14),
+inset 0 0 0 1px rgba(255,248,225,.04),0 0 34px rgba(201,169,106,.08)}
+.panel-menu{box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,248,225,.12)}
+.sym-pop{transform-origin:top left;transition:opacity .18s var(--ease-out),transform .24s var(--ease-drawer)}
+.ask-bubble{box-shadow:0 18px 44px rgba(0,0,0,.62),0 0 30px rgba(201,169,106,.22),inset 0 1px 0 rgba(255,248,225,.35)}
+.future-card{transition:transform .14s var(--ease-out),border-color .16s ease}
+.future-card:active{transform:scale(.992)}
+
+/* ---------- HP: semua muat, angka menyusut anggun, bukan terpotong ---------- */
+@media(max-width:640px){
+/* kartu bergulir tanpa backdrop-blur: latar nyaris pekat, GPU HP enteng */
+.card,.page-head,.stat,.panel-menu,.futures-grid{backdrop-filter:none;-webkit-backdrop-filter:none}
+.app{padding:10px 10px calc(118px + env(safe-area-inset-bottom))}
+h1{font-size:clamp(16px,5.2vw,20px)}
+.ticker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%}
+.tickbox{padding:9px 6px 10px;min-width:0}
+.price{font-size:clamp(18px,6.1vw,26px);letter-spacing:-.04em;white-space:nowrap}
+.midbox{grid-column:1/-1;width:auto;padding:3px 4px 0}
+.mid{font-size:clamp(12px,3.8vw,15px)}
+.stat{padding:11px 9px}
+.stat .v{font-size:clamp(12.5px,4.1vw,18px);letter-spacing:-.03em}
+.stat .k{letter-spacing:.08em}
+.panel-menu{overflow-x:hidden}
+.panel-menu button{flex:1 1 0;min-width:0;padding:10px 2px;font-size:clamp(8px,2.3vw,10px);
+letter-spacing:.02em;white-space:nowrap}
+.chart-head h2{font-size:11px;letter-spacing:.14em}
+#tfBtns{flex:1 1 auto}
+#tfBtns button{flex:1 1 0;min-width:0;padding:8px 2px}
+.chart-tf-wrap{width:100%;flex-wrap:nowrap;gap:6px}
+.candle-timer{flex:0 0 auto;padding:6px 9px}
+.candle-timer b{min-width:44px;font-size:13px}
+.candle-timer small{display:none}
+.verdict .big{font-size:clamp(26px,8.5vw,36px)}
+.future-last{font-size:clamp(17px,5.6vw,21px)}
+.fut-detail b{font-size:clamp(10px,3.2vw,12px)}
+.pos-grid b{font-size:clamp(11.5px,3.8vw,14.5px)}
+.pos-pnl{font-size:clamp(24px,8vw,32px)}
+.besar-angka b{font-size:clamp(12px,4vw,16px);overflow-wrap:anywhere}
+.ai-cell b{font-size:clamp(11px,3.6vw,12.5px)}
+.bottom-nav{width:calc(100% - 12px)}
+.bottom-nav button{min-width:0}
+.ask-card-launch>div{min-width:0}
+.zone-form input{min-width:0}
+.journal-summary span{min-width:0}
+}
+@media(max-width:380px){
+.toolbar{width:40px;flex-basis:40px}
+.card,.page-head{padding:13px}
+.draw-bar button{padding:0 8px;font-size:11.5px}
+.ai-actions button{padding:0 6px;font-size:11px}
+}
+
+/* RAK 17 — BERITA PADAT: FEED HIDUP + SKOR DAMPAK (11 Des 2026)
+   CSS RAK 18 likuidasi juga di blok ini.
+   Fitur terminal berita yang Restu tunjuk, dibangun dari data kita:
+   pita headline menggulir, skor dampak berdasar tertulis, slider
+   kepentingan, kata kunci sendiri, likuidasi publik OKX. */
+.pita{display:flex;align-items:stretch;gap:0;overflow:hidden;border-radius:14px;
+border:1px solid rgba(212,178,106,.34);
+background:linear-gradient(180deg,rgba(30,34,54,.94),rgba(6,8,15,.96));
+box-shadow:inset 0 1px 0 rgba(255,248,225,.12),0 14px 36px rgba(0,0,0,.45)}
+.pita[hidden]{display:none}
+.pita-cap{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:0 13px;z-index:2;
+background:linear-gradient(180deg,#e8d29e,#c9a96a 55%,#a9884e);color:#211806;
+font-size:9.5px;font-weight:950;letter-spacing:.18em}
+.pita-cap i{width:7px;height:7px;border-radius:50%;background:#7a1d12;box-shadow:0 0 0 3px rgba(122,29,18,.25)}
+@media(prefers-reduced-motion:no-preference){.pita-cap i{animation:pitaDenyut 1.6s ease-in-out infinite}
+@keyframes pitaDenyut{0%,100%{opacity:1}50%{opacity:.35}}}
+.pita-jendela{flex:1;min-width:0;overflow:hidden;
+-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);
+mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.pita-isi{display:inline-flex;align-items:center;gap:34px;padding:11px 18px;white-space:nowrap;will-change:transform}
+.pita-isi.jalan{animation:pitaJalan var(--pita-dur,60s) linear infinite}
+.pita:active .pita-isi,.pita:hover .pita-isi{animation-play-state:paused}
+@keyframes pitaJalan{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.pita-item{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:750;color:#e9e2cf}
+.pita-item small{color:#8b8fa3;font-family:var(--mono);font-size:10.5px}
+.skor{flex:0 0 auto;display:inline-grid;place-items:center;min-width:34px;height:24px;padding:0 6px;
+border-radius:8px;font-family:var(--mono);font-size:12px;font-weight:900;
+color:#211806;background:linear-gradient(180deg,#d8d2c2,#a9a28e)}
+.skor.s70{background:linear-gradient(180deg,#f6e3b4,#c9a96a);box-shadow:0 0 16px rgba(201,169,106,.35)}
+.skor.s85{background:linear-gradient(180deg,#ffb894,#e0635f);color:#2a0d08;box-shadow:0 0 18px rgba(224,99,95,.4)}
+.feed-kendali{margin:12px 0 4px;padding:13px 14px;border-radius:16px;
+border:1px solid rgba(212,178,106,.28);background:linear-gradient(180deg,rgba(255,248,225,.05),rgba(3,5,11,.6));
+box-shadow:inset 0 1px 0 rgba(255,248,225,.10)}
+.feed-slider-baris{display:flex;align-items:center;gap:12px}
+.feed-slider-baris label{flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.16em;
+text-transform:uppercase;color:#b7a67f;line-height:1.5}
+.feed-ambang{flex:0 0 auto;font-family:var(--serif);font-size:30px;font-weight:700;color:var(--gold2);
+min-width:58px;text-align:right;font-variant-numeric:tabular-nums;text-shadow:0 0 24px rgba(201,169,106,.35)}
+.feed-ambang small{font-size:12px;color:var(--muted)}
+input.feed-slider{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:44px;background:transparent;cursor:pointer}
+input.feed-slider::-webkit-slider-runnable-track{height:8px;border-radius:99px;
+background:linear-gradient(90deg,#3a4a6b,#c9a96a 68%,#e0635f);box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+input.feed-slider::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;
+background:radial-gradient(circle at 35% 30%,#f6e3b4,#c9a96a 60%,#8f7440);border:1px solid rgba(246,227,180,.9);
+box-shadow:0 6px 18px rgba(0,0,0,.6),0 0 18px rgba(201,169,106,.4)}
+input.feed-slider::-moz-range-track{height:8px;border-radius:99px;background:linear-gradient(90deg,#3a4a6b,#c9a96a 68%,#e0635f)}
+input.feed-slider::-moz-range-thumb{width:27px;height:27px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6e3b4,#c9a96a 60%,#8f7440);border:1px solid rgba(246,227,180,.9)}
+.feed-kata{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.feed-kata input{flex:1 1 150px;min-width:0;min-height:44px;background:rgba(3,5,10,.78);color:var(--text);
+border:1px solid rgba(212,178,106,.3);border-radius:12px;padding:10px 13px;font-size:16px;outline:none}
+.feed-kata input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,169,106,.15)}
+.feed-kata>button{min-height:44px;padding:0 16px;border-radius:12px}
+.feed-chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 7px 5px 13px;border-radius:999px;
+border:1px solid rgba(212,178,106,.5);background:rgba(201,169,106,.12);color:#f3ead2;font-size:12px;font-weight:850}
+.feed-chip button{width:26px;height:26px;padding:0;border-radius:50%;background:rgba(255,248,225,.1);
+color:var(--gold2);font-size:14px;line-height:1;box-shadow:none}
+.feed-hitung{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.6}
+.feed-hitung b{color:var(--gold2);font-family:var(--mono)}
+.rgj-item{display:flex;gap:11px;padding:12px 2px;border-bottom:1px solid var(--line-soft)}
+.rgj-item:last-child{border-bottom:0}
+.rgj-skor{flex:0 0 52px;text-align:center}
+.rgj-skor .skor{min-width:46px;height:34px;font-size:16px;border-radius:11px}
+.rgj-skor small{display:block;margin-top:3px;font-size:8.5px;font-weight:900;letter-spacing:.12em;color:#8b8fa3}
+.rgj-isi{flex:1;min-width:0}
+.rgj-judul{font-size:14px;font-weight:750;line-height:1.5;color:#f0ead9;overflow-wrap:anywhere}
+.rgj-judul a{color:inherit;text-decoration:none}
+.rgj-judul a:hover{color:var(--gold2);text-decoration:underline;text-underline-offset:3px}
+.rgj-meta{font-size:11px;color:#8b8fa3;margin-top:3px;line-height:1.6;font-variant-numeric:tabular-nums}
+.rgj-dasar{font-size:10.5px;color:#a99a76;margin-top:3px;line-height:1.6;overflow-wrap:anywhere}
+.rgj-jenis{font-size:9px;font-weight:950;letter-spacing:.16em;padding:3px 8px;border-radius:999px;
+border:1px solid rgba(212,178,106,.45);color:var(--gold2);vertical-align:2px;margin-right:6px}
+.rgj-jenis.rilis{border-color:rgba(232,120,90,.65);color:#ffb894}
+.lik-utama{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:10px 0 4px}
+.lik-total{font-family:var(--mono);font-size:clamp(28px,8.5vw,40px);font-weight:800;line-height:1.05;
+color:#f3ead2;font-variant-numeric:tabular-nums;text-shadow:0 0 34px rgba(201,169,106,.25)}
+.lik-total-label{font-size:9.5px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#8b8fa3}
+.lik-belah{flex:1 1 160px;min-width:0;font-size:11.5px;color:var(--muted);line-height:1.7}
+.lik-belah b{font-family:var(--mono)}
+.lik-long{color:#f0807a}.lik-short{color:#4ad8a4}
+.lik-baris{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;
+padding:9px 2px;border-bottom:1px solid var(--line-soft)}
+.lik-baris:last-child{border-bottom:0}
+.lik-sim{font-weight:950;letter-spacing:.06em;font-size:13px}
+.lik-sim small{display:block;font-size:9px;color:#8b8fa3;font-weight:700;letter-spacing:0}
+.lik-peta{display:flex;height:26px;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.045);
+box-shadow:inset 0 1px 4px rgba(0,0,0,.65)}
+.lik-peta i{display:block;height:100%;transition:width .6s var(--ease-drawer)}
+.lik-peta .pl{background:linear-gradient(180deg,#f0807a,#a83a36);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.lik-peta .ps{background:linear-gradient(180deg,#4ad8a4,#1d7a58);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.lik-angka{text-align:right;font-family:var(--mono);font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lik-angka small{display:block;font-size:9.5px;color:#8b8fa3;font-weight:700}
+@media(max-width:640px){.lik-baris{grid-template-columns:46px minmax(0,1fr) auto;gap:8px}
+.feed-ambang{font-size:26px;min-width:50px}.rgj-skor{flex-basis:48px}}
+@media(prefers-reduced-motion:reduce){.pita-isi.jalan{animation:none}.pita-jendela{overflow-x:auto}}
+
+/* RAK 16 — MENU POJOK ATAS BERKELOMPOK (11 Des 2026)
+   CSS RAK 19 pelacak, RAK 20 rilis live, RAK 21 keamanan di blok ini.
+   Ide pengelompokan terminal profesional, versi RGJPROJECT kita:
+   bilah kaca lengket di atas + laci meluncur dari kiri (PASAR /
+   BERITA / DATA / PELACAK / SAYA). Menu bawah TETAP: lima jalan
+   pintas harian di jempol; menu atas untuk semua alat. Tidak ada
+   fungsi lama yang diubah — laci hanya mengetuk tombol halaman
+   yang sama lalu menggulir ke panelnya. */
+.rgj-top{position:sticky;top:8px;z-index:90;display:flex;align-items:center;gap:10px;
+padding:6px 8px 6px 6px;border-radius:18px;border:1px solid rgba(212,178,106,.34);
+background:linear-gradient(165deg,rgba(34,39,60,.92),rgba(8,10,19,.94));
+box-shadow:0 20px 50px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,248,225,.16);
+backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(16px) saturate(1.15)}
+.rgj-menu-btn{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:6px 15px 6px 8px;
+border-radius:13px;border:1px solid rgba(212,178,106,.55);cursor:pointer;color:#f3ead2;
+background:linear-gradient(180deg,rgba(255,248,225,.10),rgba(3,5,11,.65));
+box-shadow:inset 0 1px 0 rgba(255,248,225,.18),0 8px 22px rgba(0,0,0,.45);
+font-size:10.5px;font-weight:950;letter-spacing:.18em}
+.rgj-menu-btn .garis{display:grid;gap:4px;width:34px;height:34px;place-content:center;border-radius:10px;
+background:linear-gradient(180deg,#e8d29e,#c9a96a 55%,#a9884e);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 5px 14px rgba(201,169,106,.35)}
+.rgj-menu-btn .garis i{display:block;width:16px;height:2px;border-radius:2px;background:#211806}
+.rgj-menu-btn .garis i:nth-child(2){width:11px}
+.rgj-top-merek{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.rgj-top-merek b{font-family:var(--serif);font-size:15px;letter-spacing:.18em;color:#f3ead2;white-space:nowrap}
+.rgj-top-merek small{font-size:8.5px;font-weight:900;letter-spacing:.24em;color:#a99a76;text-transform:uppercase;white-space:nowrap}
+.rgj-top-halaman{margin-left:auto;flex:0 0 auto;padding:7px 13px;border-radius:999px;
+border:1px solid rgba(212,178,106,.4);background:rgba(201,169,106,.10);color:var(--gold2);
+font-size:9.5px;font-weight:950;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
+.rgj-latar{position:fixed;inset:0;z-index:128;background:rgba(2,4,9,.62);
+opacity:0;pointer-events:none;transition:opacity .24s var(--ease-out)}
+.rgj-latar.buka{opacity:1;pointer-events:auto}
+.rgj-laci{position:fixed;left:8px;top:8px;bottom:8px;z-index:130;width:min(320px,calc(100vw - 52px));
+display:flex;flex-direction:column;overflow:hidden;border-radius:24px;
+border:1px solid rgba(212,178,106,.5);
+background:linear-gradient(170deg,rgba(34,39,62,.97),rgba(9,12,22,.985) 42%,rgba(4,6,12,.99));
+box-shadow:0 44px 110px rgba(0,0,0,.82),inset 0 1px 0 rgba(255,248,225,.18);
+transform:translateX(calc(-100% - 20px));transition:transform .34s var(--ease-drawer);
+visibility:hidden}
+.rgj-laci.buka{transform:none;visibility:visible}
+.rgj-laci:before{content:"";position:absolute;inset:0 0 auto;height:2px;
+background:linear-gradient(90deg,transparent,var(--gold-deep) 18%,#f6e3b4 50%,var(--gold-deep) 82%,transparent)}
+.rgj-laci-kepala{display:flex;align-items:center;gap:12px;padding:18px 18px 14px;
+border-bottom:1px solid rgba(212,178,106,.2)}
+.rgj-laci-kepala .logo{width:46px;height:46px;flex:0 0 46px;font-size:16px}
+.rgj-laci-tutup{margin-left:auto;width:42px;height:42px;flex:0 0 42px;border-radius:50%;
+border:1px solid rgba(212,178,106,.4);background:rgba(255,248,225,.06);color:var(--gold2);
+font-size:17px;cursor:pointer;box-shadow:none;padding:0}
+.rgj-laci-isi{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px 14px;
+-webkit-overflow-scrolling:touch}
+.rgj-grup{margin:16px 10px 7px;font-size:9px;font-weight:950;letter-spacing:.3em;color:#8f8262;
+display:flex;align-items:center;gap:10px}
+.rgj-grup:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(201,169,106,.4),transparent)}
+.rgj-isi-menu{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:7px 10px;
+border-radius:15px;border:1px solid transparent;background:transparent;color:var(--text);
+cursor:pointer;text-align:left;box-shadow:none}
+.rgj-isi-menu:hover{background:rgba(255,248,225,.05)}
+.rgj-isi-menu.aktif{background:linear-gradient(180deg,rgba(201,169,106,.24),rgba(201,169,106,.09));
+border-color:rgba(212,178,106,.55);box-shadow:inset 0 1px 0 rgba(255,248,225,.16)}
+.rgj-isi-menu .ikon{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;
+border:1px solid rgba(212,178,106,.38);color:var(--gold2);font-size:17px;
+background:radial-gradient(circle at 35% 28%,rgba(201,169,106,.22),rgba(3,5,10,.9))}
+.rgj-isi-menu b{display:block;font-size:14px;letter-spacing:.02em}
+.rgj-isi-menu small{display:block;font-size:10.5px;color:#8b8fa3;margin-top:1px;line-height:1.4}
+.rgj-isi-menu .panah{margin-left:auto;color:#a99a76;font-size:17px}
+.rgj-laci-kaki{padding:13px 18px calc(13px + env(safe-area-inset-bottom));
+border-top:1px solid rgba(212,178,106,.18);font-size:10.5px;color:#8b8fa3;line-height:1.65}
+.rgj-laci-kaki b{color:#cbbd97}
+html.rgj-kunci,body.rgj-kunci{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.rgj-laci,.rgj-latar{transition:none}}
+
+/* tab kategori + urutan feed */
+.feed-tab{display:flex;gap:5px;flex-wrap:wrap;margin-top:11px}
+.feed-tab button{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid rgba(212,178,106,.3);
+background:rgba(255,255,255,.04);color:var(--muted);font-size:11px;font-weight:900;letter-spacing:.05em;cursor:pointer;box-shadow:none}
+.feed-tab button.aktif{color:#211806;background:linear-gradient(180deg,#e8d29e,#c9a96a 60%,#a9884e);border-color:transparent;
+box-shadow:0 6px 18px rgba(201,169,106,.3),inset 0 1px 0 rgba(255,255,255,.65)}
+.feed-tab .jarak{flex:1}
+
+/* heatmap kotak likuidasi + feed kejadian */
+.lik-peta-kotak{display:flex;gap:4px;height:158px;margin:12px 0 6px}
+.lik-kotak{position:relative;border-radius:13px;overflow:hidden;min-width:0;
+display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -26px 36px rgba(0,0,0,.35)}
+.lik-kotak b{font-size:clamp(12px,4vw,19px);letter-spacing:.05em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.lik-kotak span{font-family:var(--mono);font-size:clamp(9.5px,3vw,13px);font-weight:800;color:rgba(255,255,255,.92)}
+.lik-kotak small{font-size:8.5px;font-weight:900;letter-spacing:.12em;color:rgba(255,255,255,.75)}
+.lik-skala{display:flex;justify-content:space-between;font-size:9px;font-weight:900;letter-spacing:.14em;color:#8b8fa3;margin-bottom:8px}
+.lik-kejadian{margin-top:10px;border-top:1px solid var(--line-soft);padding-top:8px}
+.lik-kejadian h3{margin:4px 0 6px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#b7a67f}
+.lik-ev{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:9px;align-items:center;
+padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.05);font-size:11.5px}
+.lik-ev:last-child{border-bottom:0}
+.lik-ev b{letter-spacing:.05em}
+.lik-ev small{color:#8b8fa3;display:block;font-size:10px}
+.lik-ev .nilai{font-family:var(--mono);font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* pelacak: halving + utang AS */
+.lacak-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.lacak-sel{padding:13px 13px 11px;border-radius:16px;border:1px solid rgba(212,178,106,.26);min-width:0;
+background:linear-gradient(180deg,rgba(255,248,225,.06),rgba(3,5,11,.66));
+box-shadow:inset 0 1px 0 rgba(255,248,225,.12)}
+.lacak-sel span{display:block;font-size:8.5px;font-weight:950;letter-spacing:.2em;text-transform:uppercase;color:#8f8262}
+.lacak-sel b{display:block;margin-top:5px;font-family:var(--mono);font-size:clamp(16px,5.2vw,23px);
+font-weight:800;color:#f3ead2;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.lacak-sel small{display:block;margin-top:3px;font-size:10px;color:#8b8fa3;line-height:1.5}
+.lacak-maju{height:12px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.06);
+box-shadow:inset 0 1px 5px rgba(0,0,0,.75);margin:6px 0 4px}
+.lacak-maju i{display:block;height:100%;border-radius:99px;
+background:linear-gradient(90deg,#8f7440,#c9a96a 55%,#f0dcab);
+box-shadow:0 0 18px rgba(201,169,106,.55),inset 0 1px 0 rgba(255,255,255,.65);
+transition:width .8s var(--ease-drawer)}
+.blok-baris{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;
+padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.05);font-size:11.5px}
+.blok-baris:last-child{border-bottom:0}
+.blok-baris b{font-family:var(--mono);color:var(--gold2);font-variant-numeric:tabular-nums}
+.blok-baris small{color:#8b8fa3}
+.blok-baris .tx{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.utang-raksasa{font-family:var(--mono);font-size:clamp(20px,6.6vw,34px);font-weight:800;line-height:1.15;
+color:#f3ead2;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;
+text-shadow:0 0 36px rgba(201,169,106,.28);margin:8px 0 2px}
+.cara-baca{margin-top:11px;padding:11px 13px;border-radius:13px;border-left:3px solid var(--gold);
+background:rgba(201,169,106,.07);font-size:11.5px;line-height:1.7;color:#aeb6c9}
+.cara-baca b{color:#e8d29e}
+.rilis-baris{display:flex;gap:11px;padding:11px 2px;border-bottom:1px solid var(--line-soft)}
+.rilis-baris:last-child{border-bottom:0}
+.rilis-jam{flex:0 0 74px;font-family:var(--mono);font-size:11px;color:var(--gold2);line-height:1.6}
+.rilis-isi{flex:1;min-width:0}
+.rilis-aktual{font-family:var(--mono);font-size:17px;font-weight:900;color:#f3ead2}
+.rilis-aktual.menunggu{color:#8b8fa3;font-size:12px}
+@media(min-width:641px){.lacak-sel b{font-size:17px}.stat .v,.grid .v{font-size:13.5px;letter-spacing:0}.utang-raksasa{font-size:clamp(20px,2.6vw,30px)}}
+
+/* RAK 11d — TIAP UKURAN LAYAR (11 Des 2026, perintah Restu soal zoom)
+   Zoom browser = lebar CSS menyusut, jadi patokannya lebar nyata:
+   HP sangat kecil 320, HP 360-430, tablet 641-1023, desktop 1024+,
+   layar lebar 1600+, dan HP miring pendek. Tidak terpotong, tidak
+   kosong sia-sia: kolom bertambah mengikuti ruang. */
+@media(max-width:350px){
+.rgj-top-merek small{display:none}
+.rgj-top-halaman{display:none}
+.price{font-size:18px}
+.chart-tf-wrap{flex-wrap:wrap}
+.candle-timer small{display:inline}
+.lacak-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lik-peta-kotak{height:132px}
+.feed-slider-baris label{display:none}
+}
+@media(min-width:641px) and (max-width:1023px){
+.app{padding:14px 16px calc(116px + env(safe-area-inset-bottom))}
+#chart{height:48vh;height:48svh}
+.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.side>.verdict,.side>.ai-panel{grid-column:1/-1}
+.analysis-extra,.analysis-grid,.journal-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#rgjFeedKartu{grid-column:1/-1}
+.pos-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rgj-laci{width:340px}
+}
+@media(min-width:1024px){
+.app{height:auto;min-height:100vh;min-height:100svh}
+#rgjFeedKartu{grid-column:1/-1}
+.rgj-laci{width:348px}
+.pita-isi{padding:12px 20px}
+.lik-peta-kotak{height:190px}
+}
+@media(min-width:1600px){
+.app{max-width:1760px;padding-left:22px;padding-right:22px}
+.layout{grid-template-columns:minmax(0,1fr) 430px}
+.analysis-extra{grid-template-columns:repeat(3,minmax(0,1fr))}
+#rgjFeedKartu{grid-column:span 2}
+.card,.page-head{padding:20px}
+}
+@media(max-height:480px) and (orientation:landscape){
+#chart{height:72vh;height:72svh;min-height:220px}
+.rgj-top{position:static}
+.ask-panel{top:6px;bottom:6px}
+}
+
+/* RAK 18/21 + sisa RAK 11d — rentang likuidasi, status bursa, keamanan,
+   dan perbaikan overflow kecil hasil audit 320/360 (11 Des 2026) */
+.rgj-top-merek b{letter-spacing:.1em;font-size:13.5px}
+.rgj-top-merek small{letter-spacing:.08em}
+.lik-rentang{display:flex;gap:6px;margin:2px 0 12px}
+.lik-rentang button{flex:1;min-height:38px;border-radius:999px;border:1px solid rgba(216,178,106,.28);background:rgba(255,255,255,.03);color:#cdbf9f;font:700 12px/1 inherit;letter-spacing:.06em;cursor:pointer;transition:transform .16s cubic-bezier(.23,1,.32,1),background .2s,color .2s}
+.lik-rentang button:active{transform:scale(.97)}
+.lik-rentang button.aktif{background:linear-gradient(160deg,rgba(216,178,106,.34),rgba(216,178,106,.14));color:#f3dfae;border-color:rgba(216,178,106,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 14px rgba(216,178,106,.12)}
+.lik-bursa-baris{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.lik-bursa{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);font-size:11px;color:#9d968a}
+.lik-bursa i{width:7px;height:7px;border-radius:50%;background:#6b655a;flex:none}
+.lik-bursa.hidup{color:#d8e8dc;border-color:rgba(74,216,164,.35)}
+.lik-bursa.hidup i{background:#4ad8a4;box-shadow:0 0 8px rgba(74,216,164,.8)}
+.aman-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px}
+.aman-butir{border:1px solid rgba(216,178,106,.2);border-radius:16px;padding:14px 15px;background:linear-gradient(165deg,rgba(255,255,255,.045),rgba(255,255,255,.012));box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.aman-butir b{display:flex;align-items:center;gap:8px;color:#f0e3c2;font-size:14px;letter-spacing:.02em}
+.aman-butir b .ikon{color:#d8b26a;font-size:16px}
+.aman-butir p{margin:6px 0 0;color:#b9b2a4;font-size:13px;line-height:1.55}
+.aman-status{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+@media(min-width:641px){.aman-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:641px) and (max-width:1023px){
+.stat .v,.grid .v{font-size:15px;letter-spacing:0}
+.stat{padding:12px 10px}
+.fut-detail{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lacak-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.utang-raksasa{font-size:clamp(20px,3.4vw,30px)}
+}
+@media(max-width:640px){
+.ask-card-launch>div:not(.ask-panel-logo){min-width:min(210px,100%);flex:1 1 210px}
+.ask-card-launch>button{flex:1 1 100%;min-height:46px}
+.panel-menu button{letter-spacing:0;white-space:nowrap}
+.panel-menu button[data-menu=jurnal]{flex:1.7 1 0}
+}
+@media(max-width:430px){
+.lacak-angka,.lacak-grid b{font-size:clamp(14px,4.4vw,19px)}
+}
+@media(max-width:350px){
+.rgj-top-merek b{font-size:13px;letter-spacing:.1em}
+.panel-menu{gap:2px;padding:4px}
+.panel-menu button{padding:8px 1px}
+}
+
+/* RAK 22 — MEREK PAUS (pilihan Restu 11 Des 2026, lavender grey) */
+.logo-paus-kepala{width:86px;height:auto;flex:0 0 auto;filter:drop-shadow(0 4px 12px rgba(150,135,190,.35))}
+.logo-paus-laci{width:74px;height:auto;flex:0 0 auto;filter:drop-shadow(0 4px 12px rgba(150,135,190,.35))}
+.watermark{display:flex;flex-direction:column;align-items:center;gap:2vh;pointer-events:none}
+.watermark img{width:min(72vw,760px);height:auto;opacity:.10;filter:saturate(.85)}
+@media(max-width:640px){.logo-paus-kepala{width:64px}.rgj-top-merek small{display:none}.rgj-top-halaman{display:none}}
+.watermark{width:100vw;overflow:hidden}
+.watermark span{max-width:100vw;font-size:min(11vw,150px);white-space:nowrap}
+@media(max-width:380px){.logo-paus-kepala{width:52px}.rgj-top-merek b{font-size:12px;letter-spacing:.06em}}
 </style>
+
+
+
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
-<div class="watermark" aria-hidden="true">RGJPROJECT</div>
+<div class="watermark" aria-hidden="true"><img src="/merek/watermark-paus.webp" alt="" loading="lazy" decoding="async"><span>RGJPROJECT</span></div>
 <div class="app">
+ <div class="rgj-top">
+  <button type="button" class="rgj-menu-btn" id="rgjMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="rgjLaci">
+    <span class="garis" aria-hidden="true"><i></i><i></i><i></i></span>MENU
+  </button>
+  <img class="logo-paus-kepala" src="/merek/logo-paus-280.webp" alt="Logo paus RGJPROJECT" width="86" height="45" decoding="async">
+  <div class="rgj-top-merek"><b>RGJPROJECT</b><small>Terminal Pasar</small></div>
+  <span class="rgj-top-halaman" id="rgjTopHalaman">Beranda</span>
+ </div>
+ <div class="rgj-latar" id="rgjLatar"></div>
+ <aside class="rgj-laci" id="rgjLaci" aria-label="Menu utama terminal" aria-hidden="true">
+  <div class="rgj-laci-kepala">
+    <img class="logo-paus-laci" src="/merek/logo-paus-280.webp" alt="" width="74" height="39" decoding="async">
+    <div class="rgj-top-merek"><b>RGJPROJECT</b><small>Semua alat, satu tempat</small></div>
+    <button type="button" class="rgj-laci-tutup" id="rgjLaciTutup" aria-label="Tutup menu">✕</button>
+  </div>
+  <nav class="rgj-laci-isi" id="rgjLaciIsi">
+    <div class="rgj-grup">PASAR</div>
+    <button type="button" class="rgj-isi-menu" data-tujuan="beranda"><span class="ikon">◈</span><span><b>Beranda · Grafik</b><small>Emas dan koin live, gambar, Analisis AI</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="futures"><span class="ikon">₿</span><span><b>Futures</b><small>BTC–HYPE OKX, EVAA Gate, posisi ku</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="analisis"><span class="ikon">▥</span><span><b>Analisis</b><small>Wawasan, matriks timeframe, tim agen</small></span><span class="panah">›</span></button>
+    <div class="rgj-grup">BERITA</div>
+    <button type="button" class="rgj-isi-menu" data-tujuan="analisis" data-ke="rgjFeedKartu"><span class="ikon">✦</span><span><b>Feed Berita Hidup</b><small>Skor dampak, slider kepentingan, feed ku</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="kalender"><span class="ikon">▦</span><span><b>Kalender Ekonomi</b><small>Jadwal rilis jam WIB, WASPADA</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="kalender" data-ke="rilisLiveKartu"><span class="ikon">◎</span><span><b>Rilis Live</b><small>Aktual vs perkiraan begitu terbit</small></span><span class="panah">›</span></button>
+    <div class="rgj-grup">DATA</div>
+    <button type="button" class="rgj-isi-menu" data-tujuan="futures" data-ke="likuidasiKartu"><span class="ikon">▩</span><span><b>Likuidasi Kripto</b><small>Heatmap, total, feed live bursa</small></span><span class="panah">›</span></button>
+    <div class="rgj-grup">PELACAK</div>
+    <button type="button" class="rgj-isi-menu" data-tujuan="analisis" data-ke="halvingKartu"><span class="ikon">₿</span><span><b>Halving Bitcoin</b><small>Blok nyata, hitung mundur, imbalan</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="analisis" data-ke="utangKartu"><span class="ikon">$</span><span><b>Utang AS</b><small>Angka resmi Treasury</small></span><span class="panah">›</span></button>
+    <div class="rgj-grup">SAYA</div>
+    <button type="button" class="rgj-isi-menu" data-tujuan="jurnal"><span class="ikon">✎</span><span><b>Jurnal &amp; Zona</b><small>Rencana, hasil, zona harga ku</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" data-tujuan="jurnal" data-ke="keamananKartu"><span class="ikon">⛨</span><span><b>Keamanan</b><small>Sesi, perlindungan aktif, batas jujurnya</small></span><span class="panah">›</span></button>
+    <button type="button" class="rgj-isi-menu" id="rgjMenuAgen"><span class="ikon">✦</span><span><b>Tanya AI · Tim Agen</b><small>Emas, berita, kripto, risiko, data</small></span><span class="panah">›</span></button>
+  </nav>
+  <div class="rgj-laci-kaki"><b>Data nyata, dasar tertulis.</b><br>Menu bawah tetap lima jalan pintas harian di jempolmu.</div>
+ </aside>
  <div class="page active" id="pageBeranda">
   <header class="topbar">
     <div class="brand">
@@ -1187,6 +1672,10 @@ box-shadow:inset 0 1px 0 rgba(255,248,225,.12);white-space:nowrap}
   <div class="status" id="statusBox">Menyambung ke server terminal…</div>
   <div class="offline-bar" id="offlineBar" role="status" hidden><span class="dot" aria-hidden="true"></span><span>Koneksi HP terputus menurut browser — harga di layar berhenti bergerak. Jangan entry dari harga ini; tunggu sambungan kembali, lalu cek umur data sebelum bertindak.</span></div>
   <div class="waspada" id="waspadaBanner" role="alert" hidden></div>
+  <div class="pita" id="pitaBerita" aria-label="Pita berita hidup, skor dampak tertinggi" hidden>
+    <span class="pita-cap"><i aria-hidden="true"></i>LIVE</span>
+    <div class="pita-jendela"><div class="pita-isi" id="pitaIsi"></div></div>
+  </div>
 
   <nav class="panel-menu" id="panelMenu" aria-label="Menu panel terminal">
     <button type="button" data-menu="pasar">Pasar</button>
@@ -1474,6 +1963,11 @@ box-shadow:inset 0 1px 0 rgba(255,248,225,.12);white-space:nowrap}
       <div class="future-tap" aria-hidden="true">›</div>
     </div>
   </div>
+  <section class="card" id="likuidasiKartu" aria-label="Dasbor likuidasi kripto">
+    <h2>Likuidasi Kripto <span class="gold">· siaran bursa langsung</span></h2>
+    <div id="likuidasiIsi"><div class="feed-status">Memuat pengumpul likuidasi server…</div></div>
+    <div class="feed-status" id="likuidasiStatus">Siaran publik bursa, dikumpulkan server kita. Data saja, bukan saran investasi.</div>
+  </section>
   <div class="card fut-chart" id="futChartCard" hidden>
     <div class="fut-chart-head">
       <h2 id="futChartTitle">Chart</h2>
@@ -1498,6 +1992,33 @@ box-shadow:inset 0 1px 0 rgba(255,248,225,.12);white-space:nowrap}
     <p class="note">Indeks 5 koin, feed berita, Tanya AI, matriks timeframe, sesi, dan risiko. Hanya data, tanpa vonis arah.</p>
   </div>
   <div class="analysis-extra" id="analysisExtra">
+    <section class="card" id="rgjFeedKartu" aria-label="Feed berita RGJ dengan skor dampak">
+      <h2>Feed Berita RGJ <span class="gold">· skor dampak 0–100</span></h2>
+      <div class="feed-kendali">
+        <div class="feed-slider-baris">
+          <label for="rgjSlider">Kepentingan<br>minimum</label>
+          <input class="feed-slider" id="rgjSlider" type="range" min="0" max="95" step="1" value="45" aria-label="Skor kepentingan minimum">
+          <div class="feed-ambang" id="rgjAmbang">45<small>/100</small></div>
+        </div>
+        <div class="feed-kata">
+          <input id="rgjKataInput" type="search" maxlength="40" placeholder="Kata kunci sendiri: emas, CPI, BTC…" aria-label="Kata kunci feed khusus" autocomplete="off">
+          <button type="button" id="rgjKataBtn">+ Feed Ku</button>
+        </div>
+        <div class="feed-tab" id="rgjTab" role="group" aria-label="Kategori feed">
+          <button type="button" data-kat="semua" class="aktif">Semua</button>
+          <button type="button" data-kat="emas">Emas</button>
+          <button type="button" data-kat="kripto">Kripto</button>
+          <button type="button" data-kat="ekonomi">Ekonomi</button>
+          <button type="button" data-kat="rilis">Rilis</button>
+          <span class="jarak"></span>
+          <button type="button" id="rgjUrut" aria-pressed="false">Teratas ⇅</button>
+        </div>
+        <div class="feed-kata" id="rgjKataChip"></div>
+        <div class="feed-hitung" id="rgjFeedHitung">Memuat feed…</div>
+      </div>
+      <div id="rgjFeedList"><div class="feed-status">Memuat feed dari kalender + berita server…</div></div>
+      <div class="feed-status" id="rgjFeedStatus">Kalender + berita via server.</div>
+    </section>
     <section class="card" aria-label="Wawasan pasar dari data terminal">
       <h2>Wawasan Pasar <span class="gold">· data terminal sendiri</span></h2>
       <div id="wawasanPasar"><div class="feed-status">Menyusun wawasan dari data yang tampil…</div></div>
@@ -1518,6 +2039,16 @@ box-shadow:inset 0 1px 0 rgba(255,248,225,.12);white-space:nowrap}
       <h2>Jadwal Terdekat <span class="gold">· WIB</span></h2>
       <div class="feed-list" id="analysisFeed"><div class="feed-status">Memuat berita…</div></div>
       <div class="feed-status" id="analysisFeedStatus">Kalender biquote · kepentingan menengah ke atas.</div>
+    </section>
+    <section class="card" id="halvingKartu" aria-label="Hitung mundur halving Bitcoin">
+      <h2>Halving Bitcoin <span class="gold">· blok nyata</span></h2>
+      <div id="halvingIsi"><div class="feed-status">Mengambil tinggi blok dari jaringan Bitcoin…</div></div>
+      <div class="feed-status" id="halvingStatus">API publik blok Bitcoin.</div>
+    </section>
+    <section class="card" id="utangKartu" aria-label="Utang Amerika Serikat resmi Treasury">
+      <h2>Utang AS <span class="gold">· resmi Treasury</span></h2>
+      <div id="utangIsi"><div class="feed-status">Mengambil catatan resmi Treasury…</div></div>
+      <div class="feed-status" id="utangStatus">U.S. Treasury Fiscal Data.</div>
     </section>
     <section class="card ask-ai" aria-label="Tanya AI tim agen analisis terminal">
       <div class="ask-card-launch">
@@ -1545,6 +2076,11 @@ box-shadow:inset 0 1px 0 rgba(255,248,225,.12);white-space:nowrap}
     <h2>Berita Besar Berikutnya <span class="gold">· berdampak tinggi</span></h2>
     <div id="beritaBesar"><div class="feed-status">Memuat kalender…</div></div>
   </section>
+  <section class="card" id="rilisLiveKartu" aria-label="Rilis live data ekonomi">
+    <h2>Rilis Live <span class="gold">· aktual begitu terbit</span></h2>
+    <div id="rilisLiveIsi"><div class="feed-status">Memuat rilis terdekat…</div></div>
+    <div class="cara-baca"><b>Cara membacanya:</b> yang menggerakkan pasar biasanya selisih aktual terhadap perkiraan, bukan angkanya sendiri. Aktual hanya tampil bila sumber kalender sudah mengisinya — tidak pernah dikarang.</div>
+  </section>
   <section class="card" aria-label="Kalender ekonomi lengkap">
     <h2>Kalender Ekonomi <span class="gold">· aktual · perkiraan · sebelumnya</span></h2>
     <div id="kalenderLengkap"><div class="feed-status">Memuat kalender…</div></div>
@@ -1561,6 +2097,31 @@ box-shadow:inset 0 1px 0 rgba(255,248,225,.12);white-space:nowrap}
     <p class="note">Jurnal hasil dan zona harga yang sama dengan panel Beranda, tersimpan hanya di HP ini. Hasil ditandai manual, tidak dikarang otomatis.</p>
   </div>
   <div class="journal-grid" id="journalGrid"></div>
+  <!-- RAK 21 — KEAMANAN (11 Des 2026): yang aktif, tanpa rincian yang
+       membantu penyerang; jujur batasnya. -->
+  <section class="card" id="keamananKartu" aria-label="Keamanan terminal">
+    <h2>Keamanan <span class="gold">· bagaimana terminal ini dijaga</span></h2>
+    <div class="aman-status">
+      <span class="lik-bursa hidup"><i></i>Sesi kamu aktif di HP ini</span>
+      <span class="lik-bursa hidup"><i></i>Sambungan terenkripsi (HTTPS)</span>
+      <span class="lik-bursa hidup"><i></i>Tanpa dompet, tanpa trading otomatis</span>
+    </div>
+    <div class="aman-grid">
+      <div class="aman-butir"><b><span class="ikon">⛨</span>Login dan sesi</b>
+        <p>Terminal terkunci kata sandi. Sesudah masuk, sesi aman bertahan 30 hari hanya di peramban ini, dan tombol Keluar mengakhirinya seketika. Kata sandi tidak pernah disimpan di halaman atau dikirim ke mana pun selain saat kamu masuk.</p></div>
+      <div class="aman-butir"><b><span class="ikon">◈</span>Rem tebakan dan batas laju</b>
+        <p>Percobaan masuk yang gagal berulang direm, dan setiap jalur server punya batas laju supaya banjir permintaan tidak menjatuhkan terminal atau menghabiskan kuota data. Sumber harga yang tersendat juga tidak boleh membunuh seluruh website.</p></div>
+      <div class="aman-butir"><b><span class="ikon">▦</span>Header dan pagar peramban</b>
+        <p>Server mengirim pagar keamanan peramban (anti-sisip halaman lain, anti-tebak jenis berkas, kebijakan sumber isi yang sedang diperketat bertahap) dan menolak permintaan yang bentuknya tidak wajar.</p></div>
+      <div class="aman-butir"><b><span class="ikon">✎</span>Data kamu tinggal di HP kamu</b>
+        <p>Jurnal, zona, gambar grafik, kata kunci berita, dan pengaturan tersimpan di peramban HP ini, bukan di server kami. Konsekuensinya jujur: ganti HP atau hapus data peramban berarti mulai dari kosong.</p></div>
+      <div class="aman-butir"><b><span class="ikon">✦</span>Yang tidak pernah kami minta</b>
+        <p>Tidak pernah: kata sandi dompet, seed phrase, kunci pribadi, kode OTP, atau akses menarik dana. Terminal ini membaca data pasar dan menjawab — ia tidak trading, tidak menyentuh dompet, dan tidak bisa memindahkan uang siapa pun. Siapa pun yang memintanya atas nama RGJPROJECT adalah penipu.</p></div>
+      <div class="aman-butir"><b><span class="ikon">◎</span>Batas jujurnya</b>
+        <p>Tidak ada website yang mustahil ditembus, dan kami tidak akan mengklaim begitu. Yang dilakukan: permukaan serangan dibuat sekecil mungkin, situs sendiri diuji bobol berkala, celah yang ketemu ditutup, dan harga yang basi ditandai BASI — bukan dikarang segar. Keamanan HP dan kata sandimu sendiri tetap separuh pagarnya.</p></div>
+    </div>
+    <div class="cara-baca"><b>Kalau ragu:</b> periksa alamat situs sebelum memasukkan kata sandi, jangan pakai kata sandi yang sama dengan akun lain, dan keluar dari terminal bila HP dipinjam orang. Rincian teknis pagar sengaja tidak ditulis di sini supaya tidak jadi peta untuk penyerang.</div>
+  </section>
  </section>
 </div>
 
@@ -2267,18 +2828,25 @@ var _titleAt = 0, _titleTxt = '', _favState = 'belum';
 /* Titik favicon mengikuti kesegaran yang sama dengan judul tab/indikator
    umur: abu belum ada data, hijau segar, merah basi. href hanya diganti
    saat keadaan berubah, jadi tidak ada kerja per detik. */
+var _favImg = null;
 function updateFavicon(state) {
   if (state === _favState) return;
   var el = document.getElementById('favicon');
   if (!el) return;
   _favState = state;
   var dot = state === 'segar' ? '#2fd68f' : state === 'basi' ? '#ff6b6b' : '#9aa6c4';
-  var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
-    + "<rect width='64' height='64' rx='14' fill='#05070f'/>"
-    + "<circle cx='32' cy='32' r='25' fill='none' stroke='#d4af37' stroke-width='4'/>"
-    + "<text x='32' y='41' font-family='Arial,sans-serif' font-size='24' font-weight='900' fill='#f5d67b' text-anchor='middle'>RG</text>"
-    + "<circle cx='52' cy='12' r='9' fill='" + dot + "' stroke='#05070f' stroke-width='3'/></svg>";
-  el.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  function gambar() {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 64;
+      var x = c.getContext('2d');
+      x.drawImage(_favImg, 0, 0, 64, 64);
+      x.beginPath(); x.arc(53, 11, 9, 0, 7); x.fillStyle = dot; x.fill();
+      x.lineWidth = 3; x.strokeStyle = '#05070f'; x.stroke();
+      el.href = c.toDataURL('image/png');
+    } catch (_) { /* favikon paus statis tetap terpasang */ }
+  }
+  if (_favImg && _favImg.complete && _favImg.naturalWidth) gambar();
+  else if (!_favImg) { _favImg = new Image(); _favImg.onload = gambar; _favImg.src = '/merek/favikon-paus-64.png'; }
 }
 function updateTabTitle(at, batas) {
   var price = chartPrice();
@@ -5521,5 +6089,617 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   window.__beritaUji = { setKalender: function (ev) { calEvents = ev; calAt = Date.now(); renderKalender(); }, renderWawasan: renderWawasan };
 })();
 </script>
+<script>
+/* RAK 17 — BERITA PADAT (skrip; RAK 18 likuidasi di bawahnya)
+   Fitur terminal berita yang ditunjuk Restu 11 Des 2026, dibangun dari
+   data kita sendiri, tanpa menyalin isi/merek siapa pun:
+   1) Pita headline menggulir di Beranda (berita + rilis terdekat).
+   2) Skor dampak 0-100 yang DASARNYA TERTULIS di tiap baris: kalender
+      dari tingkat resmi sumber + mata uang + jenis data + kedekatan
+      waktu; judul berita dari sumber + topik + kesegaran. Ini saringan
+      perhatian buatan kita, bukan ramalan dan bukan skor resmi.
+   3) Slider kepentingan menyaring feed seketika.
+   4) Kata kunci sendiri (tersimpan di HP ini) = feed khusus.
+   5) Likuidasi kripto NYATA dari API publik OKX (tanpa kunci):
+      maks 100 order likuidasi terisi terakhir per koin, nilai =
+      kontrak x nilai kontrak resmi instrumen x harga likuidasi.
+      Bukan total 24 jam semua bursa — labelnya menyebut persis itu.
+   Modul mandiri: streaming/gambar/agen/jurnal tidak disentuh. */
+(function () {
+  'use strict';
+  function el(id) { return document.getElementById(id); }
+  function esc(x) {
+    return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function fetchJson(url, ms) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var t = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 15000) : null;
+    return fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { if (t) clearTimeout(t); return j; },
+            function (e) { if (t) clearTimeout(t); throw e; });
+  }
+  function jamWib(t) {
+    return new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+  function uang(n) {
+    if (!isFinite(n)) return '—';
+    var a = Math.abs(n);
+    if (a >= 1e9) return '$' + (n / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' M';
+    if (a >= 1e6) return '$' + (n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' jt';
+    if (a >= 1e3) return '$' + (n / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' rb';
+    return '$' + n.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+  }
+
+  /* ===== skor dampak: rumus terbuka, dasarnya ikut ditampilkan ===== */
+  var TOPIK = [
+    [/fomc|federal funds|rate decision|interest rate|monetary policy|powell/i, 22, 'suku bunga/Fed'],
+    [/nonfarm|payroll|\bnfp\b/i, 20, 'tenaga kerja AS'],
+    [/\bcpi\b|inflation|hicp|\bpce\b/i, 20, 'inflasi'],
+    [/gold|xau|bullion/i, 16, 'emas'],
+    [/\bgdp\b|retail sales|\bppi\b|producer price/i, 12, 'data ekonomi besar'],
+    [/unemployment|jobless|employment/i, 11, 'pasar kerja'],
+    [/dollar|dxy|treasury|yield|bond/i, 10, 'dolar/yield'],
+    [/bitcoin|\bbtc\b|ethereum|crypto|etf/i, 9, 'kripto'],
+    [/\bpmi\b|\bism\b|speech|testimony|press conference/i, 8, 'survei/pidato'],
+    [/oil|crude|war|tariff|sanction/i, 7, 'energi/geopolitik']
+  ];
+  function skorTopik(teks, dasar) {
+    var n = 0, kena = 0;
+    TOPIK.forEach(function (t) {
+      if (kena < 2 && t[0].test(teks)) { var v = kena ? Math.round(t[1] / 2) : t[1]; n += v; dasar.push(t[2] + ' +' + v); kena++; }
+    });
+    return n;
+  }
+  function skorKalender(e, now) {
+    var dasar = [], n = 0;
+    if (e.importance === 'high') { n += 50; dasar.push('tinggi resmi +50'); }
+    else { n += 26; dasar.push('menengah resmi +26'); }
+    if (e.currency === 'USD') { n += 15; dasar.push('USD +15'); }
+    else if (/^(EUR|GBP|JPY|CNY)$/.test(e.currency || '')) { n += 7; dasar.push(e.currency + ' +7'); }
+    n += skorTopik(String(e.name || ''), dasar);
+    var jam = (Date.parse(e.time) - now) / 3600000;
+    if (jam <= 1 && jam > -0.5) { n += 10; dasar.push('mepet rilis +10'); }
+    else if (jam <= 6) { n += 7; dasar.push('di bawah 6 jam +7'); }
+    else if (jam <= 24) { n += 4; dasar.push('hari ini +4'); }
+    else if (jam <= 72) { n += 2; dasar.push('3 hari ini +2'); }
+    return { n: Math.min(100, n), dasar: dasar.join(' · ') };
+  }
+  function skorBerita(i, now) {
+    var dasar = [], n = 0, s = String(i.source || '');
+    if (/federal reserve|fed\b/i.test(s)) { n += 38; dasar.push('resmi Fed +38'); }
+    else if (/fxstreet/i.test(s)) { n += 24; dasar.push('FXStreet +24'); }
+    else { n += 20; dasar.push('sumber berita +20'); }
+    n += skorTopik(String(i.title || '') + ' ' + String(i.tag || ''), dasar);
+    var jam = (now - Date.parse(i.at)) / 3600000;
+    if (jam <= 1) { n += 14; dasar.push('di bawah 1 jam +14'); }
+    else if (jam <= 4) { n += 10; dasar.push('di bawah 4 jam +10'); }
+    else if (jam <= 12) { n += 6; dasar.push('hari ini +6'); }
+    else if (jam <= 30) { n += 3; dasar.push('kemarin +3'); }
+    return { n: Math.min(100, n), dasar: dasar.join(' · ') };
+  }
+  function kelasSkor(n) { return n >= 85 ? 'skor s85' : n >= 70 ? 'skor s70' : 'skor'; }
+
+  var butir = [], feedAt = 0;
+  var KUNCI_KATA = 'rgj-feed-kata-v1', KUNCI_AMBANG = 'rgj-feed-ambang-v1';
+  function baca(k, bawaan) { try { var v = localStorage.getItem(k); return v == null ? bawaan : JSON.parse(v); } catch (e) { return bawaan; } }
+  function simpan(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var kata = baca(KUNCI_KATA, []);
+  if (!Array.isArray(kata)) kata = [];
+  var ambang = Number(baca(KUNCI_AMBANG, 45));
+  if (!isFinite(ambang)) ambang = 45;
+
+  function susun(kal, berita) {
+    var now = Date.now(), out = [];
+    (kal || []).forEach(function (e) {
+      var t = Date.parse(e.time);
+      if (!isFinite(t) || t < now - 2 * 3600000 || t > now + 7 * 86400000) return;
+      var sk = skorKalender(e, now);
+      out.push({ jenis: 'rilis', t: t, skor: sk.n, dasar: sk.dasar,
+        judul: (e.currency ? e.currency + ' · ' : '') + e.name, link: null,
+        meta: jamWib(t) + ' WIB · kalender biquote' +
+          (e.forecast != null ? ' · perkiraan ' + e.forecast + (e.unit === 'percent' ? '%' : '') : '') +
+          (e.actual != null ? ' · AKTUAL ' + e.actual + (e.unit === 'percent' ? '%' : '') : '') });
+    });
+    (berita || []).forEach(function (i) {
+      var t = Date.parse(i.at);
+      if (!isFinite(t)) return;
+      var sk = skorBerita(i, now);
+      out.push({ jenis: 'berita', t: t, skor: sk.n, dasar: sk.dasar, judul: i.title,
+        link: /^https:\/\//.test(i.link || '') ? i.link : null,
+        meta: jamWib(t) + ' WIB · ' + (i.source || 'sumber') + (i.tag ? ' · ' + i.tag : '') });
+    });
+    return out.sort(function (a, b) { return b.skor - a.skor || b.t - a.t; });
+  }
+  var kategori = 'semua', urutTerbaru = false;
+  function katCocok(b) {
+    if (kategori === 'semua') return true;
+    if (kategori === 'rilis') return b.jenis === 'rilis';
+    var t = (b.judul + ' ' + b.meta).toLowerCase();
+    if (kategori === 'emas') return /gold|xau|emas|bullion/.test(t);
+    if (kategori === 'kripto') return /bitcoin|btc|crypto|kripto|ethereum|etf|solana/.test(t);
+    return b.jenis === 'rilis' || /fed|cpi|inflation|dollar|yield|gdp|payroll|rate|treasury|ekonomi/.test(t);
+  }
+  function lolos(b) {
+    if (!katCocok(b)) return false;
+    if (b.skor < ambang) return false;
+    if (!kata.length) return true;
+    var teks = (b.judul + ' ' + b.meta).toLowerCase();
+    return kata.some(function (k) { return teks.indexOf(k.toLowerCase()) >= 0; });
+  }
+  function renderFeed() {
+    var list = el('rgjFeedList'); if (!list) return;
+    var tampil = butir.filter(lolos);
+    if (urutTerbaru) tampil = tampil.slice().sort(function (a, b) { return b.t - a.t; });
+    tampil = tampil.slice(0, 30);
+    list.innerHTML = tampil.length ? tampil.map(function (b) {
+      return '<article class="rgj-item"><div class="rgj-skor"><span class="' + kelasSkor(b.skor) + '">' + b.skor + '</span><small>/ 100</small></div>' +
+        '<div class="rgj-isi"><div class="rgj-judul"><span class="rgj-jenis' + (b.jenis === 'rilis' ? ' rilis' : '') + '">' +
+        (b.jenis === 'rilis' ? 'RILIS' : 'BERITA') + '</span>' +
+        (b.link ? '<a href="' + esc(b.link) + '" target="_blank" rel="noopener noreferrer">' + esc(b.judul) + '</a>' : esc(b.judul)) + '</div>' +
+        '<div class="rgj-meta">' + esc(b.meta) + '</div>' +
+        '<div class="rgj-dasar">Dasar skor: ' + esc(b.dasar) + '</div></div></article>';
+    }).join('')
+      : '<div class="feed-status">' + (butir.length
+          ? 'Tidak ada yang lolos saringan ini. Turunkan slider' + (kata.length ? ' atau longgarkan kata kunci' : '') + '.'
+          : 'Memuat feed dari kalender + berita server…') + '</div>';
+    var h = el('rgjFeedHitung');
+    if (h) h.innerHTML = 'Menampilkan <b>' + tampil.length + '</b> dari <b>' + butir.length + '</b> butir' +
+      (kata.length ? ' · feed khusus: <b>' + esc(kata.join(', ')) + '</b>' : '') +
+      '. Skor = saringan perhatian buatan kita dari tingkat resmi kalender, mata uang, topik, sumber, dan waktu — dasarnya tertulis di tiap baris, bukan ramalan arah.';
+    var a = el('rgjAmbang'); if (a) a.innerHTML = ambang + '<small>/100</small>';
+    var chip = el('rgjKataChip');
+    if (chip) chip.innerHTML = kata.map(function (k, i) {
+      return '<span class="feed-chip">' + esc(k) + '<button type="button" data-hapus-kata="' + i + '" aria-label="Hapus kata kunci ' + esc(k) + '">×</button></span>';
+    }).join('');
+  }
+  function renderPita() {
+    var pita = el('pitaBerita'), isi = el('pitaIsi');
+    if (!pita || !isi) return;
+    var atas = butir.slice(0, 12);
+    if (!atas.length) { pita.hidden = true; return; }
+    var satu = atas.map(function (b) {
+      return '<span class="pita-item"><span class="' + kelasSkor(b.skor) + '">' + b.skor + '</span>' +
+        esc(b.judul.length > 92 ? b.judul.slice(0, 92) + '…' : b.judul) +
+        '<small>' + esc(jamWib(b.t)) + ' WIB</small></span>';
+    }).join('');
+    if (isi.__satu === satu) return;
+    isi.__satu = satu;
+    isi.innerHTML = satu + satu; /* dua salinan = putaran mulus */
+    pita.hidden = false;
+    requestAnimationFrame(function () {
+      var lebar = isi.scrollWidth / 2;
+      isi.style.setProperty('--pita-dur', Math.max(24, Math.round(lebar / 55)) + 's');
+      isi.classList.add('jalan');
+    });
+  }
+  var feedBusy = false;
+  function loadFeed() {
+    if (feedBusy) return;
+    feedBusy = true;
+    Promise.all([
+      fetchJson('/api/calendar', 25000).catch(function () { return null; }),
+      fetchJson('/api/news', 25000).catch(function () { return null; })
+    ]).then(function (r) {
+      var baru = susun(r[0] && r[0].events, r[1] && r[1].items);
+      if (baru.length) { butir = baru; feedAt = Date.now(); }
+      renderFeed(); renderPita();
+      var st = el('rgjFeedStatus');
+      if (st) st.textContent = feedAt
+        ? 'Kalender biquote + Federal Reserve/FXStreet/Investing via server · diperbarui ' + jamWib(feedAt) + ' WIB. Angka aktual rilis muncul begitu sumber mengisinya.'
+        : 'Feed gagal dimuat dari server. Coba lagi sebentar.';
+    }).then(function () { feedBusy = false; }, function () { feedBusy = false; });
+  }
+
+  /* kendali slider + kata kunci */
+  var slider = el('rgjSlider');
+  if (slider) {
+    slider.value = ambang;
+    slider.addEventListener('input', function () {
+      ambang = Number(slider.value); simpan(KUNCI_AMBANG, ambang); renderFeed();
+    });
+  }
+  function tambahKata() {
+    var inp = el('rgjKataInput'); if (!inp) return;
+    var v = inp.value.trim().slice(0, 40);
+    if (v && kata.length < 8 && kata.indexOf(v) < 0) { kata.push(v); simpan(KUNCI_KATA, kata); }
+    inp.value = ''; renderFeed();
+  }
+  var btnKata = el('rgjKataBtn');
+  if (btnKata) btnKata.addEventListener('click', tambahKata);
+  var inpKata = el('rgjKataInput');
+  if (inpKata) inpKata.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tambahKata(); } });
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-hapus-kata]') : null;
+    if (!b) return;
+    kata.splice(Number(b.getAttribute('data-hapus-kata')), 1);
+    simpan(KUNCI_KATA, kata); renderFeed();
+  });
+
+  /* ===== RAK 18 — LIKUIDASI KRIPTO (pengumpul server kita) =====
+     Server menyambung siaran publik bursa langsung dan menyimpan
+     bergulir; halaman hanya membaca /api/liquidations. Status tiap
+     bursa dan "sejak kapan terkumpul" ditampilkan apa adanya. */
+  var likAt = 0, likBusy = false, likRentang = '24j', likData = null;
+  function likLalu(t) {
+    var d = Math.max(0, Date.now() - t);
+    if (d < 60000) return Math.round(d / 1000) + ' dtk lalu';
+    if (d < 3600000) return Math.round(d / 60000) + ' mnt lalu';
+    return (d / 3600000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jam lalu';
+  }
+  function renderLikuidasi() {
+    var j = likData, box = el('likuidasiIsi'), st = el('likuidasiStatus');
+    if (!j || !box) return;
+    var r = (j.rentang && j.rentang[likRentang]) || { longUsd: 0, shortUsd: 0, jumlah: 0, koin: [], bursa: [] };
+    var rows = r.koin || [];
+    var maks = Math.max.apply(null, rows.map(function (x) { return x.longUsd + x.shortUsd; }).concat([1]));
+    var namaRentang = likRentang === '1j' ? '1 jam terakhir' : likRentang === '4j' ? '4 jam terakhir' : '24 jam terakhir';
+    var tombol = ['1j', '4j', '24j'].map(function (k) {
+      return '<button type="button" data-lik-rentang="' + k + '"' +
+        (k === likRentang ? ' class="aktif" aria-pressed="true"' : ' aria-pressed="false"') + '>' +
+        (k === '1j' ? '1 Jam' : k === '4j' ? '4 Jam' : '24 Jam') + '</button>';
+    }).join('');
+    var bursaHidup = Object.keys(j.bursa || {}).map(function (n) {
+      var b = j.bursa[n];
+      var hidup = b.status === 'hidup';
+      return '<span class="lik-bursa' + (hidup ? ' hidup' : '') + '"><i></i>' + esc(n) +
+        (hidup ? (b.jumlah ? ' · ' + b.jumlah.toLocaleString('id-ID') + ' kejadian' : ' · tersambung, belum ada kejadian')
+               : ' · belum tersambung') + '</span>';
+    }).join('');
+    box.innerHTML =
+      '<div class="lik-rentang" role="group" aria-label="Rentang waktu likuidasi">' + tombol + '</div>' +
+      '<div class="lik-utama"><div><div class="lik-total-label">Total terkumpul · ' + namaRentang +
+      ' · ' + r.jumlah.toLocaleString('id-ID') + ' kejadian</div>' +
+      '<div class="lik-total">' + uang(r.longUsd + r.shortUsd) + '</div></div>' +
+      '<div class="lik-belah">Long terlikuidasi <b class="lik-long">' + uang(r.longUsd) + '</b><br>' +
+      'Short terlikuidasi <b class="lik-short">' + uang(r.shortUsd) + '</b></div></div>' +
+      '<div class="lik-bursa-baris">' + bursaHidup + '</div>' +
+      (rows.length
+        ? '<div class="lik-peta-kotak">' + rows.slice(0, 8).map(function (x) {
+            var tot = x.longUsd + x.shortUsd, pL = tot ? x.longUsd / tot : .5;
+            var merah = pL >= .5, kuat = Math.abs(pL - .5) * 2;
+            var latar = merah
+              ? 'linear-gradient(165deg,rgba(240,128,122,' + (.45 + kuat * .5) + '),rgba(120,34,30,.95))'
+              : 'linear-gradient(165deg,rgba(74,216,164,' + (.4 + kuat * .5) + '),rgba(16,84,62,.95))';
+            return '<div class="lik-kotak" style="flex:' + Math.max(.35, Math.sqrt(tot / maks) * 3) +
+              ' 1 0;background:' + latar + '"><b>' + esc(x.sym) + '</b><span>' + uang(tot) +
+              '</span><small>' + Math.round(pL * 100) + '% LONG</small></div>';
+          }).join('') + '</div>' +
+          '<div class="lik-skala"><span>HIJAU · SHORT KENA</span><span>LUAS = NILAI</span><span>MERAH · LONG KENA</span></div>' +
+          rows.slice(0, 10).map(function (x) {
+            var tot = x.longUsd + x.shortUsd, lebar = Math.max(4, tot / maks * 100);
+            return '<div class="lik-baris"><div class="lik-sim">' + esc(x.sym) +
+              '<small>' + x.n.toLocaleString('id-ID') + ' kejadian</small></div>' +
+              '<div class="lik-peta" role="img" aria-label="' + esc(x.sym) + ' long ' + uang(x.longUsd) + ', short ' + uang(x.shortUsd) + '">' +
+              '<i class="pl" style="width:' + (tot ? x.longUsd / tot * lebar : 0) + '%"></i>' +
+              '<i class="ps" style="width:' + (tot ? x.shortUsd / tot * lebar : 0) + '%"></i></div>' +
+              '<div class="lik-angka">' + uang(tot) + '<small>terbesar ' + uang(x.terbesar) + '</small></div></div>';
+          }).join('') +
+          ((r.bursa || []).length > 1
+            ? '<div class="lik-kejadian"><h3>Per bursa · ' + namaRentang + '</h3>' +
+              r.bursa.map(function (b) {
+                return '<div class="lik-ev"><b>' + esc(b.bursa) + '</b><span>' +
+                  '<span class="lik-long">Long ' + uang(b.longUsd) + '</span> · ' +
+                  '<span class="lik-short">Short ' + uang(b.shortUsd) + '</span>' +
+                  '<small>' + b.n.toLocaleString('id-ID') + ' kejadian</small></span>' +
+                  '<span class="nilai">' + uang(b.longUsd + b.shortUsd) + '</span></div>';
+              }).join('') + '</div>' : '')
+        : '<div class="feed-status">Belum ada kejadian pada rentang ini di pengumpul kita — tidak dikarang. Coba rentang 24 jam.</div>') +
+      '<div class="lik-kejadian"><h3>Feed live · kejadian terbaru</h3>' +
+      (j.terakhir || []).slice(0, 12).map(function (x) {
+        return '<div class="lik-ev"><b>' + esc(x.sym) + '</b><span>' +
+          (x.sisi === 'long' ? '<span class="lik-long">Long terlikuidasi</span>' : '<span class="lik-short">Short terlikuidasi</span>') +
+          '<small>' + esc(x.bursa) + ' · harga ' +
+          (x.px ? Number(x.px).toLocaleString('id-ID', { maximumFractionDigits: x.px < 1 ? 4 : 2 }) : '—') +
+          ' · ' + likLalu(x.t) + ' (' + jamWib(x.t) + ' WIB)</small></span>' +
+          '<span class="nilai ' + (x.sisi === 'long' ? 'lik-long' : 'lik-short') + '">' + uang(x.usd) + '</span></div>';
+      }).join('') + '</div>' +
+      '<div class="cara-baca"><b>Cara membacanya:</b> kotak besar = nilai likuidasi besar; merah berarti long yang dipaksa tutup (biasanya saat harga turun), hijau short yang kena (harga naik). Gelombang likuidasi besar sering menandai kepanikan sesaat, bukan arah berikutnya. Ini yang SUDAH terjadi, bukan peta likuidasi berikutnya.</div>';
+    box.querySelectorAll('[data-lik-rentang]').forEach(function (b) {
+      b.addEventListener('click', function () { likRentang = b.dataset.likRentang; renderLikuidasi(); });
+    });
+    if (st) st.textContent = 'Pengumpul server kita sendiri dari siaran publik bursa (status tiap bursa di atas, apa adanya) · mengumpulkan sejak ' +
+      jamWib(j.sejak) + ' WIB, diawali 100 order terakhir OKX per koin utama · restart server memulai kumpulan lagi · tiap bursa melaporkan berbeda dan ada yang membatasi siarannya, jadi total ini cakupan pengumpul kita, bukan seluruh pasar · diperbarui ' +
+      jamWib(likAt) + ' WIB. Data saja, bukan saran investasi.';
+  }
+  function loadLikuidasi() {
+    if (likBusy || document.hidden) return;
+    likBusy = true;
+    fetchJson('/api/liquidations', 15000).then(function (j) {
+      if (j && j.ok) { likData = j; likAt = Date.now(); renderLikuidasi(); }
+    }).catch(function () {
+      var st = el('likuidasiStatus');
+      if (st && !likAt) st.textContent = 'Pengumpul likuidasi belum menjawab — tidak dikarang. Dicoba lagi berkala.';
+    }).then(function () { likBusy = false; });
+  }
+
+  var tabBox = el('rgjTab');
+  if (tabBox) tabBox.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-kat]') : null;
+    if (b) { kategori = b.dataset.kat;
+      tabBox.querySelectorAll('[data-kat]').forEach(function (x) { x.classList.toggle('aktif', x === b); });
+      renderFeed(); return; }
+    if (e.target.id === 'rgjUrut') { urutTerbaru = !urutTerbaru;
+      e.target.textContent = urutTerbaru ? 'Terbaru ⇅' : 'Teratas ⇅';
+      e.target.setAttribute('aria-pressed', urutTerbaru ? 'true' : 'false'); renderFeed(); }
+  });
+  renderFeed();
+  loadFeed();
+  setInterval(loadFeed, 3 * 60 * 1000);
+  setTimeout(loadLikuidasi, 1500);
+  setInterval(loadLikuidasi, 30 * 1000);
+  /* Kait uji headless: data tiruan tanpa jaringan. */
+  window.__rgjFeedUji = {
+    setData: function (kal, berita) { butir = susun(kal, berita); feedAt = Date.now(); renderFeed(); renderPita(); return butir.length; },
+    setAmbang: function (n) { ambang = n; if (slider) slider.value = n; renderFeed(); },
+    setKata: function (k) { kata = k || []; renderFeed(); },
+    butir: function () { return butir; }, loadLikuidasi: loadLikuidasi,
+    setLikuidasi: function (j) { likData = j; likAt = Date.now(); renderLikuidasi(); }
+  };
+})();
+</script>
+<script>
+/* RAK 16 — MENU POJOK ATAS (skrip; RAK 20 rilis live + RAK 19 halving/utang di bawahnya)
+   Laci berkelompok hanya mengetuk tombol halaman lama yang sama
+   (fungsi/streaming tidak diubah), lalu menggulir ke panel tujuan.
+   Halving: blok nyata API publik btcscan (cadangan blockchain.info),
+   laju blok diukur dari 2.016 blok terakhir, tanggal = PERKIRAAN
+   berlabel. Utang AS: API resmi Treasury Fiscal Data; angka berjalan
+   = resmi terakhir + laju rata-rata catatan yang diambil, dijelaskan. */
+(function () {
+  'use strict';
+  function el(id) { return document.getElementById(id); }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ambil(url, ms) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var t = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 15000) : null;
+    return fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r; })
+      .then(function (r) { if (t) clearTimeout(t); return r; }, function (e) { if (t) clearTimeout(t); throw e; });
+  }
+  function jamWib(t) { return new Date(t).toLocaleString('id-ID',
+    { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  function angka(n, d) { return Number(n).toLocaleString('id-ID',
+    { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+
+  /* ===== laci menu ===== */
+  var laci = el('rgjLaci'), latar = el('rgjLatar'), btn = el('rgjMenuBtn');
+  var NAMA = { beranda: 'Beranda', futures: 'Futures', analisis: 'Analisis', kalender: 'Kalender', jurnal: 'Jurnal' };
+  function tandaiAktif() {
+    var aktif = document.querySelector('#bottomNav button.active');
+    var nama = aktif ? aktif.dataset.page : 'beranda';
+    var cap = el('rgjTopHalaman'); if (cap) cap.textContent = NAMA[nama] || nama;
+    document.querySelectorAll('.rgj-isi-menu[data-tujuan]').forEach(function (b) {
+      b.classList.toggle('aktif', b.dataset.tujuan === nama && !b.dataset.ke);
+    });
+  }
+  function bukaLaci(buka) {
+    laci.classList.toggle('buka', buka); latar.classList.toggle('buka', buka);
+    laci.setAttribute('aria-hidden', buka ? 'false' : 'true');
+    btn.setAttribute('aria-expanded', buka ? 'true' : 'false');
+    document.documentElement.classList.toggle('rgj-kunci', buka);
+    document.body.classList.toggle('rgj-kunci', buka);
+    if (buka) tandaiAktif();
+  }
+  btn.addEventListener('click', function () { bukaLaci(true); });
+  el('rgjLaciTutup').addEventListener('click', function () { bukaLaci(false); });
+  latar.addEventListener('click', function () { bukaLaci(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bukaLaci(false); });
+  /* geser laci ke kiri untuk menutup, mengikuti jari */
+  var sentuhX = null;
+  laci.addEventListener('touchstart', function (e) { sentuhX = e.touches[0].clientX; }, { passive: true });
+  laci.addEventListener('touchend', function (e) {
+    if (sentuhX != null && e.changedTouches[0].clientX - sentuhX < -55) bukaLaci(false);
+    sentuhX = null;
+  }, { passive: true });
+  document.querySelectorAll('.rgj-isi-menu[data-tujuan]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      bukaLaci(false);
+      var nav = document.querySelector('#bottomNav [data-page="' + b.dataset.tujuan + '"]');
+      if (nav) nav.click(); /* jalan lama yang sama persis */
+      tandaiAktif();
+      if (b.dataset.ke) setTimeout(function () {
+        var t = el(b.dataset.ke);
+        if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    });
+  });
+  var menuAgen = el('rgjMenuAgen');
+  if (menuAgen) menuAgen.addEventListener('click', function () {
+    bukaLaci(false);
+    setTimeout(function () { var b = el('askAiBubble'); if (b) b.click(); }, 80);
+  });
+  document.querySelectorAll('#bottomNav button').forEach(function (b) {
+    b.addEventListener('click', function () { setTimeout(tandaiAktif, 30); });
+  });
+  tandaiAktif();
+
+  /* ===== rilis live dari kalender kita ===== */
+  function nilaiRilis(e, v) {
+    if (v == null || !isFinite(v)) return '—';
+    var d = isFinite(e.digits) ? Math.max(0, Math.min(4, e.digits)) : 2;
+    return angka(v, d) + (e.unit === 'percent' ? '%' : '');
+  }
+  /* ===== RAK 20 — RILIS LIVE ===== */
+  function renderRilis(ev) {
+    var box = el('rilisLiveIsi'); if (!box) return;
+    var now = Date.now();
+    var dekat = (ev || []).filter(function (e) {
+      var t = Date.parse(e.time); return t > now - 12 * 3600000 && t < now + 24 * 3600000;
+    }).sort(function (a, b) { return Math.abs(Date.parse(a.time) - now) - Math.abs(Date.parse(b.time) - now); }).slice(0, 8)
+      .sort(function (a, b) { return Date.parse(a.time) - Date.parse(b.time); });
+    box.innerHTML = dekat.length ? dekat.map(function (e) {
+      var t = Date.parse(e.time), lewat = t <= now;
+      var selisih = (e.actual != null && e.forecast != null) ? e.actual - e.forecast : null;
+      return '<div class="rilis-baris"><div class="rilis-jam">' + esc(jamWib(t)) + '<br>WIB</div>' +
+        '<div class="rilis-isi"><div class="rgj-judul"><span class="rgj-jenis' + (e.importance === 'high' ? ' rilis' : '') + '">' +
+        esc(e.currency || '') + ' · ' + (e.importance === 'high' ? 'TINGGI' : 'MENENGAH') + '</span>' + esc(e.name) + '</div>' +
+        '<div class="rgj-meta">' + (lewat
+          ? (e.actual != null
+              ? 'Aktual <span class="rilis-aktual">' + nilaiRilis(e, e.actual) + '</span> · perkiraan ' + nilaiRilis(e, e.forecast) +
+                ' · sebelumnya ' + nilaiRilis(e, e.previous) +
+                (selisih != null && selisih !== 0 ? ' · ' + (selisih > 0 ? 'di atas' : 'di bawah') + ' perkiraan ' + nilaiRilis(e, Math.abs(selisih)) : selisih === 0 ? ' · persis perkiraan' : '')
+              : '<span class="rilis-aktual menunggu">Sudah lewat jamnya — aktual belum diisi sumber, tidak dikarang.</span>')
+          : 'Dalam ' + (function () { var m = Math.round((t - now) / 60000);
+              return m < 60 ? m + ' menit' : Math.floor(m / 60) + ' jam ' + (m % 60) + ' menit'; })() +
+            ' · perkiraan ' + nilaiRilis(e, e.forecast) + ' · sebelumnya ' + nilaiRilis(e, e.previous)) +
+        '</div></div></div>';
+    }).join('') : '<div class="feed-status">Tidak ada rilis dalam 12 jam terakhir sampai 24 jam ke depan menurut kalender.</div>';
+  }
+  function loadRilis() {
+    ambil('/api/calendar', 25000).then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.events) renderRilis(j.events); }).catch(function () {});
+  }
+
+  /* ===== RAK 19 — HALVING BITCOIN + UTANG AS ===== */
+  /* ===== halving Bitcoin: blok nyata ===== */
+  var halving = null;
+  function renderHalving() {
+    var box = el('halvingIsi'); if (!box || !halving) return;
+    var h = halving, now = Date.now();
+    var sisaMs = Math.max(0, h.targetAt - now);
+    var hari = Math.floor(sisaMs / 86400000);
+    var jam = Math.floor(sisaMs % 86400000 / 3600000);
+    var mnt = Math.floor(sisaMs % 3600000 / 60000);
+    var dtk = Math.floor(sisaMs % 60000 / 1000);
+    function pad(n) { return String(n).padStart(2, '0'); }
+    var btc = el('futBtcLast') ? el('futBtcLast').textContent.trim() : '—';
+    if ((!btc || btc === '—') && h.btc) btc = angka(h.btc, 2);
+    box.innerHTML =
+      '<div class="lacak-grid">' +
+      '<div class="lacak-sel"><span>Perkiraan tanggal</span><b>' +
+        new Date(h.targetAt).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' }) +
+        '</b><small>perkiraan dari laju blok, bisa geser</small></div>' +
+      '<div class="lacak-sel"><span>Hitung mundur</span><b>' + hari + ' hari</b><small>' +
+        pad(jam) + ' jam : ' + pad(mnt) + ' mnt : ' + pad(dtk) + ' dtk</small></div>' +
+      '<div class="lacak-sel"><span>Sisa blok</span><b>' + angka(h.sisa) + '</b><small>kini ' + angka(h.tinggi) +
+        ' · target ' + angka(h.target) + '</small></div>' +
+      '<div class="lacak-sel"><span>Harga BTC · OKX</span><b>' + esc(btc) + '</b><small>imbalan kini ' +
+        String(h.imbalan).replace('.', ',') + ' BTC → ' + String(h.imbalan / 2).replace('.', ',') + ' BTC</small></div></div>' +
+      '<div class="lacak-maju" role="img" aria-label="Siklus ' + h.persen.toFixed(1) + ' persen selesai"><i style="width:' + h.persen + '%"></i></div>' +
+      '<div class="lik-skala"><span>BLOK ' + angka(h.awal) + '</span><span>SIKLUS ' +
+        h.persen.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '% SELESAI</span><span>' + angka(h.target) + '</span></div>' +
+      (h.blok && h.blok.length ? '<div class="lik-kejadian"><h3>Blok terakhir ditambang</h3>' +
+        h.blok.slice(0, 6).map(function (b, i) {
+          var umur = Math.max(0, Math.round((now / 1000 - b.timestamp) / 60));
+          return '<div class="blok-baris"><b>' + angka(b.height) + '</b><small>' +
+            (umur < 60 ? umur + ' menit lalu' : Math.floor(umur / 60) + ' jam ' + (umur % 60) + ' mnt lalu') +
+            ' · ' + jamWib(b.timestamp * 1000) + ' WIB</small><span class="tx">' + angka(b.tx_count) + ' tx</span></div>';
+        }).join('') + '</div>' : '') +
+      '<div class="cara-baca"><b>Cara membacanya:</b> tiap 210.000 blok imbalan penambang dipotong separuh. ' +
+      'Tinggi blok di atas nyata dari jaringan; tanggalnya perkiraan dari laju ' +
+      (h.lajuNyata ? '2.016 blok terakhir (' + (h.detikPerBlok / 60).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' menit per blok)' : 'baku 10 menit per blok') +
+      ', jadi ikut bergerak mengikuti kecepatan tambang. Halving bukan jaminan harga naik.</div>';
+    var st = el('halvingStatus');
+    if (st) st.textContent = 'Blok nyata API publik ' + h.sumber + ' · diperbarui ' + jamWib(h.at) + ' WIB · harga BTC OKX terminal ini.';
+  }
+  function loadHalving() {
+    if (document.hidden && halving) return;
+    ambil('https://btcscan.org/api/blocks', 15000).then(function (r) { return r.json(); })
+      .then(function (blok) { return { blok: blok, tinggi: blok[0].height, sumber: 'btcscan' }; })
+      .catch(function () {
+        return ambil('https://blockchain.info/q/getblockcount', 15000).then(function (r) { return r.text(); })
+          .then(function (t) { return { blok: [], tinggi: parseInt(t, 10), sumber: 'blockchain.info' }; });
+      })
+      .then(function (d) {
+        if (!isFinite(d.tinggi) || d.tinggi <= 0) throw new Error('tinggi');
+        var target = (Math.floor(d.tinggi / 210000) + 1) * 210000;
+        var janji = Promise.resolve(null);
+        if (d.sumber === 'btcscan' && d.blok.length) {
+          janji = ambil('https://btcscan.org/api/block-height/' + (d.tinggi - 2016), 12000)
+            .then(function (r) { return r.text(); })
+            .then(function (hash) { return ambil('https://btcscan.org/api/block/' + hash.trim(), 12000); })
+            .then(function (r) { return r.json(); })
+            .then(function (lama) {
+              var detik = (d.blok[0].timestamp - lama.timestamp) / 2016;
+              return (detik > 300 && detik < 1200) ? detik : null;
+            }).catch(function () { return null; });
+        }
+        return janji.then(function (detik) {
+          var sisa = target - d.tinggi;
+          halving = { tinggi: d.tinggi, target: target, awal: target - 210000, sisa: sisa,
+            persen: (d.tinggi - (target - 210000)) / 210000 * 100,
+            detikPerBlok: detik || 600, lajuNyata: !!detik,
+            targetAt: Date.now() + sisa * (detik || 600) * 1000,
+            imbalan: 50 / Math.pow(2, Math.floor(d.tinggi / 210000)),
+            blok: d.blok, sumber: d.sumber, at: Date.now(), btc: halving && halving.btc };
+          renderHalving();
+          if (!halving.btc) ambil('https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT-SWAP', 12000)
+            .then(function (r) { return r.json(); })
+            .then(function (j) { var v = j && j.data && Number(j.data[0].last);
+              if (isFinite(v)) { halving.btc = v; renderHalving(); } }).catch(function () {});
+        });
+      }).catch(function () {
+        var st = el('halvingStatus');
+        if (st && !halving) st.textContent = 'Data blok belum masuk dari sumber publik — tidak dikarang. Dicoba lagi berkala.';
+      });
+  }
+
+  /* ===== utang AS resmi Treasury ===== */
+  var utang = null;
+  function renderUtang() {
+    var box = el('utangIsi'); if (!box || !utang) return;
+    var u = utang, now = Date.now();
+    var perkiraan = u.nilai + u.lajuPerDetik * Math.max(0, (now - u.tanggalMs) / 1000);
+    box.innerHTML =
+      '<div class="lik-total-label">Total utang publik AS · berjalan (perkiraan)</div>' +
+      '<div class="utang-raksasa" id="utangAngka">$' + angka(Math.round(perkiraan)) + '</div>' +
+      '<div class="lacak-grid">' +
+      '<div class="lacak-sel"><span>Resmi terakhir</span><b>$' + (u.nilai / 1e12).toLocaleString('id-ID', { maximumFractionDigits: 3 }) +
+        ' T</b><small>catatan Treasury ' + esc(u.tanggal) + '</small></div>' +
+      '<div class="lacak-sel"><span>Berubah ' + u.hari + ' hari</span><b>' + (u.selisih >= 0 ? '+' : '−') + '$' +
+        (Math.abs(u.selisih) / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M</b><small>dari catatan resmi ' + esc(u.tanggalLama) + '</small></div>' +
+      '<div class="lacak-sel"><span>Laju rata-rata</span><b>$' + angka(Math.round(Math.abs(u.lajuPerDetik))) +
+        '/dtk</b><small>' + (u.lajuPerDetik >= 0 ? 'bertambah' : 'berkurang') + ' menurut jendela itu</small></div>' +
+      '<div class="lacak-sel"><span>Di tangan publik</span><b>$' + (u.publik / 1e12).toLocaleString('id-ID', { maximumFractionDigits: 2 }) +
+        ' T</b><small>sisanya antar-lembaga pemerintah</small></div></div>' +
+      '<div class="cara-baca"><b>Cara membacanya:</b> angka raksasa yang bergerak adalah perkiraan jujur — ' +
+      'catatan resmi terakhir ditambah laju rata-rata ' + u.hari + ' hari terakhir. Utang sungguhan melompat ' +
+      'per hari kerja mengikuti lelang obligasi, bukan mengalir tiap detik. Buat trader emas ini konteks ' +
+      'jangka panjang dolar, bukan pemicu entry harian.</div>';
+    var st = el('utangStatus');
+    if (st) st.textContent = 'Sumber resmi U.S. Treasury Fiscal Data (debt to the penny) · diambil ' + jamWib(u.at) + ' WIB.';
+  }
+  function loadUtang() {
+    ambil('https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page%5Bsize%5D=35', 20000)
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var d = (j && j.data) || [];
+        if (d.length < 2) throw new Error('kosong');
+        var baru = d[0], lama = d[d.length - 1];
+        var nilai = Number(baru.tot_pub_debt_out_amt), nilaiLama = Number(lama.tot_pub_debt_out_amt);
+        var hari = Math.max(1, Math.round((Date.parse(baru.record_date) - Date.parse(lama.record_date)) / 86400000));
+        utang = { nilai: nilai, publik: Number(baru.debt_held_public_amt), tanggal: baru.record_date,
+          tanggalLama: lama.record_date, tanggalMs: Date.parse(baru.record_date + 'T23:59:59Z'),
+          selisih: nilai - nilaiLama, hari: hari, lajuPerDetik: (nilai - nilaiLama) / (hari * 86400),
+          at: Date.now() };
+        renderUtang();
+      }).catch(function () {
+        var st = el('utangStatus');
+        if (st && !utang) st.textContent = 'Data Treasury belum masuk — tidak dikarang. Dicoba lagi berkala.';
+      });
+  }
+
+  loadRilis(); loadHalving(); loadUtang();
+  setInterval(loadRilis, 3 * 60 * 1000);
+  setInterval(loadHalving, 2 * 60 * 1000);
+  setInterval(loadUtang, 30 * 60 * 1000);
+  setInterval(function () {
+    if (document.hidden) return;
+    if (halving && el('pageAnalisis').classList.contains('active')) renderHalving();
+    if (utang) { var a = el('utangAngka');
+      if (a) a.textContent = '$' + angka(Math.round(utang.nilai +
+        utang.lajuPerDetik * Math.max(0, (Date.now() - utang.tanggalMs) / 1000))); }
+  }, 1000);
+  window.__rgjLacakUji = { renderRilis: renderRilis, bukaLaci: bukaLaci,
+    setHalving: function (h) { halving = h; renderHalving(); },
+    setUtang: function (u) { utang = u; renderUtang(); } };
+})();
+</script>
 </body>
 </html>
+
+
