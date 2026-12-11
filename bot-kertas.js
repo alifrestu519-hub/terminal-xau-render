@@ -263,6 +263,49 @@ function labelJenisRencana(jenis, sisi) {
    vs menyakiti, TP/SL yang selama floating sempat ada pemicu lain,
    entry sesudah SL. Sampel kecil (n<20) = catatan, BUKAN pola, dan
    aturan tidak diubah otomatis dari rapor ini. */
+/* RAK 29a — MODE VOLATILITAS (12 Des 2026). Pasangan pagar tick panik
+   server.js: harga panik sekarang TERLIHAT (TP/SL tidak buta), tapi
+   bot tidak membuka posisi BARU di tengah ledakan. Dua pemicu, dua-
+   duanya terukur dari data jalur itu sendiri, bukan ramalan:
+   (1) ATR14 kini >= 1,6x ATR khas jalurnya. Khas = MEDIAN ATR14 bergeser
+       (maks 100 nilai terakhir) dari candle tertutup yang SAMA, dengan
+       jendela 14 candle kini DIKELUARKAN dari pembandingnya supaya
+       ledakan yang sedang dinilai tidak menaikkan khasnya sendiri.
+       Kenapa 1,6x, DIKALIBRASI data biquote sungguhan forensik
+       12 Des 2026 (uji/forensik-volatil-20261212/, candle awal):
+       hari ekstrem 11 Des (turun ±2,95%, rentang hari $99 dari tick
+       hidup 3.641,31-3.740,17) rasio ATR14/khas MAKS hanya 1,869 M1
+       dan 1,800 M5 — ambang 2x yang sempat dirancang TIDAK PERNAH
+       kena bahkan hari itu, karena ATR14 rata-rata 14 candle dan
+       khasnya ikut naik. Ekornya: p90 1,393 M1 / 1,521 M5; >=1,6x
+       hanya 11/240 candle M1 dan 12/228 M5, SEMUANYA mengelompok di
+       satu episode ledakan 15.00-15.55 UTC (ATR M1 5,38 vs khas
+       2,88; M5 9,67 vs 5,37). Jadi 1,6x = ekor ledakan hari ekstrem,
+       bukan keramaian sesi biasa; lot tetap 0,10 + lantai SL 0,9xATR
+       berarti risiko terencana saat itu ikut ±1,6x khas (M5 episode
+       itu: SL lantai ±87 USC, 43% pagar harian 200 USC satu posisi).
+       Satu hari kalibrasi, bukan hukum pasar: rekaman forensik yang
+       lebih panjang boleh menggeser angka ini dengan bukti baru.
+   (2) Spread efektif tick segar >= $1,05 = 3x lantai $0,35 bukti MT5
+       Restu. Spread tiga kali yang pernah terbukti itu tanda pasar
+       stres dari sumbernya sendiri, dan biaya masuk-keluar 0,1 ons
+       saja sudah ±10,5 USC sebelum harga bergerak.
+   Akibatnya HANYA satu: pemicu posisi baru jalur itu DITAHAN berlabel
+   (rencana tetap bersenjata, butuh candle pemicu BARU sesudah mode
+   lepas — pemicu basi tidak dipakai). Posisi jalan tetap dipantau
+   TP/SL/pembatal/batas waktu persis semula, SL tidak dipersempit
+   maupun dilebarkan, lot tidak berubah, dan semua gerbang lama
+   (berita, RR, spread 0,15xATR, jatah harian, margin, jeda SL,
+   maks 6, lawan-pendek) tidak dilonggarkan sehuruf pun. Sampel khas
+   <20 nilai = ATR belum bisa dinilai (ditulis apa adanya, pemicu
+   spread tetap jalan). Ambang spread 3x lantai belum pernah terlihat
+   di tick hidup forensik (spread biquote maks $0,140 pada rekaman
+   awal, lompatan tengah antar-tick maks ±$0,75) — itu pagar untuk
+   keadaan yang belum terekam, ditulis apa adanya. */
+const AMBANG_RASIO_ATR_VOLATIL = 1.6; /* kalibrasi forensik 12 Des 2026, lihat atas */
+const AMBANG_SPREAD_VOLATIL = Math.round(3 * LANTAI_SPREAD * 100) / 100; /* $1,05 */
+const SAMPEL_KHAS_MIN = 20;
+const SAMPEL_KHAS_MAKS = 100;
 const MAKS_TERTUTUP = 1000;
 const MAKS_SINYAL = 600;
 
@@ -355,6 +398,59 @@ function spreadEfektif(bid, ask) {
   return { bid: lantaiDipakai ? mid - spread / 2 : bid,
     ask: lantaiDipakai ? mid + spread / 2 : ask, mid, spread,
     bidMentah: bid, askMentah: ask, spreadMentah: mentah, lantaiDipakai };
+}
+
+/* RAK 29a: ATR14 yang berakhir di candle indeks e (14 true range,
+   rumus persis atrArr). */
+function atrPada(arr, e) {
+  if (e < 14 || e >= arr.length) return null; let sum = 0;
+  for (let i = e - 13; i <= e; i++) {
+    const c = arr[i], pc = arr[i - 1].c;
+    sum += Math.max(c.h - c.l, Math.abs(c.h - pc), Math.abs(c.l - pc));
+  }
+  return sum / 14;
+}
+/* RAK 29a: ATR kini vs khas jalurnya dari candle tertutup yang sama.
+   Khas = median maks 100 ATR14 bergeser terakhir yang jendelanya
+   berakhir SEBELUM 14 candle kini mulai, jadi ledakan kini tidak
+   ikut menaikkan pembandingnya. */
+function ukurVolatilitas(data) {
+  const n = data.length, atrKini = atrPada(data, n - 1);
+  const akhirKhas = n - 15; /* candle kini = n-14..n-1 */
+  const nilai = [];
+  for (let e = Math.max(14, akhirKhas - SAMPEL_KHAS_MAKS + 1); e <= akhirKhas; e++) {
+    const v = atrPada(data, e); if (v != null && v > 0) nilai.push(v);
+  }
+  const atrKhas = nilai.length >= SAMPEL_KHAS_MIN ? median(nilai) : null;
+  return { atrKini: bulat(atrKini, 4), atrKhas: atrKhas == null ? null : bulat(atrKhas, 4),
+    rasio: atrKini != null && atrKhas > 0 ? bulat(atrKini / atrKhas, 3) : null,
+    sampelKhas: nilai.length, candleDinilai: n,
+    catatanKhas: atrKhas == null
+      ? 'ATR khas belum bisa dinilai: baru ' + nilai.length + '/' + SAMPEL_KHAS_MIN + ' nilai ATR14 pembanding dari ' + n + ' candle tertutup'
+      : 'khas = median ' + nilai.length + ' ATR14 bergeser sebelum 14 candle kini' };
+}
+/* RAK 29a: vonis mode volatilitas satu jalur dari ukuran ATR-nya +
+   tick efektif yang sama yang dinilai gerbang entry. Tick tidak segar
+   = spread tidak dinilai (gerbang tick-segar lama tetap menahan entry
+   sendiri); ATR khas belum ada = hanya pemicu spread yang jalan. */
+function modeVolatilitasDari(vol, t) {
+  const rasio = vol ? vol.rasio : null;
+  const atrMelonjak = rasio != null && rasio >= AMBANG_RASIO_ATR_VOLATIL;
+  const spread = t && t.segar && Number.isFinite(t.spread) ? t.spread : null;
+  const spreadSangatLebar = spread != null && spread >= AMBANG_SPREAD_VOLATIL - 1e-9;
+  const sebab = [];
+  if (atrMelonjak) sebab.push('ATR14 kini ' + f2(vol.atrKini) + ' = ' + f2(rasio) + '× ATR khas jalurnya '
+    + f2(vol.atrKhas) + ' (ambang ' + f2(AMBANG_RASIO_ATR_VOLATIL) + '×, ' + vol.catatanKhas
+    + '; lot tetap 0,10 + lantai SL 0,9×ATR berarti risiko terencana ikut ±' + f2(rasio) + '× khas)');
+  if (spreadSangatLebar) sebab.push('spread efektif $' + f2(spread) + ' ≥ $' + f2(AMBANG_SPREAD_VOLATIL)
+    + ' (3× lantai $0,35 bukti MT5' + (t.spreadMentah != null ? ', biquote mentah $' + f2(t.spreadMentah) : '')
+    + (t.kualitas && t.kualitas !== 'normal' ? ', tick berlabel ' + t.kualitas : '') + ')');
+  return { aktif: sebab.length > 0, atrMelonjak, spreadSangatLebar,
+    atrKini: vol ? vol.atrKini : null, atrKhas: vol ? vol.atrKhas : null, rasio,
+    sampelKhas: vol ? vol.sampelKhas : 0, catatanKhas: vol ? vol.catatanKhas : 'jalur belum dievaluasi',
+    ambangRasio: AMBANG_RASIO_ATR_VOLATIL,
+    spreadEfektif: spread == null ? null : bulat(spread, 4), ambangSpread: AMBANG_SPREAD_VOLATIL,
+    sebab: sebab.length ? sebab.join('; ') : null };
 }
 
 /* Analisis satu jalur dari candle (yang terbuka dibuang di sini juga,
@@ -543,7 +639,7 @@ function hitungAnalisis(bars, tf, now, spread) {
   if (resUrut[1]) kandidat.push(buatSkenario('short', resUrut[1], sup, 'retest'));
   kandidat.forEach((k) => { k.utama = k.sisi === utama; });
   const zonaRingkas = (z) => ({ p: bulat(z.p, 3), zonaA: bulat(z.zona.a, 3), zonaB: bulat(z.zona.b, 3), sentuhan: z.sentuh });
-  return { tf, dibuat: now, jumlah: data.length, price, atr, derauSumbu: derau, spreadDipakai: spr,
+  return { tf, dibuat: now, jumlah: data.length, price, atr, volatilitas: ukurVolatilitas(data), derauSumbu: derau, spreadDipakai: spr,
     e9, e21, rsi, struktur, skor, sideways: skor === 0, htf, skenario, utama, diTengah,
     kandidat, zonaSemua: { permintaan: sups.map(zonaRingkas), penawaran: ress.map(zonaRingkas) },
     sesi: sesiWib(now), candleTerakhir: akhir.t, tutup };
@@ -808,6 +904,17 @@ function buatBotKertas(deps) {
      Ruang Pemilik menggambar data PERSIS yang dinilai bot, tanpa
      menambah beban sumber harga. */
   const cacheCandle = {};
+  /* RAK 29a: ukuran volatilitas evaluasi TERAKHIR per jalur di memori
+     (analisis negara baru ditulis di akhir evaluasi jalur itu, padahal
+     pemicu dinilai di tengahnya — mode wajib dari candle yang sama
+     dengan pemicunya). Sesudah restart, laporan memakai volatilitas
+     analisis tersimpan sampai evaluasi pertama jalan. */
+  const volatilitasTerkini = {};
+  function modeVolatilitas(tf, now, t) {
+    const vol = volatilitasTerkini[tf]
+      || (state.analisis[tf] && state.analisis[tf].volatilitas) || null;
+    return modeVolatilitasDari(vol, t === undefined ? tickSegar(now) : t);
+  }
   async function ambilKalender(now) {
     if (kalenderCache.events && now - kalenderCache.at < 60000) return kalenderCache;
     try {
@@ -1098,6 +1205,9 @@ function buatBotKertas(deps) {
       hargaKeluar: keluar, keluarTick: hargaTickKeluar,
       bidKeluar: t ? t.bid : null, askKeluar: t ? t.ask : null, spreadKeluar: t ? t.spread : null,
       spreadMentahKeluar: t ? t.spreadMentah : null, lantaiSpreadKeluar: t ? !!t.lantaiDipakai : null,
+      /* RAK 29a: TP/SL yang kena di tick panik berlabel apa adanya. */
+      kualitasTickKeluar: t ? (t.kualitas || 'normal') : null,
+      catatanTickKeluar: t ? (t.catatanTick || null) : null,
       gapDariLevel: sebab === 'TP' ? bulat(Math.abs(hargaTickKeluar - p.tp), 4)
         : sebab === 'SL' ? bulat(Math.abs(hargaTickKeluar - p.sl), 4) : null,
       pnlKotorHarga: bulat(kotor, 4), pnl: bulat(pnl, 4),
@@ -1213,6 +1323,7 @@ function buatBotKertas(deps) {
           const a = hitungAnalisis(hasil && hasil.bars, tf, now, t && t.segar ? t.spread : null);
           if (a.galat) { state.analisis[tf] = { tf, galat: a.galat, dibuat: now, sumber: (hasil && hasil.source) || '' }; state.galat[tf] = a.galat; continue; }
           state.galat[tf] = '';
+          volatilitasTerkini[tf] = a.volatilitas; /* RAK 29a, candle yang sama dengan pemicu di bawah */
           const candleBaru = state.terakhirCandle[tf] !== a.candleTerakhir;
           const sebelumnya = state.terakhirCandle[tf];
           /* Rencana kedaluwarsa diperiksa walau belum ada candle baru */
@@ -1280,6 +1391,18 @@ function buatBotKertas(deps) {
                   };
                   if (sudahMasuk) {
                     catatTahan('kalah urutan candle sama — pemicu ' + (sudahMasuk.labelJenis || sudahMasuk.sisi) + ' (RR 1 : ' + f2(sudahMasuk.rrRencana) + ', ' + sudahMasuk.sentuhan + ' sentuhan) masuk duluan menurut urutan tertulis (RR → sentuhan → retest sebelum jebol-retest → id); rencana ini tetap bersenjata dan butuh candle pemicu BARU, pemicu basi tidak dipakai');
+                    catatPemicuFloating(floatingSebelum, r, 'ditahan', candle, now);
+                    continue;
+                  }
+                  /* RAK 29a: mode volatilitas menahan posisi BARU saja.
+                     Rencana tetap bersenjata (bukan dilewati/dibunuh
+                     seperti gerbang spread cobaEntry), posisi jalan
+                     tidak disentuh sama sekali di sini — TP/SL-nya
+                     pantauTick 250 ms seperti semula. */
+                  const modeVol = modeVolatilitas(tf, now);
+                  if (modeVol.aktif) {
+                    catatTahan('ditahan mode volatilitas ' + tf + ' — ' + modeVol.sebab
+                      + '. Posisi baru tidak dibuka di tengah ledakan; posisi yang sudah jalan tetap dipantau TP/SL-nya, SL tidak dipersempit, lot tidak berubah. Rencana tetap bersenjata dan butuh candle pemicu BARU sesudah mode lepas, pemicu basi tidak dipakai');
                     catatPemicuFloating(floatingSebelum, r, 'ditahan', candle, now);
                     continue;
                   }
@@ -1375,7 +1498,8 @@ function buatBotKertas(deps) {
   function tickPublik(t) {
     return t ? { bid: t.bid, ask: t.ask, spread: bulat(t.spread, 4), mid: t.mid,
       bidMentah: t.bidMentah, askMentah: t.askMentah, spreadMentah: bulat(t.spreadMentah, 4),
-      lantaiDipakai: !!t.lantaiDipakai, receivedAt: t.receivedAt, segar: t.segar, source: t.source || '' } : null;
+      lantaiDipakai: !!t.lantaiDipakai, receivedAt: t.receivedAt, segar: t.segar, source: t.source || '',
+      kualitas: t.kualitas || 'normal', spreadLebar: !!t.spreadLebar, catatanTick: t.catatanTick || null } : null;
   }
   function pnlJalanPosisi(p, t) {
     let pnlJalan = null, hargaKini = null;
@@ -1504,6 +1628,10 @@ function buatBotKertas(deps) {
       });
     });
     const urutPnl = state.tertutup.slice().sort((a, b) => b.pnl - a.pnl);
+    /* RAK 29a: mode per jalur dari tick laporan yang sama, dipakai
+       panel volatilitas DAN label ditahan rencana. */
+    const modeVolJalur = {};
+    Object.keys(JALUR).forEach((tf) => { modeVolJalur[tf] = modeVolatilitas(tf, now, t); });
     const potret = (p) => p ? { kapan: p.tutupWib, tf: p.tf, sisi: p.sisi, jenisZona: p.jenisZona, sentuhan: p.sentuhan,
       sebabTutup: p.sebabTutup, r: p.r, pnl: p.pnl, entry: bulat(p.entry, 2), hargaKeluar: bulat(p.hargaKeluar, 2) } : null;
     const posisiJalan = state.posisi.map((p) => Object.assign({}, p, pnlJalanPosisi(p, t)));
@@ -1531,6 +1659,7 @@ function buatBotKertas(deps) {
       ok: true, hidup: state.hidup, awet: !!deps.awet, berkasPeringatan,
       status: state.putaran.selesai ? state.putaran.selesai.jenis : state.hidup ? 'jalan otomatis' : 'berhenti (saklar Restu)',
       pagarAktif: pagarAktif(now), kalenderGalat: state.kalenderGalat, galat: state.galat,
+      volatilitas: modeVolJalur,
       evaluasiTerakhir: state.evaluasiTerakhir,
       tick: tickPublik(t),
       tandaKeadaan: tandaKeadaan(),
@@ -1555,7 +1684,10 @@ function buatBotKertas(deps) {
       rencanaBersenjata: state.rencana.map((r) => Object.assign({}, r, {
         jenisRencana: jenisRencanaDari(r),
         labelJenis: r.labelJenis || labelJenisRencana(jenisRencanaDari(r), r.sisi),
-        ditahanSebab: sebabDitahan(r), peranBilaMasuk: peranEntryDari(r), labelPeranBilaMasuk: labelPeranEntry(peranEntryDari(r)),
+        ditahanSebab: (modeVolJalur[r.tf] && modeVolJalur[r.tf].aktif
+          ? 'mode volatilitas ' + r.tf + ' — ' + modeVolJalur[r.tf].sebab + '. Posisi baru ditahan; posisi jalan tetap dipantau TP/SL-nya'
+          : sebabDitahan(r)),
+        peranBilaMasuk: peranEntryDari(r), labelPeranBilaMasuk: labelPeranEntry(peranEntryDari(r)),
         jarakKeEntry: t ? bulat(Math.abs(t.mid - r.entry), 2) : null,
         jarakKeEntryAtr: t && r.atr > 0 ? bulat(Math.abs(t.mid - r.entry) / r.atr, 2) : null,
         hargaKiniMid: t ? bulat(t.mid, 2) : null,
@@ -1887,6 +2019,7 @@ function teksTick(t,segar){
  if(!t)return 'tick belum ada';
  return 'Bid '+n(t.bid)+' · Ask '+n(t.ask)+' · spread efektif '+n(t.spread,3)
   +(t.spreadMentah!=null?' (biquote mentah '+n(t.spreadMentah,3)+(t.lantaiDipakai?', lantai MT5 dipakai':'')+')':'')
+  +(t.kualitas&&t.kualitas!=='normal'?' · <b class="merah">'+esc(t.kualitas.toUpperCase())+'</b>':'')
   +(segar?'':' · <b class="merah">tick basi</b>');
 }
 function teksEkuitasHidup(realisasi,pnlTotal,ekuitasHidup,jumlahPosisi){
@@ -2182,12 +2315,28 @@ function gambarGrafik(){
   +'. Jalur lain: ketuk '+(tf==='M1'?'M5':'M1')+'.';
 }
 
+/* RAK 29a: mode volatilitas per jalur, angka server apa adanya. */
+function isiVolatilitas(d){
+ var v=d.volatilitas||{};
+ return '<p class="kecil2">Harga panik sekarang <b>tetap terlihat</b>: tick spread di atas $10 tidak lagi dibuang membabi buta — yang harga tengahnya masih masuk akal masuk <b>berlabel spread lebar/panik</b> supaya grafik dan TP/SL tidak buta, yang rusak sungguhan (harga nol/negatif, ask di bawah bid, lompatan mustahil dari tick terakhir, spread absurd) tetap ditolak. Tapi bot <b>tidak membuka posisi baru di tengah ledakan</b>: mode ini aktif per jalur bila ATR14 kini ≥1,6× ATR khas jalurnya sendiri (median ATR14 sebelum 14 candle kini; ambang dikalibrasi candle biquote sungguhan 11 Des 2026 — hari turun ±2,95% rentang $99 itu rasio maksnya 1,87, dan ≥1,6× hanya muncul di satu episode ledakan; lot tetap 0,10 berarti risiko SL ikut ±1,6×) <b>atau</b> spread efektif ≥$1,05 (3× lantai $0,35 bukti MT5). Posisi yang sudah jalan tetap dipantau TP/SL-nya persis semula, SL tidak dipersempit, lot tidak berubah, dan semua gerbang lama tetap. Di MT5 SL long kena di BID, jadi spread panik yang melebar memang bisa mengenai SL walau harga tengah belum sampai — dicatat berlabel, bukan disembunyikan.</p>'
+  +['M1','M5'].map(function(tf){
+   var m=v[tf]; if(!m)return '<p class="kosong">'+tf+': belum dinilai.</p>';
+   return '<div class="baris"><div><b>'+tf+' · '+(m.aktif?'<span class="merah">MODE VOLATILITAS AKTIF — posisi baru ditahan</span>':'mode volatilitas tidak aktif')+'</b>'
+    +'<small>ATR14 kini <b>'+n(m.atrKini)+'</b> · ATR khas <b>'+(m.atrKhas==null?'belum bisa dinilai':n(m.atrKhas))+'</b>'
+    +(m.rasio==null?'':' · rasio <b>'+n(m.rasio)+'×</b> (ambang '+n(m.ambangRasio,1)+'×)')
+    +' · '+esc(m.catatanKhas||'')
+    +'<br>spread efektif tick segar '+(m.spreadEfektif==null?'— (tick tidak segar, spread tidak dinilai)':'<b>$'+n(m.spreadEfektif,3)+'</b>')+' · ambang $'+n(m.ambangSpread)+' (3× lantai MT5)'
+    +(m.aktif?'<br><b>Sebab:</b> '+esc(m.sebab)+'. Rencana bersenjata tetap hidup dan butuh candle pemicu baru sesudah mode lepas.':'<br>Entry jalur ini jalan dengan gerbang biasa (berita, RR, spread 0,15×ATR, jatah harian, margin, jeda SL).')
+    +'</small></div>'+(m.aktif?'<span class="lencana mati">DITAHAN</span>':'')+'</div>';}).join('')
+  +(d.tick&&d.tick.catatanTick?'<div class="bukti"><b>Tick terakhir ('+esc(d.tick.kualitas||'normal')+'):</b> '+esc(d.tick.catatanTick)+'.</div>':'');
+}
 function render(){
  var d=data; if(!d)return;
  var h='';
  if(!d.awet)h+='<div class="awas"><b>Penyimpanan belum awet.</b> Tanpa volume data, riwayat bot kertas ini hilang saat deploy/restart. Rapor jangka panjang baru bisa dipercaya sesudah volume terpasang.</div>';
  if(d.berkasPeringatan)h+='<div class="awas">'+esc(d.berkasPeringatan)+'</div>';
  (d.pagarAktif||[]).forEach(function(p){h+='<div class="awas"><b>Pagar aktif — '+esc(p.nama)+'.</b> '+esc(p.sebab)+'</div>';});
+ ['M1','M5'].forEach(function(tf){var m=(d.volatilitas||{})[tf];if(m&&m.aktif)h+='<div class="awas"><b>Mode volatilitas '+tf+' aktif — posisi baru jalur ini ditahan.</b> '+esc(m.sebab)+'. Posisi yang sudah jalan tetap dipantau TP/SL-nya; SL tidak dipersempit, lot tidak berubah.</div>';});
  if(d.kalenderGalat)h+='<div class="awas">Kalender berita tidak terbaca ('+esc(d.kalenderGalat)+') — entry baru ditahan sampai kalender kembali, karena tidak tahu bukan berarti aman.</div>';
  var selesai=d.putaran.selesai;
  var tombol;
@@ -2305,7 +2454,9 @@ function render(){
   +'<div class="legenda"><span><i style="background:rgba(48,209,88,.35)"></i>zona permintaan / long</span><span><i style="background:rgba(255,69,58,.35)"></i>zona penawaran / short</span><span style="color:#D6B25E">— entry</span><span style="color:#30D158">- - TP</span><span style="color:#FF453A">- - SL</span><span>┄ harga hidup</span><span>▭ candle berjalan (putus-putus)</span></div>'
   +'<p class="kecil2" id="grafik-ket" style="margin:6px 0 0">Memuat candle dari cache bot…</p></section>';
  /* Urutan Restu: penting di atas, rincian dilipat di bawahnya. */
- h+=blokGrafik+blokPosisi+blokRencana+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
+ var volAktif=['M1','M5'].filter(function(tf){return (d.volatilitas||{})[tf]&&(d.volatilitas||{})[tf].aktif;});
+ var blokVolatil=kartuLipat('volatilitas',volAktif.length?('AKTIF '+volAktif.join(' + ')+' · posisi baru ditahan'):'tidak aktif · ATR kini vs khas',volAktif.length>0)('Mode volatilitas & tick panik', isiVolatilitas(d));
+ h+=blokGrafik+blokPosisi+blokRencana+blokVolatil+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
  el.innerHTML=h;
  Array.prototype.forEach.call(el.querySelectorAll('[data-grafik-tf]'),function(t){
   t.addEventListener('click',function(){
@@ -2454,9 +2605,9 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
         return r;
       },
       lupakanKalender: () => { kalenderCache = { at: 0, events: null, galat: '' }; },
-      spreadEfektif, pnlHarga, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan,
+      spreadEfektif, pnlHarga, ukurVolatilitas, modeVolatilitasDari, modeVolatilitas, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan,
       keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
-      tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR }, migrasiBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
+      tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS }, migrasiBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
     },
   };
 }

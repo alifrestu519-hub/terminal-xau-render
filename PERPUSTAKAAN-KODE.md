@@ -45,6 +45,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | email deployment crashed / SIGTERM / npm error / MetaApi spam log / TimeoutError subscribe / cadangan harga | RAK 28i | `RAK 28i`, `railway.json`, `jagaMetaApiCadangan`, `cadanganMetaApi` |
 | minus sesudah entry / masuk lagi / tambahan searah / short pendek / lawan-pendek / hedge scalp / balik arah / martingale | RAK 28j | `RAK 28j`, `peranEntryDari`, `MAKS_LAWAN_PENDEK`, `BATAS_LAWAN_PENDEK`, `TP_LAWAN_MAKS_ATR`, `pembatal lawan-pendek` |
 | floating profit / timpa lot / kesimpulan floating / hindsight / sesudah SL entry lagi / MFE MAE waktu | RAK 28k | `RAK 28k`, `kesimpulanFloating`, `catatPemicuFloating`, `pemicuSaatFloating`, `tutupTerakhirSebelumBuka` |
+| tick panik / spread lebar / SL buta / volatilitas / ATR melonjak / posisi baru ditahan / lompatan harga / tick rusak | RAK 29a | `RAK 29a`, `nilaiTick`, `pagarTick`, `ukurVolatilitas`, `modeVolatilitas`, `isiVolatilitas` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -1441,6 +1442,67 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   28h 5/5, 28g 11/11, unit 21/21.
 - Jangan disentuh: jangan jadikan TP/SL akhir, MFE, atau rapor ini
   gerbang entry; jangan ubah aturan otomatis dari n kecil.
+
+### RAK 29a — Tick panik berlabel + mode volatilitas bot (12 Des 2026, PAKET 1; satu perubahan besar sekali naik)
+- Masalah: pagar lama server membuang SEMUA tick spread >$10, jadi
+  persis saat volatilitas meledak grafik + TP/SL bot buta (tick normal
+  terakhir membeku). Berkas: `server.js` penanda `RAK 29a` (blok
+  `nilaiTick`/`acceptPrice`, snapshot `kualitasTick`/`pagarTick`) +
+  `bot-kertas.js` penanda `RAK 29a` + berkas ini. index.html tidak
+  disentuh; paket cache candle/jam pasar/sensitivitas tidak disentuh.
+- Pagar tick berdasar bukti, bukan dihapus: (1) RUSAK MUTLAK tetap
+  ditolak — bukan simbol/angka, nol/negatif, ask<bid, luar 500–20.000,
+  spread absurd > maks($25, 2% tengah; ±$74 di 3.700). (2) LOMPATAN
+  vs tick terakhir segar ≤120 dtk: jatah gerak tengah = harga x
+  min(5%, 0,8% + 0,05%/detik) (±$30 seketika, tumbuh ±$1,85/dtk);
+  spread lebar TIDAK menambah jatah, yang dinilai tengahnya — spread
+  $15 tengah wajar MASUK berlabel `spread lebar/panik`, tengah
+  melompat $200/sedetik ditolak. (3) KARANTINA: lompatan kelewat jatah
+  diterima `lompatan terkonfirmasi` hanya bila sumber sama mengulang
+  tingkat sama (dalam 0,4%) ≥3 tick membentang ≥1 dtk; kembali wajar
+  menghapus kandidat. (4) Tick terakhir basi >120 dtk = hanya pagar
+  rusak, berlabel `tick pertama sesudah basi`. Label di tick/snapshot/
+  diag teredam (hitungan utuh `state.pagarTick`)/Ruang Pemilik; tutup
+  posisi mencatat `kualitasTickKeluar`. Jujur: SL long MT5 kena di BID,
+  spread panik memang bisa mengenai SL walau tengah belum sampai.
+- Mode volatilitas per jalur (`ukurVolatilitas` di `hitungAnalisis`,
+  candle yang sama dengan pemicu): aktif bila ATR14 kini ≥1,6x ATR khas
+  jalurnya (khas = median maks 100 ATR14 bergeser yang berakhir
+  SEBELUM 14 candle kini; sampel <20 = belum bisa dinilai) ATAU spread
+  efektif tick segar ≥$1,05 (3x lantai $0,35 bukti MT5). KALIBRASI
+  forensik biquote 12 Des (`uji/forensik-volatil-20261212/`): hari
+  11 Des turun ±2,95% rentang $99 (3.641,31–3.740,17) rasio maks hanya
+  1,869 M1/1,800 M5 — 2x TIDAK PERNAH kena; p90 1,393/1,521; ≥1,6x
+  11/240 M1 + 12/228 M5, semuanya satu episode 15.00–15.55 UTC (ATR
+  M1 5,38 vs khas 2,88, M5 9,67 vs 5,37; SL lantai M5 ±87 USC = 43%
+  pagar harian). Satu hari kalibrasi; spread $1,05 belum terekam
+  (tick hidup awal maks $0,140, lompatan tengah maks ±$0,75).
+- Akibat HANYA posisi BARU jalur itu ditahan berlabel di evaluasi
+  (rencana tetap bersenjata, butuh pemicu BARU sesudah lepas; bukan
+  dibunuh gerbang spread). Posisi jalan TP/SL/pembatal/waktu persis
+  semula, SL tidak dipersempit, lot 0,10 tetap, gerbang lama (berita,
+  RR, spread 0,15xATR, jatah harian 200 USC, margin, jeda SL, maks 6,
+  lawan-pendek) utuh. Rencana baru tetap dipersenjatai selama mode —
+  gerbang risiko/RR yang memvonisnya saat pemicu. Tampil Ruang Pemilik:
+  peringatan aktif + panel `Mode volatilitas & tick panik` (ATR kini/
+  khas/rasio/spread/sebab per jalur) + label tick di baris harga.
+- Uji: `uji-volatilitas-29a.js` 7/7 (blok pagar PERSIS dari server.js
+  di vm: spread $15 masuk + SL 3.696 kena bid 3.692,5 gap $3,50
+  berlabel; 9 tick rusak ditolak tick utuh; karantina nyasar vs
+  terkonfirmasi; jatah umur/basi; ATR 12 vs khas 2,14 = 5,613x entry
+  ditahan TP jalan tetap tutup; spread $1,20 ditahan lalu pemicu baru
+  masuk; tenang 1,114x mati + gerbang 0,15xATR lama tetap) +
+  `uji-pemilik-volatilitas-29a.mjs` 15/15 (server sungguhan, volume
+  simulasi posisi terbuka+rencana+arsip, tamu 404 empat rute, tanpa
+  sesi 401, 390/1280 nol luber/error `uji/rak29a-*.png` diperiksa mata;
+  bot otomatis evaluasi candle nyata ATR M1 1,70 vs khas 2,75 =
+  0,618x, posisi+arsip utuh). Lama: unit 21/21, 28g 11/11, 28h 5/5,
+  28j 5/5, 28k 4/4.
+- Jangan disentuh: jangan hapus pagar rusak/lompatan demi tick selalu
+  masuk; jangan jadikan mode ini sinyal arah, pengecil lot, atau
+  penggeser SL; ambang 1,6x hanya digeser dengan rekaman baru.
+- Perintah: "tick panik", "spread lebar", "mode volatilitas", "ATR
+  melonjak", "SL buta".
 
 ## Aturan menambah rak baru
 

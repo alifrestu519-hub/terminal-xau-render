@@ -92,6 +92,12 @@ function snapshot() {
     reconnectAttempt: state.reconnectAttempt,
     lastError: state.lastError,
     sdkError: state.sdkError,
+    /* RAK 29a: label kualitas tick + hitungan pagarnya, supaya tick
+       panik tidak pernah terlihat seperti tick normal. */
+    kualitasTick: tick ? (tick.kualitas || 'normal') : null,
+    spreadLebar: tick ? !!tick.spreadLebar : false,
+    catatanTick: tick ? (tick.catatanTick || null) : null,
+    pagarTick: state.pagarTick || null,
     cadanganMetaApi: state.metaapi || 'siaga (biquote utama)',
     diag: state.diag,
     serverTime: new Date(now).toISOString(),
@@ -112,20 +118,161 @@ function setStatus(status, message, lastError) {
   broadcast();
 }
 
+/* RAK 29a — PAGAR TICK PANIK BERLABEL (12 Des 2026). Pagar lama
+   membuang SEMUA tick spread >$10: persis saat volatilitas meledak,
+   grafik + TP/SL bot jadi buta (tick terakhir yang "normal" membeku,
+   SL yang sebenarnya kena tidak pernah terlihat). Pagar TIDAK dihapus,
+   diganti penilaian berdasar bukti tick itu sendiri + tick terakhir
+   yang diterima:
+   (1) RUSAK MUTLAK tetap ditolak apa pun keadaannya: bukan simbol ini,
+       bukan angka, harga nol/negatif, ask<bid, di luar rentang wajar
+       XAUUSD 500–20.000, dan spread ABSURD > maks($25, 2% harga
+       tengah) — spread 2% (±$74 di harga ±3.700) bukan lagi harga
+       dua sisi, itu feed rusak; menerima bid-nya akan mengarang
+       eksekusi SL yang tidak pernah ada.
+   (2) LOMPATAN MUSTAHIL vs tick terakhir yang masih segar (≤120 dtk)
+       ditolak: gerak harga tengah yang diizinkan = harga terakhir x
+       min(5%, 0,8% + 0,05%/detik sejak tick terakhir). 0,8% seketika
+       (±$30 di ±3.700) sudah jauh di atas lompatan tick berita emas
+       yang wajar, dan jatahnya tumbuh ±$1,85/detik supaya feed yang
+       sempat tersendat di tengah panik tidak ditolak karena harga
+       memang sudah jalan. Spread lebar TIDAK menambah jatah lompatan:
+       yang dinilai harga tengahnya, jadi tick panik spread $15 dengan
+       tengah yang masuk akal MASUK berlabel, tick spread $15 yang
+       tengahnya melompat $200 dalam sedetik DITOLAK.
+   (3) KARANTINA TERKONFIRMASI, supaya lompatan NYATA yang lebih besar
+       dari jatah (gap berita sungguhan) tidak membutakan selamanya:
+       tick yang ditolak lompatan diingat sebagai kandidat; bila
+       sumber yang sama mengulang tingkat yang sama (dalam 0,4%)
+       minimal 3 tick membentang ≥1 detik, tingkat baru itu diterima
+       berlabel "lompatan terkonfirmasi". Satu-dua tick nyasar tidak
+       pernah cukup; feed yang bertahan di tingkat baru memang tidak
+       bisa dibedakan dari harga yang benar-benar pindah, dan itu
+       ditulis apa adanya. Tick yang kembali wajar menghapus kandidat.
+   (4) Tick terakhir basi >120 detik (akhir pekan, deploy, feed mati):
+       tidak ada pembanding jujur, jadi hanya pagar rusak-mutlak yang
+       jalan dan tick-nya berlabel "tick pertama sesudah basi".
+   Label ikut di tick (kualitas/spreadLebar/catatanTick), snapshot,
+   diag (diredam maks 1 baris/30 dtk per sebab, hitungannya utuh di
+   state.pagarTick), dan Ruang Pemilik. Jujur soal akibatnya: di MT5
+   SL long memang kena di BID, jadi spread panik yang melebar BISA
+   mengenai SL bot kertas walau harga tengah belum sampai — itu
+   perilaku broker sungguhan, dicatat berlabel tick-nya, bukan
+   disembunyikan. Entry baru justru ditahan mode volatilitas bot
+   (RAK 29a bot-kertas.js), pagar ini hanya soal melihat harga. */
+const TICK_SPREAD_PANIK = 10;            /* $ pagar lama; kini ambang LABEL panik, bukan tolak */
+const TICK_SPREAD_ABSURD_MIN = 25;       /* $ lantai ambang absurd */
+const TICK_SPREAD_ABSURD_PERSEN = 0.02;  /* 2% harga tengah */
+const TICK_LOMPAT_DASAR_PERSEN = 0.008;  /* 0,8% seketika vs tick terakhir segar */
+const TICK_LOMPAT_PER_DETIK = 0.0005;    /* +0,05% tiap detik tick terakhir menua */
+const TICK_LOMPAT_MAKS_PERSEN = 0.05;    /* jatah lompatan berhenti di 5% */
+const TICK_ACUAN_SEGAR_MS = 120000;      /* lebih tua = tidak ada pembanding jujur */
+const TICK_KONFIRMASI_MIN = 3;           /* tick sumber sama di tingkat sama */
+const TICK_KONFIRMASI_BENTANG_MS = 1000; /* ...membentang minimal 1 detik */
+const TICK_KONFIRMASI_TOLERANSI = 0.004; /* tingkat sama = dalam 0,4% */
+state.pagarTick = { ditolak: {}, panikDiterima: 0, lompatanTerkonfirmasi: 0,
+  sesudahBasi: 0, terakhirDitolak: null, kandidat: null };
+let tickKandidatLompat = null;
+const tickDiagTerakhir = {};
+function catatPagarTick(kunci, pesan, now) {
+  if (now - (tickDiagTerakhir[kunci] || 0) < 30000) return; /* diag tidak dibanjiri tick yang sama */
+  tickDiagTerakhir[kunci] = now;
+  pushDiag(pesan);
+}
+function tolakTick(sebab, rincian, now) {
+  state.pagarTick.ditolak[sebab] = (state.pagarTick.ditolak[sebab] || 0) + 1;
+  state.pagarTick.terakhirDitolak = { sebab, rincian, at: new Date(now).toISOString() };
+  catatPagarTick('tolak-' + sebab, 'pagar tick menolak (' + sebab + '): ' + rincian, now);
+  return { ok: false, sebab, rincian };
+}
 function validTick(price) {
   if (!price || price.symbol !== SYMBOL) return false;
   const bid = Number(price.bid);
   const ask = Number(price.ask);
   if (!Number.isFinite(bid) || !Number.isFinite(ask)) return false;
   if (bid <= 0 || ask <= 0 || ask < bid) return false;
-  if (ask - bid > 10) return false;
   // Rentang wajar XAUUSD; buang nilai sampah seperti bid=1.
   if (bid < 500 || bid > 20000) return false;
+  if (ask - bid > Math.max(TICK_SPREAD_ABSURD_MIN, TICK_SPREAD_ABSURD_PERSEN * (bid + ask) / 2)) return false;
   return true;
 }
+/* Vonis satu tick: {ok, kualitas, spreadLebar, catatan} atau
+   {ok:false, sebab, rincian}. Murni terhadap state.tick + kandidat
+   karantina; jam bisa disuntik uji, produksi selalu jam server. */
+function nilaiTick(price, now) {
+  now = Number.isFinite(now) ? now : Date.now();
+  const bid = Number(price && price.bid), ask = Number(price && price.ask);
+  const sumber = (price && price.source) || 'MT5 PrimeXBT via MetaApi';
+  if (!price || price.symbol !== SYMBOL) return tolakTick('bukan simbol ini', String(price && price.symbol), now);
+  if (!Number.isFinite(bid) || !Number.isFinite(ask)) return tolakTick('bukan angka', 'bid ' + price.bid + ' ask ' + price.ask, now);
+  if (bid <= 0 || ask <= 0) return tolakTick('harga nol/negatif', 'bid ' + bid + ' ask ' + ask, now);
+  if (ask < bid) return tolakTick('ask di bawah bid', 'bid ' + bid + ' ask ' + ask, now);
+  if (bid < 500 || bid > 20000) return tolakTick('di luar rentang wajar XAUUSD', 'bid ' + bid, now);
+  const mid = (bid + ask) / 2, spread = ask - bid;
+  const absurd = Math.max(TICK_SPREAD_ABSURD_MIN, TICK_SPREAD_ABSURD_PERSEN * mid);
+  if (spread > absurd)
+    return tolakTick('spread absurd', 'spread $' + spread.toFixed(2) + ' > maks($25, 2% tengah ' + mid.toFixed(2) + ' = $' + absurd.toFixed(2) + '); bukan harga dua sisi lagi', now);
+  const spreadLebar = spread > TICK_SPREAD_PANIK;
+  const lama = state.tick;
+  const umur = lama ? now - Date.parse(lama.receivedAt) : Infinity;
+  if (!lama || !(umur <= TICK_ACUAN_SEGAR_MS)) {
+    tickKandidatLompat = null; state.pagarTick.kandidat = null;
+    state.pagarTick.sesudahBasi++;
+    return { ok: true, spreadLebar,
+      kualitas: spreadLebar ? 'spread lebar/panik' : 'tick pertama sesudah basi',
+      catatan: (lama ? 'tick terakhir basi ' + Math.round(umur / 1000) + ' dtk, tidak ada pembanding lompatan yang jujur; hanya pagar rusak-mutlak yang jalan'
+        : 'tick pertama sejak server jalan; hanya pagar rusak-mutlak yang jalan')
+        + (spreadLebar ? '; spread $' + spread.toFixed(2) + ' di atas ambang panik $10, diterima berlabel' : '') };
+  }
+  const jatah = lama.mid * Math.min(TICK_LOMPAT_MAKS_PERSEN,
+    TICK_LOMPAT_DASAR_PERSEN + TICK_LOMPAT_PER_DETIK * Math.max(0, umur) / 1000);
+  const lompat = Math.abs(mid - lama.mid);
+  if (lompat <= jatah) {
+    tickKandidatLompat = null; state.pagarTick.kandidat = null; /* harga kembali wajar: kandidat nyasar gugur */
+    if (spreadLebar) {
+      state.pagarTick.panikDiterima++;
+      catatPagarTick('panik', 'tick spread panik diterima berlabel: spread $' + spread.toFixed(2)
+        + ', tengah ' + mid.toFixed(2) + ' bergerak $' + lompat.toFixed(2) + ' dari tick terakhir (jatah $' + jatah.toFixed(2) + ')', now);
+    }
+    return { ok: true, spreadLebar,
+      kualitas: spreadLebar ? 'spread lebar/panik' : 'normal',
+      catatan: spreadLebar ? 'spread $' + spread.toFixed(2) + ' > ambang panik $10, tapi harga tengah ' + mid.toFixed(2)
+        + ' hanya bergerak $' + lompat.toFixed(2) + ' dari tick terakhir ' + lama.mid.toFixed(2)
+        + ' (jatah $' + jatah.toFixed(2) + ') — tick panik yang wajar, diterima supaya grafik dan TP/SL tidak buta' : null };
+  }
+  /* Lompatan kelewat jatah: karantina. Tingkat yang sama dari sumber
+     yang sama, berulang + membentang, baru dipercaya. */
+  const k = tickKandidatLompat;
+  if (k && k.sumber === sumber && now - k.pertamaAt <= 60000
+      && Math.abs(mid - k.mid) <= TICK_KONFIRMASI_TOLERANSI * k.mid) {
+    k.jumlah++; k.terakhirAt = now;
+  } else {
+    tickKandidatLompat = { mid, sumber, jumlah: 1, pertamaAt: now, terakhirAt: now };
+  }
+  const kk = tickKandidatLompat;
+  state.pagarTick.kandidat = { mid: Number(kk.mid.toFixed(2)), sumber: kk.sumber, jumlah: kk.jumlah,
+    bentangMs: kk.terakhirAt - kk.pertamaAt };
+  if (kk.jumlah >= TICK_KONFIRMASI_MIN && kk.terakhirAt - kk.pertamaAt >= TICK_KONFIRMASI_BENTANG_MS) {
+    tickKandidatLompat = null; state.pagarTick.kandidat = null;
+    state.pagarTick.lompatanTerkonfirmasi++;
+    if (spreadLebar) state.pagarTick.panikDiterima++;
+    catatPagarTick('terkonfirmasi', 'lompatan harga terkonfirmasi ' + kk.jumlah + ' tick ' + sumber
+      + ' di ±' + kk.mid.toFixed(2) + ' (dari ' + lama.mid.toFixed(2) + '), diterima berlabel', now);
+    return { ok: true, spreadLebar,
+      kualitas: spreadLebar ? 'spread lebar/panik + lompatan terkonfirmasi' : 'lompatan terkonfirmasi',
+      catatan: 'harga tengah melompat $' + lompat.toFixed(2) + ' dari tick terakhir ' + lama.mid.toFixed(2)
+        + ' (jatah $' + jatah.toFixed(2) + '), tapi ' + kk.jumlah + ' tick ' + sumber + ' mengulang tingkat ±'
+        + kk.mid.toFixed(2) + ' membentang ' + (kk.terakhirAt - kk.pertamaAt) + ' ms — gap nyata atau feed yang bertahan salah, dua-duanya tidak bisa dibedakan dari sini; diterima berlabel supaya tidak buta selamanya' };
+  }
+  return tolakTick('lompatan mustahil', 'tengah ' + mid.toFixed(2) + ' melompat $' + lompat.toFixed(2)
+    + ' dari tick terakhir ' + lama.mid.toFixed(2) + ' dalam ' + Math.round(umur / 100) / 10
+    + ' dtk (jatah $' + jatah.toFixed(2) + '); dikarantina ' + kk.jumlah + '/' + TICK_KONFIRMASI_MIN + ' tick konfirmasi', now);
+}
 
-function acceptPrice(price) {
-  if (!validTick(price)) return;
+function acceptPrice(price, nowMs) {
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const vonis = nilaiTick(price, now);
+  if (!vonis.ok) return vonis;
   const bid = Number(price.bid);
   const ask = Number(price.ask);
   state.tick = {
@@ -136,13 +283,19 @@ function acceptPrice(price) {
     mid: Number(((bid + ask) / 2).toFixed(5)),
     brokerTime: price.brokerTime || price.time || price.timestamp || null,
     source: price.source || 'MT5 PrimeXBT via MetaApi',
-    receivedAt: new Date().toISOString(),
+    receivedAt: new Date(now).toISOString(),
+    kualitas: vonis.kualitas,          /* RAK 29a: normal / spread lebar/panik / ... */
+    spreadLebar: !!vonis.spreadLebar,
+    catatanTick: vonis.catatan || null,
   };
   state.status = 'hidup';
-  state.message = 'Tick diterima dari ' + state.tick.source + '.';
+  state.message = 'Tick diterima dari ' + state.tick.source
+    + (vonis.kualitas !== 'normal' ? ' (' + vonis.kualitas + ')' : '') + '.';
   state.lastError = null;
   broadcast();
+  return vonis;
 }
+/* AKHIR RAK 29a pagar tick */
 
 function scheduleReconnect(reason) {
   if (!configured || reconnectTimer) return; // single-flight
@@ -4811,16 +4964,6 @@ function recordAuthFailure(ip, now) {
 /* RAK 02 — KEAMANAN SERVER (header/CSP/HSTS) */
 // Header keamanan dasar untuk SEMUA respons (halaman, API, SSE, 401, 404).
 // Terminal tidak memakai kamera/mikrofon/lokasi/pembayaran, jadi dimatikan.
-// Perluasan Permissions-Policy (12 Des 2026, MDN/OWASP): fitur berdaya
-// yang tidak pernah dipakai terminal ikut dimatikan di tingkat browser —
-// perangkat keras (usb/serial/hid/bluetooth/midi), tangkap layar
-// (display-capture), sensor gerak (accelerometer/gyroscope/magnetometer),
-// dan pelacakan topik iklan (browsing-topics) — supaya skrip sisipan atau
-// bingkai asing tidak bisa memintanya atas nama origin ini. Terverifikasi
-// grep index.html: tidak ada pemakaian satu pun, tidak ada iframe.
-// SENGAJA tidak disentuh: fullscreen, screen-wake-lock, clipboard,
-// autoplay, dan publickey-credentials (passkey) — bisa dibutuhkan fitur
-// terminal/login kelak; mematikannya justru merusak.
 // CSP bertahap (11 Des 2026): kebijakan kandidat dikirim sebagai
 // Content-Security-Policy-Report-Only — browser MELAPORKAN pelanggaran ke
 // /api/csp-report TANPA memblokir apa pun, jadi streaming/chart/menu tidak
@@ -4872,7 +5015,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
