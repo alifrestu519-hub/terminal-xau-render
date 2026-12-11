@@ -4811,6 +4811,16 @@ function recordAuthFailure(ip, now) {
 /* RAK 02 — KEAMANAN SERVER (header/CSP/HSTS) */
 // Header keamanan dasar untuk SEMUA respons (halaman, API, SSE, 401, 404).
 // Terminal tidak memakai kamera/mikrofon/lokasi/pembayaran, jadi dimatikan.
+// Perluasan Permissions-Policy (12 Des 2026, MDN/OWASP): fitur berdaya
+// yang tidak pernah dipakai terminal ikut dimatikan di tingkat browser —
+// perangkat keras (usb/serial/hid/bluetooth/midi), tangkap layar
+// (display-capture), sensor gerak (accelerometer/gyroscope/magnetometer),
+// dan pelacakan topik iklan (browsing-topics) — supaya skrip sisipan atau
+// bingkai asing tidak bisa memintanya atas nama origin ini. Terverifikasi
+// grep index.html: tidak ada pemakaian satu pun, tidak ada iframe.
+// SENGAJA tidak disentuh: fullscreen, screen-wake-lock, clipboard,
+// autoplay, dan publickey-credentials (passkey) — bisa dibutuhkan fitur
+// terminal/login kelak; mematikannya justru merusak.
 // CSP bertahap (11 Des 2026): kebijakan kandidat dikirim sebagai
 // Content-Security-Policy-Report-Only — browser MELAPORKAN pelanggaran ke
 // /api/csp-report TANPA memblokir apa pun, jadi streaming/chart/menu tidak
@@ -4862,7 +4872,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
