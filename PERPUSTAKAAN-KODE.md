@@ -41,6 +41,7 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | ruang pemilik lambat / PnL lambat / harga naik turun lambat / candle berjalan pemilik / ekuitas hidup | RAK 28f | `RAK 28f`, `/api/pemilik/bot/hidup`, `potretHidup`, `pnlJalanPosisi`, `masukkanTickJalan` |
 | rencana banyak / analisis ganda setiap arah / jebol lalu retest / order lama terpicu / ditahan berlawanan / corong per jenis | RAK 28g | `RAK 28g`, `kandidat`, `cariJebol`, `sebabDitahan`, `MAKS_RENCANA_JALUR`, `perJenis` |
 | maks 6 posisi / posisi jalan enam / ga bisa lebih / risiko gabungan 6 posisi / pagar harian menahan sebelum 6 | RAK 28h | `RAK 28h`, `MAKS_POSISI_TERBUKA`, `sebabDitahan`, `kotakEnam`, `maksPosisiTerbuka` |
+| email deployment crashed / SIGTERM / npm error / MetaApi spam log / TimeoutError subscribe / cadangan harga | RAK 28i | `RAK 28i`, `railway.json`, `jagaMetaApiCadangan`, `cadanganMetaApi` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -1226,6 +1227,55 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   tercapai; berlawanan tetap ditahan; zona sama tidak ditumpuk; angka
   halaman dari server.
 - Perintah Restu: "Jalan maksimal dua ya", "Ga bisa lebih", "6".
+
+### RAK 28i — Bukan crash: SIGTERM deploy + MetaApi cadangan diredam (11 Des 2026 23.51 WIB, log Railway dari Restu)
+- KOREKSI RAK 28e/L854: log Railway membuktikan TIDAK ada deployment
+  berstatus CRASHED malam ini. Dua email "crashed" 23.04 (1ce713c,
+  jalan ±11 menit) dan 23.44 (d70ac90, ±4 menit) adalah SIGTERM
+  deploy lama saat deploy berikutnya menggantikannya (23.15 0eb8223
+  dan 23.48 970cea9); yang tampak menakutkan hanya "npm error signal
+  SIGTERM / command failed / sh -c node server.js" karena start lewat
+  pembungkus npm yang tidak meneruskan sinyal bersih. Handler SIGTERM
+  RAK 24 sudah benar sejak awal. Aturan tetap naik aman RAK 28e TETAP
+  berlaku penuh — koreksi ini soal sebab, bukan pencabutan pagar.
+- Perbaikan 1: `railway.json` baru, deploy.startCommand
+  "node server.js" langsung tanpa npm (config-as-code resmi Railway,
+  menimpa dashboard hanya untuk deployment itu; healthcheck/volume/
+  CDN dashboard tidak disentuh). Log SIGTERM kini menulis terang
+  "pergantian deploy biasa, bukan crash — menutup anggun, keluar 0"
+  dan menutup MetaApi sekalian. Bila email crashed masih datang
+  sesudah ini, itu sinyal BARU yang harus dibedah, bukan diabaikan.
+- Galat nyata di log hanya MetaApi (lost connection/transport close,
+  resynchronized did not finish, Failed to subscribe TimeoutError
+  berulang 16:46/16:47/16:49 UTC) — bukan process exit. Sebab
+  spamnya: SDK dinyalakan sejak boot walau biquote sehat, gagalnya
+  jatuh ke socket mentah yang menyambung ulang <=30 detik selamanya.
+- Perbaikan 2, `server.js` penanda RAK 28i: biquote UTAMA, MetaApi
+  cadangan murni. Penjaga 10 detik; cadangan hanya menyala bila tick
+  tidak ada/basi >30 detik; satu percobaan sekali jalan; gagal =
+  api.close() (retry dalam SDK ikut berhenti) + jeda mundur
+  1/2/5/10/15 menit + satu baris log berlabel tanpa stack; harga
+  MetaApi tidak menimpa tick biquote segar (<=10 dtk); biquote segar
+  lagi 5 menit = cadangan mati berlabel; snapshot memajang
+  `cadanganMetaApi`. Socket mentah tidak lagi dipanggil otomatis.
+  Akhir pekan pasar tutup: paling sering satu percobaan/15 menit.
+  Tukarannya jujur: bila biquote mati sejak boot, harga cadangan
+  paling cepat mulai di detik ke-30 + waktu sinkron SDK, bukan
+  seketika; dan log DALAM SDK selama satu percobaan yang menggantung
+  (maks 45 dtk waitSynchronized) masih bisa menulis beberapa baris
+  sendiri — yang dihapus spam tanpa hentinya, bukan dijanjikan nol.
+- Uji server sungguhan, data bot produksi disalin, biquote/MetaApi
+  tiruan terkendali: (A) biquote sehat 23 dtk = MetaApi NOL disentuh,
+  log 2 baris; (B) biquote diam + MetaApi TimeoutError 58 dtk =
+  tepat 1 percobaan, ditutup, 1 baris gagal, healthz 200; (C)
+  biquote diam + MetaApi hidup = cadangan tersambung, tick berlabel
+  MT5 PrimeXBT via MetaApi. Ketiganya SIGTERM sungguhan exit 0, nol
+  "npm error". Belum terbukti di Railway sungguhan sampai deploy
+  berikutnya menggantikan yang ini tanpa email crashed.
+- Jangan disentuh: jangan nyalakan MetaApi saat boot lagi; jangan
+  hidupkan socket mentah otomatis; startCommand jangan kembali ke
+  npm start.
+
 
 ## Aturan menambah rak baru
 

@@ -92,6 +92,7 @@ function snapshot() {
     reconnectAttempt: state.reconnectAttempt,
     lastError: state.lastError,
     sdkError: state.sdkError,
+    cadanganMetaApi: state.metaapi || 'siaga (biquote utama)',
     diag: state.diag,
     serverTime: new Date(now).toISOString(),
   };
@@ -157,33 +158,114 @@ function scheduleReconnect(reason) {
   if (reconnectTimer.unref) reconnectTimer.unref();
 }
 
-let sdkStarted = false;
-async function connectMetaApiSdk() {
-  if (sdkStarted) return;
-  sdkStarted = true;
+/* RAK 28i — METAAPI CADANGAN MURNI, DIREDAM (11 Des 2026 23.51 WIB).
+   Log Railway yang dibaca Restu membuktikan TIDAK ada deployment
+   CRASHED malam ini: dua email "crashed" 23.04 (1ce713c) dan 23.44
+   (d70ac90) adalah SIGTERM deploy lama saat deploy berikutnya
+   menggantikannya, lalu npm menulis "npm error signal SIGTERM"
+   karena start lewat pembungkus npm (diperbaiki railway.json:
+   node server.js langsung, handler SIGTERM RAK 24 keluar 0).
+   Galat NYATA di log hanya MetaApi: lost connection/transport close,
+   resynchronized did not finish, Failed to subscribe TimeoutError
+   berulang — bukan process exit, tetapi spam karena SDK dinyalakan
+   sejak boot walau biquote sehat, dan kegagalannya jatuh ke socket
+   mentah yang menyambung ulang tiap <=30 detik selamanya.
+   Sekarang: biquote UTAMA. MetaApi hanya dinyalakan bila tick utama
+   tidak ada/basi >30 detik, satu percobaan sekali jalan, gagal =
+   sambungan ditutup (retry dalam SDK ikut berhenti) + jeda mundur
+   1/2/5/10/15 menit + SATU baris log berlabel per percobaan, tanpa
+   stack berulang. Harga MetaApi tidak pernah menimpa tick biquote
+   yang segar. Biquote segar lagi 5 menit = cadangan dimatikan
+   berlabel. Akhir pekan pasar tutup: percobaan paling sering tiap
+   15 menit, bukan spam. Jalur socket mentah di bawah TIDAK lagi
+   dipanggil otomatis (sumber loop 30 detik); dibiarkan sebagai
+   catatan, jangan hidupkan tanpa alasan baru. */
+let metaapiApi = null;
+let metaapiPoll = null;
+let metaapiSibuk = false;      // sedang menyambung
+let metaapiPercobaan = 0;
+let metaapiBolehLagi = 0;      // epoch ms, pagar jeda mundur
+let metaapiBiquoteSegarSejak = 0;
+state.metaapi = configured ? 'siaga (biquote utama)' : 'tidak dikonfigurasi';
+
+function umurTickMs() {
+  return state.tick ? Date.now() - Date.parse(state.tick.receivedAt) : Infinity;
+}
+function tutupMetaApi(sebab) {
+  if (metaapiPoll) { clearInterval(metaapiPoll); metaapiPoll = null; }
+  if (metaapiApi) { try { metaapiApi.close(); } catch (_) {} metaapiApi = null; }
+  if (sebab) {
+    state.metaapi = 'siaga (biquote utama)';
+    console.log('[metaapi] cadangan dimatikan: ' + sebab);
+    pushDiag('metaapi cadangan dimatikan: ' + sebab);
+  }
+}
+async function nyalakanMetaApi() {
+  if (!configured || metaapiSibuk || metaapiApi) return;
+  metaapiSibuk = true;
+  metaapiPercobaan += 1;
+  const basi = umurTickMs();
+  state.metaapi = 'menyambung (cadangan, percobaan ke-' + metaapiPercobaan + ')';
+  console.log('[metaapi] cadangan dinyalakan: tick utama '
+    + (basi === Infinity ? 'belum ada' : 'basi ' + Math.round(basi / 1000) + ' dtk')
+    + ', percobaan ke-' + metaapiPercobaan);
+  pushDiag('metaapi cadangan dinyalakan ke-' + metaapiPercobaan);
+  let api = null;
   try {
     const MetaApi = require('metaapi.cloud-sdk').default;
-    const api = new MetaApi(METAAPI_TOKEN);
+    api = new MetaApi(METAAPI_TOKEN);
     const account = await api.metatraderAccountApi.getAccount(METAAPI_ACCOUNT_ID);
-    state.diag.push(new Date().toISOString() + ' sdk account mode=' + account.synchronizationMode);
     const connection = account.getStreamingConnection();
     await connection.connect();
-    state.connectedAt = new Date().toISOString();
-    await Promise.race([connection.waitSynchronized(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('waitSynchronized timeout')),45000))]);
-    state.diag.push(new Date().toISOString() + ' sdk synchronized');
+    await Promise.race([connection.waitSynchronized(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('waitSynchronized timeout 45 dtk')), 45000))]);
     await connection.subscribeToMarketData(SYMBOL);
-    state.diag.push(new Date().toISOString() + ' sdk subscribed');
-    setInterval(() => {
+    metaapiApi = api;
+    metaapiPercobaan = 0;
+    metaapiBiquoteSegarSejak = 0;
+    state.connectedAt = new Date().toISOString();
+    state.metaapi = 'hidup (cadangan MT5 PrimeXBT via MetaApi)';
+    state.sdkError = null;
+    console.log('[metaapi] cadangan tersambung + berlangganan ' + SYMBOL);
+    pushDiag('metaapi cadangan tersambung');
+    metaapiPoll = setInterval(() => {
       try {
+        /* Biquote utama: harga cadangan hanya masuk bila tick
+           sekarang basi >10 dtk atau memang dari MetaApi sendiri. */
+        if (state.tick && state.tick.source === 'biquote MT5' && umurTickMs() <= 10000) return;
         const price = connection.terminalState.price(SYMBOL);
         if (price) acceptPrice({ symbol: SYMBOL, bid: price.bid, ask: price.ask, brokerTime: price.brokerTime, time: price.time });
       } catch (_) {}
     }, 250);
+    if (metaapiPoll.unref) metaapiPoll.unref();
   } catch (err) {
-    state.sdkError = 'sdk gagal ' + String(err && err.message || err).slice(0, 300);
-    state.diag.push(new Date().toISOString() + ' ' + state.sdkError);
-    sdkStarted = false;
-    connectMetaApiSocket();
+    if (api) { try { api.close(); } catch (_) {} }
+    const jedaMenit = [1, 2, 5, 10, 15][Math.min(metaapiPercobaan - 1, 4)];
+    metaapiBolehLagi = Date.now() + jedaMenit * 60000;
+    const pesan = String(err && err.message || err).slice(0, 200);
+    state.sdkError = 'metaapi cadangan gagal: ' + pesan;
+    state.metaapi = 'gagal, coba lagi paling cepat ' + jedaMenit + ' menit (biquote utama)';
+    /* Satu baris saja, tanpa stack: galat cadangan bukan galat website. */
+    console.error('[metaapi] cadangan gagal (' + pesan + '), jeda mundur ' + jedaMenit + ' menit');
+    pushDiag('metaapi cadangan gagal, jeda ' + jedaMenit + ' mnt: ' + pesan);
+  } finally {
+    metaapiSibuk = false;
+  }
+}
+function jagaMetaApiCadangan() {
+  if (!configured) return;
+  const segarBiquote = state.tick && state.tick.source === 'biquote MT5' && umurTickMs() <= 10000;
+  if (metaapiApi && segarBiquote) {
+    if (!metaapiBiquoteSegarSejak) metaapiBiquoteSegarSejak = Date.now();
+    else if (Date.now() - metaapiBiquoteSegarSejak >= 5 * 60000) {
+      tutupMetaApi('biquote segar lagi 5 menit');
+      metaapiBiquoteSegarSejak = 0;
+    }
+    return;
+  }
+  metaapiBiquoteSegarSejak = 0;
+  if (!metaapiApi && !metaapiSibuk && umurTickMs() > 30000 && Date.now() >= metaapiBolehLagi) {
+    nyalakanMetaApi().catch(() => {}); // galat sudah dicatat di dalam
   }
 }
 
@@ -260,7 +342,10 @@ async function connectBiquote() {
 
 function connectMetaApi() {
   if (!configured) return;
-  connectMetaApiSdk();
+  /* RAK 28i: tidak menyambung saat boot. Penjaga 10 detik yang
+     memutuskan cadangan perlu atau tidak dari kesegaran tick utama. */
+  const t = setInterval(jagaMetaApiCadangan, 10000);
+  if (t.unref) t.unref();
 }
 
 function connectMetaApiSocket() {
@@ -5376,7 +5461,8 @@ let menutup = false;
 for (const sinyal of ['SIGTERM', 'SIGINT']) {
   process.on(sinyal, () => {
     if (menutup) return; menutup = true;
-    console.log('[server] ' + sinyal + ' — menutup anggun');
+    console.log('[server] ' + sinyal + ' diterima (pergantian deploy biasa, bukan crash) — menutup anggun, keluar 0');
+    try { tutupMetaApi(null); } catch (_) {}
     for (const klien of sseClients) { try { klien.end(); } catch (_) {} }
     sseClients.clear();
     server.close(() => process.exit(0));
