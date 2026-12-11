@@ -42,6 +42,8 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | rencana banyak / analisis ganda setiap arah / jebol lalu retest / order lama terpicu / ditahan berlawanan / corong per jenis | RAK 28g | `RAK 28g`, `kandidat`, `cariJebol`, `sebabDitahan`, `MAKS_RENCANA_JALUR`, `perJenis` |
 | maks 6 posisi / posisi jalan enam / ga bisa lebih / risiko gabungan 6 posisi / pagar harian menahan sebelum 6 | RAK 28h | `RAK 28h`, `MAKS_POSISI_TERBUKA`, `sebabDitahan`, `kotakEnam`, `maksPosisiTerbuka` |
 | email deployment crashed / SIGTERM / npm error / MetaApi spam log / TimeoutError subscribe / cadangan harga | RAK 28i | `RAK 28i`, `railway.json`, `jagaMetaApiCadangan`, `cadanganMetaApi` |
+| minus sesudah entry / masuk lagi / tambahan searah / short pendek / lawan-pendek / hedge scalp / balik arah / martingale | RAK 28j | `RAK 28j`, `peranEntryDari`, `MAKS_LAWAN_PENDEK`, `BATAS_LAWAN_PENDEK`, `TP_LAWAN_MAKS_ATR`, `pembatal lawan-pendek` |
+| floating profit / timpa lot / kesimpulan floating / hindsight / sesudah SL entry lagi / MFE MAE waktu | RAK 28k | `RAK 28k`, `kesimpulanFloating`, `catatPemicuFloating`, `pemicuSaatFloating`, `tutupTerakhirSebelumBuka` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -1276,6 +1278,87 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
   hidupkan socket mentah otomatis; startCommand jangan kembali ke
   npm start.
 
+
+### RAK 28j — Tambahan searah + satu lawan-pendek (11 Des 2026 23.58 WIB, Restu: harga turun sesudah entry dan minus, analisis lagi, masuk lagi posisi sama atau short pendek lalu balik arah lagi, pendek-pendek saja)
+
+- Satu paket di atas 28h, hanya `bot-kertas.js` penanda `RAK 28j` +
+  berkas ini + uji; server.js/index.html/jalur tick tidak disentuh.
+  Aturan "berlawanan ditahan" 28g/28h DIGANTI, bukan ditumpuk.
+- Prinsip keras: PnL/minus TIDAK PERNAH dibaca gerbang entry. Minus
+  saja tanpa pemicu = nol entry; lot tetap 0,10 sesudah rugi (bukan
+  martingale, bukan averaging-down berjadwal, bukan grid). Konteks
+  buku (`pnlBukuSaatBuka`, `posisiTerbukaSaatBuka`) hanya dicatat.
+- `peranEntryDari`: inti = posisi bukan lawan-pendek (warisan
+  termasuk); searah inti = `tambahan`, berlawanan = `lawan-pendek`,
+  tanpa inti = `awal`. Tambahan hanya zona BERBEDA dari semua posisi
+  searah terbuka (jalur/jenis apa pun, `sebabDitahan` diperketat) +
+  pemicu candle tertutup baru + gerbang pemicu-telat lama.
+- Lawan-pendek maks `MAKS_LAWAN_PENDEK` 1, hanya rencana berlawanan
+  bersenjata dari zona nyata yang terpicu sungguhan (biasanya
+  jebol-lalu-retest zona awal yang tembus — zona lawan boleh sama
+  dengan zona awal; atau retest tembok lawan). SL struktural sendiri,
+  TP lebih dekat antara TP rencana dan `TP_LAWAN_MAKS_ATR` 1,5xATR
+  (`tpRencana` + `dasarTpLawan` dicatat; RR nyata <1,0 ditolak
+  berlabel), `BATAS_LAWAN_PENDEK` M1 15 menit/M5 60 menit, tutup juga
+  `pembatal lawan-pendek` saat candle tertutup jalurnya menembus
+  `pembatalLevel` (tick segar saja). Sesudah selesai, rencana searah
+  awal berjalan lagi bila datanya muncul — bukan tombol balik.
+- Pagar nol dilonggarkan: maks 6, risiko baru + SEMUA terbuka KOTOR
+  (hedge tidak menambah jatah) <= sisa jatah harian, margin, berita
+  USD, RR, spread/ATR, jeda 4 SL, stop-out, satu entry/candle/jalur.
+  Lawan-pendek sering ditolak pagar harian bila risiko awal besar.
+- Rapor: potongan per peran entry (warisan "sebelum 28j" tidak
+  ditebak), tabel 52 kolom (+Peran entry +Buku saat buka; kolom lama
+  Peran jadi Tren), label peran di posisi jalan + `labelPeranBilaMasuk`
+  di rencana, kejujuran halaman: bisa mempercepat RUGI (tambahan
+  menumpuk arah salah, spread kedua, whipsaw dua sisi kena), n<20
+  belum vonis.
+- Uji: `uji-bot-tambahan-lawan-28j.js` 5/5 (minus saja nol entry;
+  tambahan zona baru saat buku -$0,4425 lot 0,10 + zona sama ditahan;
+  lawan jebol-retest TP 1,5xATR/15 menit/maks 1/pembatal/balik
+  searah; jatah kotor+berita+RR+maks 6 menolak; rapor peran) +
+  `uji-pemilik-tambahan-lawan-28j.mjs` 21/21 (390/1280 label peran,
+  kejujuran rugi, tabel 52 kolom, nol error JS, tangkapan
+  `uji/rak28j-*.png`; server.js sungguhan keadaan produksi posisi
+  awal minus+tambahan+lawan utuh, tamu 404, tanpa sesi 401, evaluasi
+  otomatis sehat — tick SignalR lokal tidak ada di VM, pola lama).
+  Uji lama: unit 21/21, 28g 11/11 + 28h 5/5 (asersi berlawanan/zona
+  sama diperbarui dengan alasan tertulis 28j), lipat tabel 52 kolom lolos (52/58 pukul 00.03 WIB: 6 cek tabel harian 2-hari gagal karena fixture relatif-jam menyeberang tengah malam, bukan 28j — laporanHarian 1 hari saat itu).
+- Jangan disentuh: jangan baca PnL/minus di gerbang mana pun; jangan
+  naikkan lot/maks lawan/jatah diam-diam; SL lawan jangan disempitkan
+  karangan ke dalam derau; posisi awal/tambahan jangan ditutup
+  pembatal (hanya lawan-pendek).
+
+### RAK 28k — Kesimpulan floating tanpa hindsight (12 Des 2026 00.03 WIB, Restu: floating berakhir profit tarik kesimpulan + timpa lot; SL terburuk tarik kesimpulan + data entry lagi)
+
+- Menempel 28j, hanya `bot-kertas.js` penanda `RAK 28k` + berkas ini
+  + uji. TP/SL baru diketahui sesudahnya, jadi hasil akhir TIDAK
+  pernah jadi sinyal mundur; "seandainya tadi ditimpa" tidak dihitung
+  strategi. Timpa tetap hanya pemicu data saat itu juga (28j).
+- Perjalanan floating dicatat saat kejadian: `mfeAt`/`maeAt` di
+  pantauTick; `catatPemicuFloating` menulis tiap pemicu lain ke
+  posisi yang sedang floating SEBELUM pemicu diproses (tf/sisi/jenis/
+  peran/hasil masuk-ditahan-dilewati/PnL+R jalan posisi itu/MFE-MAE
+  saat itu; rincian 30 terakhir, `pemicuFloatingTotal` utuh).
+- Sesudah SL: tidak ada balas otomatis dan tidak ada larangan baru —
+  analisis segar boleh entry lagi hanya pemicu baru; jeda 4 SL 2 jam
+  + pagar harian + semua gerbang tetap. `tutupTerakhirSebelumBuka`
+  konteks rapor saja, lot tetap 0,10.
+- `kesimpulanFloating` di laporan + `isiKesimpulanFloating` di panel
+  Diagnostik: tambahan/lawan-pendek/entry-sesudah-SL membantu vs
+  menyakiti (untung bersih posisi itu sendiri, bukan klaim dunia
+  tanpa timpa), TP/SL yang sempat ada pemicu lain saat floating
+  (masuk/ditahan/dilewati; warisan tanpa catatan disebut), n<20
+  catatan bukan pola, aturan tidak diubah otomatis dari rapor.
+- Uji: `uji-bot-floating-28k.js` 4/4 (pemicu tambahan dicatat saat
+  PnL jalan +$0,3575 sebelum TP diketahui lalu TP masuk rapor;
+  SL tanpa pemicu nol balas, pemicu baru masuk berlabel; jeda 4 SL +
+  pagar harian menahan; membantu/menyakiti) +
+  `uji-pemilik-floating-28k.mjs` 12/12 (API persis, 390/1280 tanpa
+  hindsight, nol error JS, `uji/rak28k-*.png`). Regresi 28j 5/5,
+  28h 5/5, 28g 11/11, unit 21/21.
+- Jangan disentuh: jangan jadikan TP/SL akhir, MFE, atau rapor ini
+  gerbang entry; jangan ubah aturan otomatis dari n kecil.
 
 ## Aturan menambah rak baru
 

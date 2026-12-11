@@ -136,7 +136,8 @@ const JALUR = {
    maks(0,1xATR, spread efektif); sumbu saja yang tutup kembali di
    dalam BUKAN jebolan. Zona lalu berbalik peran dan ditunggu
    retest-nya + candle pemicu tertutup searah jebolan.
-   ATURAN BERLAWANAN TEGAS: selama ada posisi terbuka, rencana
+   ATURAN BERLAWANAN TEGAS (DIGANTI RAK 28j: maks 1 lawan-pendek
+   dari pemicu sungguhan): selama ada posisi terbuka, rencana
    berlawanan arah DITAHAN berlabel di jalur mana pun (tidak ada
    hedging kertas yang mengaburkan rapor dan menggandakan biaya
    spread untuk arah yang saling membatalkan); rencana searah di
@@ -166,7 +167,8 @@ const MAKS_RENCANA_JALUR = 6;
    membuat 6 tidak mungkin tercapai) diganti maks 6 posisi terbuka
    TOTAL, tanpa batas per jalur. Semua pagar lain TIDAK disentuh:
    risiko baru + terbuka <= sisa jatah rugi harian, margin bebas,
-   berlawanan arah ditahan, berita USD, RR, spread/ATR, jeda SL,
+   berlawanan arah ditahan (diganti RAK 28j), berita USD, RR,
+   spread/ATR, jeda SL,
    stop-out, satu entry per candle per jalur menurut urutan tertulis.
    Satu-satunya penahan yang menggantikan "jalur terisi": zona+jenis
    yang SAMA di jalur yang sama tidak dibuka dua kali bersamaan —
@@ -180,12 +182,87 @@ const MAKS_RENCANA_JALUR = 6;
    tetap ditahan, jadi posisi yang menumpuk selalu SEARAH: risikonya
    menumpuk satu arah, bukan tersebar. Gap bisa melewati SL. */
 const MAKS_POSISI_TERBUKA = 6;
+/* RAK 28j — TAMBAHAN SEARAH + SATU LAWAN-PENDEK (11 Des 2026 23.58
+   WIB, Restu: "bisakah jika harga turun setelah entry dan minus kita
+   tarik kesimpulan dan analisis lagi untuk masuk lagi dengan posisi
+   sama atau short pendek lalu balik arah lagi setelah terpicu,
+   pendek-pendek saja"). Bisa, TETAPI dari DATA, bukan dari minus:
+   PnL/minus TIDAK PERNAH dibaca gerbang entry (minus saja tanpa
+   pemicu = tidak ada entry apa pun), lot tetap 0,10 sesudah rugi
+   (bukan martingale, bukan averaging-down berjadwal, bukan grid).
+   (1) TAMBAHAN searah: hanya rencana yang zonanya BERBEDA dari semua
+   posisi searah yang terbuka (jalur/jenis apa pun — zona yang sama
+   di M5 bukan analisis baru) DAN candle pemicu TERTUTUP BARU-nya
+   benar-benar muncul sesudah rencana dibuat (gerbang pemicu +
+   pemicu-telat lama). Zona sama = ditahan berlabel.
+   (2) LAWAN-PENDEK (hedge scalp): aturan "berlawanan ditahan" RAK
+   28g/28h diganti maks SATU posisi lawan-pendek bersamaan, dan
+   hanya bila rencana berlawanan yang sudah bersenjata dari zona
+   nyata TERPICU sungguhan (biasanya jebol-lalu-retest sesudah zona
+   awal tembus, atau retest tembok lawan — harga yang sekadar turun
+   membuat minus TIDAK melahirkan short karangan di tengah jalan).
+   SL-nya struktural rencana sendiri (tidak disempitkan karangan ke
+   dalam derau), TP yang LEBIH DEKAT antara TP rencana (sebelum
+   tembok) dan 1,5xATR dari entry nyata, batas waktu pendek (M1 15
+   menit, M5 60 menit, bukan 60 menit/4 jam), dan TUTUP juga saat
+   candle tertutup jalur itu menembus level pembatal rencananya —
+   pendek-pendek saja. Bila TP pendek itu membuat RR nyata <1,0,
+   gerbang RR lama menolaknya berlabel. Sesudah lawan-pendek selesai,
+   rencana searah awal yang masih bersenjata/baru lahir dari analisis
+   segar berjalan seperti biasa ("balik arah lagi" = datanya muncul
+   lagi, bukan tombol balik).
+   PAGAR TIDAK ADA YANG DILONGGARKAN: maks 6 total, risiko baru +
+   risiko SEMUA posisi terbuka (termasuk lawan-pendek, dihitung
+   KOTOR — hedge tidak pernah menambah jatah) <= sisa jatah rugi
+   harian 200 USC awal hari, margin, berita USD, RR, spread/ATR,
+   jeda 4 SL, stop-out, satu entry per candle per jalur. Akibat
+   jujurnya: lawan-pendek sering DITOLAK pagar harian bila risiko
+   posisi awal sudah besar — itu pagar bekerja, bukan kerusakan.
+   KEJUJURAN (juga di halaman): ini bisa mempercepat RUGI juga.
+   Tambahan searah menumpuk satu arah yang mungkin memang salah;
+   lawan-pendek membayar spread kedua untuk arah yang sebagian
+   membatalkan buku, dan di pasar bolak-balik (whipsaw) kedua sisi
+   bisa kena SL/pembatal bergantian. Belum ada sampel, belum
+   terbukti membantu — peran tiap posisi (awal/tambahan/lawan-
+   pendek) dicatat dan diraporkan terpisah supaya seminggu ketahuan
+   membantu atau menyakiti; n<20 tetap belum vonis. */
+const MAKS_LAWAN_PENDEK = 1;
+const BATAS_LAWAN_PENDEK = { M1: 15 * 60000, M5: 60 * 60000 };
+const TP_LAWAN_MAKS_ATR = 1.5;
+function labelPeranEntry(p) {
+  return p === 'tambahan' ? 'tambahan searah (zona baru)'
+    : p === 'lawan-pendek' ? 'lawan-pendek (hedge scalp)'
+    : p === 'awal' ? 'awal' : 'sebelum 28j (tanpa label peran)';
+}
 const JENIS_RENCANA = ['retest', 'jebol-retest'];
 function jenisRencanaDari(r) { return r && r.jenisRencana === 'jebol-retest' ? 'jebol-retest' : 'retest'; }
 function labelJenisRencana(jenis, sisi) {
   if (jenis === 'jebol-retest') return sisi === 'long' ? 'jebol resisten lalu retest' : 'jebol support lalu retest';
   return sisi === 'long' ? 'retest support' : 'retest resisten';
 }
+/* RAK 28k — KESIMPULAN FLOATING TANPA HINDSIGHT (12 Des 2026 00.03
+   WIB, Restu menambah: entry yang floating dan berakhir profit tarik
+   kesimpulan — saat floating ada lagi posisi yang harus diambil buy
+   atau sell karena terbukti benar-benar TP, timpa lot lagi posisi
+   sama atau berlawanan; SL terpicu/sebaliknya terburuk, tarik lagi
+   kesimpulan dan data entry lagi). Terjemahan jujurnya: TP/SL baru
+   DIKETAHUI SESUDAHNYA, jadi hasil akhir TIDAK PERNAH jadi sinyal
+   mundur ("seandainya tadi ditimpa" bukan strategi, itu hindsight).
+   Yang dilakukan mesin: (1) perjalanan floating tiap posisi DICATAT
+   saat kejadian — MFE/MAE + waktunya, dan tiap pemicu lain yang
+   muncul selama posisi itu floating (jalur/sisi/jenis/hasil
+   masuk-ditahan-dilewati/PnL jalan posisi itu saat itu juga);
+   (2) timpa searah/lawan HANYA pemicu data saat itu juga (RAK 28j,
+   tidak ada gerbang baru yang membaca masa depan atau PnL);
+   (3) sesudah SL tidak ada larangan balas-dendam maupun perintah
+   balas: analisis segar candle tertutup boleh mempersenjatai dan
+   entry lagi HANYA bila pemicu baru benar-benar muncul, jeda 4 SL
+   beruntun 2 jam + pagar harian + semua gerbang tetap; konteks
+   tutup terakhir sebelum buka dicatat supaya entry-sesudah-SL bisa
+   diraporkan; (4) rapor kesimpulan dari data nyata: timpa membantu
+   vs menyakiti, TP/SL yang selama floating sempat ada pemicu lain,
+   entry sesudah SL. Sampel kecil (n<20) = catatan, BUKAN pola, dan
+   aturan tidak diubah otomatis dari rapor ini. */
 const MAKS_TERTUTUP = 1000;
 const MAKS_SINYAL = 600;
 
@@ -571,6 +648,9 @@ function potongan(tertutup) {
     kelompok('Per sentuhan zona', (p) => (p.sentuhan >= 3 ? '3+ sentuhan' : '1–2 sentuhan')),
     kelompok('Per sesi WIB', (p) => p.sesi),
     kelompok('Utama vs lawan', (p) => (p.utama ? 'utama' : 'lawan')),
+    /* RAK 28j: tambahan/lawan-pendek membantu atau menyakiti — peran
+       dicatat saat entry; posisi sebelum 28j tidak ditebak perannya. */
+    kelompok('Per peran entry (awal / tambahan / lawan-pendek)', (p) => labelPeranEntry(p.peranEntry)),
     kelompok('Per RSI saat rencana', (p) => (p.rsi == null ? null : p.rsi <= 30 ? 'RSI ≤30' : p.rsi >= 70 ? 'RSI ≥70' : 'RSI 30–70')),
   ];
 }
@@ -590,6 +670,31 @@ function diagnostik(tertutup) {
     rataMfeR: tertutup.length ? bulat(tertutup.reduce((a, p) => a + (p.jarakSl > 0 ? p.mfeJarak / p.jarakSl : 0), 0) / tertutup.length, 3) : null,
     rataMaeR: tertutup.length ? bulat(tertutup.reduce((a, p) => a + (p.jarakSl > 0 ? p.maeJarak / p.jarakSl : 0), 0) / tertutup.length, 3) : null,
     catatan: 'Bayangan = sesudah SL kena, harga tetap dipantau sampai batas waktu posisi aslinya; TP yang kemudian tersentuh adalah bukti SL mungkin terlalu sempit. Nyaris TP = MFE ≥80% jarak TP tetapi akhirnya kalah/waktu habis; bukti TP mungkin terlalu jauh. Keduanya baru vonis bila sampelnya cukup.',
+  };
+}
+/* RAK 28k: kesimpulan floating/timpa dari data yang dicatat SAAT
+   kejadian. "Membantu" = posisi timpa itu sendiri tutup untung
+   bersih; bukan klaim buku keseluruhan lebih baik daripada dunia
+   tanpa timpa (itu tidak teramati). TP/SL di sini label sesudah
+   kejadian untuk rapor, tidak pernah umpan gerbang. */
+function kesimpulanFloating(tertutup) {
+  const peran = (nama, daftar) => { const r = ringkasPosisi(daftar);
+    return { nama, n: r.n, membantu: r.menang, menyakiti: r.kalah, impas: r.impas,
+      pnlBersih: r.pnlBersih, rataR: r.rataR, totalR: r.totalR, sampelKecil: r.sampelKecil }; };
+  const pemicu = (p) => Array.isArray(p.pemicuSaatFloating) ? p.pemicuSaatFloating : [];
+  const sisi = (sebab) => { const d = tertutup.filter((p) => p.sebabTutup === sebab);
+    return { n: d.length,
+      adaPemicuLain: d.filter((p) => pemicu(p).length).length,
+      pemicuMasuk: d.reduce((a, p) => a + pemicu(p).filter((x) => x.hasil === 'masuk').length, 0),
+      pemicuDitahan: d.reduce((a, p) => a + pemicu(p).filter((x) => x.hasil === 'ditahan').length, 0),
+      pemicuDilewati: d.reduce((a, p) => a + pemicu(p).filter((x) => x.hasil === 'dilewati').length, 0),
+      tanpaCatatanFloating: d.filter((p) => !Array.isArray(p.pemicuSaatFloating)).length }; };
+  return {
+    tambahan: peran('tambahan searah', tertutup.filter((p) => p.peranEntry === 'tambahan')),
+    lawanPendek: peran('lawan-pendek', tertutup.filter((p) => p.peranEntry === 'lawan-pendek')),
+    sesudahSl: peran('entry sesudah SL terakhir', tertutup.filter((p) => p.tutupTerakhirSebelumBuka && p.tutupTerakhirSebelumBuka.sebabTutup === 'SL')),
+    tp: sisi('TP'), sl: sisi('SL'),
+    catatan: 'TP/SL baru diketahui sesudahnya: baris ini rapor perjalanan yang dicatat saat floating, bukan sinyal mundur dan bukan bukti menimpa saat itu pasti untung. Timpa hanya pernah terjadi dari pemicu candle tertutup saat itu juga. n<20 = catatan, bukan pola; aturan tidak diubah otomatis dari sampel kecil.',
   };
 }
 /* Pelajaran HANYA dari sampel cukup (n>=20). n kecil tidak dikarang. */
@@ -835,23 +940,38 @@ function buatBotKertas(deps) {
     const pusat = x.zonaP != null ? x.zonaP : (x.zonaA + x.zonaB) / 2;
     return tf + '|' + jenisRencanaDari(x) + '|' + x.sisi + '|' + Math.round(pusat * 2) / 2;
   }
-  /* Aturan berlawanan RAK 28g + batas RAK 28h (lihat kepala berkas):
-     lawan arah posisi terbuka ditahan di jalur mana pun; zona+jenis
-     yang sama di jalur yang sama tidak dibuka dua kali bersamaan;
-     maks 6 posisi terbuka total, TANPA batas per jalur. Pagar jatah
-     rugi harian/margin/berita/RR ada di cobaEntry dan tidak berubah
-     — pagar harian itu yang biasanya menolak jauh sebelum 6.
-     Null = boleh dicoba masuk. */
+  /* RAK 28j peran entry dari buku yang sedang terbuka: INTI =
+     posisi bukan lawan-pendek (awal/tambahan, termasuk warisan tanpa
+     label — buku lama memang selalu searah). Ada inti: searah =
+     tambahan, berlawanan = lawan-pendek. Tidak ada inti (kosong,
+     atau tinggal lawan-pendek yang menyelesaikan levelnya sendiri):
+     entry berikutnya = awal buku baru, lawan-pendek lama tidak
+     diubah perannya di tengah jalan. PnL/minus tidak dibaca di sini
+     maupun di gerbang mana pun. */
+  function peranEntryDari(r) {
+    const inti = state.posisi.filter((x) => x.peranEntry !== 'lawan-pendek');
+    if (!inti.length) return 'awal';
+    return r.sisi === inti[0].sisi ? 'tambahan' : 'lawan-pendek';
+  }
+  /* Batas RAK 28h + RAK 28j (lihat kepala berkas): maks 6 total;
+     lawan-pendek maks 1 bersamaan; zona yang sama dengan posisi
+     SEARAH yang terbuka tidak dibuka dua kali (jalur/jenis apa pun —
+     tambahan harus zona BARU yang berbeda; zona lawan boleh sama
+     dengan zona awal yang dijebol, itu justru jebol-lalu-retest-nya).
+     Pagar jatah rugi harian/margin/berita/RR/spread ada di cobaEntry
+     dan tidak berubah. Null = boleh dicoba masuk. */
   function sebabDitahan(r) {
-    const lawan = state.posisi.find((x) => x.sisi !== r.sisi);
-    if (lawan) return 'ditahan berlawanan — ada posisi ' + lawan.sisi + ' ' + lawan.tf + ' terbuka; rencana ' + r.sisi + ' tidak dibuka bersamaan (tanpa hedging kertas yang mengaburkan rapor dan menggandakan biaya spread)';
     if (state.posisi.length >= MAKS_POSISI_TERBUKA)
       return 'ditahan ' + MAKS_POSISI_TERBUKA + ' posisi terbuka — batas total ' + MAKS_POSISI_TERBUKA + ' tercapai (keputusan Restu 11 Des 2026); rencana tetap bersenjata menunggu satu posisi selesai';
+    const peran = peranEntryDari(r);
+    const lawanJalan = state.posisi.filter((x) => x.peranEntry === 'lawan-pendek');
+    if (peran === 'lawan-pendek' && lawanJalan.length >= MAKS_LAWAN_PENDEK)
+      return 'ditahan lawan-pendek sudah jalan — maks ' + MAKS_LAWAN_PENDEK + ' hedge scalp bersamaan (' + lawanJalan[0].tf + ' ' + lawanJalan[0].sisi + ' sedang menyelesaikan TP/SL/pembatalnya sendiri); rencana berlawanan kedua tidak ditumpuk';
     const sama = Number.isFinite(r.zonaA) && Number.isFinite(r.zonaB)
-      ? state.posisi.find((x) => x.tf === r.tf && x.sisi === r.sisi && jenisRencanaDari(x) === jenisRencanaDari(r)
+      ? state.posisi.find((x) => x.sisi === r.sisi
           && Number.isFinite(x.zonaA) && Number.isFinite(x.zonaB) && zonaSama(x, r, r.atr))
       : null;
-    if (sama) return 'ditahan zona sama sudah terbuka — posisi ' + sama.tf + ' ' + sama.sisi + ' dari zona ' + f2(sama.zonaA) + '–' + f2(sama.zonaB) + ' sedang jalan; enam posisi harus enam analisis berbeda, bukan rencana yang sama ditumpuk';
+    if (sama) return 'ditahan zona sama sudah terbuka — posisi ' + sama.tf + ' ' + sama.sisi + ' dari zona ' + f2(sama.zonaA) + '–' + f2(sama.zonaB) + ' sedang jalan; tambahan hanya dari zona BARU yang berbeda + pemicu candle tertutup baru, bukan zona yang sama ditumpuk karena minus';
     return null;
   }
   function akhiriRencana(r, hasil, sebab, now, ekstra) {
@@ -891,11 +1011,21 @@ function buatBotKertas(deps) {
     const long = r.sisi === 'long';
     const hargaTick = long ? t.ask : t.bid;               /* long bayar ASK, short jual BID */
     const entry = long ? hargaTick + SELISIH_PER_ONS : hargaTick - SELISIH_PER_ONS;
+    const peranEntry = peranEntryDari(r); /* RAK 28j, dari buku terbuka — bukan dari minus */
+    const lawanPendek = peranEntry === 'lawan-pendek';
+    /* TP lawan-pendek = yang LEBIH DEKAT: TP rencana (sebelum tembok)
+       atau 1,5xATR dari entry nyata. SL tetap struktural rencana
+       sendiri. Posisi lain: TP rencana persis seperti semula. */
+    const tpEfektif = lawanPendek
+      ? (long ? Math.min(r.tp, entry + TP_LAWAN_MAKS_ATR * r.atr) : Math.max(r.tp, entry - TP_LAWAN_MAKS_ATR * r.atr))
+      : r.tp;
     const jarakSl = long ? entry - r.sl : r.sl - entry;
-    const jarakTp = long ? r.tp - entry : entry - r.tp;
+    const jarakTp = long ? tpEfektif - entry : entry - tpEfektif;
     if (!(jarakSl > 0)) return lewati('harga sudah melewati SL rencana — entry nyata ' + f2(entry) + ' di luar SL ' + f2(r.sl));
     const rrNyata = jarakTp / jarakSl;
-    if (!(rrNyata >= 1.0)) return lewati('RR nyata menyusut — sesudah harga entry sungguhan ' + f2(entry) + ' (spread+selisih) RR tinggal 1 : ' + f2(rrNyata) + ' (<1,0)');
+    if (!(rrNyata >= 1.0)) return lewati('RR nyata menyusut — sesudah harga entry sungguhan ' + f2(entry) + ' (spread+selisih'
+      + (lawanPendek && tpEfektif !== r.tp ? ', TP lawan-pendek dipotong ke 1,5×ATR = ' + f2(tpEfektif) + ' dari TP rencana ' + f2(r.tp) : '')
+      + ') RR tinggal 1 : ' + f2(rrNyata) + ' (<1,0)');
     const marginTerpakai = state.posisi.reduce((a, x) => a + (x.margin || 0), 0);
     const risikoTerbuka = state.posisi.reduce((a, x) => a + (x.risikoDolar || 0), 0);
     const u = ukuranPosisi(jarakSl, entry, state.ekuitas, marginTerpakai, sisaJatahRugiHarian(), risikoTerbuka);
@@ -905,7 +1035,21 @@ function buatBotKertas(deps) {
       + ', sisa jatah rugi hari ini hanya ' + f2(u.sisaJatahRugi * 100) + ' USC (pagar 20% modal awal hari); entry dilewati, lot TIDAK dikecilkan diam-diam');
     if (u && u.marginKurang) return lewati('margin bebas kurang — bebas $' + f2(u.marginBebas) + ', 0,1 lot cent 1:2000 butuh $' + f2(u.marginButuh));
     if (!u || !(u.ons > 0)) return lewati('ukuran tidak bisa dihitung — ekuitas/jarak SL tidak sah');
+    /* Konteks buku saat buka, HANYA dicatat untuk rapor (berapa posisi
+       jalan, PnL jalan buku di tick yang sama) — tidak pernah jadi
+       syarat entry; minus/plus tidak membuka dan tidak menahan. */
+    const pnlBukuSaatBuka = bulat(state.posisi.reduce((a, x) => {
+      const harga = x.sisi === 'long' ? t.bid : t.ask;
+      const keluar = x.sisi === 'long' ? harga - SELISIH_PER_ONS : harga + SELISIH_PER_ONS;
+      return a + (x.sisi === 'long' ? keluar - x.entry : x.entry - keluar) * x.ons - (x.komisiEntry || 0);
+    }, 0), 4);
     const posisi = Object.assign({}, r, {
+      peranEntry, labelPeranEntry: labelPeranEntry(peranEntry),
+      tp: tpEfektif, tpRencana: r.tp,
+      dasarTpLawan: lawanPendek ? (tpEfektif === r.tp
+        ? 'TP rencana sendiri ' + f2(r.tp) + ' sudah dalam 1,5×ATR dari entry — tidak dipotong'
+        : 'TP lawan-pendek dipotong ke 1,5×ATR dari entry nyata (' + f2(tpEfektif) + '), lebih dekat dari TP rencana ' + f2(r.tp) + ' — pendek-pendek saja, SL tetap struktural') : null,
+      posisiTerbukaSaatBuka: state.posisi.length, pnlBukuSaatBuka,
       id: idBaru('posisi'), rencanaId: r.id, entryRencana: r.entry, entry,
       entryTick: hargaTick, bidEntry: t.bid, askEntry: t.ask, midEntry: t.mid,
       spreadEntry: t.spread, spreadEfektifEntry: t.spread, spreadMentahEntry: t.spreadMentah,
@@ -916,13 +1060,19 @@ function buatBotKertas(deps) {
          bersampingan data, bukan tebakan) — OHLC candle tertutup yang
          benar-benar memicu; hanya dicatat, gerbangnya tidak berubah. */
       candlePemicu: { t: candlePemicu.t, o: bulat(candlePemicu.o, 2), h: bulat(candlePemicu.h, 2), l: bulat(candlePemicu.l, 2), c: bulat(candlePemicu.c, 2) },
-      batasWaktuAt: now + JALUR[r.tf].batasPosisi,
+      batasWaktuAt: now + (lawanPendek ? BATAS_LAWAN_PENDEK[r.tf] : JALUR[r.tf].batasPosisi),
       jarakSl, jarakTp, rrNyata: bulat(rrNyata, 3),
       ons: u.ons, lotCent: u.lotCent, margin: bulat(u.margin, 4),
       leverage: u.leverage, leverageEfektif: u.leverageEfektif, modelAkun: MODEL_AKUN,
       risikoDolar: u.risikoNyata, nilaiPosisi: u.nilaiPosisi, pagarUkuran: u.pagarUkuran,
       sisaJatahRugiSaatBuka: bulat(sisaJatahRugiHarian(), 4), ekuitasSaatBuka: state.ekuitas,
       mfeJarak: 0, maeJarak: 0, hargaTerbaik: entry, hargaTerburuk: entry,
+      mfeAt: null, maeAt: null, pemicuSaatFloating: [], pemicuFloatingTotal: 0,
+      /* RAK 28k: konteks saja, bukan syarat — entry sesudah SL boleh
+         hanya karena pemicu barunya muncul, pagar tetap yang bicara. */
+      tutupTerakhirSebelumBuka: state.tertutup.length ? (() => { const x = state.tertutup[state.tertutup.length - 1];
+        return { sebabTutup: x.sebabTutup, tutupAt: x.tutupAt, tf: x.tf, sisi: x.sisi,
+          peranEntry: x.peranEntry || null, pnl: x.pnl, jedaMs: now - x.tutupAt }; })() : null,
       biayaSpreadEntry: Math.abs(hargaTick - t.mid) * u.ons,
       biayaSelisihEntry: SELISIH_PER_ONS * u.ons,
       komisiEntry: (KOMISI_PERSEN / 100) * entry * u.ons,
@@ -930,9 +1080,9 @@ function buatBotKertas(deps) {
     delete posisi.kedaluwarsaAt;
     state.posisi.push(posisi);
     state.entryTotal[r.tf]++; c.masuk++; c.perJenis[jenisRencanaDari(r)].masuk++;
-    akhiriRencana(r, 'masuk', 'masuk kertas 0,1 lot di ' + f2(entry) + ' (' + (long ? 'ASK' : 'BID') + ' efektif ' + f2(hargaTick)
+    akhiriRencana(r, 'masuk', 'masuk kertas 0,1 lot [' + labelPeranEntry(peranEntry) + '] di ' + f2(entry) + ' (' + (long ? 'ASK' : 'BID') + ' efektif ' + f2(hargaTick)
       + ', spread efektif ' + f2(t.spread) + (t.lantaiDipakai ? ' lantai MT5 (mentah ' + f2(t.spreadMentah) + ')' : ' mentah')
-      + ' + selisih perkiraan $0,05/ons), risiko ' + f2(u.risikoNyata * 100) + ' USC, RR nyata 1 : ' + f2(rrNyata), now, { posisiId: posisi.id });
+      + ' + selisih perkiraan $0,05/ons), risiko ' + f2(u.risikoNyata * 100) + ' USC, RR nyata 1 : ' + f2(rrNyata), now, { posisiId: posisi.id, peranEntry });
     simpan(true);
     return posisi;
   }
@@ -1008,8 +1158,8 @@ function buatBotKertas(deps) {
       const long = p.sisi === 'long';
       const harga = long ? t.bid : t.ask;
       const gerak = long ? harga - p.entry : p.entry - harga;
-      if (gerak > p.mfeJarak) { p.mfeJarak = gerak; p.hargaTerbaik = harga; berubah = true; }
-      if (-gerak > p.maeJarak) { p.maeJarak = -gerak; p.hargaTerburuk = harga; berubah = true; }
+      if (gerak > p.mfeJarak) { p.mfeJarak = gerak; p.hargaTerbaik = harga; p.mfeAt = now; berubah = true; }
+      if (-gerak > p.maeJarak) { p.maeJarak = -gerak; p.hargaTerburuk = harga; p.maeAt = now; berubah = true; }
       if (long ? harga >= p.tp : harga <= p.tp) tutupPosisi(p, harga, t, 'TP', now);
       else if (long ? harga <= p.sl : harga >= p.sl) tutupPosisi(p, harga, t, 'SL', now);
       else if (now >= p.batasWaktuAt) tutupPosisi(p, harga, t, 'waktu habis', now);
@@ -1026,6 +1176,26 @@ function buatBotKertas(deps) {
     return { tick: true, bid: t.bid, ask: t.ask, spread: t.spread };
   }
 
+  /* RAK 28k: tiap pemicu lain dicatat ke posisi yang SEDANG floating
+     sebelum pemicu itu diproses (posisi yang baru lahir dari pemicu
+     ini tidak mencatat kelahirannya sendiri), lengkap dengan PnL
+     jalan posisi itu di tick yang sama. Wadah dibatasi 30 rincian
+     terakhir, totalnya tetap dihitung utuh. */
+  function catatPemicuFloating(sebelum, r, hasil, candle, now) {
+    if (!sebelum.length) return;
+    const t = tickSegar(now);
+    sebelum.forEach((p) => {
+      if (!Array.isArray(p.pemicuSaatFloating)) p.pemicuSaatFloating = [];
+      p.pemicuFloatingTotal = (p.pemicuFloatingTotal || 0) + 1;
+      const j = t ? pnlJalanPosisi(p, t) : { pnlJalan: null, rJalan: null, hargaKini: null };
+      p.pemicuSaatFloating.push({ at: now, candleT: candle.t, tf: r.tf, sisi: r.sisi,
+        jenisRencana: jenisRencanaDari(r), labelJenis: r.labelJenis || labelJenisRencana(jenisRencanaDari(r), r.sisi),
+        peranBilaMasuk: peranEntryDari(r), hasil, rencanaId: r.id,
+        pnlJalanPosisiIni: j.pnlJalan, rJalanPosisiIni: j.rJalan, hargaKini: j.hargaKini,
+        mfeJarakSaatItu: bulat(p.mfeJarak, 4), maeJarakSaatItu: bulat(p.maeJarak, 4) });
+      if (p.pemicuSaatFloating.length > 30) p.pemicuSaatFloating = p.pemicuSaatFloating.slice(-30);
+    });
+  }
   let evaluasiJalan = false;
   async function evaluasi(now) {
     now = now || Date.now();
@@ -1057,6 +1227,20 @@ function buatBotKertas(deps) {
                  melahirkan rencana jebol-lalu-retest di penilaian
                  candle yang sama di bawah — inti permintaan Restu),
                  baru pemicu dikumpulkan dan diurutkan deterministik. */
+              /* RAK 28j: lawan-pendek jalur ini TUTUP juga saat candle
+                 TERTUTUP menembus level pembatal rencananya (TP/SL tick
+                 tetap pantauTick 250 ms). Keluar di tick hidup sisi
+                 nyata; tick tidak segar = tidak dikarang, TP/SL/batas
+                 waktu pendeknya yang menyelesaikan. Posisi awal/
+                 tambahan TIDAK ditutup pembatal — aturannya tidak
+                 berubah. */
+              state.posisi.filter((x) => x.tf === tf && x.peranEntry === 'lawan-pendek'
+                && x.candlePemicuT != null && candle.t > x.candlePemicuT
+                && (x.sisi === 'long' ? candle.c < x.pembatalLevel : candle.c > x.pembatalLevel))
+                .slice().forEach((x) => {
+                  const tt = tickSegar(now);
+                  if (tt && tt.segar) tutupPosisi(x, x.sisi === 'long' ? tt.bid : tt.ask, tt, 'pembatal lawan-pendek', now);
+                });
               const hidupRencana = state.rencana.filter((x) => x.tf === tf && candle.t > x.candleTerakhirT);
               hidupRencana.forEach((r) => {
                 const long = r.sisi === 'long';
@@ -1083,6 +1267,7 @@ function buatBotKertas(deps) {
                 let sudahMasuk = null;
                 for (const r of terpicu) {
                   if (!state.rencana.some((x) => x.id === r.id)) continue;
+                  const floatingSebelum = state.posisi.slice(); /* RAK 28k */
                   const catatTahan = (sebab) => {
                     c.perJenis[jenisRencanaDari(r)].ditahan++;
                     r.ditahanTerakhir = { at: now, candleT: candle.t, sebab };
@@ -1095,11 +1280,13 @@ function buatBotKertas(deps) {
                   };
                   if (sudahMasuk) {
                     catatTahan('kalah urutan candle sama — pemicu ' + (sudahMasuk.labelJenis || sudahMasuk.sisi) + ' (RR 1 : ' + f2(sudahMasuk.rrRencana) + ', ' + sudahMasuk.sentuhan + ' sentuhan) masuk duluan menurut urutan tertulis (RR → sentuhan → retest sebelum jebol-retest → id); rencana ini tetap bersenjata dan butuh candle pemicu BARU, pemicu basi tidak dipakai');
+                    catatPemicuFloating(floatingSebelum, r, 'ditahan', candle, now);
                     continue;
                   }
                   const tahan = sebabDitahan(r);
-                  if (tahan) { catatTahan(tahan + '; rencana tetap bersenjata sampai kedaluwarsa/gugur dan butuh candle pemicu BARU sesudah pagar lepas'); continue; }
+                  if (tahan) { catatTahan(tahan + '; rencana tetap bersenjata sampai kedaluwarsa/gugur dan butuh candle pemicu BARU sesudah pagar lepas'); catatPemicuFloating(floatingSebelum, r, 'ditahan', candle, now); continue; }
                   const posisi = cobaEntry(r, candle, now, kal);
+                  catatPemicuFloating(floatingSebelum, r, posisi ? 'masuk' : 'dilewati', candle, now);
                   if (posisi) sudahMasuk = r; /* gagal gerbang = dilewati berlabel, urutan berikutnya boleh dicoba */
                 }
               }
@@ -1368,16 +1555,16 @@ function buatBotKertas(deps) {
       rencanaBersenjata: state.rencana.map((r) => Object.assign({}, r, {
         jenisRencana: jenisRencanaDari(r),
         labelJenis: r.labelJenis || labelJenisRencana(jenisRencanaDari(r), r.sisi),
-        ditahanSebab: sebabDitahan(r),
+        ditahanSebab: sebabDitahan(r), peranBilaMasuk: peranEntryDari(r), labelPeranBilaMasuk: labelPeranEntry(peranEntryDari(r)),
         jarakKeEntry: t ? bulat(Math.abs(t.mid - r.entry), 2) : null,
         jarakKeEntryAtr: t && r.atr > 0 ? bulat(Math.abs(t.mid - r.entry) / r.atr, 2) : null,
         hargaKiniMid: t ? bulat(t.mid, 2) : null,
       })).sort((x, y) => x.tf.localeCompare(y.tf) || ((x.jarakKeEntry == null ? 1e9 : x.jarakKeEntry) - (y.jarakKeEntry == null ? 1e9 : y.jarakKeEntry))),
-      maksRencanaJalur: MAKS_RENCANA_JALUR, maksPosisiTerbuka: MAKS_POSISI_TERBUKA,
+      maksRencanaJalur: MAKS_RENCANA_JALUR, maksPosisiTerbuka: MAKS_POSISI_TERBUKA, maksLawanPendek: MAKS_LAWAN_PENDEK,
       analisis: state.analisis,
       statistik: { gabungan: Object.assign(gab, { ekuitas: bulat(state.ekuitas, 4), drawdownTerbesar: bulat(state.drawdownTerbesar, 4) }),
         perJalur, potongan: potongan(state.tertutup) },
-      diagnostik: diagnostik(state.tertutup),
+      diagnostik: diagnostik(state.tertutup), kesimpulanFloating: kesimpulanFloating(state.tertutup),
       pelajaran: pelajaran(state.tertutup),
       biayaTotal: {
         spread: bulat(state.tertutup.reduce((a, p) => a + (p.biayaSpread || 0), 0), 4),
@@ -1550,11 +1737,11 @@ function sel(x,cls){return '<td'+(cls?' class="'+cls+'"':'')+'>'+x+'</td>';}
    mesin, tidak ada yang dikarang; yang tidak ada ditulis —. */
 function tabelPosisi(daftar){
  if(!daftar.length)return '<p class="kosong">Belum ada posisi tertutup. Begitu ada, setiap posisi masuk tabel ini dengan semua kolomnya.</p>';
- var kepala=['#','Buka','Tutup','Lama','Jalur','Sisi','Jenis rencana','Peran','Zona','Rentang zona','Sentuhan','Sesi','RSI','ATR','Candle pemicu (O/H/L/C)','Entry rencana','Entry nyata','Bid/Ask entry efektif','Spread entry','Spread mentah entry','Lantai MT5 entry','SL','TP','RR rencana','RR nyata','Jarak SL','Jarak TP','Lot cent','Ons','Margin 1:2000','Nilai posisi','Risiko','Harga keluar','Sebab','Gap dari level','Spread keluar','Spread mentah keluar','Lantai MT5 keluar','PnL kotor harga','Biaya spread','Biaya selisih','Biaya komisi','PnL bersih','R','MFE','MAE','Harga terbaik','Harga terburuk','Ekuitas saat buka','Bayangan sesudah SL'];
+ var kepala=['#','Buka','Tutup','Lama','Jalur','Sisi','Jenis rencana','Tren','Peran entry','Buku saat buka','Zona','Rentang zona','Sentuhan','Sesi','RSI','ATR','Candle pemicu (O/H/L/C)','Entry rencana','Entry nyata','Bid/Ask entry efektif','Spread entry','Spread mentah entry','Lantai MT5 entry','SL','TP','RR rencana','RR nyata','Jarak SL','Jarak TP','Lot cent','Ons','Margin 1:2000','Nilai posisi','Risiko','Harga keluar','Sebab','Gap dari level','Spread keluar','Spread mentah keluar','Lantai MT5 keluar','PnL kotor harga','Biaya spread','Biaya selisih','Biaya komisi','PnL bersih','R','MFE','MAE','Harga terbaik','Harga terburuk','Ekuitas saat buka','Bayangan sesudah SL'];
  var baris=daftar.map(function(p,i){
   var c=p.candlePemicu;
   return '<tr>'+sel(daftar.length-i)+sel(esc(p.bukaWib||waktuWib(p.bukaAt)))+sel(esc(p.tutupWib||waktuWib(p.tutupAt)))+sel(lama(p.lamaMs))
-   +sel(esc(p.tf))+sel((p.sisi==='long'?'▲ long':'▼ short'),p.sisi==='long'?'hijau':'merah')+sel(esc(p.labelJenis||(p.jenisRencana==='jebol-retest'?'jebol-lalu-retest':'retest (warisan)')))+sel(p.utama?'utama':'lawan')
+   +sel(esc(p.tf))+sel((p.sisi==='long'?'▲ long':'▼ short'),p.sisi==='long'?'hijau':'merah')+sel(esc(p.labelJenis||(p.jenisRencana==='jebol-retest'?'jebol-lalu-retest':'retest (warisan)')))+sel(p.utama?'utama':'lawan')+sel(esc(p.labelPeranEntry||(p.peranEntry==='tambahan'?'tambahan searah (zona baru)':p.peranEntry==='lawan-pendek'?'lawan-pendek (hedge scalp)':p.peranEntry==='awal'?'awal':'sebelum 28j (tanpa label peran)')))+sel(p.posisiTerbukaSaatBuka==null?'—':p.posisiTerbukaSaatBuka+' jalan · PnL buku '+u(p.pnlBukuSaatBuka,4))
    +sel(esc(p.jenisZona))+sel(n(p.zonaA)+'–'+n(p.zonaB))+sel(p.sentuhan)+sel(esc(p.sesi))+sel(n(p.rsi,1))+sel(n(p.atr))
    +sel(c?(n(c.o)+' / '+n(c.h)+' / '+n(c.l)+' / '+n(c.c)):'—')
    +sel(n(p.entryRencana))+sel(n(p.entry))+sel(n(p.bidEntry)+' / '+n(p.askEntry))+sel(n(p.spreadEntry,3))
@@ -1646,6 +1833,16 @@ function isiBuktiMt5(d){
 }
 /* Risiko 0,1 lot apa adanya: jalur hidup dari ATR sekarang + contoh
    jarak SL, berapa SL menghabiskan pagar/modal, target dalam gerak. */
+/* RAK 28k: rapor kesimpulan floating/timpa, angka server apa adanya. */
+function isiKesimpulanFloating(d){
+ var k=d.kesimpulanFloating; if(!k)return '';
+ function baris(x){return '<div class="baris"><div><b>'+esc(x.nama)+'</b><small>'+x.n+' tertutup · <b>'+x.membantu+' membantu</b> (tutup untung bersih) · <b>'+x.menyakiti+' menyakiti</b> · '+x.impas+' impas · PnL '+u(x.pnlBersih,4)+' · total '+tanda(x.totalR,3)+'R'+(x.rataR==null?'':' · rata-rata '+tanda(x.rataR,3)+'R')+(x.sampelKecil?'<br><b>Sampel kecil (n&lt;20) — catatan, bukan pola.</b>':'')+'</small></div></div>';}
+ function akhir(nama,x){return '<div class="baris"><div><b>Berakhir '+nama+'</b><small>'+x.n+' posisi · '+x.adaPemicuLain+' di antaranya <b>sempat ada pemicu lain saat floating</b> (masuk '+x.pemicuMasuk+' · ditahan pagar/urutan '+x.pemicuDitahan+' · dilewati gerbang '+x.pemicuDilewati+')'+(x.tanpaCatatanFloating?' · '+x.tanpaCatatanFloating+' dari sebelum pencatatan floating, tidak ditebak':'')+'</small></div></div>';}
+ return '<p><b>Kesimpulan floating &amp; timpa — dicatat saat kejadian, tanpa hindsight</b></p>'
+  +'<p class="kecil2">Perjalanan tiap posisi dicatat hidup: MFE/MAE + waktunya, dan tiap pemicu lain yang muncul selama ia floating lengkap dengan PnL jalannya saat itu juga. <b>Timpa searah/lawan hanya pernah dari pemicu data saat itu juga, bukan karena akhirnya TP</b> — TP baru diketahui sesudahnya, jadi "seandainya tadi ditimpa" tidak pernah dihitung sebagai strategi. Sesudah SL, analisis segar boleh entry lagi <b>hanya bila pemicu baru benar-benar muncul</b>; jeda 4 SL beruntun dan pagar harian tetap, tidak ada balas-dendam otomatis.</p>'
+  +baris(k.tambahan)+baris(k.lawanPendek)+baris(k.sesudahSl)+akhir('TP',k.tp)+akhir('SL',k.sl)
+  +'<p class="kecil2">'+esc(k.catatan)+'</p>';
+}
 function isiUkuran(d){
  var r=d.risikoLotDasar; if(!r)return '<p class="kosong">Angka ukuran belum terkirim server.</p>';
  function jalur(tf){
@@ -1663,7 +1860,7 @@ function isiUkuran(d){
   var sempit=r.contoh[1], lebar=r.contoh[2]; /* contoh $4,3 dan $8,3 di tabel */
   return '<div class="bukti"><b>Maks '+maks+' posisi jalan</b> (keputusan Restu 11 Des 2026, uang kertas; sekarang <b>'+d.posisiJalan.length+'/'+maks+' terbuka</b>). Itu <b>pagar, bukan janji '+maks+' selalu tercapai</b>: risiko posisi baru + yang sedang terbuka tetap tidak boleh melewati sisa jatah rugi hari ini (<b>'+n(jatah,0)+' USC</b> sekarang, risiko terbuka '+n(terbuka,0)+' USC, jadi ruang risiko tersisa <b>'+n(Math.max(0,jatah-terbuka),0)+' USC</b>), dan entry yang kelewat <b>ditolak berlabel angkanya</b>, lot tidak dikecilkan. Jatah awal hari 200 USC (20% dari 1.000).'
    +'<br><b>Risiko gabungannya:</b> '+maks+' × 0,10 lot = <b>'+n(maks*r.ons,1)+' ons</b>, harga bergerak $1 = <b>'+n(maks*r.uscPerDolarJarak,0)+' USC</b>. '+maks+' SL $'+n(sempit.jarakSl,1)+' = <b>'+n(maks*sempit.risikoUsc,0)+' USC ('+n(maks*sempit.persenModal,1)+'% modal awal)</b>; '+maks+' SL $'+n(lebar.jarakSl,1)+' = <b>'+n(maks*lebar.risikoUsc,0)+' USC ('+n(maks*lebar.persenModal,1)+'% modal awal)</b> — dua-duanya di atas jatah awal 200 USC, jadi <b>pagar harian biasanya menahan jauh sebelum '+maks+'</b> (kira-kira 4 posisi SL $'+n(sempit.jarakSl,1)+' atau 2 posisi SL $'+n(lebar.jarakSl,1)+' di awal hari), kecuali SL-nya sempit atau untung hari itu sudah menambah jatah. Margin '+maks+' posisi hanya ±$'+n(maks*0.19,2)+' di 1:2000, jadi margin bukan yang menahan — pagar rugi yang menahan.'
-   +'<br>Berlawanan arah tetap ditahan, jadi posisi yang menumpuk selalu <b>searah: risikonya menumpuk satu arah, bukan tersebar</b>, dan tiap posisi membayar spreadnya sendiri. Zona+jenis yang sama tidak dibuka dua kali bersamaan — '+maks+' posisi harus '+maks+' analisis berbeda. Gap harga bisa melompati SL dan membuat rugi nyata lebih besar dari risiko terencana; itu dicatat apa adanya. Lebih banyak posisi <b>bukan janji lebih untung</b>.</div>';
+   +'<br>Tambahan searah <b>menumpuk satu arah, bukan tersebar</b>; satu lawan-pendek boleh bersamaan tetapi risikonya tetap dihitung <b>kotor</b> ke jatah harian (hedge tidak menambah jatah) dan membayar spreadnya sendiri. Zona yang sama dengan posisi searah tidak dibuka dua kali — '+maks+' posisi harus '+maks+' analisis berbeda. Gap harga bisa melompati SL dan membuat rugi nyata lebih besar dari risiko terencana; itu dicatat apa adanya. Lebih banyak posisi <b>bukan janji lebih untung</b>.</div>';
  }
  var contoh=r.contoh.map(function(x){
   return '<tr><td>$'+n(x.jarakSl,1)+'</td><td>'+n(x.risikoUsc,0)+' USC</td><td>'+n(x.persenModal,1)+'%</td><td>±'+n(x.slSampaiPagarHarian,1)+'</td><td>±'+n(x.slSampaiModalHabis,0)+'</td></tr>';
@@ -2022,21 +2219,21 @@ function render(){
   '<p>Gerbang RR/zona/pemicu/berita/spread tidak dilonggarkan demi banyak entry. Ini corong jujurnya, dinilai per candle tertutup baru:</p>'
   +corongBaris('Gabungan',d.corong.gabungan)+corongBaris('M1',d.corong.M1)+corongBaris('M5',d.corong.M5));
  var blokPosisi=kartuLipat('posisi',d.posisiJalan.length+' terbuka'+(d.posisiJalan.length?' · '+u(jumlah(d.posisiJalan,'pnlJalan'),4):''),true)('Posisi sedang jalan', d.posisiJalan.length?d.posisiJalan.map(function(p){
-   return '<div class="baris"><div><b>'+esc(p.tf)+' '+(p.sisi==='long'?'▲ long':'▼ short')+' · '+(p.lotCent!=null?n(p.lotCent,2)+' lot cent ('+n(p.ons,2)+' ons)':n(p.ons,4)+' ons lama')+'</b><small>entry '+n(p.entry)+' ('+(p.sisi==='long'?'ASK':'BID')+' '+n(p.entryTick)+', spread '+n(p.spreadEntry,3)+') · harga kini <span data-hidup-harga="'+esc(p.id)+'">'+n(p.hargaKini)+'</span> · SL '+n(p.sl)+' · TP '+n(p.tp)+' · RR nyata 1 : '+n(p.rrNyata)+'<br>zona '+esc(p.jenisZona)+' '+n(p.zonaA)+'–'+n(p.zonaB)+' · '+p.sentuhan+' sentuhan · '+(p.utama?'utama':'lawan')+' · '+esc(p.sesi)+' · dibuka '+esc(p.bukaWib)+' · batas waktu '+waktuWib(p.batasWaktuAt)+'<br>risiko '+u(p.risikoDolar,4)+' · nilai posisi '+u(p.nilaiPosisi)+(p.margin!=null?' · margin '+u(p.margin,4)+' (1:2000, efektif '+n(p.leverageEfektif,1)+'× modal)':'')+(p.pagarUkuran&&p.pagarUkuran.length?' (dipagari '+esc(p.pagarUkuran.join(', '))+')':'')+' · MFE '+n(p.mfeJarak)+' · MAE '+n(p.maeJarak)+'<br>Dasar SL: '+esc(p.dasarSL)+'<br>Dasar TP: '+esc(p.dasarTP)+'</small>'+buktiPemicu(p)+'</div><b data-hidup-pnl="'+esc(p.id)+'" class="'+warna(p.pnlJalan)+'">'+(p.pnlJalan==null?'—':u(p.pnlJalan,4)+'<br><small>'+tanda(p.rJalan,3)+'R</small>')+'</b></div>';
+   return '<div class="baris"><div><b>'+esc(p.tf)+' '+(p.sisi==='long'?'▲ long':'▼ short')+' · '+(p.lotCent!=null?n(p.lotCent,2)+' lot cent ('+n(p.ons,2)+' ons)':n(p.ons,4)+' ons lama')+'</b><small>entry '+n(p.entry)+' ('+(p.sisi==='long'?'ASK':'BID')+' '+n(p.entryTick)+', spread '+n(p.spreadEntry,3)+') · harga kini <span data-hidup-harga="'+esc(p.id)+'">'+n(p.hargaKini)+'</span> · SL '+n(p.sl)+' · TP '+n(p.tp)+' · RR nyata 1 : '+n(p.rrNyata)+'<br>zona '+esc(p.jenisZona)+' '+n(p.zonaA)+'–'+n(p.zonaB)+' · '+p.sentuhan+' sentuhan · '+(p.utama?'utama':'lawan')+(p.labelPeranEntry?' · <b>'+esc(p.labelPeranEntry)+'</b>':'')+' · '+esc(p.sesi)+' · dibuka '+esc(p.bukaWib)+' · batas waktu '+waktuWib(p.batasWaktuAt)+'<br>risiko '+u(p.risikoDolar,4)+' · nilai posisi '+u(p.nilaiPosisi)+(p.margin!=null?' · margin '+u(p.margin,4)+' (1:2000, efektif '+n(p.leverageEfektif,1)+'× modal)':'')+(p.pagarUkuran&&p.pagarUkuran.length?' (dipagari '+esc(p.pagarUkuran.join(', '))+')':'')+' · MFE '+n(p.mfeJarak)+(p.mfeAt?' ('+waktuWib(p.mfeAt)+')':'')+' · MAE '+n(p.maeJarak)+(p.maeAt?' ('+waktuWib(p.maeAt)+')':'')+(p.pemicuFloatingTotal?' · '+p.pemicuFloatingTotal+' pemicu lain saat floating ('+(p.pemicuSaatFloating||[]).map(function(x){return x.tf+' '+x.sisi+' '+x.hasil;}).join(', ')+')':'')+'<br>Dasar SL: '+esc(p.dasarSL)+'<br>Dasar TP: '+esc(p.dasarTP)+(p.dasarTpLawan?'<br><b>Lawan-pendek:</b> '+esc(p.dasarTpLawan)+'; tutup juga di pembatal candle tertutup '+n(p.pembatalLevel)+'.':'')+'</small>'+buktiPemicu(p)+'</div><b data-hidup-pnl="'+esc(p.id)+'" class="'+warna(p.pnlJalan)+'">'+(p.pnlJalan==null?'—':u(p.pnlJalan,4)+'<br><small>'+tanda(p.rJalan,3)+'R</small>')+'</b></div>';
   }).join(''):'<p class="kosong">Tidak ada posisi terbuka. Bot menunggu data pemicu muncul, tidak menebak arah.</p>');
  /* RAK 28g: semua rencana bersenjata terkelompok per jalur, terdekat
     ke harga kini di atas (jarak dihitung server dari tick yang sama),
     yang ditahan pagar berlawanan/jalur berlabel terus terang. */
  var blokRencana=kartuLipat('rencana',d.rencanaBersenjata.length+' bersenjata · maks '+(d.maksRencanaJalur||6)+'/jalur',false)('Rencana bersenjata — semua arah, data yang ditunggu',
-  '<p class="kecil2">Bot menyiapkan rencana untuk <b>setiap kemungkinan arah dari zona nyata</b>: retest 2 zona terdekat per sisi + jebol-lalu-retest 1 per sisi, maks '+(d.maksRencanaJalur||6)+' per jalur. <b>Yang datanya muncul duluan yang masuk</b> — bukan ramalan, dan gerbang RR 1,3/spread/berita/jarak tidak dilonggarkan. Dua pemicu di candle yang sama diurutkan tertulis: RR lebih tinggi → sentuhan lebih banyak → retest sebelum jebol-lalu-retest → id; yang kalah dicatat berlabel. Selama ada posisi terbuka, rencana <b>berlawanan arah ditahan</b> di jalur mana pun (tanpa hedging kertas); searah tetap boleh di jalur mana pun sampai <b>maks '+(d.maksPosisiTerbuka||6)+' posisi jalan total</b> bila semua pagar lolos — tetapi pagar sisa jatah rugi harian biasanya menolak jauh sebelum itu (angkanya di panel ukuran), dan zona+jenis yang sama tidak dibuka dua kali bersamaan.</p>'
-  +'<p class="kecil2"><b>Jujur:</b> rencana banyak berarti lebih sedikit menunggu skenario yang harganya sudah lewat, <b>bukan janji lebih untung</b>. Lebih banyak entry juga berarti lebih banyak biaya spread dan lebih cepat menyentuh pagar rugi harian. Jenis jebol-lalu-retest belum punya sampel dan belum terbukti akurat — corong dan rapor per jenis yang akan memvonisnya.</p>'
+  '<p class="kecil2">Bot menyiapkan rencana untuk <b>setiap kemungkinan arah dari zona nyata</b>: retest 2 zona terdekat per sisi + jebol-lalu-retest 1 per sisi, maks '+(d.maksRencanaJalur||6)+' per jalur. <b>Yang datanya muncul duluan yang masuk</b> — bukan ramalan, dan gerbang RR 1,3/spread/berita/jarak tidak dilonggarkan. Dua pemicu di candle yang sama diurutkan tertulis: RR lebih tinggi → sentuhan lebih banyak → retest sebelum jebol-lalu-retest → id; yang kalah dicatat berlabel. Sesudah entry, bot <b>terus menganalisis dari data, bukan dari minus</b>: <b>tambahan searah</b> hanya bila zona BARU yang berbeda melahirkan pemicu candle tertutup baru (zona yang sama tidak ditumpuk, minus saja tidak membuka apa pun, lot tetap 0,10 — bukan martingale); <b>satu lawan-pendek</b> (hedge scalp, maks '+(d.maksLawanPendek||1)+' bersamaan) hanya bila rencana berlawanan dari zona nyata benar-benar terpicu, dengan SL strukturalnya sendiri, TP maks 1,5×ATR, batas waktu M1 15 menit/M5 60 menit, dan tutup juga di pembatal candle tertutup — pendek-pendek saja. Sesudahnya rencana searah awal bersenjata lagi bila datanya muncul. Semua sampai <b>maks '+(d.maksPosisiTerbuka||6)+' posisi jalan total</b>, dan pagar sisa jatah rugi harian menghitung risiko <b>semua</b> posisi kotor (hedge tidak menambah jatah), jadi biasanya pagar itu yang menolak jauh sebelum penuh.</p>'
+  +'<p class="kecil2"><b>Jujur:</b> rencana banyak berarti lebih sedikit menunggu skenario yang harganya sudah lewat, <b>bukan janji lebih untung</b>. Lebih banyak entry juga berarti lebih banyak biaya spread dan lebih cepat menyentuh pagar rugi harian. Jenis jebol-lalu-retest belum punya sampel dan belum terbukti akurat — corong dan rapor per jenis yang akan memvonisnya. <b>Tambahan + lawan-pendek juga bisa mempercepat RUGI:</b> tambahan menumpuk arah yang mungkin memang salah, lawan-pendek membayar spread kedua, dan di pasar bolak-balik kedua sisi bisa kena SL/pembatal bergantian. Peran tiap posisi dicatat di rapor per peran entry supaya seminggu ketahuan membantu atau menyakiti; n&lt;20 belum vonis.</p>'
   +(d.rencanaBersenjata.length?['M1','M5'].map(function(tf){
     var daftar=d.rencanaBersenjata.filter(function(r){return r.tf===tf;});
     if(!daftar.length)return '<p><b>'+tf+':</b> <span class="kecil2">tidak ada rencana bersenjata — zona nyata yang lolos gerbang memang belum ada, tidak dikarang.</span></p>';
     return '<p><b>'+tf+' · '+daftar.length+' rencana</b> <span class="kecil2">(terdekat ke harga kini di atas)</span></p>'
      +daftar.map(function(r){
       return '<div class="baris"><div><b>'+(r.sisi==='long'?'▲ long':'▼ short')+' · '+esc(r.labelJenis||r.jenisRencana||'retest')+' · '+(r.utama?'utama':'lawan')+'</b>'
-       +(r.ditahanSebab?' <span class="lencana mati">DITAHAN</span>':'')
+       +(r.labelPeranBilaMasuk?' <span class="lencana">'+esc(r.labelPeranBilaMasuk)+'</span>':'')+(r.ditahanSebab?' <span class="lencana mati">DITAHAN</span>':'')
        +'<small>jarak harga kini ke entry <b>'+(r.jarakKeEntry==null?'— (tick belum ada)':'$'+n(r.jarakKeEntry)+' ('+n(r.jarakKeEntryAtr)+'×ATR, harga tengah '+n(r.hargaKiniMid)+')')+'</b> · zona '+esc(r.jenisZona)+' '+n(r.zonaA)+'–'+n(r.zonaB)+' · '+r.sentuhan+' sentuhan · entry '+n(r.entry)+' · SL '+n(r.sl)+' · TP '+n(r.tp)+' · RR 1 : '+n(r.rrRencana)
        +(r.buktiJebol?'<br>Jebolan terbukti: candle tertutup '+n(r.buktiJebol.c)+' melewati '+n(r.buktiJebol.level)+' (buffer '+n(r.buktiJebol.buffer,3)+' = maks(0,1×ATR, spread efektif)); sumbu saja tidak pernah dihitung jebolan.':'')
        +'<br>ATR14 '+n(r.atr)+' · RSI14 '+n(r.rsi,1)+' · spread saat rencana '+n(r.spreadSaatRencana,3)+' · '+esc(r.sesi)+' · dibuat '+waktuWib(r.dibuatAt)+' · kedaluwarsa '+waktuWib(r.kedaluwarsaAt)+(r.warisan?' · rencana warisan sebelum multi-rencana (memang retest)':'')+(r.beritaDekat?'<br>Berita dekat: '+esc(r.beritaNama):'')
@@ -2063,7 +2260,8 @@ function render(){
   +kotak('Nyaris TP lalu kalah',dg.nyarisTp+' / '+dg.kalahAtauWaktu,dg.persenNyarisTp==null?'belum ada posisi kalah/waktu':n(dg.persenNyarisTp,1)+'% mencapai ≥80% jarak TP')
   +kotak('Rata-rata MFE',tanda(dg.rataMfeR,3)+'R','gerak menguntungkan terjauh per posisi')
   +kotak('Rata-rata MAE',n(dg.rataMaeR,3)+'R','gerak melawan terjauh per posisi')
-  +'</div><p class="kecil2">'+esc(dg.catatan)+'</p>');
+  +'</div><p class="kecil2">'+esc(dg.catatan)+'</p>'
+  +isiKesimpulanFloating(d));
  var blokPelajaran=kartuLipat('pelajaran',d.pelajaran.length+' catatan',false)('Pelajaran otomatis','<ul>'+d.pelajaran.map(function(p){return '<li>'+esc(p)+'</li>';}).join('')+'</ul>');
  function potret(judul,p){return p?'<div class="baris"><div><b>'+esc(judul)+'</b><small>'+esc(p.kapan)+' · '+esc(p.tf)+' '+esc(p.sisi)+' · zona '+esc(p.jenisZona)+' '+p.sentuhan+' sentuhan · kena '+esc(p.sebabTutup)+' · entry '+n(p.entry)+' → '+n(p.hargaKeluar)+'</small></div><b class="'+warna(p.pnl)+'">'+tanda(p.r,3)+'R<br><small>'+u(p.pnl,4)+'</small></b></div>':'';}
  var perjalanan='<p>Mulai <b>'+esc(d.putaran.mulaiWib)+'</b> · sudah berjalan <b>'+lama(d.putaran.sudahBerjalanMs)+'</b> · '+d.entryTotal+' entry (M1 '+d.entryPerJalur.M1+', M5 '+d.entryPerJalur.M5+') · modal $10 → ekuitas '+u(d.ekuitas)+' → target $20 (sisa '+u(d.sisaKeTarget)+').</p>';
@@ -2098,7 +2296,7 @@ function render(){
   +'<li>Cepat secepat data nyata: evaluasi candle tiap 2 detik, TP/SL dipantau tick tiap 250 ms di sisi keluar nyata, gap apa adanya. Entry tetap hanya candle pemicu <b>tertutup</b> di tick hidup ≤30 detik — long bayar ASK efektif, short jual BID efektif. Candle sumber sendiri ber-cache belasan detik di server, jadi pemicu ketahuan sesudah candle tutup + jeda sumber itu; tidak dikarang lebih cepat.</li>'
   +'<li>Harga tengah tick biquote, spread efektif maks(mentah, lantai $0,35 bukti satu tangkapan New York) — bukan feed PrimeXBT, spread sungguhan berubah per sesi/berita. Swap/bunga inap tidak dimodelkan (M1 maks 60 menit, M5 maks 4 jam).</li>'
   +'<li>Berita USD berdampak tinggi menahan entry 30 menit sebelum / 15 menit sesudah. Spread efektif &gt;0,15×ATR dilewati (lantai $0,35 butuh ATR ≥2,33). Tidak ada buku order XAU dari sumber kita.</li>'
-  +'<li>Pagar: maks '+(d.maksPosisiTerbuka||6)+' posisi jalan total (bukan janji tercapai) · berlawanan arah ditahan · zona sama tidak dibuka dua kali · risiko baru + terbuka ≤ sisa jatah rugi harian · margin bebas wajib cukup · stop-out 0% · rugi harian 20% berhenti sisa hari · 4 SL beruntun jeda 2 jam · ekuitas ≤$0,50 modal habis · ≥$20 target tercapai. Putaran lama dibekukan utuh di arsip. Tidak ada klaim profit atau jaminan.</li></ul>'
+  +'<li>Pagar: maks '+(d.maksPosisiTerbuka||6)+' posisi jalan total (bukan janji tercapai) · tambahan searah hanya zona baru + pemicu baru (minus tidak dibaca gerbang) · maks 1 lawan-pendek TP maks 1,5×ATR + pembatal · zona searah sama tidak dibuka dua kali · risiko baru + terbuka ≤ sisa jatah rugi harian · margin bebas wajib cukup · stop-out 0% · rugi harian 20% berhenti sisa hari · 4 SL beruntun jeda 2 jam · ekuitas ≤$0,50 modal habis · ≥$20 target tercapai. Putaran lama dibekukan utuh di arsip. Tidak ada klaim profit atau jaminan.</li></ul>'
   +'<p><b>'+esc(d.disclaimer)+'</b></p>');
  var blokHarian=kartuLipat('harian',(d.laporanHarian||[]).length+' hari',false)('Laporan harian (WIB)', tabelHarian(d));
  var blokGrafik='<section class="kartu sebaris"><div class="grafik-kepala"><h2>Grafik XAU · zona, TP &amp; SL bot</h2>'
@@ -2244,7 +2442,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
   return {
     tangani,
     _uji: {
-      hitungAnalisis, statistik: ringkasPosisi, potongan, diagnostik, pelajaran,
+      hitungAnalisis, statistik: ringkasPosisi, potongan, diagnostik, kesimpulanFloating, pelajaran,
       sesiWib, ukuranPosisi, beritaMenghadang, derauSumbu, rencanaDari, laporan,
       evaluasi, pantauTick, periksaAkhir, pagarAktif, mulaiPutaranBaru,
       keadaan: () => state,
@@ -2258,7 +2456,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
       lupakanKalender: () => { kalenderCache = { at: 0, events: null, galat: '' }; },
       spreadEfektif, pnlHarga, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan,
       keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
-      tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA }, migrasiBilaSiap, sebabDitahan, zonaSama,
+      tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR }, migrasiBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
     },
   };
 }
