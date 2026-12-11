@@ -824,6 +824,32 @@ box-shadow:0 0 0 2px rgba(9,11,20,.9),0 0 0 3.5px var(--c)}
 .draw-colors{margin-left:0}
 .draw-hint{flex-basis:100%}
 }
+/* RAK 06b — ANALISIS AI GRAFIK (lapisan otomatis terpisah) */
+.draw-bar button.ai-btn{border-color:rgba(232,210,158,.65);background:linear-gradient(135deg,rgba(201,169,106,.24),rgba(91,140,255,.14));color:#f3ead2}
+.draw-bar button.ai-btn.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#171106}
+.ai-panel{margin-top:8px;border:1px solid rgba(232,210,158,.38);border-radius:16px;padding:12px;
+background:linear-gradient(160deg,rgba(28,26,38,.94),rgba(8,10,19,.94));box-shadow:0 14px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,248,225,.12)}
+.ai-panel[hidden]{display:none}
+.side .ai-panel{margin-top:0}
+.side .ai-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ai-head{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.ai-head h3{margin:0;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#e8d29e;flex:1 1 180px}
+.ai-head small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;letter-spacing:0;text-transform:none;font-weight:600}
+.ai-actions{display:flex;gap:6px;flex-wrap:wrap}
+.ai-actions button{min-height:38px;padding:0 11px;border-radius:10px;border:1px solid rgba(201,169,106,.35);background:rgba(255,255,255,.05);color:var(--text);font-size:11.5px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.ai-actions button.danger{color:#f2a19d;border-color:rgba(224,99,95,.45)}
+.ai-verdict{margin:10px 0;padding:10px 11px;border-left:3px solid var(--gold);background:rgba(201,169,106,.08);border-radius:0 11px 11px 0;font-size:12.5px;line-height:1.55}
+.ai-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ai-cell{border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:8px;background:rgba(0,0,0,.22);min-width:0}
+.ai-cell span{display:block;font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:900}
+.ai-cell b{display:block;margin-top:3px;font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.ai-cell small{display:block;margin-top:2px;color:var(--muted);font-size:10px;line-height:1.35}
+.ai-cell.tp b{color:#2fd68f}.ai-cell.sl b{color:#ff7b73}.ai-cell.rr b{color:#e8d29e;font-size:16px}
+.ai-basis{margin-top:9px;font-size:11.5px;line-height:1.6;color:var(--muted)}
+.ai-basis b{color:var(--text)}
+.ai-basis div+div{margin-top:3px}
+.ai-warn{margin-top:9px;font-size:10.5px;line-height:1.45;color:#cbbd97}
+@media(max-width:640px){.ai-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-panel{padding:10px}.ai-actions{width:100%}.ai-actions button{flex:1}}
 /* RAK 08 — BERITA/KALENDER/WASPADA HALAMAN */
 
 /* ===== Berita & wawasan pasar kompleks (11 Des 2026) ===== */
@@ -1157,6 +1183,7 @@ font-size:14px;font-weight:900;line-height:1;box-shadow:0 5px 14px rgba(201,169,
           <div class="draw-bar" id="drawBar">
             <div class="draw-row">
               <button type="button" id="drawToggle" class="draw-toggle" aria-expanded="false" aria-pressed="false"><span class="draw-glyph">✎</span> Gambar</button>
+              <button type="button" id="aiChartBtn" class="ai-btn" aria-pressed="false" title="Gambar zona, breakout, TP dan SL otomatis dari candle nyata"><span class="draw-glyph">✦</span> Analisis AI</button>
               <span class="draw-count" id="drawCount"></span>
               <span class="draw-hint" id="drawHint">Tren, Fibonacci, kotak, panah, ray — semua bisa digeser, tersimpan di HP ini.</span>
             </div>
@@ -1212,6 +1239,9 @@ font-size:14px;font-weight:900;line-height:1;box-shadow:0 5px 14px rgba(201,169,
           </div>
         </div>
       </div>
+
+      <!-- Analisis AI grafik: tulisan di panel kanan dekat globe sesi, tidak menimpa candle; di HP tepat sesudah panel globe -->
+      <section class="card ai-panel" id="aiChartPanel" hidden aria-live="polite"></section>
 
       <div class="grid" data-menu-panel="pasar">
         <div class="stat"><div class="k">EMA9</div><div class="v" id="ema9">—</div></div>
@@ -1955,6 +1985,7 @@ function drawChart() {
   var hi = -Infinity, lo = Infinity, i;
   for (i = 0; i < view.length; i++) { hi = Math.max(hi, view[i].h); lo = Math.min(lo, view[i].l); }
   if (chartSym === 'XAU') zones.forEach(function (z) { hi = Math.max(hi, z.price); lo = Math.min(lo, z.price); });
+  if (window.__aiChartPrices) window.__aiChartPrices().forEach(function (v) { if (isFinite(v)) { hi = Math.max(hi, v); lo = Math.min(lo, v); } });
   if (hi === lo) { hi += 1; lo -= 1; }
   var pad = (hi - lo) * 0.08; hi += pad; lo -= pad;
   var plotW = w - 64, plotH = h - 24;
@@ -2013,6 +2044,7 @@ function drawChart() {
       ctx.fillText(cfg[0] + ' ' + fmtSym(cfg[1]), 12, sy - 4);
     });
   }
+  if (window.__drawAiAnalysis) window.__drawAiAnalysis(ctx, window.__chartGeom);
   if (window.__drawUserDrawings) window.__drawUserDrawings(ctx, window.__chartGeom);
   drawCrosshair(ctx, X, Y, view, startIdx, plotW, plotH, w, h);
 }
@@ -2881,6 +2913,218 @@ chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window._
   drawChart();
 })();
 
+
+/* RAK 06b — ANALISIS AI GRAFIK (zona/breakout/TP/SL otomatis, lapisan terpisah) */
+/* Sekali ketuk: peta level dihitung dari candle NYATA simbol+timeframe aktif
+   (swing 2-kiri-2-kanan pada 120 candle terakhir, EMA9/21, RSI14, ATR14).
+   Lapisan AI tidak pernah menyentuh simpanan gambar tangan; sembunyi/hapus
+   hanya menghapus lapisan ini. Ini peta level dan acuan risiko dari data,
+   BUKAN jaminan, bukan label siap entry, dan bukan perintah trading. */
+(function () {
+  var btn = document.getElementById('aiChartBtn');
+  var panel = document.getElementById('aiChartPanel');
+  if (!btn || !panel) return;
+  var A = null;          /* hasil analisis terakhir */
+  var tampil = false;
+  function kunciKini() { return chartSym + '|' + (typeof TF !== 'undefined' && TF ? TF : '1m'); }
+  function tfLabel() { return (typeof TF !== 'undefined' && TF ? TF : '1m').toUpperCase(); }
+  function jam(t) {
+    return new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
+  }
+  function sesiXau() {
+    var h = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', hour12: false });
+    var hidup = [];
+    if (h >= 6 && h < 15) hidup.push('Asia');
+    if (h >= 15 && h < 24) hidup.push('London');
+    if (h >= 20 || h < 5) hidup.push('New York');
+    return hidup.length ? hidup.join(' + ') : 'antar sesi';
+  }
+  function hitung() {
+    if (candles.length < 22) return { galat: 'Candle ' + tfLabel() + ' baru ' + candles.length + '/22. Analisis menunggu data asli cukup, tidak dikarang.' };
+    var atr = atr14();
+    if (atr == null || !(atr > 0)) return { galat: 'ATR14 belum bisa dihitung dari candle ini. Menunggu data asli.' };
+    var akhir = candles[candles.length - 1];
+    var hargaLive = chartPrice();
+    var price = hargaLive != null && isFinite(hargaLive) ? hargaLive : akhir.c;
+    var awal = Math.max(0, candles.length - 120);
+    var rentang = candles.slice(awal);
+    var highs = [], lows = [];
+    for (var i = Math.max(2, awal); i < candles.length - 2; i++) {
+      var c = candles[i];
+      if (c.h >= candles[i-1].h && c.h >= candles[i-2].h && c.h > candles[i+1].h && c.h > candles[i+2].h) highs.push({ p: c.h, t: c.t, i: i });
+      if (c.l <= candles[i-1].l && c.l <= candles[i-2].l && c.l < candles[i+1].l && c.l < candles[i+2].l) lows.push({ p: c.l, t: c.t, i: i });
+    }
+    var sup = lows.filter(function (x) { return x.p < price; }).sort(function (a,b) { return b.p-a.p; })[0] || null;
+    var res = highs.filter(function (x) { return x.p > price; }).sort(function (a,b) { return a.p-b.p; })[0] || null;
+    var lantaiC = rentang.reduce(function (a,c) { return c.l < a.l ? c : a; }, rentang[0]);
+    var atapC = rentang.reduce(function (a,c) { return c.h > a.h ? c : a; }, rentang[0]);
+    var e9s = emaSeries(9), e21s = emaSeries(21);
+    var e9 = e9s[e9s.length-1], e21 = e21s[e21s.length-1], rsi = rsi14();
+    var ma20 = candles.length >= 20 ? candles.slice(-20).reduce(function(a,c){return a+c.c;},0)/20 : null;
+    /* Struktur swing terakhir: puncak/lembah menaik atau menurun */
+    var h2 = highs.slice(-2), l2 = lows.slice(-2), struktur = 'campuran / sideways';
+    if (h2.length === 2 && l2.length === 2 && h2[1].p > h2[0].p && l2[1].p > l2[0].p) struktur = 'puncak dan lembah menaik';
+    else if (h2.length === 2 && l2.length === 2 && h2[1].p < h2[0].p && l2[1].p < l2[0].p) struktur = 'puncak dan lembah menurun';
+    var skor = 0;
+    if (e9 != null && e21 != null) skor += e9 > e21 ? 1 : -1;
+    if (e21 != null) skor += price > e21 ? 1 : -1;
+    if (struktur.indexOf('menaik') > -1) skor += 1;
+    if (struktur.indexOf('menurun') > -1) skor -= 1;
+    var naik = skor >= 0;
+    var sl, tp, dasarSL, dasarTP;
+    if (naik) {
+      if (sup && price - sup.p <= 2.5 * atr) { sl = Math.min(sup.p - 0.2*atr, price - 0.5*atr); dasarSL = 'di bawah support swing ' + fmtSym(sup.p) + ' (' + jam(sup.t) + ') dikurangi 0,2×ATR'; }
+      else { sl = price - 1.2*atr; dasarSL = (sup ? 'support swing terlalu jauh (' + fmt((price-sup.p)/atr,1) + '×ATR)' : 'tidak ada support swing di bawah harga') + ', jadi 1,2×ATR dari entry'; }
+      var risiko0 = price - sl;
+      if (res && res.p - price >= 0.5*atr) { tp = res.p; dasarTP = 'resisten swing terdekat ' + fmtSym(res.p) + ' (' + jam(res.t) + ')'; }
+      else { tp = price + 1.5*risiko0; dasarTP = (res ? 'resisten terlalu dekat untuk target' : 'tidak ada resisten swing di atas harga') + ', jadi 1,5× jarak risiko'; }
+    } else {
+      if (res && res.p - price <= 2.5 * atr) { sl = Math.max(res.p + 0.2*atr, price + 0.5*atr); dasarSL = 'di atas resisten swing ' + fmtSym(res.p) + ' (' + jam(res.t) + ') ditambah 0,2×ATR'; }
+      else { sl = price + 1.2*atr; dasarSL = (res ? 'resisten swing terlalu jauh (' + fmt((res.p-price)/atr,1) + '×ATR)' : 'tidak ada resisten swing di atas harga') + ', jadi 1,2×ATR dari entry'; }
+      var risiko1 = sl - price;
+      if (sup && price - sup.p >= 0.5*atr) { tp = sup.p; dasarTP = 'support swing terdekat ' + fmtSym(sup.p) + ' (' + jam(sup.t) + ')'; }
+      else { tp = price - 1.5*risiko1; dasarTP = (sup ? 'support terlalu dekat untuk target' : 'tidak ada support swing di bawah harga') + ', jadi 1,5× jarak risiko'; }
+    }
+    var risiko = Math.abs(price - sl), imbalan = Math.abs(tp - price);
+    return {
+      kunci: kunciKini(), sym: chartSym, tf: tfLabel(), dibuat: Date.now(),
+      sumber: SYM_CFG[chartSym].sumber, jumlah: rentang.length, price: price,
+      hargaDari: hargaLive != null && isFinite(hargaLive) ? 'harga live terminal' : 'tutup candle terakhir',
+      atr: atr, e9: e9, e21: e21, ma20: ma20, rsi: rsi, struktur: struktur, skor: skor, naik: naik,
+      sup: sup, res: res, lantai: lantaiC.l, lantaiT: lantaiC.t, atap: atapC.h, atapT: atapC.t,
+      entry: price, sl: sl, tp: tp, dasarSL: dasarSL, dasarTP: dasarTP,
+      risiko: risiko, imbalan: imbalan, rr: risiko > 0 ? imbalan / risiko : null,
+      breakoutAtas: res ? res.p + 0.1*atr : atapC.h + 0.1*atr,
+      breakoutBawah: sup ? sup.p - 0.1*atr : lantaiC.l - 0.1*atr,
+      zonaBawah: sup ? { a: sup.p - 0.15*atr, b: sup.p + 0.35*atr } : null,
+      zonaAtas: res ? { a: res.p - 0.35*atr, b: res.p + 0.15*atr } : null,
+      sesi: chartSym === 'XAU' ? sesiXau() : null,
+      candleTerakhir: akhir.t
+    };
+  }
+  function persen(jarak) { return A && A.entry ? fmt(jarak / A.entry * 100, 2) + '%' : '—'; }
+  function sel(label, nilai, kecil, cls) {
+    return '<div class="ai-cell ' + (cls || '') + '"><span>' + label + '</span><b>' + nilai + '</b>' + (kecil ? '<small>' + kecil + '</small>' : '') + '</div>';
+  }
+  function renderPanel() {
+    if (!A || !tampil) { panel.hidden = true; panel.innerHTML = ''; btn.classList.toggle('active', false); btn.setAttribute('aria-pressed','false'); return; }
+    btn.classList.toggle('active', true); btn.setAttribute('aria-pressed','true');
+    if (A.galat) {
+      panel.innerHTML = '<div class="ai-head"><h3>✦ Analisis AI<small>' + SYM_CFG[chartSym].nama + ' · ' + tfLabel() + '</small></h3>'
+        + '<div class="ai-actions"><button type="button" id="aiUlangGalat">↻ Coba lagi</button><button type="button" id="aiHapusGalat" class="danger">Hapus</button></div></div>'
+        + '<div class="ai-verdict">' + A.galat + '</div>';
+    } else {
+      var arah = A.naik ? 'struktur condong naik' : 'struktur condong turun';
+      var rsiCatatan = A.rsi == null ? '' : A.rsi >= 70 ? ' RSI sudah tinggi, ruang koreksi perlu diwaspadai.' : A.rsi <= 30 ? ' RSI sudah rendah, ruang pantulan perlu diwaspadai.' : '';
+      var rrCatatan = A.rr == null ? '' : A.rr < 1 ? ' RR di bawah 1:1 — target lebih dekat daripada risiko, peta ini lemah untuk dikejar.' : A.rr >= 1.5 ? ' RR sekurang-kurangnya 1,5:1 menurut level ini.' : ' RR sedang.';
+      panel.innerHTML =
+        '<div class="ai-head"><h3>✦ Analisis AI · ' + SYM_CFG[A.sym].nama + ' ' + A.tf
+        + '<small>' + A.sumber + ' · ' + A.jumlah + ' candle terakhir · dihitung ' + jam(A.dibuat) + (A.sesi ? ' · sesi ' + A.sesi : '') + '</small></h3>'
+        + '<div class="ai-actions"><button type="button" id="aiUlang">↻ Hitung ulang</button><button type="button" id="aiSembunyi">Sembunyikan</button><button type="button" id="aiHapus" class="danger">Hapus analisis</button></div></div>'
+        + '<div class="ai-verdict"><b>' + arah + '</b> — ' + A.struktur + ', harga ' + fmtSym(A.price) + ' terhadap EMA9 ' + fmtSym(A.e9) + ' dan EMA21 ' + fmtSym(A.e21) + '.' + rsiCatatan + rrCatatan + '</div>'
+        + '<div class="ai-grid">'
+        + sel('Entry acuan', fmtSym(A.entry), A.hargaDari)
+        + sel('TP acuan', fmtSym(A.tp), 'jarak ' + fmtSym(A.imbalan) + ' · ' + persen(A.imbalan) + ' · ' + fmt(A.imbalan/A.atr,2) + '×ATR', 'tp')
+        + sel('SL acuan', fmtSym(A.sl), 'jarak ' + fmtSym(A.risiko) + ' · ' + persen(A.risiko) + ' · ' + fmt(A.risiko/A.atr,2) + '×ATR', 'sl')
+        + sel('Rasio risiko RR', A.rr == null ? '—' : '1 : ' + fmt(A.rr,2), 'imbalan ' + fmtSym(A.imbalan) + ' ÷ risiko ' + fmtSym(A.risiko), 'rr')
+        + sel('Support', A.sup ? fmtSym(A.sup.p) : '—', A.sup ? 'swing ' + jam(A.sup.t) : 'tidak ada swing di bawah')
+        + sel('Resisten', A.res ? fmtSym(A.res.p) : '—', A.res ? 'swing ' + jam(A.res.t) : 'tidak ada swing di atas')
+        + sel('Lantai · Atap', fmtSym(A.lantai) + ' · ' + fmtSym(A.atap), 'rentang ' + fmtSym(A.atap-A.lantai) + ' dari ' + A.jumlah + ' candle')
+        + sel('ATR14 · RSI14', fmtSym(A.atr) + ' · ' + (A.rsi == null ? '—' : fmt(A.rsi,1)), 'volatilitas ' + fmt(A.atr/A.entry*100,2) + '% per candle ' + A.tf)
+        + '</div>'
+        + '<div class="ai-basis">'
+        + '<div><b>Dasar TP:</b> ' + A.dasarTP + '.</div>'
+        + '<div><b>Dasar SL:</b> ' + A.dasarSL + '. ATR14 = ' + fmtSym(A.atr) + '.</div>'
+        + '<div><b>Zona kotak:</b> ' + (A.zonaBawah ? 'permintaan ' + fmtSym(A.zonaBawah.a) + '–' + fmtSym(A.zonaBawah.b) + ' di sekitar support' : 'permintaan tidak digambar, tidak ada support swing')
+        + ' · ' + (A.zonaAtas ? 'penawaran ' + fmtSym(A.zonaAtas.a) + '–' + fmtSym(A.zonaAtas.b) + ' di sekitar resisten' : 'penawaran tidak digambar, tidak ada resisten swing') + '; tebal zona dari ATR.</div>'
+        + '<div><b>Skenario jebol atas:</b> tutup candle di atas ' + fmtSym(A.breakoutAtas) + ' (level atas + 0,1×ATR) membuka ruang ke atap/target berikutnya; gagal bertahan di atasnya berarti jebol belum terbukti.</div>'
+        + '<div><b>Skenario jebol bawah:</b> tutup candle di bawah ' + fmtSym(A.breakoutBawah) + ' (level bawah − 0,1×ATR) membuka ruang ke lantai; kembali ke atasnya berarti jebol belum terbukti.</div>'
+        + '<div><b>Mengapa MA/EMA:</b> MA20 ' + fmtSym(A.ma20) + ' · EMA9 ' + fmtSym(A.e9) + ' · EMA21 ' + fmtSym(A.e21) + '. Harga ' + (A.e21 != null && A.price > A.e21 ? 'di atas' : 'di bawah') + ' EMA21, artinya harga sekarang ' + (A.e21 != null && A.price > A.e21 ? 'lebih kuat daripada rata-rata gerak terakhir' : 'lebih lemah daripada rata-rata gerak terakhir') + '. EMA9 ' + (A.e9 != null && A.e21 != null && A.e9 > A.e21 ? 'di atas' : 'di bawah') + ' EMA21, artinya gerak pendek ' + (A.e9 != null && A.e21 != null && A.e9 > A.e21 ? 'sedang memimpin ke atas' : 'sedang tertinggal ke bawah') + '; selisihnya ' + (A.e9 != null && A.e21 != null ? fmtSym(Math.abs(A.e9-A.e21)) + ' (' + fmt(Math.abs(A.e9-A.e21)/A.atr,2) + '×ATR)' : '—') + '. Ini potret sekarang, bukan ramalan.</div>'
+        + '<div><b>Mengapa RSI:</b> RSI14 ' + (A.rsi == null ? 'belum cukup data' : fmt(A.rsi,1) + ' artinya momentum ' + (A.rsi >= 70 ? 'sangat kencang ke atas dan mulai jenuh, jadi mengejar harga berisiko kena koreksi' : A.rsi <= 30 ? 'sangat tertekan ke bawah dan mulai jenuh jual, jadi pantulan mungkin tetapi belum tentu' : A.rsi >= 55 ? 'condong naik, pembeli sedikit lebih aktif' : A.rsi <= 45 ? 'condong turun, penjual sedikit lebih aktif' : 'seimbang, belum ada pihak yang jelas memimpin')) + '.</div>'
+        + '<div><b>Kotak TP/SL:</b> kotak hijau adalah ruang entry ke TP, kotak merah ruang entry ke SL. Makin tinggi kotak merah dibanding hijau, makin besar risiko yang ditanggung untuk target itu.</div>'
+        + '</div>'
+        + '<div class="ai-warn">Peta level dari data, bukan jaminan dan bukan perintah entry. TP/SL hanya acuan risiko; spread, slippage, biaya, dan berita belum dipotong. Gambar tanganmu tidak disentuh lapisan ini.</div>';
+    }
+    panel.hidden = false;
+    var ulang = document.getElementById('aiUlang') || document.getElementById('aiUlangGalat'), sem = document.getElementById('aiSembunyi'), hap = document.getElementById('aiHapus') || document.getElementById('aiHapusGalat');
+    if (ulang) ulang.onclick = function () { A = hitung(); tampil = true; renderPanel(); drawChart(); };
+    if (sem) sem.onclick = function () { tampil = false; renderPanel(); drawChart(); };
+    if (hap) hap.onclick = function () { A = null; tampil = false; renderPanel(); drawChart(); };
+  }
+  btn.onclick = function () {
+    if (tampil && A && A.kunci === kunciKini()) { tampil = false; }
+    else { A = hitung(); tampil = true; }
+    renderPanel(); drawChart();
+  };
+  function sah() {
+    if (!A || A.galat || !tampil) return false;
+    if (A.kunci !== kunciKini()) { tampil = false; setTimeout(renderPanel, 0); return false; }
+    return true;
+  }
+  window.__aiChartPrices = function () {
+    if (!sah()) return [];
+    /* lantai/atap 120 candle TIDAK ikut skala: akan memampatkan candle tampil */
+    return [A.tp, A.sl, A.breakoutAtas, A.breakoutBawah];
+  };
+  window.__drawAiAnalysis = function (ctx, g) {
+    if (!g || !sah()) return;
+    function Y(p) { return 8 + (g.hi - p) / (g.hi - g.lo) * g.plotH; }
+    var x1 = 8, x2 = 8 + g.plotW;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(8, 8, g.plotW, g.plotH); ctx.clip();
+    function kotak(z, isi, tepi, label) {
+      if (!z) return;
+      var y1 = Y(z.b), y2 = Y(z.a);
+      ctx.fillStyle = isi; ctx.fillRect(x1, y1, x2-x1, Math.max(2, y2-y1));
+      ctx.strokeStyle = tepi; ctx.lineWidth = 1; ctx.setLineDash([]);
+      ctx.strokeRect(x1+.5, y1+.5, x2-x1-1, Math.max(2, y2-y1-1));
+      ctx.fillStyle = tepi; ctx.font = 'bold 9.5px system-ui'; ctx.textAlign = 'right';
+      ctx.fillText(label, x2-5, Math.max(17, Math.min(8+g.plotH-4, y1+11)));
+    }
+    /* Kotak TP/SL gaya TradingView: dari dekat candle terakhir ke kanan,
+       hijau entry->TP, merah entry->SL, tembus pandang di bawah garis. */
+    (function () {
+      var xTerakhir = 8 + Math.max(0, g.viewLen - 0.5) * (g.candleW / Math.max(g.viewLen,1));
+      var bx = Math.max(x1 + 30, Math.min(xTerakhir, x2 - 96));
+      function kotakRisiko(p, isi, tepi, label) {
+        var yE = Y(A.entry), yP = Y(p);
+        var atas = Math.min(yE,yP), tinggi = Math.max(3, Math.abs(yP-yE));
+        ctx.fillStyle = isi; ctx.fillRect(bx, atas, x2-bx, tinggi);
+        ctx.strokeStyle = tepi; ctx.lineWidth = 1.2; ctx.setLineDash([]);
+        ctx.strokeRect(bx+.5, atas+.5, x2-bx-1, tinggi-1);
+        ctx.fillStyle = tepi; ctx.font = 'bold 9.5px system-ui'; ctx.textAlign = 'left';
+        if (tinggi > 18) ctx.fillText(label, bx+6, atas+13);
+      }
+      kotakRisiko(A.tp, 'rgba(47,214,143,.18)', 'rgba(47,214,143,.9)', 'TP · RR 1:' + (A.rr == null ? '—' : fmt(A.rr,2)));
+      kotakRisiko(A.sl, 'rgba(255,80,80,.17)', 'rgba(255,107,107,.9)', 'SL · RISIKO');
+    })();
+    kotak(A.zonaBawah, 'rgba(47,214,143,.13)', 'rgba(47,214,143,.72)', 'ZONA PERMINTAAN AI');
+    kotak(A.zonaAtas, 'rgba(255,107,107,.12)', 'rgba(255,123,115,.72)', 'ZONA PENAWARAN AI');
+    function garis(p, col, label, putus, tebal, kanan) {
+      if (!isFinite(p)) return;
+      var y = Y(p); if (y < 6 || y > 10 + g.plotH) return;
+      ctx.strokeStyle = col; ctx.lineWidth = tebal || 1.3; ctx.setLineDash(putus || []);
+      ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.setLineDash([]);
+      var txt = label + ' ' + fmtSym(p);
+      ctx.font = 'bold 10px system-ui';
+      var w = ctx.measureText(txt).width + 12;
+      var x = kanan ? x2 - w - 4 : x1 + 4;
+      var ty = Math.max(9, Math.min(8+g.plotH-17, y-17));
+      ctx.fillStyle = 'rgba(7,9,17,.88)'; ctx.fillRect(x, ty, w, 16);
+      ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(x+.5, ty+.5, w-1, 15);
+      ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(txt, x+w/2, ty+11.5);
+    }
+    garis(A.atap, 'rgba(184,193,220,.78)', 'ATAP', [2,4], 1, false);
+    garis(A.lantai, 'rgba(184,193,220,.78)', 'LANTAI', [2,4], 1, false);
+    garis(A.breakoutAtas, '#e8d29e', 'BREAKOUT ↑', [8,5], 1.6, true);
+    garis(A.breakoutBawah, '#e8d29e', 'BREAKOUT ↓', [8,5], 1.6, true);
+    garis(A.entry, '#f3ead2', 'ENTRY ACUAN', [3,3], 1.2, false);
+    garis(A.tp, '#2fd68f', 'TP', [], 2, true);
+    garis(A.sl, '#ff6b6b', 'SL', [], 2, true);
+    ctx.restore();
+  };
+  window.__aiChartUji = { hitung: hitung, keadaan: function () { return { tampil: tampil, A: A }; } };
+})();
 
 /* RAK 05 — PEMILIH SIMBOL (popup koin, tombol di grafik) */
 /* ===== pemilih simbol grafik utama — popup di atas (11 Des 2026) =====

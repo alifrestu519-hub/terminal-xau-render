@@ -69,6 +69,18 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 - Jangan disentuh: titik disimpan waktu+harga, bukan piksel; mode mati grafik normal.
 - Uji: buat, geser badan, seret pegangan, muat ulang, zoom.
 - Perintah: "gambar", "garis", "Fibonacci", "coret".
+- **RAK 06b Analisis AI grafik** (11 Des 2026): tombol `aiChartBtn` di bilah gambar;
+  sekali ketuk menggambar lapisan otomatis terpisah dari candle nyata simbol+TF
+  aktif — kotak zona permintaan/penawaran, kotak TP hijau/SL merah tembus pandang,
+  breakout emas putus-putus, lantai/atap, entry acuan (`__drawAiAnalysis`,
+  `__aiChartPrices`). Tulisan analisis di `aiChartPanel` panel kanan dekat globe
+  sesi (HP tepat sesudah panel globe, tidak menimpa candle): RR, jarak
+  entry-TP/SL (harga+persen+×ATR), ATR/volatilitas, MA20/EMA9/21, RSI, swing,
+  rentang, sesi XAU, dasar tiap level dan alasan bahasa sederhana.
+  Sembunyikan/Hapus hanya lapisan AI, gambar tangan tidak disentuh; ganti
+  simbol/timeframe analisis lama otomatis sembunyi. Peta level, bukan jaminan
+  dan bukan perintah entry. Lantai/atap 120 candle sengaja tidak ikut skala
+  grafik agar candle tidak memampat.
 
 ### RAK 07 — Futures & EVAA
 - Fungsi: BTC/ETH/SOL/DOGE/HYPE OKX, EVAA Gate, panel Posisi Futures Ku (margin sama Gate), chart koin.
