@@ -1114,6 +1114,18 @@ font-size:14px;font-weight:900;line-height:1;box-shadow:0 5px 14px rgba(201,169,
 .sym-pop{width:calc(100vw - 16px)}
 }
 @media(prefers-reduced-motion:reduce){.chart-main .sym-btn{transition:none!important}.chart-main .sym-btn:active{transform:none}}
+
+/* RAK 04 — hitung mundur penutupan candle (kapsul di samping timeframe) */
+.chart-tf-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.candle-timer{display:inline-flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:999px;
+border:1px solid rgba(212,178,106,.45);background:linear-gradient(165deg,rgba(30,34,54,.92),rgba(6,8,15,.92));
+box-shadow:inset 0 1px 0 rgba(255,248,225,.12);white-space:nowrap}
+.candle-timer .ct-tf{color:#d8bc7e;font-size:10px;font-weight:900;letter-spacing:.14em}
+.candle-timer b{font-family:var(--mono,monospace);font-size:15px;font-weight:800;letter-spacing:.04em;color:#f3ead2;font-variant-numeric:tabular-nums;min-width:52px;text-align:center}
+.candle-timer small{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.candle-timer.ct-akhir{border-color:rgba(232,210,158,.9)}
+.candle-timer.ct-akhir b{color:#e8d29e}
+@media(max-width:640px){.chart-tf-wrap{justify-content:flex-start}.candle-timer{padding:6px 10px}.candle-timer b{font-size:14px}}
 </style>
 </head>
 <body>
@@ -1157,7 +1169,10 @@ font-size:14px;font-weight:900;line-height:1;box-shadow:0 5px 14px rgba(201,169,
     <section class="card chart-card">
       <div class="chart-head">
         <h2 id="chartTitle">Grafik candle <span class="gold">· EMA9 / EMA21</span></h2>
-        <div id="tfBtns"></div>
+        <div class="chart-tf-wrap">
+          <div id="tfBtns"></div>
+          <div class="candle-timer" id="candleTimer" title="Sisa waktu candle timeframe aktif sebelum tutup" aria-label="Hitung mundur penutupan candle"><span class="ct-tf" id="candleTimerTf">M1</span><b id="candleTimerVal">—</b><small>tutup</small></div>
+        </div>
       </div>
       <div class="chart-body">
         <nav class="toolbar" aria-label="Alat grafik">
@@ -2333,8 +2348,48 @@ function bqFetchJson(url) {
     .catch(function (e) { if (timer) clearTimeout(timer); throw e; });
 }
 var TF='1m';
-function loadTF(tf){TF=tf;window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});if(chartSym!=='XAU'){loadSymbolCandles();return;}bqFetchJson('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(d=>{if(chartSym!=='XAU'||TF!==tf)return;candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));drawChart();renderPlan(true);}).catch(()=>{/* biquote langsung gagal (jaringan HP/proxy): cadangan proxy server kita, candle yang sama */
-bqFetchJson('/api/xau/candles?tf='+tf).then(d=>{if(chartSym!=='XAU'||TF!==tf||!d.bars||!d.bars.length)return;candles=d.bars.map(b=>({t:b.t,o:b.o,h:b.h,l:b.l,c:b.c}));drawChart();renderPlan(true);}).catch(()=>{});});}
+
+/* RAK 04 — HITUNG MUNDUR PENUTUPAN CANDLE
+   Batas diambil dari waktu BUKA candle terakhir sumber aktif
+   (biquote/OKX/Gate) + lama timeframe, jadi D1 emas mengikuti
+   hari broker dan kripto mengikuti bursanya — bukan tebakan UTC.
+   Selagi candle timeframe/simbol baru belum tiba, dipakai batas
+   epoch sebagai sementara agar angka berganti seketika. Candle
+   sumber yang sudah lewat >1 timeframe penuh (pasar tutup/akhir
+   pekan) ditampilkan "—", bukan hitung mundur karangan. */
+var TF_MS = { '1m': 60000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '1d': 86400000 };
+var TF_NAMA = { '1m': 'M1', '5m': 'M5', '15m': 'M15', '30m': 'M30', '1h': 'H1', '1d': 'D1' };
+function candleSisaMs(now) {
+  var tf = (typeof TF !== 'undefined' && TF) ? TF : '1m';
+  var dur = TF_MS[tf]; if (!dur) return null;
+  now = now == null ? Date.now() : now;
+  var akhir = candles && candles.length ? candles[candles.length - 1] : null;
+  if (akhir && isFinite(akhir.t) && window.__candlesKey === chartSym + '|' + tf) {
+    if (now < akhir.t) return akhir.t + dur - now;
+    if (now - akhir.t >= 2 * dur) return null; /* sumber berhenti: pasar tutup/basi */
+    return akhir.t + Math.ceil((now - akhir.t + 1) / dur) * dur - now;
+  }
+  return dur - (now % dur);
+}
+function fmtCandleTimer(ms) {
+  if (ms == null || !isFinite(ms) || ms < 0) return '—';
+  var sec = Math.ceil(ms / 1000);
+  function pad(n) { return String(n).padStart(2, '0'); }
+  var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h > 0 ? pad(h) + ':' + pad(m) + ':' + pad(s) : pad(m) + ':' + pad(s);
+}
+function updateCandleTimer() {
+  var tf = (typeof TF !== 'undefined' && TF) ? TF : '1m';
+  var sisa = candleSisaMs();
+  setText('candleTimerTf', TF_NAMA[tf] || tf.toUpperCase());
+  setText('candleTimerVal', fmtCandleTimer(sisa));
+  setText('candleCountdown', sisa == null ? '—' : (TF_NAMA[tf] || tf) + ' ' + fmtCandleTimer(sisa));
+  var el = document.getElementById('candleTimer');
+  if (el) el.classList.toggle('ct-akhir', sisa != null && sisa <= 10000);
+}
+setInterval(updateCandleTimer, 250);
+function loadTF(tf){TF=tf;updateCandleTimer();window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});if(chartSym!=='XAU'){loadSymbolCandles();return;}bqFetchJson('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(d=>{if(chartSym!=='XAU'||TF!==tf)return;candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));window.__candlesKey='XAU|'+tf;updateCandleTimer();drawChart();renderPlan(true);}).catch(()=>{/* biquote langsung gagal (jaringan HP/proxy): cadangan proxy server kita, candle yang sama */
+bqFetchJson('/api/xau/candles?tf='+tf).then(d=>{if(chartSym!=='XAU'||TF!==tf||!d.bars||!d.bars.length)return;candles=d.bars.map(b=>({t:b.t,o:b.o,h:b.h,l:b.l,c:b.c}));window.__candlesKey='XAU|'+tf;updateCandleTimer();drawChart();renderPlan(true);}).catch(()=>{});});}
 ['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.dataset.tf=tf;b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
 loadTF('1m');
 
@@ -3411,6 +3466,7 @@ function loadSymbolCandles() {
     }).reverse();
     if (rows.length < 2) throw new Error('candle kosong');
     candles = rows;
+    window.__candlesKey = sym + '|' + tf; updateCandleTimer();
     if (chartQuote) symRenderQuote(); else { symUpdateIndikator(); drawChart(); }
   }).catch(function () {
     if (seq !== symSeq || chartSym !== sym) return;
@@ -3430,6 +3486,7 @@ function pilihSimbol(sym) {
   chartQuote = sym === 'XAU' ? null : (symQuotes[sym] || null);
   chartSR = null;
   candles = [];
+  window.__candlesKey = null; updateCandleTimer();
   window.__panX = 0; window.__panY = 0; window.__cross = null; window.__zoom = ZOOM_AWAL;
   prevBid = prevAsk = null;
   var cfg = SYM_CFG[sym];
@@ -3793,9 +3850,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     setSession('sessionAsia', 'sessionAsiaTime', sessionState('Asia/Tokyo', 9, 18));
     setSession('sessionLondon', 'sessionLondonTime', sessionState('Europe/London', 8, 17));
     setSession('sessionNy', 'sessionNyTime', sessionState('America/New_York', 8, 17));
-    var durations = { '1m': 60000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '1d': 86400000 };
-    var dur = durations[(typeof TF !== 'undefined' && TF) ? TF : '1m'];
-    setText('candleCountdown', dur ? fmtCountdown(dur - (Date.now() % dur)) : '—');
+    updateCandleTimer(); /* RAK 04: batas dari candle sumber, bukan UTC */
     var nn = window.__nextNews;
     if (nn && Date.parse(nn.time) > Date.now()) {
       setText('newsCountdown', fmtCountdown(Date.parse(nn.time) - Date.now()) + ' · ' + (nn.currency || '') + ' ' + (nn.name || ''));
