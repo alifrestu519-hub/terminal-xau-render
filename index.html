@@ -1323,7 +1323,17 @@ chartEl.addEventListener('pointercancel',endDrag);
 chartEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){window.__cross=null;drawChart();}});
 
 
-bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').then(a=>{var now=Date.now();window.__nextNews=(a||[]).filter(e=>Date.parse(e.time)>now).sort((x,y)=>Date.parse(x.time)-Date.parse(y.time))[0]||null;var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+e.currency+' · '+e.importance+'</span><b>'+e.name+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
+/* Escape kecil lokal skrip 1: nama/mata uang/kepentingan berita datang dari
+   API luar (biquote) dan disisipkan ke innerHTML — tanpa escape, satu nilai
+   berisi markup bisa mengeksekusi skrip di halaman (DOM XSS, OWASP: jangan
+   pakai innerHTML dengan data tak tepercaya). Pola sama seperti escHtml di
+   skrip 2; didefinisikan di sini karena skrip 1 jalan duluan. */
+function escNews(x) {
+  return String(x == null ? '' : x).replace(/[&<>"']/g, function (ch) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+  });
+}
+bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium').then(a=>{var now=Date.now();window.__nextNews=(a||[]).filter(e=>Date.parse(e.time)>now).sort((x,y)=>Date.parse(x.time)-Date.parse(y.time))[0]||null;var rows=a.filter(e=>Date.parse(e.time)>now-3600000).slice(0,8).map(e=>'<div class="row"><span>'+new Date(e.time).toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})+' WIB · '+escNews(e.currency)+' · '+escNews(e.importance)+'</span><b>'+escNews(e.name)+'</b></div>').join('');document.getElementById('news').innerHTML=rows||'Tidak ada berita dekat.';}).catch(()=>document.getElementById('news').textContent='Berita gagal dimuat.');
 
 /* ===== menu panel, matriks, sesi, hitung mundur, kalkulator risiko ===== */
 (function () {
