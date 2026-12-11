@@ -446,7 +446,15 @@ function recordAuthFailure(ip, now) {
 // 2 atribut style — sengaja TIDAK diizinkan agar laporan menunjukkan
 // seberapa besar pekerjaan migrasi nonce nanti), fetch biquote + OKX
 // langsung (cadangan), dan WebSocket OKX. Bila laporan sepi seminggu,
-// naikkan ke Content-Security-Policy yang menegakkan. HSTS masih ditunda.
+// naikkan ke Content-Security-Policy yang menegakkan.
+// HSTS bertahap (11 Des 2026, OWASP/MDN): browser yang pernah menerima
+// header ini lewat HTTPS menolak membuka host yang sama lewat HTTP polos
+// selama max-age, menutup serangan penurunan HTTPS->HTTP di jaringan umum.
+// Mulai 1 minggu TANPA includeSubDomains/preload (preload nyaris permanen
+// dan domain *.up.railway.app bukan milik kita); naikkan bertahap bila
+// seminggu bersih. Hanya dikirim bila edge menyatakan skema https —
+// Railway menimpa X-Forwarded-Proto dengan 'https' untuk trafik publik,
+// dan browser memang mengabaikan HSTS yang datang lewat HTTP polos.
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "script-src 'self'",
@@ -459,7 +467,9 @@ const CSP_REPORT_ONLY = [
   "frame-ancestors 'self'",
   'report-uri /api/csp-report',
 ].join('; ');
-function setSecurityHeaders(res) {
+function setSecurityHeaders(req, res) {
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (proto === 'https') res.setHeader('Strict-Transport-Security', 'max-age=604800');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -468,7 +478,7 @@ function setSecurityHeaders(res) {
 }
 
 const server = http.createServer((req, res) => {
-  setSecurityHeaders(res);
+  setSecurityHeaders(req, res);
   if (TERMINAL_PASSWORD) {
     const ip = clientIp(req);
     const retryAfter = authBlockedSeconds(ip, Date.now());
