@@ -1015,13 +1015,749 @@ async function tekKoinEvaa() {
   };
 }
 
+
+/* RAK 27b — TEKANAN PASAR MULTI-BURSA (server, 11 Des 2026 malam)
+   /api/tekanan tiap koin BTC/ETH/SOL/DOGE/HYPE ditambah bursa[]
+   (OKX + Bitget + Hyperliquid + Deribit untuk BTC/ETH/SOL +
+   Binance/Bybit ber-probe) dan gabungan; field lama RAK 27
+   (hargaAcuan/funding/openInterest/longShort/tembok OKX) tidak
+   berubah bentuk sama sekali — baris OKX di bursa[] diturunkan
+   dari field lama itu, bukan tarikan kedua. EVAA tetap Gate saja:
+   bursa=[Gate], gabungan=null, karena tidak ada bursa kedua yang
+   kami verifikasi untuk EVAA dan gabungan satu bursa itu dusta.
+
+   Bukti uji nyata 11 Des 2026 ±21.09 WIB dari VM: Bitget,
+   Hyperliquid, Deribit HIDUP penuh; Binance fapi.binance.com
+   HTTP 451 dan Bybit api.bybit.com HTTP 403 (keduanya penolakan
+   wilayah). Keduanya TIDAK dikelilingi — tanpa cermin, proxy,
+   atau header lokasi. Jalurnya modul ber-probe jujur: satu
+   panggilan resmi BTC, hasilnya di-cache maks 1x/jam; 451/403 =
+   baris mati beralasan 'tidak tersedia dari server ini (HTTP …
+   wilayah)' dengan angka null (bukan nol), tanpa retry agresif.
+   Bila suatu hari probe-nya 200 (mis. server produksi berada di
+   wilayah lain), bursanya menyala sungguhan dari endpoint resmi
+   di bawah dan simbol yang tidak ada jadi status tidak-ada.
+   dYdX ikut diuji dan hidup, tetapi SENGAJA tidak dimasukkan:
+   open interest-nya hanya 0,005–2,4% Hyperliquid dengan spread
+   7–42 bp — menambahnya hanya menambah derau, bukan cerita.
+
+   Aturan gabungan jujur (angka gabungan tidak pernah lebih
+   pintar dari cakupannya, dan cakupannya selalu ikut dikirim):
+   - Open interest dijumlah hanya bursa yang OI seketikanya ada
+     (OKX+Bitget+Hyperliquid, +Binance/Bybit bila hidup).
+     Deribit OI resminya berjeda 8 jam: tampil per bursa
+     ber-jedaJam 8, DI LUAR jumlah, disebut di oiCatatan.
+   - Funding gabungan rata-rata TERTIMBANG OI USD, semua rate
+     dinormalisasi ke 8 jam dulu (rate8j = rate×8/intervalJam —
+     Hyperliquid per jam, HYPE Bitget 4 jam, sisanya kebanyakan
+     8 jam; interval selalu dibaca dari bursa, tidak ditebak).
+     Hanya bursa OI seketika yang punya funding+OI. Deribit di
+     luar: funding kontinu ber-damper ±0,025% dan OI-nya basi,
+     jadi menimbangnya akan mencampur dua makhluk berbeda.
+   - Long/short TIDAK dicampur sama sekali: populasi akun tiap
+     bursa berbeda dan jumlah akunnya tidak diterbitkan, jadi
+     rata-ratanya tidak punya arti. Frontend menampilkannya per
+     bursa.
+   - Tembok ±2% dijumlah bid/ask bursa yang bukunya ada, termasuk
+     Deribit (buku ordernya seketika, yang berjeda hanya OI-nya);
+     bila ada pita terpotong, totalnya berlabel batas bawah.
+   - Bursa mati/tidak-ada angkanya null, tidak pernah nol, dan
+     tidak ikut jumlah mana pun.
+
+   Batas laju resmi vs beban kita: Bitget pasar 20/dtk/IP dan
+   6.000/menit, tetapi rasio akun hanya 1/dtk/IP — karena itu
+   long/short Bitget SATU loader bersama kelima koin berurutan
+   berjeda ≥1,1 dtk, cache 240 dtk; ticker/buku 15 dtk, funding
+   60 dtk. Hyperliquid 1.200 bobot/menit/IP: metaAndAssetCtxs
+   bobot 20 per 15 dtk + buku l2Book bobot 2×5 per 15 dtk =
+   ±120 bobot/menit paling rapat. Deribit publik berbagi
+   ≤1/detik: SEMUA panggilan Deribit lewat satu antrean berjeda
+   ≥1,1 dtk di helper-nya, buku 5 instrumen satu loader bersama
+   berurutan (cache 30 dtk), ringkasan 3 panggilan (cache 60).
+   Binance bobot 2.400/menit dan Bybit pasar publik — TTL kita
+   (15/60/120 dtk) jauh di bawahnya, dan itu pun hanya bila
+   probe sejam sekali bilang hidup. Semua tetap lewat tekAmbil
+   (cache bersama + single-flight + mundur saat gagal) dan
+   gerbang 4 panggilan yang sama: loader bersama berurutan
+   memegang satu slot selama ia berjalan dan tidak pernah
+   memanggil tekAmbil di dalamnya, jadi tidak ada kunci mati.
+   Gerbang sengaja tetap 4 — muat pertama dingin boleh lambat
+   (latensi VM terukur 1,5–3,5 dtk/panggilan), tetapi tiap
+   panggilan ber-deadline keras 15 dtk dan cache membuat
+   panggilan berikutnya cepat; menaikkan gerbang hanya
+   mengulang pelajaran RAK 09 (15 panggilan serentak timeout).
+
+   Jebakan yang sudah dibayar di muka: angka Bitget/Hyperliquid
+   datang sebagai string; funding Hyperliquid PER JAM (bukan
+   8 jam — salah baca di sini = funding gabungan meleset 8x);
+   interval funding Bitget HYPE 4 jam, lain 8, dibaca dari
+   fundingRateInterval; long/short Bitget DOGE HTTP 400 kode
+   40054 (tidak diterbitkan, bukan galat kami); buku Bitget
+   merge-depth dan Hyperliquid nSigFigs adalah ember
+   teragregasi, bukan level tick — catatannya wajib ikut;
+   Deribit inverse satuan USD (OI dan amount buku), linear
+   USDC satuan koin; Bybit wajib singleOpenInterest karena
+   openInterest biasa dua sisi (2x) sejak Jun 2026; DOGE/HYPE
+   Deribit volumenya kecil dan sengaja tidak dibuatkan baris. */
+const TEK_KOIN_MULTI = ['BTC', 'ETH', 'SOL', 'DOGE', 'HYPE'];
+const TEK_TTL_MULTI = { ticker: 15000, buku: 15000, funding: 60000, longShort: 120000, lsBitget: 240000, deribitRingkasan: 60000, deribitBuku: 30000, probe: 3600e3, fundingInfoBinance: 6 * 3600e3 };
+const tekTidur = (ms) => new Promise((r) => setTimeout(r, ms));
+/* Rasio akun datang kadang pecahan 0..1, kadang persen — samakan. */
+const tekPersen = (x) => (x == null ? null : tekBulat(Math.abs(x) <= 1 ? x * 100 : x, 3));
+function tekGalatSingkat(err) {
+  const mentah = String(err && err.message || err).slice(0, 200);
+  return /429/.test(mentah) ? 'dibatasi laju bursa'
+    : /timeout|timed out/i.test(mentah) ? 'bursa tidak menjawab tepat waktu'
+    : /HTTP (\d{3})/.test(mentah) ? 'bursa membalas HTTP ' + mentah.match(/HTTP (\d{3})/)[1]
+    : /kosong|tidak ada|rusak/.test(mentah) ? mentah.slice(0, 120)
+    : 'sumber tersendat';
+}
+
+/* Helper HTTPS tetap per host, pola okxGetJson/gateGetJson:
+   host dari daftar putih di kode (tidak pernah dari pengguna),
+   batas ukuran 2MB, deadline keras 15 dtk (timeout soket tidak
+   selalu menyala selagi sambungan belum terbentuk; 15 bukan 8
+   karena satu panggilan Deribit nyata dari VM terukur 8,0 dtk
+   dan terowongan proxy yang berebut 4 slot terbukti putus di
+   batas soket 6 dtk — di produksi tanpa proxy ini longgar,
+   tetapi tetap terbatas). Bentuk
+   mentah mengembalikan status apa adanya karena probe wilayah
+   (451/403), DOGE Bitget (400/40054), dan simbol tidak ada
+   (400) justru harus dibaca, bukan dilempar jadi galat umum. */
+function tekHttpsMentah(hostname, label, pathname, isiJson) {
+  return new Promise((resolve, reject) => {
+    const isi = isiJson ? JSON.stringify(isiJson) : null;
+    const req = https.request({
+      hostname, path: pathname, method: isi ? 'POST' : 'GET',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Terminal XAU)', Accept: 'application/json',
+        ...(isi ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(isi) } : {}),
+      },
+      timeout: 12000,
+    }, (up) => {
+      let body = '';
+      up.setEncoding('utf8');
+      up.on('data', (chunk) => { body += chunk; if (body.length > 2_000_000) req.destroy(new Error('respons terlalu besar')); });
+      up.on('end', () => {
+        let json = null;
+        try { json = JSON.parse(body); } catch (_) { json = null; }
+        resolve({ status: up.statusCode, json });
+      });
+    });
+    const deadline = setTimeout(() => req.destroy(new Error(label + ' timeout')), 15000);
+    req.on('close', () => clearTimeout(deadline));
+    req.on('timeout', () => req.destroy(new Error(label + ' timeout')));
+    req.on('error', reject);
+    if (isi) req.write(isi);
+    req.end();
+  });
+}
+async function tekHttpsJson(hostname, label, pathname, isiJson) {
+  const r = await tekHttpsMentah(hostname, label, pathname, isiJson);
+  if (r.status !== 200) throw new Error(label + ' HTTP ' + r.status);
+  if (r.json == null) throw new Error(label + ' JSON rusak');
+  return r.json;
+}
+const bitgetMentah = (p) => tekHttpsMentah('api.bitget.com', 'Bitget', p);
+const bitgetGetJson = (p) => tekHttpsJson('api.bitget.com', 'Bitget', p);
+const hlPostJson = (isi) => tekHttpsJson('api.hyperliquid.xyz', 'Hyperliquid', '/info', isi);
+const binanceMentah = (p) => tekHttpsMentah('fapi.binance.com', 'Binance', p);
+const binanceGetJson = (p) => tekHttpsJson('fapi.binance.com', 'Binance', p);
+const bybitMentah = (p) => tekHttpsMentah('api.bybit.com', 'Bybit', p);
+const bybitGetJson = (p) => tekHttpsJson('api.bybit.com', 'Bybit', p);
+/* Deribit ≤1/detik berbagi: satu antrean untuk semua panggilan,
+   jarak antar-mulai ≥1,1 dtk dijaga di sini supaya ringkasan dan
+   buku yang berjalan bersamaan pun tidak bisa melanggarnya. */
+let tekAntreDeribit = Promise.resolve();
+function deribitGetJson(pathname) {
+  const job = tekAntreDeribit.then(async () => {
+    const mulai = Date.now();
+    try { return await tekHttpsJson('www.deribit.com', 'Deribit', pathname); }
+    finally { const sisa = 1100 - (Date.now() - mulai); if (sisa > 0) await tekTidur(sisa); }
+  });
+  tekAntreDeribit = job.catch(() => {});
+  return job;
+}
+
+/* --- Potongan baris bursa yang sama untuk semua bursa --- */
+function tekMarkBursa(harga, hasil) {
+  return harga > 0 && hasil ? { harga, fetchedAt: hasil.fetchedAt, stale: Boolean(hasil.stale) } : null;
+}
+function tekFundingBursa(rate, intervalJam, waktuBayarBerikutnya, hasil, catatan) {
+  if (rate == null || !hasil) return null;
+  return {
+    rate, intervalJam: intervalJam || null,
+    rate8j: intervalJam > 0 ? tekBulat(rate * 8 / intervalJam, 12) : null,
+    waktuBayarBerikutnya: waktuBayarBerikutnya || null,
+    fetchedAt: hasil.fetchedAt, stale: Boolean(hasil.stale),
+    ...(catatan ? { catatan } : {}),
+  };
+}
+function tekTembokBursa(buku, hasil, catatan) {
+  if (!buku || !hasil) return null;
+  return {
+    totalBidUsd: buku.totalBidUsd, totalAskUsd: buku.totalAskUsd,
+    ketidakseimbanganPct: buku.ketidakseimbanganPct,
+    pitaPct: buku.kedalaman.pitaPct,
+    pitaTerpotongBid: buku.kedalaman.pitaTerpotongBid,
+    pitaTerpotongAsk: buku.kedalaman.pitaTerpotongAsk,
+    fetchedAt: hasil.fetchedAt, stale: Boolean(hasil.stale), catatan,
+  };
+}
+/* Urutan level tidak dijamin sama di semua bursa (ask Bybit
+   misalnya) — tekRingkasBuku menuntut terbaik dulu. */
+function tekRingkasBukuUrut(bids, asks, waktuBursa) {
+  return tekRingkasBuku(
+    bids.filter((l) => l.harga > 0).sort((a, b) => b.harga - a.harga),
+    asks.filter((l) => l.harga > 0).sort((a, b) => a.harga - b.harga),
+    waktuBursa);
+}
+const TEK_LABEL_BAGIAN = { mark: 'mark price', funding: 'funding', openInterest: 'open interest', longShort: 'long/short', tembok: 'tembok order' };
+/* Status dari bagian yang DIHARAPKAN ada di bursa itu: long/short
+   yang memang tidak diterbitkan (Hyperliquid, Deribit, DOGE
+   Bitget) tidak membuat barisnya 'sebagian'. Mati = tidak satu
+   pun angka inti ada; alasannya dari galat nyata, bukan karangan. */
+function tekSelesaikanBursa(baris, diharapkan, galat) {
+  const inti = ['mark', 'funding', 'openInterest', 'tembok'];
+  const kurang = diharapkan.filter((k) => baris[k] == null);
+  let status; let alasan = null;
+  if (inti.every((k) => baris[k] == null)) {
+    status = 'mati';
+    alasan = [...new Set(Object.values(galat || {}).filter(Boolean))].join('; ') || 'bursa tidak menjawab';
+  } else if (kurang.length) {
+    status = 'sebagian';
+    alasan = 'belum terambil: ' + kurang.map((k) => TEK_LABEL_BAGIAN[k] + (galat && galat[k] ? ' (' + galat[k] + ')' : '')).join(', ');
+  } else status = 'hidup';
+  return {
+    id: baris.id, nama: baris.nama, status, alasan, kontrak: baris.kontrak || null,
+    mark: baris.mark || null, funding: baris.funding || null,
+    openInterest: baris.openInterest || null, longShort: baris.longShort || null,
+    ...(baris.longShortCatatan ? { longShortCatatan: baris.longShortCatatan } : {}),
+    tembok: baris.tembok || null,
+  };
+}
+function tekBarisMati(id, nama, status, alasan, kontrak) {
+  return { id, nama, status, alasan, kontrak: kontrak || null, mark: null, funding: null, openInterest: null, longShort: null, tembok: null };
+}
+/* Baris OKX/Gate diturunkan dari field lama RAK 27 koin itu —
+   satu tarikan, dua tampilan, tidak mungkin berselisih. Mark
+   hanya bila hargaAcuan memang mark price; tengah buku cadangan
+   tidak menyamar jadi mark di sini juga. */
+function tekBursaDariLama(k, id, nama, catatanTembok) {
+  const g = k.galat || {};
+  const acuan = k.hargaAcuan && /^mark price/.test(k.hargaAcuan.label) ? k.hargaAcuan : null;
+  return tekSelesaikanBursa({
+    id, nama, kontrak: k.kontrak,
+    mark: acuan ? { harga: acuan.harga, fetchedAt: acuan.fetchedAt, stale: Boolean(acuan.stale) } : null,
+    funding: k.funding ? tekFundingBursa(k.funding.rate, k.funding.intervalJam, k.funding.waktuBayarBerikutnya, k.funding) : null,
+    openInterest: k.openInterest ? {
+      usd: k.openInterest.usd, koin: k.openInterest.koin,
+      fetchedAt: k.openInterest.fetchedAt, stale: Boolean(k.openInterest.stale),
+      ...(k.openInterest.usdDari ? { catatan: k.openInterest.usdDari } : {}),
+    } : null,
+    longShort: k.longShort ? {
+      pctLong: k.longShort.pctLong, pctShort: k.longShort.pctShort,
+      waktuData: k.longShort.waktuData || null,
+      fetchedAt: k.longShort.fetchedAt, stale: Boolean(k.longShort.stale),
+      cakupan: k.longShort.cakupan,
+    } : null,
+    tembok: k.tembok ? tekTembokBursa(k.tembok, k.tembok, catatanTembok) : null,
+  }, ['mark', 'funding', 'openInterest', 'longShort', 'tembok'],
+  { mark: g.hargaAcuan, funding: g.funding, openInterest: g.openInterest, longShort: g.longShort, tembok: g.tembok });
+}
+
+/* --- Bitget --- */
+const TEK_BITGET_PRESISI = { BTC: 'scale2', ETH: 'scale2', SOL: 'scale1', HYPE: 'scale1', DOGE: 'scale1' };
+function tekBitgetData(j, label) {
+  if (!j || String(j.code) !== '00000' || j.data == null) {
+    throw new Error(label + ' kosong' + (j && j.code ? ' (kode Bitget ' + j.code + ')' : ''));
+  }
+  return j.data;
+}
+/* Rasio akun Bitget batas resminya 1 req/dtk/IP: satu loader
+   bersama kelima koin berurutan berjeda 1,1 dtk, cache 240 dtk.
+   Satu koin gagal tidak membunuh koin lain; DOGE 400/40054 =
+   tidak diterbitkan, dicatat apa adanya. */
+function tekLsBitgetSemua() {
+  return tekAmbil('tek:bitget-ls-semua', TEK_TTL_MULTI.lsBitget, async () => {
+    const perSym = {};
+    for (let i = 0; i < TEK_KOIN_MULTI.length; i++) {
+      if (i) await tekTidur(1100);
+      const sym = TEK_KOIN_MULTI[i];
+      try {
+        const r = await bitgetMentah('/api/v2/mix/market/account-long-short?symbol=' + sym + 'USDT&period=5m');
+        if (r.status === 400 && r.json && String(r.json.code) === '40054') {
+          perSym[sym] = { ls: null, catatan: 'Bitget tidak menerbitkan rasio akun ' + sym, galat: null };
+          continue;
+        }
+        if (r.status !== 200) throw new Error('Bitget HTTP ' + r.status);
+        const rows = tekBitgetData(r.json, 'long/short Bitget ' + sym);
+        const akhir = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
+        const pctLong = akhir ? tekPersen(tekAngka(akhir.longAccountRatio)) : null;
+        const pctShort = akhir ? tekPersen(tekAngka(akhir.shortAccountRatio)) : null;
+        if (pctLong == null || pctShort == null) throw new Error('long/short Bitget ' + sym + ' kosong');
+        perSym[sym] = { ls: { pctLong, pctShort, waktuData: tekAngka(akhir.ts) }, catatan: null, galat: null };
+      } catch (err) {
+        perSym[sym] = { ls: null, catatan: null, galat: tekGalatSingkat(err) };
+      }
+    }
+    if (Object.values(perSym).every((x) => !x.ls && !x.catatan)) throw new Error('long/short Bitget kosong semua');
+    return { perSym };
+  });
+}
+async function tekBursaBitget(sym, janjiLs) {
+  const simbol = sym + 'USDT';
+  const [ticker, funding, buku, lsSemua] = await Promise.all([
+    tekAmbil('tek:bitget-ticker:' + sym, TEK_TTL_MULTI.ticker, async () => {
+      const d = tekBitgetData(await bitgetGetJson('/api/v2/mix/market/ticker?productType=USDT-FUTURES&symbol=' + simbol), 'ticker Bitget ' + sym)[0];
+      if (!d || !(tekAngka(d.markPrice) > 0) || !(tekAngka(d.holdingAmount) > 0)) throw new Error('ticker Bitget ' + sym + ' kosong');
+      return { mark: tekAngka(d.markPrice), oiKoin: tekAngka(d.holdingAmount), waktuBursa: tekAngka(d.ts) };
+    }),
+    tekAmbil('tek:bitget-funding:' + sym, TEK_TTL_MULTI.funding, async () => {
+      const data = tekBitgetData(await bitgetGetJson('/api/v2/mix/market/current-fund-rate?productType=USDT-FUTURES&symbol=' + simbol), 'funding Bitget ' + sym);
+      const d = Array.isArray(data) ? data[0] : data;
+      const rate = d ? tekAngka(d.fundingRate) : null;
+      if (rate == null) throw new Error('funding Bitget ' + sym + ' kosong');
+      /* Interval dibaca, tidak di-hardcode: HYPE teruji 4 jam. */
+      return { rate, intervalJam: tekAngka(d.fundingRateInterval), bayar: tekAngka(d.nextUpdate) };
+    }),
+    tekAmbil('tek:bitget-buku:' + sym, TEK_TTL_MULTI.buku, async () => {
+      const d = tekBitgetData(await bitgetGetJson('/api/v2/mix/market/merge-depth?productType=USDT-FUTURES&symbol=' + simbol
+        + '&precision=' + TEK_BITGET_PRESISI[sym] + '&limit=max'), 'buku Bitget ' + sym);
+      const level = (a) => (Array.isArray(a) ? a : []).map((r) => ({ harga: tekAngka(r[0]), koin: tekAngka(r[1]) || 0, order: null }));
+      return tekRingkasBukuUrut(level(d.bids), level(d.asks), tekAngka(d.ts));
+    }),
+    janjiLs,
+  ]);
+  const lsBaris = lsSemua.data && lsSemua.data.perSym[sym];
+  const diharapkan = ['mark', 'funding', 'openInterest', 'tembok'];
+  if (!(lsBaris && lsBaris.catatan)) diharapkan.splice(3, 0, 'longShort');
+  return tekSelesaikanBursa({
+    id: 'bitget', nama: 'Bitget', kontrak: simbol,
+    mark: ticker.data ? tekMarkBursa(ticker.data.mark, ticker) : null,
+    funding: funding.data ? tekFundingBursa(funding.data.rate, funding.data.intervalJam, funding.data.bayar, funding) : null,
+    openInterest: ticker.data ? {
+      usd: tekBulat(ticker.data.oiKoin * ticker.data.mark, 2), koin: ticker.data.oiKoin,
+      fetchedAt: ticker.fetchedAt, stale: Boolean(ticker.stale),
+      catatan: 'holdingAmount ticker Bitget (koin dasar, satu sisi) × mark price',
+    } : null,
+    longShort: lsBaris && lsBaris.ls ? {
+      ...lsBaris.ls, fetchedAt: lsSemua.fetchedAt, stale: Boolean(lsSemua.stale),
+      cakupan: 'akun long vs short kontrak ini di Bitget saja (account-long-short 5m)',
+    } : null,
+    ...(lsBaris && lsBaris.catatan ? { longShortCatatan: lsBaris.catatan } : {}),
+    tembok: tekTembokBursa(buku.data, buku,
+      'Buku teragregasi per ember harga (merge-depth Bitget, presisi ' + TEK_BITGET_PRESISI[sym] + '), bukan level tick; total dalam pita ±2% dari tengah buku.'),
+  }, diharapkan, {
+    mark: ticker.galat, openInterest: ticker.galat, funding: funding.galat, tembok: buku.galat,
+    longShort: (lsBaris && lsBaris.galat) || lsSemua.galat,
+  });
+}
+
+/* --- Hyperliquid --- */
+/* Satu metaAndAssetCtxs untuk semua koin, dipetakan lewat
+   meta.universe[i].name — indeksnya tidak pernah ditebak. */
+function tekHlSemua() {
+  return tekAmbil('tek:hl-ctxs', TEK_TTL_MULTI.ticker, async () => {
+    const j = await hlPostJson({ type: 'metaAndAssetCtxs' });
+    const meta = Array.isArray(j) && j[0]; const ctxs = Array.isArray(j) && j[1];
+    if (!meta || !Array.isArray(meta.universe) || !Array.isArray(ctxs)) throw new Error('metaAndAssetCtxs Hyperliquid kosong');
+    const perSym = {};
+    meta.universe.forEach((u, i) => {
+      if (u && TEK_KOIN_MULTI.includes(u.name) && ctxs[i]) {
+        perSym[u.name] = {
+          fundingPerJam: tekAngka(ctxs[i].funding), oiKoin: tekAngka(ctxs[i].openInterest),
+          mark: tekAngka(ctxs[i].markPx), oracle: tekAngka(ctxs[i].oraclePx),
+        };
+      }
+    });
+    if (!Object.keys(perSym).length) throw new Error('koin kita tidak ada di Hyperliquid');
+    return { perSym };
+  });
+}
+async function tekBursaHyperliquid(sym, janjiCtxs) {
+  const [buku, ctxs] = await Promise.all([
+    tekAmbil('tek:hl-buku:' + sym, TEK_TTL_MULTI.buku, async () => {
+      /* nSigFigs 3 teruji menjangkau >±2% kelima koin; 20 ember
+         per sisi, levels[0]=bid levels[1]=ask. */
+      const d = await hlPostJson({ type: 'l2Book', coin: sym, nSigFigs: 3 });
+      const levels = d && Array.isArray(d.levels) ? d.levels : [];
+      const level = (a) => (Array.isArray(a) ? a : []).map((r) => ({ harga: tekAngka(r.px), koin: tekAngka(r.sz) || 0, order: tekAngka(r.n) }));
+      return tekRingkasBukuUrut(level(levels[0]), level(levels[1]), tekAngka(d && d.time));
+    }),
+    janjiCtxs,
+  ]);
+  const c = ctxs.data && ctxs.data.perSym[sym];
+  if (ctxs.data && !c) return tekBarisMati('hyperliquid', 'Hyperliquid', 'tidak-ada', sym + ' tidak ada di universe Hyperliquid', sym);
+  /* Funding Hyperliquid dibayar tiap jam: bayar berikutnya jam
+     bulat berikutnya. */
+  const jamBerikutnya = (Math.floor(Date.now() / 3600e3) + 1) * 3600e3;
+  return tekSelesaikanBursa({
+    id: 'hyperliquid', nama: 'Hyperliquid', kontrak: sym,
+    mark: c ? tekMarkBursa(c.mark, ctxs) : null,
+    funding: c ? tekFundingBursa(c.fundingPerJam, 1, jamBerikutnya, ctxs,
+      'Funding Hyperliquid per jam; rate8j adalah normalisasi ×8 supaya sebanding, bukan rate yang diterbitkan.') : null,
+    openInterest: c && c.oiKoin > 0 && c.mark > 0 ? {
+      usd: tekBulat(c.oiKoin * c.mark, 2), koin: c.oiKoin,
+      fetchedAt: ctxs.fetchedAt, stale: Boolean(ctxs.stale),
+      catatan: 'openInterest Hyperliquid (koin, satu sisi) × markPx',
+    } : null,
+    longShort: null,
+    longShortCatatan: 'Hyperliquid tidak menerbitkan rasio akun long/short resmi',
+    tembok: tekTembokBursa(buku.data, buku,
+      'Buku teragregasi per ember harga (l2Book Hyperliquid nSigFigs 3, 20 ember per sisi), bukan level tick; total dalam pita ±2% dari tengah buku.'),
+  }, ['mark', 'funding', 'openInterest', 'tembok'],
+  { mark: ctxs.galat, funding: ctxs.galat, openInterest: ctxs.galat, tembok: buku.galat });
+}
+
+/* --- Deribit (BTC/ETH/SOL saja) --- */
+const TEK_DERIBIT = {
+  BTC: [
+    { id: 'deribit-inverse', nama: 'Deribit inverse', instr: 'BTC-PERPETUAL', inverse: true },
+    { id: 'deribit-usdc', nama: 'Deribit USDC', instr: 'BTC_USDC-PERPETUAL', inverse: false },
+  ],
+  ETH: [
+    { id: 'deribit-inverse', nama: 'Deribit inverse', instr: 'ETH-PERPETUAL', inverse: true },
+    { id: 'deribit-usdc', nama: 'Deribit USDC', instr: 'ETH_USDC-PERPETUAL', inverse: false },
+  ],
+  SOL: [{ id: 'deribit-usdc', nama: 'Deribit USDC', instr: 'SOL_USDC-PERPETUAL', inverse: false }],
+};
+const TEK_DERIBIT_INSTR = Object.values(TEK_DERIBIT).flat();
+/* Ringkasan 3 panggilan mata uang, buku 5 instrumen: dua loader
+   bersama berurutan, jeda ≥1,1 dtk dijaga antrean deribitGetJson. */
+function tekDeribitRingkasan() {
+  return tekAmbil('tek:deribit-ringkasan', TEK_TTL_MULTI.deribitRingkasan, async () => {
+    const perInstr = {};
+    for (const mata of ['BTC', 'ETH', 'USDC']) {
+      const j = await deribitGetJson('/api/v2/public/get_book_summary_by_currency?currency=' + mata + '&kind=future');
+      for (const d of (j && Array.isArray(j.result) ? j.result : [])) {
+        if (TEK_DERIBIT_INSTR.some((x) => x.instr === d.instrument_name)) {
+          perInstr[d.instrument_name] = {
+            mark: tekAngka(d.mark_price), oi: tekAngka(d.open_interest),
+            funding8j: tekAngka(d.funding_8h),
+          };
+        }
+      }
+    }
+    if (!Object.keys(perInstr).length) throw new Error('ringkasan Deribit kosong');
+    return { perInstr };
+  });
+}
+function tekDeribitBukuSemua() {
+  return tekAmbil('tek:deribit-buku-semua', TEK_TTL_MULTI.deribitBuku, async () => {
+    const perInstr = {};
+    for (const x of TEK_DERIBIT_INSTR) {
+      try {
+        const j = await deribitGetJson('/api/v2/public/get_order_book?instrument_name=' + x.instr + '&depth=100');
+        const d = j && j.result;
+        if (!d || !Array.isArray(d.bids) || !Array.isArray(d.asks)) throw new Error('buku Deribit ' + x.instr + ' kosong');
+        /* Inverse: amount buku dalam USD, koin = USD/harga level.
+           Linear USDC: amount sudah koin. */
+        const level = (a) => a.map((r) => {
+          const harga = tekAngka(r[0]); const amount = tekAngka(r[1]) || 0;
+          return { harga, koin: x.inverse && harga > 0 ? amount / harga : amount, order: null };
+        });
+        perInstr[x.instr] = { buku: tekRingkasBukuUrut(level(d.bids), level(d.asks), tekAngka(d.timestamp)), galat: null };
+      } catch (err) {
+        perInstr[x.instr] = { buku: null, galat: tekGalatSingkat(err) };
+      }
+    }
+    if (Object.values(perInstr).every((x) => !x.buku)) throw new Error('buku Deribit kosong semua');
+    return { perInstr };
+  });
+}
+async function tekBursaDeribit(sym, janjiRingkasan, janjiBuku) {
+  if (!TEK_DERIBIT[sym]) return []; /* DOGE/HYPE: volume kecil, sengaja tanpa baris */
+  const [ringkasan, bukuSemua] = await Promise.all([janjiRingkasan, janjiBuku]);
+  return TEK_DERIBIT[sym].map((x) => {
+    const s = ringkasan.data && ringkasan.data.perInstr[x.instr];
+    const b = bukuSemua.data && bukuSemua.data.perInstr[x.instr];
+    return tekSelesaikanBursa({
+      id: x.id, nama: x.nama, kontrak: x.instr,
+      mark: s ? tekMarkBursa(s.mark, ringkasan) : null,
+      funding: s ? tekFundingBursa(s.funding8j, 8, null, ringkasan,
+        'funding_8h Deribit: funding kontinu ber-damper ±0,025%, bukan pembayaran berkala — karena itu tidak ada waktu bayar dan ia di luar funding gabungan.') : null,
+      openInterest: s && s.oi > 0 && s.mark > 0 ? {
+        usd: tekBulat(x.inverse ? s.oi : s.oi * s.mark, 2),
+        koin: x.inverse ? s.oi / s.mark : s.oi,
+        fetchedAt: ringkasan.fetchedAt, stale: Boolean(ringkasan.stale), jedaJam: 8,
+        catatan: 'Open interest resmi Deribit berjeda 8 jam' + (x.inverse ? '; kontrak inverse satuannya USD, jumlah koin = USD/mark' : '')
+          + ' — ditampilkan apa adanya dan di luar jumlah gabungan.',
+      } : null,
+      longShort: null,
+      longShortCatatan: 'Deribit tidak menerbitkan rasio akun long/short resmi',
+      tembok: tekTembokBursa(b && b.buku, bukuSemua,
+        'Buku order Deribit seketika (100 level diambil), total dalam pita ±2% dari tengah buku; yang berjeda 8 jam hanya open interest-nya.'),
+    }, ['mark', 'funding', 'openInterest', 'tembok'], {
+      mark: ringkasan.galat, funding: ringkasan.galat, openInterest: ringkasan.galat,
+      tembok: (b && b.galat) || bukuSemua.galat,
+    });
+  });
+}
+
+/* --- Binance & Bybit: modul ber-probe, tanpa mengelilingi --- */
+/* Satu panggilan resmi BTC; jawaban HTTP yang pasti (200,
+   451/403 wilayah, kode lain) di-cache maks 1x/jam — bukan
+   retry agresif. Timeout/jaringan BUKAN jawaban: ia dilempar
+   ke mundur berlipat tekAmbil, supaya tersendat sesaat saat
+   server baru menyala tidak memvonis bursa mati sejam penuh
+   (terbukti di uji VM: probe pertama timeout terowongan).
+   Tidak ada cermin/proxy/header lokasi. */
+function tekProbeBursa(kunci, panggil, sah) {
+  return tekAmbil(kunci, TEK_TTL_MULTI.probe, async () => {
+    try {
+      const r = await panggil();
+      if (r.status === 200 && sah(r.json)) return { hidup: true, status: 200, alasan: null };
+      if (r.status === 451 || r.status === 403) {
+        return { hidup: false, status: r.status, alasan: 'tidak tersedia dari server ini (HTTP ' + r.status + ' wilayah)' };
+      }
+      return { hidup: false, status: r.status, alasan: 'tidak tersedia dari server ini (HTTP ' + r.status + (r.status === 200 ? ', respons probe tidak sah' : '') + ')' };
+    } catch (err) {
+      throw err; /* bukan vonis: mundur berlipat tekAmbil yang mengatur coba lagi */
+    }
+  });
+}
+async function tekBursaBinance(sym, janjiProbe, janjiFundingInfo) {
+  const simbol = sym + 'USDT';
+  const probe = await janjiProbe;
+  if (!probe.data || !probe.data.hidup) {
+    return tekBarisMati('binance', 'Binance', 'mati', (probe.data && probe.data.alasan) || 'tidak tersedia dari server ini (' + (probe.galat || 'probe belum berhasil') + ')', simbol);
+  }
+  const premium = await tekAmbil('tek:binance-premium:' + sym, TEK_TTL_MULTI.ticker, async () => {
+    const r = await binanceMentah('/fapi/v1/premiumIndex?symbol=' + simbol);
+    if (r.status === 400) return { tidakAda: true }; /* simbol tidak terdaftar, mis. diverifikasi untuk HYPE */
+    if (r.status !== 200) throw new Error('Binance HTTP ' + r.status);
+    const d = r.json;
+    if (!d || !(tekAngka(d.markPrice) > 0)) throw new Error('premiumIndex Binance ' + sym + ' kosong');
+    return { mark: tekAngka(d.markPrice), rate: tekAngka(d.lastFundingRate), bayar: tekAngka(d.nextFundingTime) };
+  });
+  if (premium.data && premium.data.tidakAda) {
+    return tekBarisMati('binance', 'Binance', 'tidak-ada', simbol + ' tidak terdaftar di Binance Futures', simbol);
+  }
+  const [oi, ls, buku, fundingInfo] = await Promise.all([
+    tekAmbil('tek:binance-oi:' + sym, TEK_TTL_MULTI.ticker, async () => {
+      const d = await binanceGetJson('/fapi/v1/openInterest?symbol=' + simbol);
+      if (!d || !(tekAngka(d.openInterest) > 0)) throw new Error('open interest Binance ' + sym + ' kosong');
+      return { koin: tekAngka(d.openInterest), waktuBursa: tekAngka(d.time) };
+    }),
+    tekAmbil('tek:binance-ls:' + sym, TEK_TTL_MULTI.longShort, async () => {
+      const rows = await binanceGetJson('/futures/data/globalLongShortAccountRatio?symbol=' + simbol + '&period=5m&limit=1');
+      const d = Array.isArray(rows) && rows[rows.length - 1];
+      const pctLong = d ? tekPersen(tekAngka(d.longAccount)) : null;
+      const pctShort = d ? tekPersen(tekAngka(d.shortAccount)) : null;
+      if (pctLong == null || pctShort == null) throw new Error('long/short Binance ' + sym + ' kosong');
+      return { pctLong, pctShort, waktuData: tekAngka(d.timestamp) };
+    }),
+    tekAmbil('tek:binance-buku:' + sym, TEK_TTL_MULTI.buku, async () => {
+      const d = await binanceGetJson('/fapi/v1/depth?symbol=' + simbol + '&limit=500');
+      const level = (a) => (Array.isArray(a) ? a : []).map((r) => ({ harga: tekAngka(r[0]), koin: tekAngka(r[1]) || 0, order: null }));
+      return tekRingkasBukuUrut(level(d && d.bids), level(d && d.asks), tekAngka(d && d.E));
+    }),
+    janjiFundingInfo,
+  ]);
+  /* Interval resmi dari fundingInfo (absen dari daftar = 8 jam);
+     fundingInfo gagal = interval tidak diketahui, rate8j null —
+     tidak ditebak 8 untuk simbol yang bisa saja 4 jam. */
+  const intervalJam = fundingInfo && fundingInfo.data
+    ? (fundingInfo.data.perSimbol[simbol] || 8) : null;
+  return tekSelesaikanBursa({
+    id: 'binance', nama: 'Binance', kontrak: simbol,
+    mark: premium.data ? tekMarkBursa(premium.data.mark, premium) : null,
+    funding: premium.data ? tekFundingBursa(premium.data.rate, intervalJam, premium.data.bayar, premium,
+      intervalJam ? null : 'Interval funding Binance gagal diambil, rate8j tidak ditebak.') : null,
+    openInterest: oi.data && premium.data ? {
+      usd: tekBulat(oi.data.koin * premium.data.mark, 2), koin: oi.data.koin,
+      fetchedAt: oi.fetchedAt, stale: Boolean(oi.stale),
+      catatan: 'openInterest Binance (koin, satu sisi) × mark price',
+    } : null,
+    longShort: ls.data ? {
+      ...ls.data, fetchedAt: ls.fetchedAt, stale: Boolean(ls.stale),
+      cakupan: 'akun long vs short kontrak ini di Binance saja (globalLongShortAccountRatio 5m)',
+    } : null,
+    tembok: tekTembokBursa(buku.data, buku,
+      'Buku order Binance 500 level per sisi, total dalam pita ±2% dari tengah buku; 500 level koin besar biasanya habis sebelum tepi pita, jadi perhatikan tanda pita terpotong.'),
+  }, ['mark', 'funding', 'openInterest', 'longShort', 'tembok'],
+  { mark: premium.galat, funding: premium.galat, openInterest: oi.galat || premium.galat, longShort: ls.galat, tembok: buku.galat });
+}
+async function tekBursaBybit(sym, janjiProbe) {
+  const simbol = sym + 'USDT';
+  const probe = await janjiProbe;
+  if (!probe.data || !probe.data.hidup) {
+    return tekBarisMati('bybit', 'Bybit', 'mati', (probe.data && probe.data.alasan) || 'tidak tersedia dari server ini (' + (probe.galat || 'probe belum berhasil') + ')', simbol);
+  }
+  const ticker = await tekAmbil('tek:bybit-ticker:' + sym, TEK_TTL_MULTI.ticker, async () => {
+    const r = await bybitMentah('/v5/market/tickers?category=linear&symbol=' + simbol);
+    if (r.status !== 200) throw new Error('Bybit HTTP ' + r.status);
+    const j = r.json;
+    const d = j && j.result && Array.isArray(j.result.list) ? j.result.list[0] : null;
+    if (!d) {
+      if (j && (Number(j.retCode) === 10001 || Number(j.retCode) === 0)) return { tidakAda: true };
+      throw new Error('ticker Bybit ' + sym + ' kosong (retCode ' + (j && j.retCode) + ')');
+    }
+    if (Number(j.retCode) !== 0) throw new Error('ticker Bybit ' + sym + ' kosong (retCode ' + j.retCode + ')');
+    if (!(tekAngka(d.markPrice) > 0)) throw new Error('ticker Bybit ' + sym + ' kosong');
+    return {
+      mark: tekAngka(d.markPrice), rate: tekAngka(d.fundingRate),
+      bayar: tekAngka(d.nextFundingTime), intervalJam: tekAngka(d.fundingIntervalHour),
+      /* WAJIB single: openInterest biasa Bybit dua sisi (2x)
+         sejak Jun 2026. Single tidak ada = OI null, bukan dibagi
+         dua diam-diam. */
+      oiKoin: tekAngka(d.singleOpenInterest), oiUsd: tekAngka(d.singleOpenInterestValue),
+    };
+  });
+  if (ticker.data && ticker.data.tidakAda) {
+    return tekBarisMati('bybit', 'Bybit', 'tidak-ada', simbol + ' tidak terdaftar di Bybit linear', simbol);
+  }
+  const tekBybitHasil = (j, label) => {
+    if (!j || Number(j.retCode) !== 0 || !j.result) throw new Error(label + ' kosong (retCode ' + (j && j.retCode) + ')');
+    return j.result;
+  };
+  const [ls, buku] = await Promise.all([
+    tekAmbil('tek:bybit-ls:' + sym, TEK_TTL_MULTI.longShort, async () => {
+      const hasil = tekBybitHasil(await bybitGetJson('/v5/market/account-ratio?category=linear&symbol=' + simbol + '&period=5min&limit=1'), 'long/short Bybit ' + sym);
+      const d = Array.isArray(hasil.list) && hasil.list[0];
+      const pctLong = d ? tekPersen(tekAngka(d.buyRatio)) : null;
+      const pctShort = d ? tekPersen(tekAngka(d.sellRatio)) : null;
+      if (pctLong == null || pctShort == null) throw new Error('long/short Bybit ' + sym + ' kosong');
+      return { pctLong, pctShort, waktuData: tekAngka(d.timestamp) };
+    }),
+    tekAmbil('tek:bybit-buku:' + sym, TEK_TTL_MULTI.buku, async () => {
+      const hasil = tekBybitHasil(await bybitGetJson('/v5/market/orderbook?category=linear&symbol=' + simbol + '&limit=500'), 'buku Bybit ' + sym);
+      const level = (a) => (Array.isArray(a) ? a : []).map((r) => ({ harga: tekAngka(r[0]), koin: tekAngka(r[1]) || 0, order: null }));
+      return tekRingkasBukuUrut(level(hasil.b), level(hasil.a), tekAngka(hasil.ts));
+    }),
+  ]);
+  return tekSelesaikanBursa({
+    id: 'bybit', nama: 'Bybit', kontrak: simbol,
+    mark: ticker.data ? tekMarkBursa(ticker.data.mark, ticker) : null,
+    funding: ticker.data ? tekFundingBursa(ticker.data.rate, ticker.data.intervalJam, ticker.data.bayar, ticker) : null,
+    openInterest: ticker.data && ticker.data.oiKoin > 0 ? {
+      usd: tekBulat(ticker.data.oiUsd > 0 ? ticker.data.oiUsd : ticker.data.oiKoin * ticker.data.mark, 2),
+      koin: ticker.data.oiKoin,
+      fetchedAt: ticker.fetchedAt, stale: Boolean(ticker.stale),
+      catatan: 'singleOpenInterest Bybit (satu sisi; openInterest biasanya dua sisi/2x sejak Jun 2026 dan tidak dipakai)',
+    } : null,
+    longShort: ls.data ? {
+      ...ls.data, fetchedAt: ls.fetchedAt, stale: Boolean(ls.stale),
+      cakupan: 'akun long vs short kontrak ini di Bybit saja (account-ratio 5 menit)',
+    } : null,
+    tembok: tekTembokBursa(buku.data, buku,
+      'Buku order Bybit 500 level per sisi, total dalam pita ±2% dari tengah buku; 500 level koin besar biasanya habis sebelum tepi pita, jadi perhatikan tanda pita terpotong.'),
+  }, ['mark', 'funding', 'openInterest', 'longShort', 'tembok'],
+  { mark: ticker.galat, funding: ticker.galat, openInterest: ticker.galat, longShort: ls.galat, tembok: buku.galat });
+}
+
+/* Semua loader bersama + probe dimulai sekali per permintaan;
+   cache tekAmbil yang memutuskan mana yang benar-benar ditanya. */
+function tekMulaiMulti() {
+  const probeBinance = tekProbeBursa('tek:probe-binance',
+    () => binanceMentah('/fapi/v1/premiumIndex?symbol=BTCUSDT'),
+    (j) => Boolean(j && tekAngka(j.markPrice) > 0));
+  const probeBybit = tekProbeBursa('tek:probe-bybit',
+    () => bybitMentah('/v5/market/tickers?category=linear&symbol=BTCUSDT'),
+    (j) => Boolean(j && Number(j.retCode) === 0 && j.result && Array.isArray(j.result.list) && j.result.list.length));
+  const deribitRingkasan = tekDeribitRingkasan();
+  return {
+    lsBitget: tekLsBitgetSemua(),
+    hlCtxs: tekHlSemua(),
+    deribitRingkasan,
+    /* Buku Deribit antre SESUDAH ringkasannya: semua panggilan
+       Deribit toh terserialisasi ≤1/detik, menjalankannya
+       bersamaan hanya membuang satu slot gerbang untuk menunggu. */
+    deribitBuku: deribitRingkasan.then(() => tekDeribitBukuSemua()),
+    probeBinance, probeBybit,
+    /* fundingInfo hanya ditanya bila probe Binance hidup. */
+    fundingInfoBinance: probeBinance.then((p) => (p.data && p.data.hidup
+      ? tekAmbil('tek:binance-funding-info', TEK_TTL_MULTI.fundingInfoBinance, async () => {
+        const rows = await binanceGetJson('/fapi/v1/fundingInfo');
+        if (!Array.isArray(rows)) throw new Error('fundingInfo Binance kosong');
+        const perSimbol = {};
+        for (const d of rows) if (d && d.symbol) perSimbol[d.symbol] = tekAngka(d.fundingIntervalHours);
+        return { perSimbol };
+      })
+      : null)),
+  };
+}
+
+/* Gabungan jujur per koin — lihat aturan di kepala RAK 27b.
+   Per metrik hanya bursa yang metriknya benar-benar ada yang
+   ikut (bursa 'sebagian' yang OI-nya segar tetap dihitung
+   OI-nya; yang tidak pernah ikut adalah angka null/mati), dan
+   nama cakupannya selalu dikirim di samping jumlahnya. */
+function tekGabungan(sym, bursa) {
+  const seketika = new Set(['okx', 'bitget', 'hyperliquid', 'binance', 'bybit']);
+  const oiBaris = bursa.filter((b) => seketika.has(b.id) && b.openInterest && b.openInterest.usd > 0);
+  const fundingBaris = oiBaris.filter((b) => b.funding && b.funding.rate8j != null);
+  const tembokBaris = bursa.filter((b) => b.tembok);
+  const adaDeribit = bursa.some((b) => b.id.startsWith('deribit'));
+  const terpotong = tembokBaris.filter((b) => b.tembok.pitaTerpotongBid || b.tembok.pitaTerpotongAsk).map((b) => b.nama);
+  const bobot = fundingBaris.reduce((n, b) => n + b.openInterest.usd, 0);
+  return {
+    bursaHidup: bursa.filter((b) => b.status === 'hidup' || b.status === 'sebagian').map((b) => b.nama),
+    bursaMati: bursa.filter((b) => b.status === 'mati' || b.status === 'tidak-ada')
+      .map((b) => ({ nama: b.nama, alasan: b.alasan })),
+    oiUsd: oiBaris.length ? tekBulat(oiBaris.reduce((n, b) => n + b.openInterest.usd, 0), 2) : null,
+    oiKoin: oiBaris.length ? tekBulat(oiBaris.reduce((n, b) => n + (b.openInterest.koin || 0), 0), 8) : null,
+    oiBursa: oiBaris.map((b) => b.nama),
+    oiCatatan: 'Jumlah open interest seketika ' + (oiBaris.map((b) => b.nama).join(' + ') || 'tidak ada bursa yang menjawab')
+      + '. ' + (adaDeribit
+        ? 'Deribit di luar jumlah karena open interest resminya berjeda 8 jam; angkanya tampil per bursa.'
+        : 'Deribit tidak dimasukkan untuk ' + sym + ' (volume kecil).')
+      + ' Bursa mati tidak dihitung nol, ia tidak ikut — jadi ini cakupan bursa yang menjawab server ini, bukan seluruh pasar dunia.',
+    funding8j: bobot > 0
+      ? tekBulat(fundingBaris.reduce((n, b) => n + b.funding.rate8j * b.openInterest.usd, 0) / bobot, 12) : null,
+    fundingBursa: fundingBaris.map((b) => b.nama),
+    fundingCatatan: 'Rata-rata funding tertimbang open interest USD dari '
+      + (fundingBaris.map((b) => b.nama).join(' + ') || 'tidak ada bursa')
+      + ', semua rate dinormalisasi ke 8 jam dulu (Hyperliquid per jam, interval lain dibaca dari bursanya).'
+      + (adaDeribit ? ' Deribit di luar: funding kontinu ber-damper ±0,025% dan open interest-nya berjeda 8 jam.' : '')
+      + ' Long/short sengaja tidak dicampur — populasi akun tiap bursa berbeda.',
+    tembokBidUsd: tembokBaris.length ? tekBulat(tembokBaris.reduce((n, b) => n + b.tembok.totalBidUsd, 0), 2) : null,
+    tembokAskUsd: tembokBaris.length ? tekBulat(tembokBaris.reduce((n, b) => n + b.tembok.totalAskUsd, 0), 2) : null,
+    tembokBursa: tembokBaris.map((b) => b.nama),
+    tembokCatatan: 'Total antrean pita ±2% dari tengah buku masing-masing: '
+      + (tembokBaris.map((b) => b.nama).join(' + ') || 'tidak ada buku yang menjawab')
+      + (tembokBaris.some((b) => b.id.startsWith('deribit')) ? ' (buku Deribit seketika, jadi boleh ikut; yang berjeda hanya OI-nya)' : '')
+      + '. ' + (terpotong.length
+        ? 'Pita terpotong di ' + terpotong.join(', ') + ' — level yang diambil habis sebelum tepi ±2%, jadi total gabungan ini batas bawah, bukan seluruh antrean.'
+        : 'Semua buku menjangkau tepi pita.')
+      + ' Snapshot sesaat: order bisa ditarik atau sekadar pameran.',
+    dibuatPada: Date.now(),
+  };
+}
+
 async function tekananPasar() {
-  /* EVAA tidak menunggu OKX: keduanya mulai bersamaan, gerbang 4
-     panggilan yang mengatur kerapatannya. */
-  const janjiEvaa = tekKoinEvaa();
-  const bersama = await tekBersamaOkx();
+  /* EVAA, OKX, dan bursa RAK 27b tidak saling menunggu: semua
+     mulai bersamaan, gerbang 4 panggilan yang mengatur
+     kerapatannya. Per koin field lama OKX dan baris bursa lain
+     dirakit sesudah keduanya selesai; satu bursa tersendat jadi
+     baris mati/sebagian beralasan, bukan halaman gagal. */
+  const janjiEvaa = tekKoinEvaa().then((k) => ({
+    ...k,
+    bursa: [tekBursaDariLama(k, 'gate', 'Gate',
+      'Buku order Gate 300 level per sisi (batas keras Gate), total dalam pita ±2% dari tengah buku.')],
+    gabungan: null, /* satu bursa saja: gabungan akan jadi dusta */
+  }));
+  const janjiBersamaOkx = tekBersamaOkx();
+  const multi = tekMulaiMulti();
   const koin = await Promise.all([
-    ...FUT_INSTS.map((inst) => tekKoinOkx(inst, bersama)),
+    ...FUT_INSTS.map(async (inst) => {
+      const sym = inst.split('-')[0];
+      const [k, bitget, hyperliquid, deribit, binance, bybit] = await Promise.all([
+        janjiBersamaOkx.then((bersama) => tekKoinOkx(inst, bersama)),
+        tekBursaBitget(sym, multi.lsBitget),
+        tekBursaHyperliquid(sym, multi.hlCtxs),
+        tekBursaDeribit(sym, multi.deribitRingkasan, multi.deribitBuku),
+        tekBursaBinance(sym, multi.probeBinance, multi.fundingInfoBinance),
+        tekBursaBybit(sym, multi.probeBybit),
+      ]);
+      const bursa = [
+        tekBursaDariLama(k, 'okx', 'OKX',
+          'Buku order OKX books-full 5.000 level per sisi, total dalam pita ±2% dari tengah buku.'),
+        bitget, hyperliquid, ...deribit, binance, bybit,
+      ];
+      return { ...k, bursa, gabungan: tekGabungan(sym, bursa) };
+    }),
     janjiEvaa,
   ]);
   return {
@@ -1034,7 +1770,8 @@ async function tekananPasar() {
       riwayatOi: TEK_TTL.riwayatOi / 1000,
     },
     catatan: [
-      'Satu bursa per koin: BTC/ETH/SOL/DOGE/HYPE hanya OKX Perp, EVAA hanya Gate — bukan gabungan seluruh pasar, jadi angkanya lebih kecil dari agregator multi-bursa.',
+      'Field utama tiap koin tetap satu bursa acuan (BTC/ETH/SOL/DOGE/HYPE OKX Perp, EVAA Gate); di sampingnya bursa[] membawa OKX + Bitget + Hyperliquid + Deribit (BTC/ETH/SOL saja, DOGE/HYPE volumenya kecil dan sengaja tanpa baris) + Binance/Bybit bila server ini boleh menjangkaunya, dan gabungan merangkum cakupan yang benar-benar menjawab. EVAA tetap Gate saja, gabungan-nya null. dYdX diuji hidup tetapi tidak dimasukkan: open interest-nya hanya 0,005–2,4% Hyperliquid dengan spread 7–42 bp.',
+      'Gabungan tidak pernah lebih pintar dari cakupannya: open interest hanya dijumlah dari bursa seketika (Deribit berjeda 8 jam resmi, di luar jumlah dan berlabel jedaJam 8), funding rata-rata tertimbang open interest sesudah semua rate dinormalisasi ke 8 jam (Deribit kontinu ber-damper di luar), long/short tidak dicampur sama sekali, tembok ±2% dijumlah dari buku yang ada termasuk Deribit yang bukunya seketika. Bursa mati angkanya null beralasan, bukan nol, dan tidak ikut jumlah mana pun — Binance/Bybit yang menolak wilayah server ini (HTTP 451/403) ditampilkan apa adanya, tidak dikelilingi.',
       'Tembok adalah snapshot buku order saat fetchedAt-nya: order bisa ditarik atau dipasang lagi kapan pun dan sebagian bisa sekadar pameran, bukan jaminan harga berhenti di sana. Total dan tembok dihitung dalam pita ±2% dari tengah buku; pitaTerpotong true berarti level yang diambil habis sebelum tepi pita dan total sisi itu batas bawah.',
       'Perubahan open interest utama pctKoin (jumlah koin); pctUsd ikut bergerak hanya karena harga bergerak. Pembandingnya titik riwayat resmi 5 menitan terdekat — selisihMenit adalah jarak persisnya.',
       'Long/short adalah rasio AKUN, bukan uang: posisi long dan short satu kontrak selalu sama besar. Pedagang besar terpisah populasinya (OKX 5% nilai posisi teratas; Gate top_lsr_size).',
@@ -2772,7 +3509,7 @@ const JELAS_HALAMAN = {
   kalender: ['Kalender Ekonomi', 'Jadwal pengumuman ekonomi dunia dalam jam WIB. Yang berdampak tinggi ditandai, dan banner WASPADA muncul menjelang pengumuman besar.', 'Buat pemula, gunanya sederhana: tahu kapan pasar akan liar, supaya tidak kaget dan tidak membuka posisi persis sebelum pengumuman besar.'],
   rilis: ['Rilis Live', 'Angka pengumuman begitu terbit: aktual (hasil sungguhan) dibanding perkiraan pasar dan angka sebelumnya.', 'Yang menggerakkan harga biasanya selisih aktual dari perkiraan, bukan angkanya sendiri. Kalau aktualnya belum diisi sumber, halaman ini mengaku apa adanya.'],
   likuidasi: ['Likuidasi Kripto', 'Peta orang yang posisinya ditutup paksa oleh bursa karena modalnya habis. Kotak besar berarti uang yang hangus besar; merah posisi long yang kena, hijau posisi short yang kena.', 'Datanya dikumpulkan server kita sendiri dari siaran publik bursa sejak server menyala, jadi ini cakupan pengumpul kita, bukan total seluruh pasar.', 'Pelajaran buat pemula: angka raksasa di sini adalah alasan leverage besar itu berbahaya.'],
-  tekanan: ['Tekanan Pasar', 'Halaman ini menunjukkan pasar kripto sedang sesak di sebelah mana, dari data publik bursa yang nyata: funding (biaya berkala — siapa membayar siapa, long atau short), open interest (total posisi yang masih terbuka dan naik-turunnya), perbandingan akun long dan short, dan tembok order besar yang sedang mengantre.', 'Cara membacanya pelan-pelan: kalau kerumunan sangat sesak long, penurunan harga bisa memicu likuidasi berantai — itu bahan bakar bila harga turun, bukan ramalan bahwa harga akan turun. Batang pedagang besar sengaja terpisah dari kerumunan, karena dua kelompok itu sering berlawanan dan justru bedanya yang menarik.', 'Tembok order adalah potret antrean saat ini: order bisa ditarik atau hanya pameran, jadi jangan memperlakukannya sebagai lantai atau atap yang pasti. Satu bursa per koin, bukan seluruh pasar, dan tidak ada label beli atau jual di sini — keputusan tetap di tanganmu.'],
+  tekanan: ['Tekanan Pasar', 'Halaman ini menunjukkan pasar kripto sedang sesak di sebelah mana, dari data publik bursa yang nyata: funding (biaya berkala — siapa membayar siapa, long atau short), open interest (total posisi yang masih terbuka dan naik-turunnya), perbandingan akun long dan short, dan tembok order besar yang sedang mengantre.', 'Cara membacanya pelan-pelan: kalau kerumunan sangat sesak long, penurunan harga bisa memicu likuidasi berantai — itu bahan bakar bila harga turun, bukan ramalan bahwa harga akan turun. Batang pedagang besar sengaja terpisah dari kerumunan, karena dua kelompok itu sering berlawanan dan justru bedanya yang menarik.', 'Tembok order adalah potret antrean saat ini: order bisa ditarik atau hanya pameran, jadi jangan memperlakukannya sebagai lantai atau atap yang pasti. Angka utamanya dari satu bursa acuan, lalu ada perbandingan antar-bursa (OKX, Bitget, Hyperliquid, Deribit, dan Binance/Bybit bila server ini boleh menjangkaunya) dengan gabungan yang cakupannya selalu tertulis — bursa yang menolak atau datanya berjeda ditandai apa adanya, bukan ditambal nol. Tetap bukan seluruh pasar dunia, dan tidak ada label beli atau jual di sini — keputusan tetap di tanganmu.'],
   halving: ['Halving Bitcoin', 'Hitung mundur peristiwa empat tahunan Bitcoin: imbalan penambang dipotong separuh. Bloknya nyata dari jaringan, tanggalnya perkiraan dari laju blok.', 'Halving bukan jaminan harga naik — ini pelacak jadwal, bukan ramalan.'],
   utang: ['Utang AS', 'Total utang pemerintah Amerika dari catatan resmi Treasury. Angka berjalan adalah perkiraan berlabel: catatan resmi terakhir ditambah laju rata-ratanya.', 'Buat trader emas ini konteks jangka panjang soal dolar, bukan pemicu keputusan harian.'],
   jurnal: ['Jurnal & Zona', 'Buku catatanmu sendiri di HP ini: rencana, hasil menang/kalah, dan zona harga yang kau tandai.', 'Kebiasaan yang menyelamatkan pemula: tulis rencananya sebelum masuk, lalu catat hasilnya jujur — termasuk yang kalah. Isinya tidak pernah dikirim ke server.'],
@@ -3411,6 +4148,24 @@ function tanganiUndanganPemilik(req, res, url) {
   req.resume(); sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return true;
 }
 
+/* RAK 28 — RUANG PEMILIK + BOT KERTAS XAU (11 Des 2026 malam)
+   Restu: "khusus buatkan untuk aku ya jangan untuk yang di undang,
+   pisahkan ruangan ku dengan ruangan undangan" + "uang latihan $10
+   saja, target $20, lot kecil, cari untung minim dulu". Mesinnya di
+   berkas sendiri bot-kertas.js (strategi Analisis AI RAK 06b, M1+M5,
+   rapor zona); di sini hanya penyambungnya. KERTAS SAJA: tidak ada
+   perintah ke bursa/dompet, tidak ada kunci apa pun. Tamu dibalas 404
+   di halaman dan API — rutenya diperiksa SEBELUM gerbang hanya-baca
+   tamu supaya POST tamu pun 404, bukan 403 yang mengakui rutenya ada. */
+const botKertas = require('./bot-kertas.js').buatBotKertas({
+  ambilCandle: (tf) => askXauCandles(tf),
+  tick: () => (state.tick ? { ...state.tick, receivedAt: Date.parse(state.tick.receivedAt) || 0 } : null),
+  kalender: () => economicCalendar(),
+  sessionRole, sameOrigin, sendJson, bacaBadanKecil,
+  halaman: halamanUndangan, kirimHalaman: kirimHalamanUndangan,
+  dataDir: DATA_DIR, awet: DATA_AWET,
+  otomatis: process.env.TERMINAL_BOT_KERTAS !== 'mati',
+});
 
 function isHttps(req) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
@@ -3819,6 +4574,7 @@ min-height:50px;padding:11px 2px;font-size:14px;font-weight:650;line-height:1.45
           <li><b>Emas XAU:</b> umpan tick MT5 biquote lewat server terminal, lengkap Bid, Ask, spread, dan umur datanya.</li>
           <li><b>BTC, ETH, SOL, DOGE, HYPE:</b> data perpetual OKX; untuk PnL dipakai mark price resminya bila tersedia.</li>
           <li><b>EVAA:</b> data perpetual Gate.io.</li>
+          <li><b>Halaman Tekanan Pasar:</b> harga utama tetap OKX/Gate di atas; perbandingan funding, open interest, long/short, dan tembok ordernya juga membaca API publik resmi Bitget, Hyperliquid, dan Deribit (BTC/ETH/SOL), plus Binance/Bybit hanya bila server terminal boleh menjangkaunya — yang menolak wilayah server ditandai mati beralasan, tidak dikelilingi dan tidak ditambal angka karangan.</li>
           <li><b>Berita, kalender, likuidasi, dan pelacak:</b> sumbernya tertulis di panelnya masing-masing, termasuk cakupan dan waktu datanya.</li>
         </ul>
         <p>Harga tidak dikarang di antara tick. Bila sumber tersendat, angka terakhir dipertahankan dengan tanda <b>BASI</b> dan umurnya, bukan dipoles seolah-olah segar. Skor dampak berita dan angka berjalan tertentu adalah olahan atau perkiraan terminal — dasarnya ditulis di tempatnya, bukan disamarkan sebagai angka resmi.</p>
@@ -4329,6 +5085,8 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
     return;
   }
 
+  if (botKertas.tangani(req, res, url)) return; /* RAK 28: pemilik saja, tamu 404 */
+
   /* RAK 25: tamu HANYA BACA di server. Satu-satunya POST yang boleh
      adalah bertanya ke tim agen (hanya membaca data) dan Keluar (sudah
      ditangani di atas). Laporan CSP, dan rute tulis apa pun kelak,
@@ -4454,7 +5212,7 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
     }
     tekananPasar()
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => upstreamError(res, 'Tekanan pasar OKX/Gate via server', err));
+      .catch((err) => upstreamError(res, 'Tekanan pasar multi-bursa via server', err));
     return;
   }
 

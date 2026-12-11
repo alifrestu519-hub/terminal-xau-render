@@ -34,6 +34,8 @@ patokannya penanda rak + nama fungsi/ID di tabel ini.
 | undangan / kode sekali pakai / akun teman / matikan akun / volume / akun hilang | RAK 26 | `RAK 26`, `tanganiUndanganPemilik`, `handleDaftarPost`, `akunDariToken`, `DATA_DIR` |
 | FAQ sebelum login / orang ragu / tulisan kecil login / disclaimer login | RAK 01b | `RAK 01b`, `loginInfo`, `.faq-butir`, `.login-disclaimer` |
 | tekanan pasar / funding / open interest / OI / long short / pedagang besar / tembok order / sesak sebelah mana | RAK 27 | `RAK 27`, `pageTekanan`, `/api/tekanan`, `tekIsi`, `panelSesak`, `tekRingkasFutures`, `tekRingkasPosisi` |
+| semua bursa / Binance / Bybit / Bitget / Hyperliquid / Deribit / gabungan OI / bursa mati | RAK 27b | `RAK 27b`, `bursa[]`, `gabungan`, panel Semua Bursa |
+| ruang pemilik / bot kertas / $10 ke $20 / rapor zona / akurat meleset / SL terlalu sempit / TP terlalu jauh | RAK 28 | `RAK 28`, `bot-kertas.js`, `/pemilik`, `/api/pemilik/bot`, `rgjMenuPemilik` |
 
 Urutan kerja cepat: baca raknya di sini -> cari penanda persisnya di
 `index.html`/`server.js` -> ubah hanya wilayah itu -> jalankan uji yang
@@ -752,7 +754,8 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
 ### RAK 27 — Tekanan Pasar: funding, OI, long/short, tembok order (11 Des 2026 malam)
 - Fungsi: halaman sungguhan `#/tekanan` (induk Futures, pintu menu atas
   grup DATA sesudah Likuidasi) untuk BTC/ETH/SOL/DOGE/HYPE (OKX Perp) +
-  EVAA (Gate Perp) — SATU bursa per koin, bukan agregator. Pemilih koin
+  EVAA (Gate Perp) — rincian dalam satu bursa per koin; sejak RAK 27b
+  ditambah gabungan semua bursa teratas. Pemilih koin
   besar + ringkasan 6 koin bisa diketuk; per koin: "Pasar sesak sebelah
   mana" bahasa pemula (faktual + hati-hati bahan bakar likuidasi, TANPA
   label/perintah masuk posisi), harga acuan, funding (siapa membayar
@@ -800,10 +803,90 @@ paling bawah menang); jangan mengaduk lapisan lama hanya demi rapi.
 - Perintah: "tekanan pasar", "funding siapa membayar", "open interest",
   "long short", "pedagang besar", "tembok order", "sesak sebelah mana".
 
+### RAK 27b — Tekanan Pasar semua bursa teratas (11 Des 2026 malam, Restu: bisakah dari semua bursa teratas)
+- Fungsi: per BTC/ETH/SOL/DOGE/HYPE `bursa[]` + `gabungan` di
+  `/api/tekanan`, panel "Semua Bursa" sesudah panel sesak; rincian
+  lama tetap OKX (EVAA Gate saja, gabungan null). Hidup teruji dari
+  VM: Bitget (ticker/funding interval dibaca HYPE 4j/merge-depth
+  ember/LS akun, DOGE LS tidak diterbitkan), Hyperliquid (satu
+  metaAndAssetCtxs, funding PER JAM, l2Book nSigFigs 3, LS akun
+  tidak ada), Deribit BTC/ETH inverse+USDC dan SOL USDC (OI JEDA
+  8 JAM resmi, funding kontinu damper, buku seketika). Binance
+  HTTP 451 + Bybit 403 geo dari VM: modul ber-probe resmi maks
+  1x/jam, mati beralasan bukan nol, menyala sendiri bila IP server
+  dilayani (jalur hidupnya BELUM teruji nyata); JANGAN mengelilingi
+  blokir. dYdX sengaja di luar (OI 0,005-2,4% HL).
+- Gabungan jujur: OI dijumlah bursa seketika saja (Deribit di luar),
+  funding rata-rata tertimbang OI sesudah normalisasi 8 jam,
+  long/short TIDAK dicampur, tembok +-2% termasuk Deribit berlabel
+  batas bawah bila pita terpotong, cakupan selalu disebut.
+- Berkas: `server.js` RAK 27b (helper host tetap, antrean Deribit
+  <=1/dtk, LS Bitget 1,1 dtk berurutan, probe Binance/Bybit);
+  `index.html` RAK 27b (CSS + panel Semua Bursa + pertahanan poll).
+- Jangan disentuh: Bybit wajib singleOpenInterest (biasa dua sisi
+  2x); Deribit inverse USD vs linear koin; funding HL per jam;
+  bursa mati jangan jadi nol/disembunyikan; timeout probe jangan
+  di-cache sejam (hanya HTTP pasti).
+- Uji: server lokal data nyata 138 pemeriksaan (BTC OI gabungan
+  $5,09 M OKX+Bitget+HL, funding8j tertimbang di antara min-maks,
+  Deribit di luar jumlah, Binance 451/Bybit 403 mati); frontend
+  `uji-tekanan-27b.mjs` 64 lolos 320/390 + uji lama lolos. Muat
+  dingin VM proxy 62 dtk, berikutnya 20-27 dtk — kecepatan Railway
+  BELUM terbukti, ukur sesudah deploy.
+- Perintah: "semua bursa", "Binance Bybit", "gabungan", "bursa mati".
+
+
+### RAK 03b — Lonjakan FOMC (11 Des 2026, uji beban)
+- Fungsi: tick live menggerakkan SEMUA timeframe (ember berjangkar candle
+  sumber), tick tua ditolak, gap satu candle baru tanpa karangan, cat
+  digabung ±20x/detik tapi H/L tiap tick masuk, pan/crosshair tidak
+  terseret, penanda harga di luar skala manual, candle kripto lahir saat
+  ember berganti, sembuh dari sumber sesudah SSE nyambung lagi + tiap 90 dtk.
+- Berkas: `index.html` — penanda `RAK 03b`, `masukkanTickCandle`,
+  `catTick`, `sembuhkanCandleXau`, `__hargaLuarSkala`.
+- Jangan disentuh: jangan kembalikan cat per tick atau tick M1 saja;
+  penyembuhan tidak boleh mereset zoom/geser/skala.
+- Uji: `~/workspace/tools/playwright-shots/uji-fomc-lonjakan.mjs` semua
+  lolos (3000 tick CPU 6x lambat 165ms, M5 hidup, gap, tick tua, manual,
+  AI, WASPADA, kripto, putus-nyambung, 320px).
+- Perintah: "lompatan candle", "FOMC", "chart membeku", "spike".
+
+
+### RAK 28 — Ruang Pemilik + bot kertas XAU $10→$20 (11 Des 2026 malam, Restu: khusus untuk aku, pisahkan dari undangan)
+- Fungsi: halaman `/pemilik` hanya pemilik (tamu 404 di halaman DAN API,
+  rute diperiksa sebelum gerbang hanya-baca RAK 25). Bot KERTAS otomatis
+  XAU M1+M5 dari strategi Analisis AI RAK 06b (candle tertutup, zona
+  swing terklaster, RR≥1,3, pemicu/pembatal), modal bohongan $10 bersama,
+  target $20, risiko tetap $0,20/posisi tanpa martingale, maks 2 posisi,
+  entry ASK/BID tick nyata, spread+selisih+komisi perkiraan dipotong,
+  SL buffer maks(0,2ATR, 2,5×spread, derau sumbu) lantai 0,9ATR, TP
+  sebelum tembok lawan, berita USD tinggi menahan entry, pagar rugi
+  harian 20%/4 SL jeda 2 jam/modal habis/target (tidak hidup sendiri),
+  putaran + arsip (berapa entry sampai target/gagal), corong sinyal,
+  rapor per tf/sisi/zona/sentuhan/sesi/utama-lawan/RSI (n<20 belum
+  divonis), diagnostik MFE/MAE + bayangan sesudah SL + nyaris TP,
+  laporan hari ini + pelajaran hanya bila sampel cukup. TIDAK ada
+  perintah bursa/MT5/dompet/kunci; likuiditas kripto tidak dipakai
+  untuk XAU (tidak ada buku order XAU dari sumber kita).
+- Berkas: `bot-kertas.js` (mesin + halaman + API, penanda `RAK 28`);
+  `server.js` penyambung `botKertas` + rute sebelum gerbang tamu;
+  `index.html` `rgjMenuPemilik` tersembunyi kecuali pemilik. Data
+  `DATA_DIR/bot-kertas-xau.json` (tanpa volume Railway riwayat hilang
+  saat deploy, diperingatkan di halaman). `TERMINAL_BOT_KERTAS=mati`
+  mematikan timer untuk uji.
+- Jangan disentuh: jangan longgarkan gerbang layak demi banyak entry;
+  jangan jadikan uang sungguhan tanpa kata baru Restu; $0,20 risiko jauh
+  di bawah lot minimum broker (0,01 lot = 1 ons) — catatan jujur itu
+  wajib tetap di halaman. Kalender tak terbaca = entry ditahan.
+- Uji: `uji-bot-kertas-unit.js` 15/15 + `uji-bot-kertas-server.mjs`
+  16/16 (dua peran, evaluasi data nyata biquote, 320/390 nol keluar
+  layar) di `~/workspace/tools/playwright-shots/`.
+- Perintah: "ruang pemilik", "bot kertas", "rapor zona", "berapa entry",
+  "akurat atau meleset", "SL TP risiko".
 
 ## Aturan menambah rak baru
 
-1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 28, 29, …).
+1. Fitur baru yang punya wilayah sendiri = rak baru, nomor berikutnya (RAK 29, 30, …).
    Fitur kecil yang menempel fitur lama masuk rak lama, cukup tambah baris di rak itu.
 2. Pasang penanda persis format ini di awal bloknya, di tiap berkas yang disentuh:
    `/* RAK 16 — NAMA RAK (ringkas) */`

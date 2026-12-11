@@ -1,0 +1,1014 @@
+'use strict';
+/* =====================================================================
+   BOT KERTAS XAU — Ruang Pemilik (khusus Restu, tamu 404)
+   Uang BOHONGAN saja. Tidak ada perintah ke bursa, dompet, MT5, atau
+   kunci apa pun di berkas ini — hanya baca candle/tick/kalender dari
+   deps, catat rencana/posisi kertas, dan buat rapor zona.
+
+   Strategi = porting Analisis AI grafik RAK 06b di index.html:
+   candle TERTUTUP saja, swing 3-kiri-3-kanan berprominensi 0,3xATR
+   (mundur ke 2-2 bila swing <2, sama seperti UI), klaster 0,35xATR,
+   sentuhan terpisah jeda 3 candle, zona +-0,08xATR dibatasi 0,6xATR,
+   ATR14, EMA9/21, RSI14, skor tren (+ konteks 5xTF), entry tepi zona,
+   layak = RR>=1,3 dan jarak<=3xATR, pemicu = candle tertutup menyentuh
+   zona lalu tertutup kembali melewati entry, pembatal = candle tertutup
+   jebol zona+0,1xATR. Long di support DAN short di resisten dicatat.
+
+   Bedanya dari UI (dasar tertulis tiap angka, disimpan per posisi):
+   - Buffer SL = maks(0,2xATR, 2,5xspread hidup, 1xderau sumbu median
+     50 candle), lantai jarak 0,9xATR (dicatat bila lantai yang menang).
+   - TP SEBELUM tembok lawan dikurangi maks(0,1xATR, 2xspread), atau
+     1,8xrisiko bila tanpa tembok (berlabel bukan tembok teruji).
+   - Berita USD berdampak tinggi 30 mnt sebelum / 15 mnt sesudah =
+     entry DITAHAN dan dicatat (SL tidak dilebarkan pura-pura).
+     Kalender tidak terbaca juga menahan entry (tidak tahu != aman).
+   - Spread > 0,15xATR = entry dilewati berlabel.
+   - Likuiditas/tekanan kripto TIDAK dipakai: tidak ada buku order XAU
+     dari sumber kita, jadi tidak dikarang.
+
+   Modal kertas $10 BERSAMA untuk M1+M5, target $20. Risiko tetap
+   $0,20/posisi (2% modal awal, TIDAK berubah menang/kalah — tanpa
+   martingale), maks 0,10 ons, maks nilai posisi 20x ekuitas.
+   Pagar: rugi harian WIB 20% modal awal hari = berhenti sisa hari;
+   4 SL beruntun = jeda 2 jam; ekuitas <=$0,50 = modal habis;
+   ekuitas >=$20 = target tercapai. Sesudah target/habis bot TIDAK
+   hidup sendiri — hanya ketukan saklar Restu yang membuka putaran
+   baru, putaran lama dibekukan di arsip.
+   Gerbang tidak dilonggarkan demi banyak entry; corong sinyal
+   (dinilai/layak/terpicu/masuk/dilewati+sebab) ditampilkan apa adanya.
+
+   Ini bukan saran investasi, harap lakukan riset sendiri.
+   ===================================================================== */
+const fs = require('fs');
+const path = require('path');
+
+const MODAL_AWAL = 10;
+const TARGET = 20;
+const LANTAI_HABIS = 0.50;
+const RISIKO_DOLAR = 0.20;          /* tetap; tanpa martingale */
+const MAKS_ONS = 0.10;
+const MAKS_NILAI_X = 20;            /* x ekuitas */
+const SELISIH_PER_ONS = 0.05;       /* $/ons per sisi, PERKIRAAN */
+const KOMISI_PERSEN = 0.003;        /* % nilai posisi per sisi, PERKIRAAN */
+const TICK_SEGAR_MS = 30000;
+const SAMPEL_MIN = 20;
+const JALUR = {
+  M1: { langkah: 60000, batasPosisi: 60 * 60000, rencanaHidup: 60 * 60000 },
+  M5: { langkah: 300000, batasPosisi: 4 * 3600000, rencanaHidup: 3 * 3600000 },
+};
+const MAKS_TERTUTUP = 1000;
+const MAKS_SINYAL = 600;
+
+/* ---------- util murni ---------- */
+function bulat(x, n) { if (!Number.isFinite(x)) return null; const k = 10 ** (n == null ? 4 : n); return Math.round(x * k) / k; }
+function median(a) {
+  if (!a.length) return 0;
+  const s = a.slice().sort((x, y) => x - y); const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+function tanggalWib(t) {
+  return new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }); /* YYYY-MM-DD */
+}
+function jamWib(t) {
+  return t == null ? '—' : new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
+}
+/* Aturan sesi persis RAK 06b index.html: Asia 06–15, London 15–24,
+   New York 20–05 WIB. Tumpang tindih dinamai terus terang. */
+function sesiWib(t) {
+  const h = +new Date(t).toLocaleString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', hour12: false }) % 24;
+  const hidup = [];
+  if (h >= 6 && h < 15) hidup.push('Asia');
+  if (h >= 15 && h < 24) hidup.push('London');
+  if (h >= 20 || h < 5) hidup.push('New York');
+  if (!hidup.length) return 'antar sesi';
+  return hidup.length > 1 ? 'tumpang tindih ' + hidup.join(' + ') : hidup[0];
+}
+function emaArr(arr, period) {
+  const k = 2 / (period + 1); let prev = null, out = null;
+  arr.forEach((c, i) => { prev = prev == null ? c.c : c.c * k + prev * (1 - k); if (i + 1 >= period) out = prev; });
+  return out;
+}
+function atrArr(arr) {
+  if (arr.length < 15) return null; let sum = 0;
+  for (let i = arr.length - 14; i < arr.length; i++) {
+    const c = arr[i], pc = arr[i - 1].c;
+    sum += Math.max(c.h - c.l, Math.abs(c.h - pc), Math.abs(c.l - pc));
+  }
+  return sum / 14;
+}
+function rsiArr(arr) {
+  if (arr.length < 15) return null; let g = 0, l = 0;
+  for (let i = arr.length - 14; i < arr.length; i++) { const d = arr[i].c - arr[i - 1].c; if (d > 0) g += d; else l -= d; }
+  return l === 0 ? 100 : 100 - 100 / (1 + g / l);
+}
+/* Derau sumbu: median dari rata-rata dua sumbu per candle, 50 candle
+   tertutup terakhir. Ini ukuran "seberapa jauh sumbu biasa menyapu"
+   yang terukur dari data sendiri, bukan angka karangan. */
+function derauSumbu(arr) {
+  return median(arr.slice(-50).map((c) => ((c.h - Math.max(c.o, c.c)) + (Math.min(c.o, c.c) - c.l)) / 2));
+}
+function klaster(titik, data, atr, bawah) {
+  const urut = titik.slice().sort((a, b) => a.p - b.p), hasil = [];
+  urut.forEach((x) => {
+    const k = hasil[hasil.length - 1];
+    if (k && x.p - k.atas <= 0.35 * atr) { k.titik.push(x); k.atas = Math.max(k.atas, x.p); k.bawah = Math.min(k.bawah, x.p); }
+    else hasil.push({ titik: [x], bawah: x.p, atas: x.p });
+  });
+  hasil.forEach((k) => {
+    k.p = k.titik.reduce((a, x) => a + x.p, 0) / k.titik.length;
+    k.t = k.titik[k.titik.length - 1].t;
+    k.prom = Math.max.apply(null, k.titik.map((x) => x.prom || 0));
+    let n = 0, terakhir = -99;
+    data.forEach((c, i) => {
+      const kena = bawah ? (c.l <= k.atas + 0.2 * atr && c.l >= k.bawah - 0.35 * atr)
+        : (c.h >= k.bawah - 0.2 * atr && c.h <= k.atas + 0.35 * atr);
+      if (kena && i - terakhir >= 3) { n++; terakhir = i; }
+    });
+    k.sentuh = Math.max(n, k.titik.length);
+    k.zona = { a: k.bawah - 0.08 * atr, b: k.atas + 0.08 * atr };
+    if (k.zona.b - k.zona.a > 0.6 * atr) { const m = (k.zona.a + k.zona.b) / 2; k.zona = { a: m - 0.3 * atr, b: m + 0.3 * atr }; }
+  });
+  return hasil;
+}
+const f2 = (x) => (x == null || !Number.isFinite(x) ? '—' : Number(x).toFixed(2).replace('.', ','));
+
+/* Analisis satu jalur dari candle (yang terbuka dibuang di sini juga,
+   berjaga-jaga walau pemanggil sudah menyaring). spread boleh null:
+   buffer lalu hanya dari ATR/sumbu dan itu ditulis di dasarnya. */
+function hitungAnalisis(bars, tf, now, spread) {
+  const step = (JALUR[tf] || JALUR.M1).langkah;
+  const terlihat = new Map();
+  (Array.isArray(bars) ? bars : []).forEach((c) => {
+    if (c && [c.t, c.o, c.h, c.l, c.c].every(Number.isFinite) && c.t + step <= now && !c.open) terlihat.set(c.t, c);
+  });
+  const tutup = [...terlihat.values()].sort((a, b) => a.t - b.t);
+  if (tutup.length < 30) return { tf, galat: 'Candle tertutup ' + tf + ' baru ' + tutup.length + '/30. Menunggu data asli cukup, tidak dikarang.', jumlah: tutup.length };
+  const data = tutup.slice(-180), atr = atrArr(data);
+  if (atr == null || !(atr > 0)) return { tf, galat: 'ATR14 belum bisa dihitung dari candle tertutup ini.', jumlah: data.length };
+  const akhir = data[data.length - 1], price = akhir.c;
+  const derau = derauSumbu(data);
+  const spr = Number.isFinite(spread) && spread >= 0 ? spread : null;
+  function swing(leb) {
+    const H = [], L = [];
+    for (let i = leb; i < data.length - leb; i++) {
+      const c = data[i]; let hi = true, lo = true, minL = 1e18, maxH = -1e18;
+      for (let j = i - leb; j <= i + leb; j++) {
+        if (j === i) continue;
+        if (data[j].h > c.h) hi = false; if (data[j].l < c.l) lo = false;
+        minL = Math.min(minL, data[j].l); maxH = Math.max(maxH, data[j].h);
+      }
+      if (hi && c.h > data[i - 1].h && c.h - minL >= 0.3 * atr) H.push({ p: c.h, t: c.t, i, prom: c.h - minL });
+      if (lo && c.l < data[i - 1].l && maxH - c.l >= 0.3 * atr) L.push({ p: c.l, t: c.t, i, prom: maxH - c.l });
+    }
+    return { H, L };
+  }
+  const sw = swing(3);
+  if (sw.H.length < 2 || sw.L.length < 2) { const s2 = swing(2); if (sw.H.length < 2) sw.H = s2.H; if (sw.L.length < 2) sw.L = s2.L; }
+  const sups = klaster(sw.L, data, atr, true), ress = klaster(sw.H, data, atr, false);
+  const sup = sups.filter((x) => x.zona.b < price + 0.3 * atr).sort((a, b) => b.p - a.p)[0] || null;
+  const res = ress.filter((x) => x.zona.a > price - 0.3 * atr).sort((a, b) => a.p - b.p)[0] || null;
+  const e9 = emaArr(data, 9), e21 = emaArr(data, 21), rsi = rsiArr(data);
+  const h2 = sw.H.slice(-2), l2 = sw.L.slice(-2); let struktur = 'campuran / sideways', skor = 0;
+  if (h2.length === 2 && l2.length === 2 && h2[1].p > h2[0].p && l2[1].p > l2[0].p) { struktur = 'puncak dan lembah menaik'; skor += 2; }
+  else if (h2.length === 2 && l2.length === 2 && h2[1].p < h2[0].p && l2[1].p < l2[0].p) { struktur = 'puncak dan lembah menurun'; skor -= 2; }
+  if (e9 != null && e21 != null && Math.abs(e9 - e21) > 0.05 * atr) skor += e9 > e21 ? 1 : -1;
+  if (e21 != null && Math.abs(price - e21) > 0.1 * atr) skor += price > e21 ? 1 : -1;
+  const besar = [];
+  for (let b = 0; b + 5 <= data.length; b += 5) {
+    const g = data.slice(b, b + 5);
+    besar.push({ t: g[0].t, o: g[0].o, h: Math.max(...g.map((c) => c.h)), l: Math.min(...g.map((c) => c.l)), c: g[4].c });
+  }
+  let htf = null;
+  if (besar.length >= 22) {
+    const be9 = emaArr(besar, 9), be21 = emaArr(besar, 21);
+    htf = { n: besar.length, e9: be9, e21: be21, naik: be9 > be21 && price > be21, turun: be9 < be21 && price < be21 };
+    skor += htf.naik ? 1 : htf.turun ? -1 : 0;
+  }
+  const diTengah = !!(sup && res && res.p > sup.p && price > sup.p + 0.3 * (res.p - sup.p) && price < sup.p + 0.7 * (res.p - sup.p));
+
+  function buatSkenario(sisi) {
+    const long = sisi === 'long', zona = long ? sup : res, lawan = long ? res : sup;
+    const nama = long ? 'Skenario long di support' : 'Skenario short pendek di resisten';
+    if (!zona) return { sisi, nama, ada: false, layak: false, entry: null, tp: null, sl: null, rr: null,
+      status: 'TIDAK LAYAK — TANPA ZONA',
+      alasanStatus: 'Tidak ada zona ' + (long ? 'permintaan (support swing) di bawah' : 'penawaran (resisten swing) di atas') + ' harga pada ' + data.length + ' candle tertutup ini, jadi level sisi ini tidak dikarang dari ATR saja.' };
+    const bufSL = Math.max(0.2 * atr, spr == null ? 0 : 2.5 * spr, derau);
+    const bufSLNama = bufSL === derau && derau >= 0.2 * atr && (spr == null || derau >= 2.5 * spr) ? 'derau sumbu median 50 candle (' + f2(derau) + ')'
+      : (spr != null && 2.5 * spr >= 0.2 * atr ? '2,5×spread hidup (' + f2(spr) + ')' : '0,2×ATR');
+    const jarakTembok = Math.max(0.1 * atr, spr == null ? 0 : 2 * spr);
+    let entry, slStruktur, tp, dasarEntry, dasarTP, tembokTeruji = false;
+    if (long) {
+      entry = zona.zona.b;
+      dasarEntry = 'tepi atas zona permintaan terklaster (' + zona.sentuh + ' sentuhan), bukan harga live';
+      slStruktur = zona.zona.a - bufSL;
+      if (lawan) { tp = lawan.zona.a - jarakTembok; tembokTeruji = true;
+        dasarTP = 'SEBELUM tembok penawaran ' + f2(lawan.zona.a) + '–' + f2(lawan.zona.b) + ' (' + lawan.sentuh + ' sentuhan), dikurangi maks(0,1×ATR, 2×spread) = ' + f2(jarakTembok); }
+    } else {
+      entry = zona.zona.a;
+      dasarEntry = 'tepi bawah zona penawaran terklaster (' + zona.sentuh + ' sentuhan), bukan harga live';
+      slStruktur = zona.zona.b + bufSL;
+      if (lawan) { tp = lawan.zona.b + jarakTembok; tembokTeruji = true;
+        dasarTP = 'SEBELUM tembok permintaan ' + f2(lawan.zona.a) + '–' + f2(lawan.zona.b) + ' (' + lawan.sentuh + ' sentuhan), ditambah maks(0,1×ATR, 2×spread) = ' + f2(jarakTembok); }
+    }
+    const lantaiSL = long ? entry - 0.9 * atr : entry + 0.9 * atr;
+    const lantaiMenang = long ? lantaiSL < slStruktur : lantaiSL > slStruktur;
+    const sl = lantaiMenang ? lantaiSL : slStruktur;
+    const dasarSL = 'di luar zona ' + (long ? 'permintaan' : 'penawaran') + ' ' + f2(zona.zona.a) + '–' + f2(zona.zona.b)
+      + ' (' + zona.sentuh + ' sentuhan) + buffer ' + f2(bufSL) + ' = maks(0,2×ATR ' + f2(0.2 * atr)
+      + (spr == null ? ', spread tidak tersedia saat rencana dibuat' : ', 2,5×spread ' + f2(2.5 * spr))
+      + ', derau sumbu ' + f2(derau) + ') — yang menang ' + bufSLNama
+      + (lantaiMenang ? '; TAPI lantai jarak 0,9×ATR (' + f2(0.9 * atr) + ') lebih jauh, jadi lantai yang dipakai' : '; lantai 0,9×ATR tidak perlu, struktur sudah lebih jauh');
+    if (!lawan) {
+      tp = long ? entry + 1.8 * (entry - sl) : entry - 1.8 * (sl - entry);
+      dasarTP = 'tidak ada tembok ' + (long ? 'atas' : 'bawah') + ' pada ' + data.length + ' candle tertutup, target acuan 1,8× risiko (BUKAN tembok teruji)';
+    }
+    const risiko = Math.abs(entry - sl), imbalan = long ? tp - entry : entry - tp;
+    const rr = risiko > 0 ? imbalan / risiko : null;
+    const jarakZona = Math.abs(price - entry);
+    let status, alasanStatus;
+    if (jarakZona > 3 * atr && !diTengah) { status = 'TUNGGU — ZONA TERLALU JAUH';
+      alasanStatus = 'Zona retest ' + f2(jarakZona / atr) + '×ATR dari harga; struktur sudah berubah bila harga sampai sana, jadi bukan rencana hidup.'; }
+    else if (rr == null || rr < 1.3) { status = 'TUNGGU — TIDAK LAYAK';
+      alasanStatus = 'RR jujur ' + (rr == null ? '—' : '1 : ' + f2(rr)) + ' di bawah 1,3 sesudah TP sebelum tembok dan SL diberi ruang terukur.'; }
+    else if (jarakZona <= 0.3 * atr) { status = 'DI ZONA RETEST';
+      alasanStatus = 'Tutup terakhir dalam 0,3×ATR dari entry acuan; tetap butuh candle pemicu tertutup.'; }
+    else { status = diTengah ? 'TUNGGU — HARGA DI TENGAH' : 'TUNGGU RETEST';
+      alasanStatus = 'Harga ' + f2(jarakZona / atr) + '×ATR dari entry zona' + (diTengah ? ' dan di tengah support–resisten' : '') + '. Rencana bersyarat di zona, jangan kejar harga.'; }
+    return { sisi, nama, ada: true, entry, tp, sl, rr, risiko, imbalan, jarakZona, status, alasanStatus,
+      layak: rr != null && rr >= 1.3 && jarakZona <= 3 * atr,
+      dasarEntry, dasarTP, dasarSL, tembokTeruji, lantaiSLMenang: lantaiMenang, bufferSL: bufSL,
+      jenisZona: long ? 'permintaan' : 'penawaran',
+      zonaA: zona.zona.a, zonaB: zona.zona.b, zonaP: zona.p, sentuhan: zona.sentuh,
+      prominensiAtr: bulat(zona.prom / atr, 3), lebarZonaAtr: bulat((zona.zona.b - zona.zona.a) / atr, 3),
+      jarakZonaAtr: bulat(jarakZona / atr, 3),
+      pembatalLevel: long ? zona.zona.a - 0.1 * atr : zona.zona.b + 0.1 * atr,
+      pemicu: long ? 'candle ' + tf + ' tertutup menyentuh zona permintaan lalu tertutup kembali di atas ' + f2(entry)
+        : 'candle ' + tf + ' tertutup menyentuh zona penawaran lalu tertutup kembali di bawah ' + f2(entry),
+      pembatal: long ? 'candle tertutup di bawah ' + f2(zona.zona.a - 0.1 * atr) + ' (zona jebol + 0,1×ATR)'
+        : 'candle tertutup di atas ' + f2(zona.zona.b + 0.1 * atr) + ' (zona jebol + 0,1×ATR)' };
+  }
+  const skenario = { long: buatSkenario('long'), short: buatSkenario('short') };
+  let utama;
+  if (skenario.long.ada && !skenario.short.ada) utama = 'long';
+  else if (skenario.short.ada && !skenario.long.ada) utama = 'short';
+  else if (skor > 0) utama = 'long';
+  else if (skor < 0) utama = 'short';
+  else if (skenario.long.ada && skenario.short.ada) {
+    const beda = skenario.long.jarakZona - skenario.short.jarakZona;
+    utama = Math.abs(beda) <= 0.05 * atr ? ((skenario.short.rr || 0) > (skenario.long.rr || 0) ? 'short' : 'long') : (beda < 0 ? 'long' : 'short');
+  } else utama = 'long';
+  skenario.long.utama = utama === 'long'; skenario.short.utama = utama === 'short';
+  return { tf, dibuat: now, jumlah: data.length, price, atr, derauSumbu: derau, spreadDipakai: spr,
+    e9, e21, rsi, struktur, skor, sideways: skor === 0, htf, skenario, utama, diTengah,
+    sesi: sesiWib(now), candleTerakhir: akhir.t, tutup };
+}
+
+/* Berita USD berdampak tinggi yang menghalangi entry sekarang:
+   30 menit sebelum sampai 15 menit sesudah. */
+function beritaMenghadang(events, now) {
+  return (Array.isArray(events) ? events : []).find((e) => {
+    const t = Date.parse(e && e.time);
+    return Number.isFinite(t) && /usd/i.test(String(e.currency || '')) && /high|tinggi/i.test(String(e.importance || ''))
+      && t - now <= 30 * 60000 && now - t <= 15 * 60000;
+  }) || null;
+}
+function beritaDekat(events, now) {
+  return (Array.isArray(events) ? events : []).find((e) => {
+    const t = Date.parse(e && e.time);
+    return Number.isFinite(t) && /usd/i.test(String(e.currency || '')) && /high|tinggi/i.test(String(e.importance || ''))
+      && t >= now - 15 * 60000 && t <= now + 2 * 3600000;
+  }) || null;
+}
+
+/* Ukuran: $0,20 tetap / jarak SL, dipagari 0,10 ons dan nilai 20x
+   ekuitas. Pagar yang menang dicatat; risiko nyata lalu lebih kecil. */
+function ukuranPosisi(jarakSL, hargaEntry, ekuitas) {
+  if (!(jarakSL > 0) || !(hargaEntry > 0) || !(ekuitas > 0)) return null;
+  let ons = RISIKO_DOLAR / jarakSL; const pagar = [];
+  if (ons > MAKS_ONS) { ons = MAKS_ONS; pagar.push('maks 0,10 ons'); }
+  const maksNilai = (MAKS_NILAI_X * ekuitas) / hargaEntry;
+  if (ons > maksNilai) { ons = maksNilai; pagar.push('maks nilai posisi 20× ekuitas'); }
+  return { ons, risikoNyata: ons * jarakSL, nilaiPosisi: ons * hargaEntry, pagarUkuran: pagar };
+}
+
+/* ---------- statistik murni ---------- */
+function ringkasPosisi(daftar) {
+  const n = daftar.length;
+  const menang = daftar.filter((p) => p.pnl > 0.005).length;
+  const kalah = daftar.filter((p) => p.pnl < -0.005).length;
+  const untung = daftar.filter((p) => p.pnl > 0).reduce((a, p) => a + p.pnl, 0);
+  const rugi = Math.abs(daftar.filter((p) => p.pnl < 0).reduce((a, p) => a + p.pnl, 0));
+  return { n, menang, kalah, impas: n - menang - kalah,
+    persenAkurat: n ? bulat(menang / n * 100, 1) : null,
+    pnlBersih: bulat(daftar.reduce((a, p) => a + p.pnl, 0), 4),
+    profitFactor: rugi > 0 ? bulat(untung / rugi, 3) : (untung > 0 ? null : null),
+    profitFactorCatatan: rugi === 0 && untung > 0 ? 'belum ada posisi rugi, profit factor belum terdefinisi' : '',
+    rataR: n ? bulat(daftar.reduce((a, p) => a + (p.r || 0), 0) / n, 3) : null,
+    totalR: bulat(daftar.reduce((a, p) => a + (p.r || 0), 0), 3),
+    sampelKecil: n < SAMPEL_MIN };
+}
+function potongan(tertutup) {
+  const kelompok = (nama, kunci) => {
+    const peta = {};
+    tertutup.forEach((p) => { const k = kunci(p); if (k == null) return; (peta[k] = peta[k] || []).push(p); });
+    return { nama, baris: Object.entries(peta).map(([k, d]) => {
+      const s = ringkasPosisi(d);
+      return { kunci: k, n: s.n, persenAkurat: s.persenAkurat, rataR: s.rataR, pnlBersih: s.pnlBersih,
+        sampelKecil: s.sampelKecil, peringatan: s.sampelKecil ? 'sampel kecil (n<20) — belum bisa divonis' : '' };
+    }).sort((a, b) => b.n - a.n) };
+  };
+  return [
+    kelompok('Per jalur', (p) => p.tf),
+    kelompok('Per sisi', (p) => p.sisi),
+    kelompok('Per jenis zona', (p) => p.jenisZona),
+    kelompok('Per sentuhan zona', (p) => (p.sentuhan >= 3 ? '3+ sentuhan' : '1–2 sentuhan')),
+    kelompok('Per sesi WIB', (p) => p.sesi),
+    kelompok('Utama vs lawan', (p) => (p.utama ? 'utama' : 'lawan')),
+    kelompok('Per RSI saat rencana', (p) => (p.rsi == null ? null : p.rsi <= 30 ? 'RSI ≤30' : p.rsi >= 70 ? 'RSI ≥70' : 'RSI 30–70')),
+  ];
+}
+function diagnostik(tertutup) {
+  const sl = tertutup.filter((p) => p.sebabTutup === 'SL');
+  const slSelesaiBayangan = sl.filter((p) => !p.bayanganAktif);
+  const slLaluTp = sl.filter((p) => p.bayanganTpAt != null);
+  const kalahAtauWaktu = tertutup.filter((p) => p.sebabTutup !== 'TP');
+  const nyaris = kalahAtauWaktu.filter((p) => p.jarakTp > 0 && p.mfeJarak >= 0.8 * p.jarakTp);
+  return {
+    slTotal: sl.length, slBayanganSelesai: slSelesaiBayangan.length,
+    slBayanganJalan: sl.length - slSelesaiBayangan.length,
+    slLaluTpTersentuh: slLaluTp.length,
+    persenSlLaluTp: slSelesaiBayangan.length ? bulat(slLaluTp.filter((p) => !p.bayanganAktif).length / slSelesaiBayangan.length * 100, 1) : null,
+    nyarisTp: nyaris.length, kalahAtauWaktu: kalahAtauWaktu.length,
+    persenNyarisTp: kalahAtauWaktu.length ? bulat(nyaris.length / kalahAtauWaktu.length * 100, 1) : null,
+    rataMfeR: tertutup.length ? bulat(tertutup.reduce((a, p) => a + (p.jarakSl > 0 ? p.mfeJarak / p.jarakSl : 0), 0) / tertutup.length, 3) : null,
+    rataMaeR: tertutup.length ? bulat(tertutup.reduce((a, p) => a + (p.jarakSl > 0 ? p.maeJarak / p.jarakSl : 0), 0) / tertutup.length, 3) : null,
+    catatan: 'Bayangan = sesudah SL kena, harga tetap dipantau sampai batas waktu posisi aslinya; TP yang kemudian tersentuh adalah bukti SL mungkin terlalu sempit. Nyaris TP = MFE ≥80% jarak TP tetapi akhirnya kalah/waktu habis; bukti TP mungkin terlalu jauh. Keduanya baru vonis bila sampelnya cukup.',
+  };
+}
+/* Pelajaran HANYA dari sampel cukup (n>=20). n kecil tidak dikarang. */
+function pelajaran(tertutup) {
+  const hasil = [];
+  if (tertutup.length < SAMPEL_MIN) {
+    return ['Belum ada pelajaran yang jujur: posisi tertutup baru ' + tertutup.length + '/' + SAMPEL_MIN
+      + '. Butuh ' + (SAMPEL_MIN - tertutup.length) + ' posisi tertutup lagi sebelum potongan mana pun boleh divonis — angka di bawah ini baru catatan, bukan kesimpulan.'];
+  }
+  potongan(tertutup).forEach((g) => {
+    const cukup = g.baris.filter((b) => !b.sampelKecil);
+    cukup.forEach((b) => {
+      if (b.rataR != null && b.rataR <= -0.15) hasil.push(g.nama + ' "' + b.kunci + '" merugi rata-rata ' + b.rataR + 'R dari ' + b.n + ' posisi (' + b.persenAkurat + '% akurat) — kandidat pertama untuk diperketat atau dilewati.');
+      else if (b.rataR != null && b.rataR >= 0.15) hasil.push(g.nama + ' "' + b.kunci + '" menghasilkan rata-rata +' + b.rataR + 'R dari ' + b.n + ' posisi (' + b.persenAkurat + '% akurat) — pola yang layak dipertahankan.');
+    });
+  });
+  const d = diagnostik(tertutup);
+  if (d.slBayanganSelesai >= SAMPEL_MIN && d.persenSlLaluTp >= 40)
+    hasil.push(d.persenSlLaluTp + '% posisi yang kena SL kemudian menyentuh TP-nya sebelum batas waktu (' + d.slBayanganSelesai + ' bayangan selesai) — SL kemungkinan terlalu sempit untuk derau jalur ini.');
+  if (d.kalahAtauWaktu >= SAMPEL_MIN && d.persenNyarisTp >= 30)
+    hasil.push(d.persenNyarisTp + '% posisi kalah/waktu sempat mencapai ≥80% jarak TP (' + d.kalahAtauWaktu + ' posisi) — TP sebelum tembok mungkin masih terlalu jauh.');
+  if (!hasil.length) hasil.push('Sampel total sudah ' + tertutup.length + ', tetapi belum ada potongan n≥20 yang rata-rata R-nya menjauh cukup dari nol (±0,15R) untuk jadi pelajaran. Terus kumpulkan, jangan ubah aturan dari derau.');
+  return hasil;
+}
+
+function corongKosong() {
+  return { dinilai: 0, layak: 0, rencanaDibuat: 0, terpicu: 0, masuk: 0, dilewati: 0, kedaluwarsa: 0, gugur: 0, dibatalkan: 0, sebabDilewati: {} };
+}
+function keadaanAwal(now) {
+  return { versi: 1, hidup: true, urutan: 0,
+    putaran: { nomor: 1, mulaiAt: now, modalAwal: MODAL_AWAL, target: TARGET, selesai: null },
+    arsip: [], ekuitas: MODAL_AWAL, puncakEkuitas: MODAL_AWAL, drawdownTerbesar: 0,
+    hari: { tanggal: tanggalWib(now), modalAwal: MODAL_AWAL },
+    jedaSampai: null, jedaSebab: '', slBeruntun: 0,
+    rencana: [], posisi: [], tertutup: [], sinyal: [],
+    corong: { M1: corongKosong(), M5: corongKosong() },
+    entryTotal: { M1: 0, M5: 0 }, terakhirCandle: {}, jedaRencana: {},
+    analisis: {}, galat: {}, evaluasiTerakhir: null, kalenderGalat: '' };
+}
+
+function buatBotKertas(deps) {
+  const berkas = path.join(deps.dataDir, 'bot-kertas-xau.json');
+  let state = keadaanAwal(Date.now());
+  let berkasPeringatan = '';
+  try {
+    const j = JSON.parse(fs.readFileSync(berkas, 'utf8'));
+    if (j && j.versi === 1 && Array.isArray(j.tertutup) && Array.isArray(j.posisi) && j.putaran) state = Object.assign(keadaanAwal(Date.now()), j);
+    else throw new Error('bentuk tidak dikenal');
+  } catch (e) {
+    if (e.code !== 'ENOENT') {
+      try { fs.renameSync(berkas, berkas + '.rusak-' + Date.now()); } catch (_) {}
+      berkasPeringatan = 'Berkas bot kertas lama rusak dan disingkirkan utuh (tidak ditimpa); bot mulai dari putaran kosong.';
+      console.log('[bot-kertas] berkas rusak disingkirkan:', e.message);
+    }
+  }
+  let simpanTerakhir = 0;
+  function simpan(paksa) {
+    const now = Date.now();
+    if (!paksa && now - simpanTerakhir < 5000) return true;
+    try {
+      fs.mkdirSync(deps.dataDir, { recursive: true, mode: 0o700 });
+      const tmp = berkas + '.tmp-' + process.pid;
+      fs.writeFileSync(tmp, JSON.stringify(state, null, 1), { mode: 0o600 });
+      fs.renameSync(tmp, berkas);
+      simpanTerakhir = now; return true;
+    } catch (e) { console.log('[bot-kertas] gagal menyimpan:', e.message); return false; }
+  }
+  const idBaru = (awalan) => awalan + '-' + (++state.urutan) + '-' + Date.now().toString(36);
+  function catatSinyal(s) {
+    state.sinyal.push(s);
+    if (state.sinyal.length > MAKS_SINYAL) state.sinyal = state.sinyal.slice(-MAKS_SINYAL);
+  }
+  function tickSegar(now) {
+    let t = null;
+    try { t = deps.tick(); } catch (_) { t = null; }
+    if (!t || !Number.isFinite(t.bid) || !Number.isFinite(t.ask) || t.ask < t.bid) return null;
+    const umur = now - (t.receivedAt || 0);
+    return Object.assign({}, t, { mid: Number.isFinite(t.mid) ? t.mid : (t.bid + t.ask) / 2,
+      spread: Number.isFinite(t.spread) ? t.spread : t.ask - t.bid, umurMs: umur, segar: umur >= -5000 && umur <= TICK_SEGAR_MS });
+  }
+  let kalenderCache = { at: 0, events: null, galat: '' };
+  async function ambilKalender(now) {
+    if (kalenderCache.events && now - kalenderCache.at < 60000) return kalenderCache;
+    try {
+      const k = await deps.kalender();
+      kalenderCache = { at: now, events: (k && k.events) || [], galat: '' };
+    } catch (e) {
+      /* Cache lama <30 mnt masih dipakai; lebih tua dari itu = tidak tahu. */
+      if (!(kalenderCache.events && now - kalenderCache.at < 30 * 60000))
+        kalenderCache = { at: now, events: null, galat: String(e && e.message || e).slice(0, 160) };
+    }
+    state.kalenderGalat = kalenderCache.galat || '';
+    return kalenderCache;
+  }
+
+  function segarkanHari(now) {
+    const tgl = tanggalWib(now);
+    if (!state.hari || state.hari.tanggal !== tgl) state.hari = { tanggal: tgl, modalAwal: state.ekuitas };
+  }
+  function rugiHarianKena() {
+    return state.hari && state.hari.modalAwal > 0 && (state.hari.modalAwal - state.ekuitas) >= 0.20 * state.hari.modalAwal - 1e-9;
+  }
+  function pagarAktif(now) {
+    segarkanHari(now);
+    const p = [];
+    if (!state.hidup) p.push({ nama: 'saklar berhenti', sebab: 'Restu menghentikan bot: tidak ada sinyal/entry baru; posisi yang sudah jalan tetap dipantau sampai TP/SL/waktu supaya rapornya utuh.' });
+    if (state.putaran.selesai) p.push({ nama: state.putaran.selesai.jenis, sebab: state.putaran.selesai.sebab });
+    if (rugiHarianKena()) p.push({ nama: 'pagar rugi harian', sebab: 'Rugi hari ini (WIB) sudah mencapai 20% modal awal hari ($' + f2(state.hari.modalAwal) + ' → $' + f2(state.ekuitas) + '); entry berhenti sisa hari ini.' });
+    if (state.jedaSampai && now < state.jedaSampai) p.push({ nama: 'jeda 4 SL beruntun', sebab: state.jedaSebab + ' Jeda sampai ' + jamWib(state.jedaSampai) + '.' });
+    return p;
+  }
+  /* Akhir putaran dicatat sekali, lengkap; entry berhenti, posisi jalan
+     tetap dipantau. Bot tidak hidup sendiri sesudahnya. */
+  function periksaAkhir(now) {
+    if (state.putaran.selesai) return state.putaran.selesai;
+    let jenis = null, sebab = '';
+    if (state.ekuitas >= TARGET) { jenis = 'target tercapai'; sebab = 'Ekuitas kertas $' + f2(state.ekuitas) + ' mencapai target $20. Entry berhenti; posisi yang jalan tetap dipantau sampai selesai.'; }
+    else if (state.ekuitas <= LANTAI_HABIS) { jenis = 'modal habis'; sebab = 'Ekuitas kertas $' + f2(state.ekuitas) + ' turun ke ≤$0,50. Bot berhenti total; posisi yang jalan tetap dipantau sampai selesai.'; }
+    if (!jenis) return null;
+    state.putaran.selesai = { jenis, sebab, at: now, jamWib: jamWib(now),
+      ekuitasSaatItu: bulat(state.ekuitas, 4),
+      entryTotal: state.entryTotal.M1 + state.entryTotal.M5,
+      entryPerJalur: Object.assign({}, state.entryTotal),
+      lamaMs: now - state.putaran.mulaiAt };
+    state.rencana.forEach((r) => catatSinyal({ at: now, tf: r.tf, sisi: r.sisi, hasil: 'dibatalkan', sebab: jenis, rencanaId: r.id }));
+    state.rencana = [];
+    simpan(true);
+    return state.putaran.selesai;
+  }
+  function ringkasanPutaran() {
+    const s = ringkasPosisi(state.tertutup);
+    return { nomor: state.putaran.nomor, mulaiAt: state.putaran.mulaiAt, mulaiWib: jamWib(state.putaran.mulaiAt),
+      modalAwal: MODAL_AWAL, target: TARGET, ekuitasAkhir: bulat(state.ekuitas, 4),
+      selesai: state.putaran.selesai, entryTotal: state.entryTotal.M1 + state.entryTotal.M5,
+      entryPerJalur: Object.assign({}, state.entryTotal), tertutup: s.n, menang: s.menang, kalah: s.kalah,
+      impas: s.impas, persenAkurat: s.persenAkurat, rataR: s.rataR, totalR: s.totalR,
+      pnlBersih: s.pnlBersih, drawdownTerbesar: bulat(state.drawdownTerbesar, 4),
+      corong: JSON.parse(JSON.stringify(state.corong)) };
+  }
+  function mulaiPutaranBaru(now) {
+    state.arsip.push(ringkasanPutaran());
+    const nomor = state.putaran.nomor + 1, arsip = state.arsip, urutan = state.urutan;
+    const analisis = state.analisis, terakhirCandle = state.terakhirCandle;
+    state = keadaanAwal(now);
+    state.putaran.nomor = nomor; state.arsip = arsip; state.urutan = urutan;
+    state.analisis = analisis; state.terakhirCandle = terakhirCandle; state.hidup = true;
+    simpan(true);
+  }
+
+  function rencanaDari(a, sisi, now, events) {
+    const S = a.skenario[sisi];
+    const dekat = events ? beritaDekat(events, now) : null;
+    return { id: idBaru('rencana'), tf: a.tf, sisi, jenisZona: S.jenisZona, utama: !!S.utama,
+      dibuatAt: now, candleTerakhirT: a.candleTerakhir,
+      kedaluwarsaAt: now + JALUR[a.tf].rencanaHidup,
+      entry: S.entry, sl: S.sl, tp: S.tp, rrRencana: bulat(S.rr, 3),
+      zonaA: S.zonaA, zonaB: S.zonaB, sentuhan: S.sentuhan,
+      prominensiAtr: S.prominensiAtr, lebarZonaAtr: S.lebarZonaAtr, jarakZonaAtr: S.jarakZonaAtr,
+      sesi: sesiWib(now), skorTren: a.skor, struktur: a.struktur, rsi: bulat(a.rsi, 1),
+      atr: a.atr, spreadSaatRencana: a.spreadDipakai, derauSumbu: a.derauSumbu,
+      beritaDekat: !!dekat, beritaNama: dekat ? String(dekat.name || '').slice(0, 120) : '',
+      dasarEntry: S.dasarEntry, dasarSL: S.dasarSL, dasarTP: S.dasarTP,
+      tembokTeruji: S.tembokTeruji, lantaiSLMenang: S.lantaiSLMenang,
+      pembatalLevel: S.pembatalLevel, pemicu: S.pemicu, pembatal: S.pembatal, status: S.status };
+  }
+  function akhiriRencana(r, hasil, sebab, now, ekstra) {
+    state.rencana = state.rencana.filter((x) => x.id !== r.id);
+    state.jedaRencana[r.tf + '|' + r.sisi] = state.terakhirCandle[r.tf] || r.candleTerakhirT;
+    const c = state.corong[r.tf];
+    if (hasil === 'dilewati') { c.dilewati++; const k = sebab.split(' — ')[0].split(':')[0].slice(0, 60); c.sebabDilewati[k] = (c.sebabDilewati[k] || 0) + 1; }
+    else if (hasil !== 'masuk' && c[hasil] != null) c[hasil]++; /* 'masuk' dihitung pemanggil saat posisi benar-benar dibuka */
+    catatSinyal(Object.assign({ at: now, jamWib: jamWib(now), tf: r.tf, sisi: r.sisi, jenisZona: r.jenisZona,
+      utama: r.utama, hasil, sebab, rencanaId: r.id, entry: bulat(r.entry, 2), sl: bulat(r.sl, 2), tp: bulat(r.tp, 2),
+      rrRencana: r.rrRencana, sentuhan: r.sentuhan, sesi: r.sesi }, ekstra || {}));
+  }
+
+  /* Entry kertas jujur dari pemicu candle tertutup. Semua gerbang yang
+     gagal = sinyal dilewati berlabel, bukan diam-diam hilang. */
+  function cobaEntry(r, candlePemicu, now, kal) {
+    const c = state.corong[r.tf]; c.terpicu++;
+    const lewati = (sebab) => { akhiriRencana(r, 'dilewati', sebab, now, { candlePemicuT: candlePemicu.t }); return null; };
+    const pagar = pagarAktif(now);
+    if (pagar.length) return lewati('pagar aktif — ' + pagar[0].nama + ': ' + pagar[0].sebab);
+    const langkah = JALUR[r.tf].langkah;
+    if (now - (candlePemicu.t + langkah) > 2 * langkah)
+      return lewati('pemicu telat — candle pemicu ketahuan lebih dari 2 candle sesudah tutupnya, harga entry jujurnya sudah lewat');
+    if (state.posisi.some((p) => p.tf === r.tf)) return lewati('jalur terisi — sudah ada 1 posisi terbuka di ' + r.tf + ' (maks 1 per jalur, 2 total)');
+    if (state.posisi.length >= 2) return lewati('dua posisi terbuka — batas total tercapai');
+    if (!kal.events) return lewati('kalender tidak terbaca — berita USD tidak bisa dipastikan aman, entry ditahan (' + (kal.galat || 'galat') + ')');
+    const berita = beritaMenghadang(kal.events, now);
+    if (berita) return lewati('berita USD berdampak tinggi — "' + String(berita.name || '').slice(0, 100) + '" ' + jamWib(Date.parse(berita.time)) + '; entry ditahan 30 mnt sebelum / 15 mnt sesudah, SL tidak dilebarkan pura-pura');
+    const t = tickSegar(now);
+    if (!t || !t.segar) return lewati('tick tidak segar — tidak ada bid/ask hidup ≤30 detik, entry tidak dikarang dari harga lama');
+    if (t.spread > 0.15 * r.atr) return lewati('spread terlalu lebar — spread hidup ' + f2(t.spread) + ' > 0,15×ATR (' + f2(0.15 * r.atr) + ')');
+    const long = r.sisi === 'long';
+    const hargaTick = long ? t.ask : t.bid;               /* long bayar ASK, short jual BID */
+    const entry = long ? hargaTick + SELISIH_PER_ONS : hargaTick - SELISIH_PER_ONS;
+    const jarakSl = long ? entry - r.sl : r.sl - entry;
+    const jarakTp = long ? r.tp - entry : entry - r.tp;
+    if (!(jarakSl > 0)) return lewati('harga sudah melewati SL rencana — entry nyata ' + f2(entry) + ' di luar SL ' + f2(r.sl));
+    const rrNyata = jarakTp / jarakSl;
+    if (!(rrNyata >= 1.0)) return lewati('RR nyata menyusut — sesudah harga entry sungguhan ' + f2(entry) + ' (spread+selisih) RR tinggal 1 : ' + f2(rrNyata) + ' (<1,0)');
+    const u = ukuranPosisi(jarakSl, entry, state.ekuitas);
+    if (!u || !(u.ons > 0)) return lewati('ukuran tidak bisa dihitung — ekuitas/jarak SL tidak sah');
+    const posisi = Object.assign({}, r, {
+      id: idBaru('posisi'), rencanaId: r.id, entryRencana: r.entry, entry,
+      entryTick: hargaTick, bidEntry: t.bid, askEntry: t.ask, midEntry: t.mid,
+      spreadEntry: t.spread, sumberTick: t.source || '', tickAt: t.receivedAt,
+      bukaAt: now, bukaWib: jamWib(now), candlePemicuT: candlePemicu.t,
+      batasWaktuAt: now + JALUR[r.tf].batasPosisi,
+      jarakSl, jarakTp, rrNyata: bulat(rrNyata, 3),
+      ons: u.ons, risikoDolar: u.risikoNyata, nilaiPosisi: u.nilaiPosisi, pagarUkuran: u.pagarUkuran,
+      risikoDiminta: RISIKO_DOLAR, ekuitasSaatBuka: state.ekuitas,
+      mfeJarak: 0, maeJarak: 0, hargaTerbaik: entry, hargaTerburuk: entry,
+      biayaSpreadEntry: Math.abs(hargaTick - t.mid) * u.ons,
+      biayaSelisihEntry: SELISIH_PER_ONS * u.ons,
+      komisiEntry: (KOMISI_PERSEN / 100) * entry * u.ons,
+    });
+    delete posisi.kedaluwarsaAt;
+    state.posisi.push(posisi);
+    state.entryTotal[r.tf]++; c.masuk++;
+    akhiriRencana(r, 'masuk', 'masuk kertas di ' + f2(entry) + ' (' + (long ? 'ASK' : 'BID') + ' ' + f2(hargaTick) + ' + selisih perkiraan $0,05/ons), RR nyata 1 : ' + f2(rrNyata), now, { posisiId: posisi.id });
+    simpan(true);
+    return posisi;
+  }
+
+  function tutupPosisi(p, hargaTickKeluar, t, sebab, now) {
+    const long = p.sisi === 'long';
+    const keluar = long ? hargaTickKeluar - SELISIH_PER_ONS : hargaTickKeluar + SELISIH_PER_ONS;
+    const komisiKeluar = (KOMISI_PERSEN / 100) * keluar * p.ons;
+    const kotor = (long ? keluar - p.entry : p.entry - keluar) * p.ons;
+    const pnl = kotor - p.komisiEntry - komisiKeluar;
+    const tertutup = Object.assign({}, p, {
+      tutupAt: now, tutupWib: jamWib(now), sebabTutup: sebab,
+      hargaKeluar: keluar, keluarTick: hargaTickKeluar,
+      bidKeluar: t ? t.bid : null, askKeluar: t ? t.ask : null, spreadKeluar: t ? t.spread : null,
+      gapDariLevel: sebab === 'TP' ? bulat(Math.abs(hargaTickKeluar - p.tp), 4)
+        : sebab === 'SL' ? bulat(Math.abs(hargaTickKeluar - p.sl), 4) : null,
+      pnlKotorHarga: bulat(kotor, 4), pnl: bulat(pnl, 4),
+      r: p.risikoDolar > 0 ? bulat(pnl / p.risikoDolar, 3) : null,
+      biayaSpread: bulat(p.biayaSpreadEntry + (t ? Math.abs(hargaTickKeluar - t.mid) * p.ons : 0), 4),
+      biayaSelisih: bulat(p.biayaSelisihEntry + SELISIH_PER_ONS * p.ons, 4),
+      biayaKomisi: bulat(p.komisiEntry + komisiKeluar, 4),
+      bayanganAktif: sebab === 'SL' && now < p.batasWaktuAt, bayanganTpAt: null,
+      lamaMs: now - p.bukaAt,
+    });
+    state.posisi = state.posisi.filter((x) => x.id !== p.id);
+    state.tertutup.push(tertutup);
+    if (state.tertutup.length > MAKS_TERTUTUP) state.tertutup = state.tertutup.slice(-MAKS_TERTUTUP);
+    state.ekuitas = bulat(state.ekuitas + pnl, 4);
+    state.puncakEkuitas = Math.max(state.puncakEkuitas, state.ekuitas);
+    state.drawdownTerbesar = Math.max(state.drawdownTerbesar, state.puncakEkuitas - state.ekuitas);
+    if (sebab === 'SL') {
+      state.slBeruntun++;
+      if (state.slBeruntun >= 4) {
+        state.jedaSampai = now + 2 * 3600000;
+        state.jedaSebab = '4 SL beruntun — bot jeda 2 jam, ukuran TIDAK digandakan (tanpa martingale).';
+        state.slBeruntun = 0;
+      }
+    } else state.slBeruntun = 0;
+    periksaAkhir(now);
+    simpan(true);
+    return tertutup;
+  }
+
+  /* Pantau tick tiap 1 detik: TP/SL di sisi keluar nyata (long bid,
+     short ask), MFE/MAE, batas waktu, dan bayangan sesudah SL.
+     Jalan juga saat saklar berhenti — rapor harus utuh. */
+  function pantauTick(now) {
+    now = now || Date.now();
+    segarkanHari(now);
+    const t = tickSegar(now);
+    if (!t || !t.segar) return { tick: false };
+    let berubah = false;
+    state.posisi.slice().forEach((p) => {
+      const long = p.sisi === 'long';
+      const harga = long ? t.bid : t.ask;
+      const gerak = long ? harga - p.entry : p.entry - harga;
+      if (gerak > p.mfeJarak) { p.mfeJarak = gerak; p.hargaTerbaik = harga; berubah = true; }
+      if (-gerak > p.maeJarak) { p.maeJarak = -gerak; p.hargaTerburuk = harga; berubah = true; }
+      if (long ? harga >= p.tp : harga <= p.tp) tutupPosisi(p, harga, t, 'TP', now);
+      else if (long ? harga <= p.sl : harga >= p.sl) tutupPosisi(p, harga, t, 'SL', now);
+      else if (now >= p.batasWaktuAt) tutupPosisi(p, harga, t, 'waktu habis', now);
+    });
+    state.tertutup.forEach((p) => {
+      if (!p.bayanganAktif) return;
+      const long = p.sisi === 'long';
+      const harga = long ? t.bid : t.ask;
+      if (p.bayanganTpAt == null && (long ? harga >= p.tp : harga <= p.tp)) { p.bayanganTpAt = now; berubah = true; }
+      if (now >= p.batasWaktuAt) { p.bayanganAktif = false; berubah = true; }
+    });
+    if (berubah) simpan(false);
+    return { tick: true, bid: t.bid, ask: t.ask, spread: t.spread };
+  }
+
+  let evaluasiJalan = false;
+  async function evaluasi(now) {
+    now = now || Date.now();
+    if (evaluasiJalan) return { dilewati: 'evaluasi sebelumnya masih jalan (single-flight)' };
+    evaluasiJalan = true;
+    try {
+      segarkanHari(now); periksaAkhir(now);
+      const kal = await ambilKalender(now);
+      for (const tf of Object.keys(JALUR)) {
+        try {
+          const hasil = await deps.ambilCandle(tf);
+          const t = tickSegar(now);
+          const a = hitungAnalisis(hasil && hasil.bars, tf, now, t && t.segar ? t.spread : null);
+          if (a.galat) { state.analisis[tf] = { tf, galat: a.galat, dibuat: now, sumber: (hasil && hasil.source) || '' }; state.galat[tf] = a.galat; continue; }
+          state.galat[tf] = '';
+          const candleBaru = state.terakhirCandle[tf] !== a.candleTerakhir;
+          const sebelumnya = state.terakhirCandle[tf];
+          /* Rencana kedaluwarsa diperiksa walau belum ada candle baru */
+          state.rencana.filter((r) => r.tf === tf && now >= r.kedaluwarsaAt)
+            .forEach((r) => akhiriRencana(r, 'kedaluwarsa', 'rencana kedaluwarsa (' + (tf === 'M1' ? '60 menit' : '3 jam') + ') tanpa pemicu — zona lama tidak dipakai terus', now));
+          if (candleBaru && sebelumnya != null) {
+            const baru = a.tutup.filter((c) => c.t > sebelumnya);
+            for (const candle of baru) {
+              state.terakhirCandle[tf] = candle.t;
+              for (const r of state.rencana.filter((x) => x.tf === tf && candle.t > x.candleTerakhirT)) {
+                const long = r.sisi === 'long';
+                if (long ? candle.c < r.pembatalLevel : candle.c > r.pembatalLevel) {
+                  akhiriRencana(r, 'gugur', 'pembatal — candle tertutup ' + f2(candle.c) + ' jebol zona+0,1×ATR (' + f2(r.pembatalLevel) + ')', now);
+                } else if (long ? (candle.l <= r.zonaB && candle.c > r.entry) : (candle.h >= r.zonaA && candle.c < r.entry)) {
+                  if (state.hidup) cobaEntry(r, candle, now, kal);
+                }
+              }
+            }
+          }
+          state.terakhirCandle[tf] = a.candleTerakhir;
+          /* Skenario baru hanya dinilai per candle tertutup baru, dan
+             hanya bila bot hidup + putaran belum selesai. Rencana yang
+             sudah bersenjata dibekukan levelnya (jujur diukur), tidak
+             digeser tiap 5 detik mengikuti harga. */
+          if (candleBaru && state.hidup && !state.putaran.selesai) {
+            const c = state.corong[tf];
+            ['long', 'short'].forEach((sisi) => {
+              c.dinilai++;
+              const S = a.skenario[sisi];
+              if (!S.layak) return;
+              c.layak++;
+              if (state.rencana.some((r) => r.tf === tf && r.sisi === sisi)) return;
+              if (state.posisi.some((p) => p.tf === tf)) return;
+              if (state.jedaRencana[tf + '|' + sisi] === a.candleTerakhir) return;
+              if (pagarAktif(now).length) return; /* pagar: tidak mempersenjatai rencana baru */
+              const r = rencanaDari(a, sisi, now, kal.events);
+              state.rencana.push(r); c.rencanaDibuat++;
+              catatSinyal({ at: now, jamWib: jamWib(now), tf, sisi, jenisZona: r.jenisZona, utama: r.utama,
+                hasil: 'rencana dibuat', sebab: S.status + ' — RR 1 : ' + f2(S.rr) + ', ' + r.sentuhan + ' sentuhan, menunggu candle pemicu tertutup',
+                rencanaId: r.id, entry: bulat(r.entry, 2), sl: bulat(r.sl, 2), tp: bulat(r.tp, 2), rrRencana: r.rrRencana, sentuhan: r.sentuhan, sesi: r.sesi });
+            });
+          }
+          const ringkas = Object.assign({}, a, { sumber: (hasil && hasil.source) || '', fetchedAt: (hasil && hasil.fetchedAt) || null });
+          delete ringkas.tutup;
+          state.analisis[tf] = ringkas;
+        } catch (e) {
+          state.galat[tf] = String(e && e.message || e).slice(0, 200); /* galat per jalur dicatat, tidak menjatuhkan jalur lain */
+        }
+      }
+      state.evaluasiTerakhir = now;
+      simpan(false);
+      return { ok: true, at: now };
+    } finally { evaluasiJalan = false; }
+  }
+
+  /* ---------- laporan / API ---------- */
+  function laporan(now) {
+    now = now || Date.now();
+    segarkanHari(now);
+    const t = tickSegar(now);
+    const hariIniTgl = tanggalWib(now);
+    const tutupHariIni = state.tertutup.filter((p) => tanggalWib(p.tutupAt) === hariIniTgl);
+    const entryHariIni = state.posisi.concat(state.tertutup).filter((p) => tanggalWib(p.bukaAt) === hariIniTgl).length;
+    const gab = ringkasPosisi(state.tertutup);
+    const perJalur = {};
+    Object.keys(JALUR).forEach((tf) => {
+      perJalur[tf] = Object.assign(ringkasPosisi(state.tertutup.filter((p) => p.tf === tf)),
+        { entryTotal: state.entryTotal[tf], corong: state.corong[tf] });
+    });
+    const corongGab = corongKosong();
+    Object.values(state.corong).forEach((c) => {
+      Object.keys(corongGab).forEach((k) => {
+        if (k === 'sebabDilewati') Object.entries(c.sebabDilewati).forEach(([s, n]) => { corongGab.sebabDilewati[s] = (corongGab.sebabDilewati[s] || 0) + n; });
+        else corongGab[k] += c[k] || 0;
+      });
+    });
+    const urutPnl = state.tertutup.slice().sort((a, b) => b.pnl - a.pnl);
+    const potret = (p) => p ? { kapan: p.tutupWib, tf: p.tf, sisi: p.sisi, jenisZona: p.jenisZona, sentuhan: p.sentuhan,
+      sebabTutup: p.sebabTutup, r: p.r, pnl: p.pnl, entry: bulat(p.entry, 2), hargaKeluar: bulat(p.hargaKeluar, 2) } : null;
+    const posisiJalan = state.posisi.map((p) => {
+      let pnlJalan = null, hargaKini = null;
+      if (t) {
+        hargaKini = p.sisi === 'long' ? t.bid : t.ask;
+        const keluar = p.sisi === 'long' ? hargaKini - SELISIH_PER_ONS : hargaKini + SELISIH_PER_ONS;
+        pnlJalan = bulat((p.sisi === 'long' ? keluar - p.entry : p.entry - keluar) * p.ons
+          - p.komisiEntry - (KOMISI_PERSEN / 100) * keluar * p.ons, 4);
+      }
+      return Object.assign({}, p, { hargaKini, pnlJalan,
+        rJalan: pnlJalan != null && p.risikoDolar > 0 ? bulat(pnlJalan / p.risikoDolar, 3) : null });
+    });
+    const terakhir = state.tertutup[state.tertutup.length - 1] || null;
+    return {
+      ok: true, hidup: state.hidup, awet: !!deps.awet, berkasPeringatan,
+      status: state.putaran.selesai ? state.putaran.selesai.jenis : state.hidup ? 'jalan otomatis' : 'berhenti (saklar Restu)',
+      pagarAktif: pagarAktif(now), kalenderGalat: state.kalenderGalat, galat: state.galat,
+      evaluasiTerakhir: state.evaluasiTerakhir,
+      tick: t ? { bid: t.bid, ask: t.ask, spread: bulat(t.spread, 4), mid: t.mid, receivedAt: t.receivedAt, segar: t.segar, source: t.source || '' } : null,
+      putaran: { nomor: state.putaran.nomor, mulaiAt: state.putaran.mulaiAt, mulaiWib: jamWib(state.putaran.mulaiAt),
+        sudahBerjalanMs: (state.putaran.selesai ? state.putaran.selesai.at : now) - state.putaran.mulaiAt,
+        selesai: state.putaran.selesai },
+      arsip: state.arsip,
+      modalAwal: MODAL_AWAL, target: TARGET, ekuitas: bulat(state.ekuitas, 4),
+      sisaKeTarget: bulat(Math.max(0, TARGET - state.ekuitas), 4),
+      kemajuanPersen: bulat(Math.max(0, Math.min(100, (state.ekuitas - MODAL_AWAL) / (TARGET - MODAL_AWAL) * 100)), 1),
+      puncakEkuitas: bulat(state.puncakEkuitas, 4), drawdownTerbesar: bulat(state.drawdownTerbesar, 4),
+      entryTotal: state.entryTotal.M1 + state.entryTotal.M5, entryPerJalur: state.entryTotal,
+      hariIni: Object.assign(ringkasPosisi(tutupHariIni), { tanggal: hariIniTgl, entry: entryHariIni,
+        modalAwalHari: bulat(state.hari.modalAwal, 4),
+        akuratTerakhir: terakhir ? { kapan: terakhir.tutupWib, tf: terakhir.tf, sisi: terakhir.sisi,
+          vonis: terakhir.pnl > 0.005 ? 'akurat' : terakhir.pnl < -0.005 ? 'meleset' : 'impas',
+          sebabTutup: terakhir.sebabTutup, r: terakhir.r, pnl: terakhir.pnl } : null }),
+      corong: { gabungan: corongGab, M1: state.corong.M1, M5: state.corong.M5 },
+      posisiJalan, rencanaBersenjata: state.rencana,
+      analisis: state.analisis,
+      statistik: { gabungan: Object.assign(gab, { ekuitas: bulat(state.ekuitas, 4), drawdownTerbesar: bulat(state.drawdownTerbesar, 4) }),
+        perJalur, potongan: potongan(state.tertutup) },
+      diagnostik: diagnostik(state.tertutup),
+      pelajaran: pelajaran(state.tertutup),
+      biayaTotal: {
+        spread: bulat(state.tertutup.reduce((a, p) => a + (p.biayaSpread || 0), 0), 4),
+        selisihPerkiraan: bulat(state.tertutup.reduce((a, p) => a + (p.biayaSelisih || 0), 0), 4),
+        komisiPerkiraan: bulat(state.tertutup.reduce((a, p) => a + (p.biayaKomisi || 0), 0), 4),
+        catatan: 'Spread = jarak bid/ask nyata yang benar-benar dibayar (sudah di dalam harga entry/keluar). Selisih $0,05/ons/sisi dan komisi 0,003% nilai posisi/sisi adalah PERKIRAAN kami, bukan tarif broker Restu.',
+      },
+      terbaik: potret(urutPnl[0]), terburuk: potret(urutPnl[urutPnl.length - 1]),
+      riwayatPosisi: state.tertutup.slice(-30).reverse(),
+      riwayatSinyal: state.sinyal.slice(-40).reverse(),
+      asumsi: {
+        risikoPerPosisi: RISIKO_DOLAR, maksOns: MAKS_ONS, maksNilaiX: MAKS_NILAI_X,
+        selisihPerOns: SELISIH_PER_ONS, komisiPersen: KOMISI_PERSEN, sampelMin: SAMPEL_MIN,
+      },
+      disclaimer: 'Ini bukan saran investasi, harap lakukan riset sendiri.',
+    };
+  }
+
+  /* ---------- halaman /pemilik (HP dulu; data dari API, semua di-escape) ---------- */
+  function halamanPemilik() {
+    const isi = `
+<a class="kembali" href="/">‹ Kembali ke terminal</a>
+<h1>Ruang Pemilik</h1>
+<p class="sub">Bot <b>kertas</b> XAU — uang bohongan $10 menuju $20, diukur jujur supaya zonanya bisa diperbaiki. Tidak ada perintah ke bursa, MT5, dompet, atau kunci apa pun. <a href="/undangan">Panel undangan ›</a></p>
+<div id="isi"><div class="kartu"><p class="kosong">Memuat rapor bot kertas…</p></div></div>
+<p class="sub" style="font-size:13px">Ini bukan saran investasi, harap lakukan riset sendiri.</p>
+<style>
+.bilah{height:16px;border-radius:99px;background:#2C2C2E;border:1px solid #3A3A3C;overflow:hidden;margin:10px 0 6px}
+.bilah i{display:block;height:100%;background:linear-gradient(90deg,#8A6D2F,#D6B25E);border-radius:99px;transition:width .6s}
+.angka{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.angka div{background:#000;border:1px solid #2C2C2E;border-radius:14px;padding:12px;min-width:0}
+.angka span{display:block;color:#AEAEB2;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.angka b{display:block;font-size:21px;margin-top:3px;overflow-wrap:anywhere;font-family:'Geist Mono',monospace}
+.angka small{display:block;color:#AEAEB2;font-size:12.5px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:8px 6px;border-top:1px solid #2C2C2E;text-align:right;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left}th{color:#AEAEB2;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+.gulir{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.saklar{width:100%;margin-top:14px}
+.berhenti{background:#FF453A;color:#fff}.nyala{background:#30D158;color:#000}
+.kecil2{color:#AEAEB2;font-size:13px;line-height:1.6}
+li{color:#D1D1D6;font-size:14.5px;line-height:1.65;margin:0 0 8px}
+ul{padding-left:20px;margin:8px 0}
+</style>
+<script>
+(function(){
+'use strict';
+var el=document.getElementById('isi'), data=null, sibuk=false;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function n(x,d){return x==null||!isFinite(x)?'—':Number(x).toFixed(d==null?2:d).replace('.',',');}
+function u(x,d){return x==null||!isFinite(x)?'—':(x<0?'−$':'$')+n(Math.abs(x),d==null?2:d);}
+function tanda(x,d){return x==null||!isFinite(x)?'—':(x>0?'+':'')+n(x,d==null?2:d);}
+function warna(x){return x>0?'hijau':x<0?'merah':'';}
+function lama(ms){if(ms==null)return '—';var m=Math.floor(ms/60000);if(m<60)return m+' menit';var j=Math.floor(m/60);if(j<48)return j+' jam '+(m%60)+' mnt';return Math.floor(j/24)+' hari '+(j%24)+' jam';}
+function kotak(label,nilai,kecil,cls){return '<div><span>'+esc(label)+'</span><b class="'+(cls||'')+'">'+nilai+'</b>'+(kecil?'<small>'+kecil+'</small>':'')+'</div>';}
+function kartu(judul,isi){return '<section class="kartu"><h2>'+esc(judul)+'</h2>'+isi+'</section>';}
+function corongBaris(nama,c){
+ var sebab=Object.keys(c.sebabDilewati||{}).map(function(k){return esc(k)+' ×'+c.sebabDilewati[k];}).join(' · ');
+ return '<div class="baris"><div><b>'+esc(nama)+'</b><small>dinilai '+c.dinilai+' → layak '+c.layak+' → rencana '+c.rencanaDibuat+' → terpicu '+c.terpicu+' → <b>masuk '+c.masuk+'</b> · dilewati '+c.dilewati+' · kedaluwarsa '+c.kedaluwarsa+' · gugur '+c.gugur+(sebab?'<br>Sebab dilewati: '+sebab:'')+'</small></div></div>';
+}
+function analisisKartu(tf,a){
+ if(!a)return '<p class="kosong">'+tf+': belum dievaluasi.</p>';
+ if(a.galat)return '<div class="baris"><div><b>'+tf+'</b><small>'+esc(a.galat)+'</small></div><span class="lencana mati">DATA KURANG</span></div>';
+ function sken(S){
+  if(!S.ada)return '<small>'+esc(S.nama)+': '+esc(S.status)+' — '+esc(S.alasanStatus)+'</small>';
+  return '<small><b>'+(S.sisi==='long'?'▲ Long':'▼ Short')+(S.utama?' · UTAMA':' · lawan')+'</b> — '+esc(S.status)+'<br>Zona '+esc(S.jenisZona)+' '+n(S.zonaA)+'–'+n(S.zonaB)+' ('+S.sentuhan+' sentuhan) · entry '+n(S.entry)+' · SL '+n(S.sl)+' · TP '+n(S.tp)+' · RR 1 : '+n(S.rr)+'<br>'+esc(S.alasanStatus)+'</small>';
+ }
+ return '<div class="baris"><div><b>'+tf+' · '+esc(a.struktur)+'</b><small>skor tren '+tanda(a.skor,0)+' · utama '+esc(a.utama)+' · sesi '+esc(a.sesi)+' · tutup terakhir '+n(a.price)+' · ATR14 '+n(a.atr)+' · RSI14 '+n(a.rsi,1)+' · EMA9 '+n(a.e9)+' / EMA21 '+n(a.e21)+' · '+a.jumlah+' candle tertutup'+(a.sumber?' · '+esc(a.sumber):'')+'</small>'
+  +sken(a.skenario.long)+sken(a.skenario.short)+'</div></div>';
+}
+function render(){
+ var d=data; if(!d)return;
+ var h='';
+ if(!d.awet)h+='<div class="awas"><b>Penyimpanan belum awet.</b> Tanpa volume data, riwayat bot kertas ini hilang saat deploy/restart. Rapor jangka panjang baru bisa dipercaya sesudah volume terpasang.</div>';
+ if(d.berkasPeringatan)h+='<div class="awas">'+esc(d.berkasPeringatan)+'</div>';
+ (d.pagarAktif||[]).forEach(function(p){h+='<div class="awas"><b>Pagar aktif — '+esc(p.nama)+'.</b> '+esc(p.sebab)+'</div>';});
+ if(d.kalenderGalat)h+='<div class="awas">Kalender berita tidak terbaca ('+esc(d.kalenderGalat)+') — entry baru ditahan sampai kalender kembali, karena tidak tahu bukan berarti aman.</div>';
+ var selesai=d.putaran.selesai;
+ var tombol;
+ if(selesai)tombol='<button class="saklar nyala" id="saklar" '+(d.posisiJalan.length?'disabled':'')+'>'+(d.posisiJalan.length?'Tunggu posisi jalan selesai dulu':'Mulai putaran baru $10')+'</button><p class="kecil2">Putaran lama dibekukan di arsip, tidak dihapus. Bot tidak pernah hidup sendiri sesudah target/habis — hanya ketukanmu ini.</p>';
+ else if(d.hidup)tombol='<button class="saklar berhenti" id="saklar">■ Berhenti — jangan entry baru</button><p class="kecil2">Berhenti = tidak ada sinyal/entry baru. Posisi kertas yang sudah jalan <b>tetap dipantau</b> sampai TP/SL/batas waktu supaya rapornya utuh.</p>';
+ else tombol='<button class="saklar nyala" id="saklar">▶ Jalankan lagi bot kertas</button><p class="kecil2">Posisi yang masih jalan tetap dipantau selama berhenti.</p>';
+ h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor,
+  '<p><span class="lencana '+(d.hidup&&!selesai?'hidup':'mati')+'">'+esc(d.status.toUpperCase())+'</span> '
+  +(d.tick?'Bid '+n(d.tick.bid)+' · Ask '+n(d.tick.ask)+' · spread '+n(d.tick.spread,3)+(d.tick.segar?'':' · <b class="merah">tick basi</b>'):'tick belum ada')+'</p>'
+  +'<div class="bilah" role="progressbar" aria-valuenow="'+d.kemajuanPersen+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+Math.max(0,Math.min(100,d.kemajuanPersen))+'%"></i></div>'
+  +'<p class="kecil2">$10 → $20 · kemajuan '+n(d.kemajuanPersen,1)+'% · sisa '+u(d.sisaKeTarget)+' ke target. Jujur: risiko $0,20/posisi berarti target ini butuh ±50R bersih — jauh, dan bot tidak akan memaksa entry demi cepat dobel. Yang dinilai duluan akurat/meleset dan R.</p>'
+  +'<div class="angka">'
+  +kotak('Ekuitas kertas',u(d.ekuitas),'modal awal $10 · target $20 · puncak '+u(d.puncakEkuitas))
+  +kotak('Entry total',d.entryTotal,'M1 '+d.entryPerJalur.M1+' · M5 '+d.entryPerJalur.M5+' · maks 2 terbuka (1 per jalur)')
+  +kotak('Menang / kalah / impas',d.statistik.gabungan.menang+' / '+d.statistik.gabungan.kalah+' / '+d.statistik.gabungan.impas,(d.statistik.gabungan.persenAkurat==null?'belum ada posisi tertutup':n(d.statistik.gabungan.persenAkurat,1)+'% akurat · rata-rata '+tanda(d.statistik.gabungan.rataR,3)+'R'))
+  +kotak('PnL bersih',u(d.statistik.gabungan.pnlBersih,4),'sesudah spread nyata + biaya perkiraan · drawdown terbesar '+u(d.drawdownTerbesar,4),warna(d.statistik.gabungan.pnlBersih))
+  +'</div>'
+  +'<p class="kecil2">Risiko <b>tetap $0,20 per posisi</b> (2% modal awal), menang atau kalah sama — <b>tanpa martingale</b>, tidak digandakan sesudah kalah. Maks 0,10 ons dan nilai posisi 20× ekuitas.<br><b>Fakta ukuran:</b> 0,01 lot XAU di broker pada umumnya = 1 ons, jadi risiko $0,20 ini jauh di bawah lot minimum broker sungguhan. Ini ukuran ukur strategi kertas dengan ons desimal penuh, <b>bukan</b> ukuran yang bisa langsung dipasang di MT5 dengan $10.</p>'
+  +tombol);
+ var hi=d.hariIni;
+ h+=kartu('Hari ini (WIB)',
+  '<div class="angka">'+kotak('Entry hari ini',hi.entry,'modal awal hari '+u(hi.modalAwalHari))
+  +kotak('Hasil tertutup',u(hi.pnlBersih,4),hi.menang+' menang · '+hi.kalah+' kalah · '+hi.impas+' impas',warna(hi.pnlBersih))+'</div>'
+  +(hi.akuratTerakhir?'<p>Terakhir: <b class="'+(hi.akuratTerakhir.vonis==='akurat'?'hijau':hi.akuratTerakhir.vonis==='meleset'?'merah':'')+'">'+esc(hi.akuratTerakhir.vonis)+'</b> — '+esc(hi.akuratTerakhir.tf)+' '+esc(hi.akuratTerakhir.sisi)+' kena '+esc(hi.akuratTerakhir.sebabTutup)+', '+tanda(hi.akuratTerakhir.r,3)+'R ('+u(hi.akuratTerakhir.pnl,4)+'), '+esc(hi.akuratTerakhir.kapan)+'.</p>':'<p class="kosong">Belum ada posisi tertutup. Bot hanya masuk bila zona layak dan candle pemicu tertutup benar-benar terjadi.</p>'));
+ h+=kartu('Corong sinyal — berapa yang benar-benar layak',
+  '<p>Gerbang RR/zona/pemicu/berita/spread tidak dilonggarkan demi banyak entry. Ini corong jujurnya, dinilai per candle tertutup baru:</p>'
+  +corongBaris('Gabungan',d.corong.gabungan)+corongBaris('M1',d.corong.M1)+corongBaris('M5',d.corong.M5));
+ h+=kartu('Posisi sedang jalan', d.posisiJalan.length?d.posisiJalan.map(function(p){
+   return '<div class="baris"><div><b>'+esc(p.tf)+' '+(p.sisi==='long'?'▲ long':'▼ short')+' · '+n(p.ons,4)+' ons</b><small>entry '+n(p.entry)+' ('+(p.sisi==='long'?'ASK':'BID')+' '+n(p.entryTick)+', spread '+n(p.spreadEntry,3)+') · SL '+n(p.sl)+' · TP '+n(p.tp)+' · RR nyata 1 : '+n(p.rrNyata)+'<br>zona '+esc(p.jenisZona)+' '+n(p.zonaA)+'–'+n(p.zonaB)+' · '+p.sentuhan+' sentuhan · '+(p.utama?'utama':'lawan')+' · '+esc(p.sesi)+' · dibuka '+esc(p.bukaWib)+'<br>risiko '+u(p.risikoDolar,4)+(p.pagarUkuran&&p.pagarUkuran.length?' (dipagari '+esc(p.pagarUkuran.join(', '))+')':'')+' · MFE '+n(p.mfeJarak)+' · MAE '+n(p.maeJarak)+'<br>Dasar SL: '+esc(p.dasarSL)+'<br>Dasar TP: '+esc(p.dasarTP)+'</small></div><b class="'+warna(p.pnlJalan)+'">'+(p.pnlJalan==null?'—':u(p.pnlJalan,4)+'<br><small>'+tanda(p.rJalan,3)+'R</small>')+'</b></div>';
+  }).join(''):'<p class="kosong">Tidak ada posisi terbuka.</p>'
+  +(d.rencanaBersenjata.length?'<p><b>Rencana bersenjata:</b></p>'+d.rencanaBersenjata.map(function(r){
+    return '<div class="baris"><div><b>'+esc(r.tf)+' '+esc(r.sisi)+'</b><small>zona '+esc(r.jenisZona)+' '+n(r.zonaA)+'–'+n(r.zonaB)+' · '+r.sentuhan+' sentuhan · entry '+n(r.entry)+' · SL '+n(r.sl)+' · TP '+n(r.tp)+' · RR 1 : '+n(r.rrRencana)+'<br>Pemicu: '+esc(r.pemicu)+'. Pembatal: '+esc(r.pembatal)+'.</small></div></div>';}).join(''):'<p class="kecil2">Tidak ada rencana bersenjata sekarang.</p>'));
+ h+=kartu('Analisis singkat AI sekarang', analisisKartu('M1',d.analisis.M1)+analisisKartu('M5',d.analisis.M5)
+  +'<p class="kecil2">Likuiditas/tekanan kripto sengaja tidak dipakai untuk XAU spot: tidak ada buku order XAU dari sumber kita, jadi tidak dikarang. Zona dari candle tertutup, ATR, spread hidup, dan kalender berita saja.</p>');
+ var pj=d.statistik.perJalur;
+ h+=kartu('Rapor per jalur', ['M1','M5'].map(function(tf){var s=pj[tf];
+   return '<div class="baris"><div><b>'+tf+'</b><small>'+s.n+' tertutup · '+s.menang+'/'+s.kalah+'/'+s.impas+' menang/kalah/impas · '+(s.persenAkurat==null?'—':n(s.persenAkurat,1)+'% akurat')+' · rata-rata '+tanda(s.rataR,3)+'R · total '+tanda(s.totalR,3)+'R · profit factor '+(s.profitFactor==null?'—':n(s.profitFactor,3))+(s.profitFactorCatatan?' ('+esc(s.profitFactorCatatan)+')':'')+' · PnL '+u(s.pnlBersih,4)+(s.sampelKecil?'<br><b>Sampel kecil (n&lt;20) — belum bisa divonis.</b>':'')+'</small></div></div>';}).join('')
+  +'<p class="kecil2">Ekuitas satu modal bersama $10 supaya target $20 jelas; statistik jalur tetap terpisah. Drawdown tertutup terbesar '+u(d.drawdownTerbesar,4)+'.</p>');
+ h+=kartu('Rapor zona — potongan untuk memperbaiki aturan', d.statistik.potongan.map(function(g){
+   if(!g.baris.length)return '<p><b>'+esc(g.nama)+':</b> <span class="kecil2">belum ada posisi tertutup.</span></p>';
+   return '<p><b>'+esc(g.nama)+'</b></p><div class="gulir"><table><tr><th>Kelompok</th><th>n</th><th>Akurat</th><th>Rata-rata R</th><th>PnL</th></tr>'
+    +g.baris.map(function(b){return '<tr><td>'+esc(b.kunci)+(b.sampelKecil?'<br><small class="kecil2">sampel kecil — belum bisa divonis</small>':'')+'</td><td>'+b.n+'</td><td>'+(b.persenAkurat==null?'—':n(b.persenAkurat,1)+'%')+'</td><td class="'+warna(b.rataR)+'">'+tanda(b.rataR,3)+'</td><td>'+u(b.pnlBersih,4)+'</td></tr>';}).join('')+'</table></div>';
+  }).join(''));
+ var dg=d.diagnostik;
+ h+=kartu('Diagnostik SL/TP',
+  '<div class="angka">'
+  +kotak('SL lalu TP tersentuh',dg.slLaluTpTersentuh+' / '+dg.slBayanganSelesai,(dg.persenSlLaluTp==null?'bayangan selesai belum ada':n(dg.persenSlLaluTp,1)+'% dari bayangan selesai')+' · '+dg.slBayanganJalan+' bayangan masih jalan')
+  +kotak('Nyaris TP lalu kalah',dg.nyarisTp+' / '+dg.kalahAtauWaktu,dg.persenNyarisTp==null?'belum ada posisi kalah/waktu':n(dg.persenNyarisTp,1)+'% mencapai ≥80% jarak TP')
+  +kotak('Rata-rata MFE',tanda(dg.rataMfeR,3)+'R','gerak menguntungkan terjauh per posisi')
+  +kotak('Rata-rata MAE',n(dg.rataMaeR,3)+'R','gerak melawan terjauh per posisi')
+  +'</div><p class="kecil2">'+esc(dg.catatan)+'</p>');
+ h+=kartu('Pelajaran otomatis','<ul>'+d.pelajaran.map(function(p){return '<li>'+esc(p)+'</li>';}).join('')+'</ul>');
+ function potret(judul,p){return p?'<div class="baris"><div><b>'+esc(judul)+'</b><small>'+esc(p.kapan)+' · '+esc(p.tf)+' '+esc(p.sisi)+' · zona '+esc(p.jenisZona)+' '+p.sentuhan+' sentuhan · kena '+esc(p.sebabTutup)+' · entry '+n(p.entry)+' → '+n(p.hargaKeluar)+'</small></div><b class="'+warna(p.pnl)+'">'+tanda(p.r,3)+'R<br><small>'+u(p.pnl,4)+'</small></b></div>':'';}
+ var perjalanan='<p>Mulai <b>'+esc(d.putaran.mulaiWib)+'</b> · sudah berjalan <b>'+lama(d.putaran.sudahBerjalanMs)+'</b> · '+d.entryTotal+' entry (M1 '+d.entryPerJalur.M1+', M5 '+d.entryPerJalur.M5+') · modal $10 → ekuitas '+u(d.ekuitas)+' → target $20 (sisa '+u(d.sisaKeTarget)+').</p>';
+ if(selesai)perjalanan+='<p><b>'+esc(selesai.jenis)+'</b> pada <b>'+esc(selesai.jamWib)+'</b> sesudah <b>'+selesai.entryTotal+' entry</b> dalam <b>'+lama(selesai.lamaMs)+'</b>, ekuitas saat itu '+u(selesai.ekuitasSaatItu,4)+'. '+esc(selesai.sebab)+'</p>';
+ perjalanan+='<div class="angka">'
+  +kotak('Spread dibayar total',u(d.biayaTotal.spread,4),'bid/ask nyata, sudah di harga')
+  +kotak('Selisih perkiraan',u(d.biayaTotal.selisihPerkiraan,4),'$0,05/ons per sisi')
+  +kotak('Komisi perkiraan',u(d.biayaTotal.komisiPerkiraan,4),'0,003% nilai posisi per sisi')
+  +kotak('Semua biaya',u((d.biayaTotal.spread||0)+(d.biayaTotal.selisihPerkiraan||0)+(d.biayaTotal.komisiPerkiraan||0),4),'sudah dipotong dari PnL')
+  +'</div><p class="kecil2">'+esc(d.biayaTotal.catatan)+'</p>'
+  +potret('Posisi terbaik',d.terbaik)+potret('Posisi terburuk',d.terburuk);
+ if(d.arsip.length)perjalanan+='<p><b>Putaran lama (dibekukan):</b></p>'+d.arsip.map(function(a){
+   return '<div class="baris"><div><b>Putaran '+a.nomor+' — '+esc(a.selesai?a.selesai.jenis:'selesai')+'</b><small>'+esc(a.mulaiWib)+' → '+esc(a.selesai?a.selesai.jamWib:'—')+' · '+a.entryTotal+' entry · '+a.menang+'/'+a.kalah+'/'+a.impas+' · '+(a.persenAkurat==null?'—':n(a.persenAkurat,1)+'% akurat')+' · total '+tanda(a.totalR,3)+'R · ekuitas akhir '+u(a.ekuitasAkhir,4)+(a.selesai?'<br>'+esc(a.selesai.sebab):'')+'</small></div></div>';}).join('');
+ h+=kartu('Laporan perjalanan lengkap',perjalanan);
+ h+=kartu('Riwayat posisi tertutup terakhir', d.riwayatPosisi.length?d.riwayatPosisi.map(function(p){
+   return '<div class="baris"><div><b>'+esc(p.tf)+' '+esc(p.sisi)+' · '+esc(p.sebabTutup)+'</b><small>'+esc(p.tutupWib)+' · zona '+esc(p.jenisZona)+' '+p.sentuhan+' sentuhan · '+(p.utama?'utama':'lawan')+' · '+esc(p.sesi)+' · RSI '+n(p.rsi,1)+'<br>entry '+n(p.entry)+' → keluar '+n(p.hargaKeluar)+' · '+n(p.ons,4)+' ons · spread '+u(p.biayaSpread,4)+' + selisih '+u(p.biayaSelisih,4)+' + komisi '+u(p.biayaKomisi,4)+'<br>MFE '+n(p.mfeJarak)+' · MAE '+n(p.maeJarak)+(p.bayanganTpAt?' · <b>sesudah SL, TP kemudian tersentuh</b>':p.bayanganAktif?' · bayangan masih dipantau':'')+'</small></div><b class="'+warna(p.pnl)+'">'+tanda(p.r,3)+'R<br><small>'+u(p.pnl,4)+'</small></b></div>';
+  }).join(''):'<p class="kosong">Belum ada.</p>');
+ h+=kartu('Sinyal terakhir', d.riwayatSinyal.length?d.riwayatSinyal.map(function(s){
+   return '<div class="baris"><div><b>'+esc(s.tf)+' '+esc(s.sisi)+' · '+esc(s.hasil)+'</b><small>'+esc(s.jamWib||'')+' · '+esc(s.sebab||'')+'</small></div></div>';
+  }).join(''):'<p class="kosong">Belum ada sinyal.</p>');
+ h+=kartu('Asumsi jujur',
+  '<ul><li>Uang bohongan $10 bersama, target $20, risiko tetap $0,20/posisi <b>tanpa martingale</b>. Ini bukan anjuran ukuran uang sungguhan.</li>'
+  +'<li>Entry hanya dari candle pemicu tertutup, di tick hidup ≤30 detik: long bayar ASK, short jual BID. TP/SL dipantau tick tiap 1 detik di sisi keluar nyata; gap dicatat apa adanya.</li>'
+  +'<li>Selisih eksekusi $0,05/ons/sisi dan komisi 0,003%/sisi adalah <b>perkiraan</b>, bukan tarif broker Restu. Swap/bunga inap tidak dimodelkan (posisi M1 maks 60 menit, M5 maks 4 jam).</li>'
+  +'<li>0,01 lot XAU broker umumnya = 1 ons; ukuran kertas ini di bawah lot minimum sungguhan dan mengabaikannya demi pengukuran strategi.</li>'
+  +'<li>Berita USD berdampak tinggi menahan entry 30 menit sebelum / 15 menit sesudah. Spread &gt;0,15×ATR dilewati. Tidak ada buku order XAU dari sumber kita.</li>'
+  +'<li>Pagar: rugi harian 20% modal awal hari berhenti sisa hari · 4 SL beruntun jeda 2 jam · ekuitas ≤$0,50 modal habis · ≥$20 target tercapai. Tidak ada klaim profit atau jaminan.</li></ul>'
+  +'<p><b>'+esc(d.disclaimer)+'</b></p>');
+ el.innerHTML=h;
+ var b=document.getElementById('saklar');
+ if(b)b.addEventListener('click',function(){
+  if(sibuk)return; sibuk=true; b.disabled=true;
+  var hidupBaru=!!(selesai||!d.hidup);
+  fetch('/api/pemilik/bot/saklar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hidup:hidupBaru})})
+   .then(function(r){return r.json();}).then(function(j){sibuk=false;if(j&&j.ok){data=j;render();}else{muat();}})
+   .catch(function(){sibuk=false;muat();});
+ });
+}
+function muat(){
+ fetch('/api/pemilik/bot',{headers:{'Accept':'application/json'}}).then(function(r){return r.json();})
+ .then(function(j){if(j&&j.ok){data=j;render();}else el.innerHTML='<div class="galat">Rapor tidak bisa dibaca.</div>';})
+ .catch(function(){if(!data)el.innerHTML='<div class="galat">Server belum menjawab. Coba muat ulang.</div>';});
+}
+muat();
+setInterval(function(){if(!document.hidden&&!sibuk)muat();},10000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)muat();});
+})();
+</script>`;
+    return deps.halaman('Ruang Pemilik', isi);
+  }
+
+  function tangani(req, res, url) {
+    const p = url.pathname;
+    const ruteKita = p === '/pemilik' || p === '/api/pemilik/bot'
+      || p === '/api/pemilik/bot/saklar' || p === '/api/pemilik/bot/evaluasi';
+    if (!ruteKita) return false;
+    if (deps.sessionRole(req) !== 'pemilik') {
+      req.resume(); deps.sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return true;
+    }
+    if (p === '/pemilik' && req.method === 'GET') { deps.kirimHalaman(req, res, 200, halamanPemilik()); return true; }
+    if (p === '/api/pemilik/bot' && req.method === 'GET') { deps.sendJson(res, 200, laporan(Date.now())); return true; }
+    if ((p === '/api/pemilik/bot/saklar' || p === '/api/pemilik/bot/evaluasi') && req.method === 'POST') {
+      if (!deps.sameOrigin(req)) { req.resume(); deps.sendJson(res, 403, { ok: false, error: 'hanya dari terminal ini' }); return true; }
+      deps.bacaBadanKecil(req, res, async (mentah) => {
+        const now = Date.now();
+        if (p === '/api/pemilik/bot/evaluasi') {
+          await evaluasi(now); pantauTick(Date.now());
+          deps.sendJson(res, 200, laporan(Date.now())); return;
+        }
+        let j;
+        try { j = JSON.parse(mentah || '{}') || {}; } catch (_) { deps.sendJson(res, 400, { ok: false, error: 'JSON rusak' }); return; }
+        if (typeof j.hidup !== 'boolean') { deps.sendJson(res, 400, { ok: false, error: 'hidup wajib true/false' }); return; }
+        if (j.hidup && state.putaran.selesai) {
+          if (state.posisi.length) { deps.sendJson(res, 409, { ok: false, error: 'posisi kertas yang jalan belum selesai; putaran baru menunggu rapornya utuh' }); return; }
+          mulaiPutaranBaru(now);
+        } else if (!j.hidup) {
+          state.hidup = false;
+          state.rencana.slice().forEach((r) => akhiriRencana(r, 'dibatalkan', 'saklar berhenti Restu — rencana bersenjata dibatalkan, posisi jalan tetap dipantau', now));
+          simpan(true);
+        } else { state.hidup = true; simpan(true); }
+        deps.sendJson(res, 200, laporan(now));
+      });
+      return true;
+    }
+    req.resume(); deps.sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return true;
+  }
+
+  if (deps.otomatis) {
+    const awal = setTimeout(() => { evaluasi(Date.now()).catch((e) => console.log('[bot-kertas] evaluasi awal:', e.message)); }, 5000);
+    const tEval = setInterval(() => { evaluasi(Date.now()).catch((e) => console.log('[bot-kertas] evaluasi:', e.message)); }, 5000);
+    const tTick = setInterval(() => { try { pantauTick(Date.now()); } catch (e) { console.log('[bot-kertas] pantau tick:', e.message); } }, 1000);
+    [awal, tEval, tTick].forEach((t) => t.unref && t.unref());
+  }
+
+  return {
+    tangani,
+    _uji: {
+      hitungAnalisis, statistik: ringkasPosisi, potongan, diagnostik, pelajaran,
+      sesiWib, ukuranPosisi, beritaMenghadang, derauSumbu, rencanaDari, laporan,
+      evaluasi, pantauTick, periksaAkhir, pagarAktif, mulaiPutaranBaru,
+      keadaan: () => state,
+      aturKeadaan: (patch) => { Object.assign(state, patch || {}); return state; },
+      suntikRencana: (r) => {
+        state.rencana.push(r);
+        if (state.terakhirCandle[r.tf] == null || state.terakhirCandle[r.tf] < r.candleTerakhirT)
+          state.terakhirCandle[r.tf] = r.candleTerakhirT;
+        return r;
+      },
+      lupakanKalender: () => { kalenderCache = { at: 0, events: null, galat: '' }; },
+      tetapan: { MODAL_AWAL, TARGET, RISIKO_DOLAR, MAKS_ONS, MAKS_NILAI_X, JALUR },
+    },
+  };
+}
+
+module.exports = { buatBotKertas };
