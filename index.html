@@ -8270,9 +8270,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       '<div class="lacak-sel"><span>Perkiraan tanggal</span><b>' +
         new Date(h.targetAt).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' }) +
         '</b><small>perkiraan dari laju blok, bisa geser</small></div>' +
-      '<div class="lacak-sel"><span>Hitung mundur</span><b>' + hari + ' hari</b><small>' +
+      '<div class="lacak-sel"><span>Hitung mundur</span><b data-hitung="' + hari + '" data-akhiran=" hari" data-kunci="halving-hari">' + hari + ' hari</b><small>' +
         pad(jam) + ' jam : ' + pad(mnt) + ' mnt : ' + pad(dtk) + ' dtk</small></div>' +
-      '<div class="lacak-sel"><span>Sisa blok</span><b>' + angka(h.sisa) + '</b><small>kini ' + angka(h.tinggi) +
+      '<div class="lacak-sel"><span>Sisa blok</span><b data-hitung="' + h.sisa + '" data-kunci="halving-sisa">' + angka(h.sisa) + '</b><small>kini ' + angka(h.tinggi) +
         ' · target ' + angka(h.target) + '</small></div>' +
       '<div class="lacak-sel"><span>Harga BTC · OKX</span><b>' + esc(btc) + '</b><small>imbalan kini ' +
         String(h.imbalan).replace('.', ',') + ' BTC → ' + String(h.imbalan / 2).replace('.', ',') + ' BTC</small></div></div>' +
@@ -8345,13 +8345,13 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       '<div class="lik-total-label">Total utang publik AS · berjalan (perkiraan)</div>' +
       '<div class="utang-raksasa" id="utangAngka">$' + angka(Math.round(perkiraan)) + '</div>' +
       '<div class="lacak-grid">' +
-      '<div class="lacak-sel"><span>Resmi terakhir</span><b>$' + (u.nilai / 1e12).toLocaleString('id-ID', { maximumFractionDigits: 3 }) +
+      '<div class="lacak-sel"><span>Resmi terakhir</span><b data-hitung="' + (u.nilai / 1e12) + '" data-desimal="3" data-awalan="$" data-akhiran=" T" data-kunci="utang-resmi">$' + (u.nilai / 1e12).toLocaleString('id-ID', { maximumFractionDigits: 3 }) +
         ' T</b><small>catatan Treasury ' + esc(u.tanggal) + '</small></div>' +
-      '<div class="lacak-sel"><span>Berubah ' + u.hari + ' hari</span><b>' + (u.selisih >= 0 ? '+' : '−') + '$' +
+      '<div class="lacak-sel"><span>Berubah ' + u.hari + ' hari</span><b data-hitung="' + (u.selisih / 1e9) + '" data-desimal="1" data-awalan="$" data-akhiran=" M" data-tanda="1" data-kunci="utang-berubah">' + (u.selisih >= 0 ? '+' : '−') + '$' +
         (Math.abs(u.selisih) / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M</b><small>dari catatan resmi ' + esc(u.tanggalLama) + '</small></div>' +
-      '<div class="lacak-sel"><span>Laju rata-rata</span><b>$' + angka(Math.round(Math.abs(u.lajuPerDetik))) +
+      '<div class="lacak-sel"><span>Laju rata-rata</span><b data-hitung="' + Math.round(Math.abs(u.lajuPerDetik)) + '" data-awalan="$" data-akhiran="/dtk" data-kunci="utang-laju">$' + angka(Math.round(Math.abs(u.lajuPerDetik))) +
         '/dtk</b><small>' + (u.lajuPerDetik >= 0 ? 'bertambah' : 'berkurang') + ' menurut jendela itu</small></div>' +
-      '<div class="lacak-sel"><span>Di tangan publik</span><b>$' + (u.publik / 1e12).toLocaleString('id-ID', { maximumFractionDigits: 2 }) +
+      '<div class="lacak-sel"><span>Di tangan publik</span><b data-hitung="' + (u.publik / 1e12) + '" data-desimal="2" data-awalan="$" data-akhiran=" T" data-kunci="utang-publik">$' + (u.publik / 1e12).toLocaleString('id-ID', { maximumFractionDigits: 2 }) +
         ' T</b><small>sisanya antar-lembaga pemerintah</small></div></div>' +
       '<div class="cara-baca"><b>Cara membacanya:</b> angka raksasa yang bergerak adalah perkiraan jujur — ' +
       'catatan resmi terakhir ditambah laju rata-rata ' + u.hari + ' hari terakhir. Utang sungguhan melompat ' +
@@ -10331,9 +10331,54 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         else pengamat.observe(el);
       }
     }
-    daftar();
-    window.addEventListener('hashchange',function(){ setTimeout(daftar,60); });
-    setInterval(daftar,2500);
+    /* Angka statistik naik halus sekali saat pertama tampil (ide umum
+       halaman hasil live): hanya elemen ber-data-hitung yang memang
+       statistik tenang (halving, utang AS) — harga/EMA/RSI hidup dan
+       angka utang berjalan tiap detik TIDAK disentuh. Teks awal elemen
+       sudah angka akhir persis data asli; animasi hanya memutar tampilan
+       menuju angka itu dan bingkai terakhir menulis format persisnya.
+       Kunci per statistik mencegah hitung ulang saat isi digambar ulang.
+       Reduced-motion: skrip ini sudah berhenti di atas, angka akhir
+       tampil apa adanya. */
+    var sudahHitung={};
+    function formatHitung(el,v){
+      var d=parseInt(el.getAttribute('data-desimal')||'0',10);
+      var tanda=el.getAttribute('data-tanda')?(v<0?'\u2212':'+'):(v<0?'\u2212':'');
+      return tanda+(el.getAttribute('data-awalan')||'')+
+        Math.abs(v).toLocaleString('id-ID',{maximumFractionDigits:d})+
+        (el.getAttribute('data-akhiran')||'');
+    }
+    function hitungNaik(el){
+      var kunci=el.getAttribute('data-kunci')||'';
+      var tujuan=parseFloat(el.getAttribute('data-hitung'));
+      if(!isFinite(tujuan)||sudahHitung[kunci]) return;
+      sudahHitung[kunci]=1;
+      var mulai=null;
+      function langkah(t){
+        if(!mulai) mulai=t;
+        var k=Math.min(1,(t-mulai)/900), e=1-Math.pow(1-k,3);
+        el.textContent=formatHitung(el,tujuan*e);
+        if(k<1) requestAnimationFrame(langkah);
+        else el.textContent=formatHitung(el,tujuan);
+      }
+      requestAnimationFrame(langkah);
+    }
+    var pengamatHitung=new IntersectionObserver(function(daftarE){
+      daftarE.forEach(function(e){ if(e.isIntersecting){ hitungNaik(e.target); pengamatHitung.unobserve(e.target); } });
+    },{threshold:.4});
+    function daftarHitung(){
+      var els=document.querySelectorAll('[data-hitung]'), i, el, r;
+      for(i=0;i<els.length;i++){ el=els[i];
+        if(el.classList.contains('rgj-hitung')) continue;
+        el.classList.add('rgj-hitung');
+        r=el.getClientRects().length?el.getBoundingClientRect():null;
+        if(r && r.top<window.innerHeight && r.bottom>0) hitungNaik(el);
+        else pengamatHitung.observe(el);
+      }
+    }
+    daftar(); daftarHitung();
+    window.addEventListener('hashchange',function(){ setTimeout(function(){daftar();daftarHitung();},60); });
+    setInterval(function(){daftar();daftarHitung();},2500);
   }catch(e){ /* animasi gagal tidak boleh menyembunyikan isi */
     document.documentElement.classList.remove('rgj-gerak');
   }
