@@ -720,7 +720,7 @@ async function segarkanTickwire() {
   akunMt5.tickwireGalat = null; akunMt5.galatTerakhir = null;
   akunMt5.diperbaruiPada = akunMt5.tickwirePada; akunMt5.pollKe += 1;
   akunMt5.pesan = 'Posisi hidup dari broker lewat Tickwire'
-    + (akunMt5.jalurDorong === 'websocket' ? ', dorong WebSocket' : ', poll 1,5 detik') + '.';
+    + (akunMt5.jalurDorong === 'websocket' ? ', dorong WebSocket' : ', poll berkala') + '.';
   simpanAkunMt5();
   dorongPanelAkun();
   twWsPastikanSimbol(simbol);
@@ -762,7 +762,7 @@ function twWsTanganiFrame(f) {
   if (f.type === 'error') {
     akunMt5.tickwireGalat = 'WebSocket Tickwire: '
       + String(f.message || f.error || 'error').slice(0, 120)
-      + ' — poll 1,5 detik dipakai';
+      + ' — poll berkala dipakai';
     return;
   }
   if (f.type === 'subscribed' || f.type === 'synchronized'
@@ -894,12 +894,12 @@ async function twWsSambung() {
   });
   req.on('response', (res) => {
     akunMt5.tickwireGalat = 'WebSocket Tickwire HTTP ' + res.statusCode
-      + ' — poll 1,5 detik dipakai';
+      + ' — poll berkala dipakai';
     res.resume(); twWsJadwal();
   });
   req.on('error', (e) => {
     akunMt5.tickwireGalat = 'WebSocket Tickwire: ' + String(e.message || e).slice(0, 120)
-      + ' — poll 1,5 detik dipakai';
+      + ' — poll berkala dipakai';
     twWsJadwal();
   });
   req.end();
@@ -1128,8 +1128,8 @@ async function segarkanTickAkun() {
            tidak boleh menyamar hidup. */
         lengkap = false;
         pos.profit = null;
-        akunMt5.tickGalat = 'tick ' + pos.simbol + ' basi '
-          + pos.tickUmurDetik + ' detik (penutupan terakhir) — PnL tidak dihitung dari tick basi';
+        akunMt5.tickGalat = 'DATA BASI: tick ' + pos.simbol
+          + ' sudah lama (penutupan terakhir) — PnL tidak dihitung dari harga basi, jangan entry dari harga ini';
       }
       /* Tick gagal sesaat (404 current-price terbukti 5 dari 6
          percobaan 12 Des 17.24, tick yang berhasil segar):
@@ -1471,7 +1471,8 @@ if(!d.posisi.length){GW.style.display='none';T.innerHTML=(a.margin>0
 ?'<p class="kosong">Margin '+n(a.margin)+' '+u+' hidup, tetapi hitungan riwayat deal kosong. Selisih ini belum bersih — posisi tidak dikarang.</p>'
 :'<p class="kosong">Tidak ada posisi hidup terbaca dari broker.</p>');return}
 var idHidup={};d.posisi.forEach(function(x){idHidup[x.id]=1});Object.keys(profitSebelum).forEach(function(id){if(!idHidup[id])delete profitSebelum[id]});
-T.innerHTML='<p class="sub" style="margin:12px 0 0">Posisi hidup per kartu — muncul saat dibuat, hilang saat ditutup ('+d.posisi.length+')</p>'+d.posisi.map(function(x,i){return kartuPosisi(x,i,u)}).join('');gambarGrafik(d)}
+var basiAda=infoTua||d.posisi.some(function(x){return x.tickBasi});
+T.innerHTML=(basiAda?'<p style="margin:12px 0 0;padding:10px 12px;border:1px solid #FF9F0A;border-radius:10px;color:#FF9F0A;font-weight:700">⚠ DATA BASI — angka terakhir yang terbaca, jangan entry dari harga ini.</p>':'')+'<p class="sub" style="margin:12px 0 0">Posisi hidup per kartu — muncul saat dibuat, hilang saat ditutup ('+d.posisi.length+')</p>'+d.posisi.map(function(x,i){return kartuPosisi(x,i,u)}).join('');gambarGrafik(d)}
 function tulisPesan(){var d=dataTerakhir;if(!d)return;
 var umur=d.umurDetik==null?null:d.umurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
 P.textContent=d.pesan
