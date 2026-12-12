@@ -643,12 +643,9 @@ function rekonsiliasiPosisi(kandidat, lengkapTerbaru, batasTerbaruMs) {
   }
   const hantu = urut.length - tampil.length;
   const catatan = hantu > 0
-    ? hantu + ' posisi kandidat disembunyikan: hitungan riwayat belum lengkap'
-      + ' dan margin akun ' + (target != null ? target.toFixed(2) : '—')
-      + ' UTC tidak mengakuinya (margin posisi tampil ' + cum.toFixed(2) + ' UTC)'
+    ? hantu + ' kandidat lama disembunyikan (margin akun tidak mengakuinya)'
     : (!terekonsiliasi && target != null
-      ? 'margin posisi tampil ' + cum.toFixed(2) + ' UTC belum cocok margin akun '
-        + target.toFixed(2) + ' UTC — hitungan belum lengkap, ekuitas lokal ditahan'
+      ? 'margin posisi belum cocok margin akun — ekuitas lokal ditahan'
       : null);
   akunMt5.rekonsiliasi = { terekonsiliasi, marginAkun: target,
     marginPosisi: Math.round(cum * 100) / 100, hantuDisembunyikan: hantu,
@@ -819,6 +816,13 @@ async function segarkanAkunMt5() {
         akunMt5.posisi = rekonsiliasiPosisi(
           posisiDariDeals([...akunDealsCache.values()]), lengkapTerbaru, kini - 864e5);
         akunMt5.pollKe += 1;
+        /* Tick PnL SEKARANG, sebelum pindai penuh 7 hari yang
+           lama: KINI/PROFIT dan ekuitas lokal tidak menunggu
+           irisan lama (gejala 17.16: posisi tampil, PnL kosong,
+           ekuitas bacaan 87 menit). */
+        await segarkanTickAkun();
+        akunTickBolehLagi = Date.now()
+          + (akunMt5.tickGalat || akunMt5.posisi.some((p) => p.profit == null) ? 5000 : 15000);
         akunMt5.diperbaruiPada = new Date().toISOString();
         simpanAkunMt5(true);
       }
@@ -843,10 +847,7 @@ async function segarkanAkunMt5() {
         posisi = rekonsiliasiPosisi(kandidat, lengkapTerbaru, kini - 864e5);
       }
       if (hasil.gagal.length) {
-        galat = hasil.gagal.length + ' irisan riwayat deal gagal diambil'
-          + ' (HTTP 500 sisi MetaApi, terkecil ' + hasil.gagal[0].awal.slice(0, 16)
-          + ' UTC) — hitungan riwayat belum lengkap, posisi hanya'
-          + ' yang terekonsiliasi margin akun yang tampil';
+galat = hasil.gagal.length + ' irisan riwayat lama gagal diambil (hitungan belum lengkap)';
       }
       if (akunMt5.rekonsiliasi && akunMt5.rekonsiliasi.catatan) {
         galat = galat ? galat + '; ' + akunMt5.rekonsiliasi.catatan
@@ -859,7 +860,7 @@ async function segarkanAkunMt5() {
       akunMt5.posisiMentah = kandidat.length;
       akunMt5.posisi = posisi;
       await segarkanTickAkun();
-      akunTickBolehLagi = Date.now() + 15000;
+      akunTickBolehLagi = Date.now() + (akunMt5.tickGalat || akunMt5.posisi.some((p) => p.profit == null) ? 5000 : 15000);
       if (hasil.berhasil) akunMt5.diperbaruiPada = new Date().toISOString();
       akunDealsBolehLagi = Date.now() + 45000;
       dealsOk = hasil.berhasil > 0;
@@ -869,7 +870,7 @@ async function segarkanAkunMt5() {
       /* PnL hidup: tick tiap 15 detik selagi panel dilihat,
          terpisah dari deals 45 detik. */
       await segarkanTickAkun();
-      akunTickBolehLagi = Date.now() + 15000;
+      akunTickBolehLagi = Date.now() + (akunMt5.tickGalat || akunMt5.posisi.some((p) => p.profit == null) ? 5000 : 15000);
       if (akunMt5.tickGalat) galat = galat ? galat + '; ' + akunMt5.tickGalat : akunMt5.tickGalat;
     }
     if (infoDue) {
@@ -904,8 +905,7 @@ async function segarkanAkunMt5() {
         akunMt5.infoTertahan = errInfo.status === 400;
         akunInfoBolehLagi = Date.now() + jedaMenit * 60000;
         const galatInfo = errInfo.status === 400
-          ? 'info akun tertahan, terminal MetaApi mengunduh riwayat (HTTP 400)'
-            + ' — angka terakhir tetap tampil berlabel umur, coba lagi ' + jedaMenit + ' menit'
+? 'info akun jeda unduh riwayat, dicoba lagi tiap 1 menit'
           : 'info akun: ' + String(errInfo.message || errInfo).slice(0, 160)
             + ' — coba lagi ' + jedaMenit + ' menit';
         galat = galat ? galat + '; ' + galatInfo : galatInfo;
@@ -917,11 +917,9 @@ async function segarkanAkunMt5() {
        Info tertahan 400 = jeda unduh riwayat, posisi/tick hidup. */
     akunMt5.status = akunMt5.infoTertahan ? 'jeda unduh riwayat' : 'terhubung';
     akunMt5.galatTerakhir = galat;
-    akunMt5.pesan = 'Posisi dari riwayat deal broker (hitungan lokal IN-OUT, poll 45 detik)'
-      + '; tick PnL poll 15 detik'
-      + (akunMt5.infoTertahan ? '; info akun jeda unduh riwayat, dicoba lagi tiap 1 menit'
-        : '; info akun poll 60 detik') + '.'
-      + (galat ? ' Catatan: ' + galat + '.' : '');
+    akunMt5.pesan = 'Posisi hitungan lokal dari deal broker'
+      + (akunMt5.rekonsiliasi && akunMt5.rekonsiliasi.terekonsiliasi ? ', terekonsiliasi margin' : '')
+      + (galat ? '; ' + galat : '') + '.';
     if (dealsOk) console.log('[akun-mt5] history-deals ok, posisi terbuka ' + akunMt5.posisi.length
       + ', margin ' + (akunMt5.akun && akunMt5.akun.margin));
   } catch (err) {
@@ -1014,7 +1012,7 @@ d.posisi.forEach(function(x){h+='<tr><td>'+esc(x.simbol)+'</td><td>'+esc(x.arah)
 T.innerHTML=h+'</table>'}
 function tulisPesan(){var d=dataTerakhir;if(!d)return;
 var umur=d.umurDetik==null?null:d.umurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
-P.textContent=d.pesan+(d.galatTerakhir&&d.status!=='galat'?' Galat terakhir: '+d.galatTerakhir:'')
+P.textContent=d.pesan
 +(umur!=null?' Data umur '+umur+' detik, diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri; data broker poll hemat 45-60 detik.':'')}
 var memuat=false;
 function muat(){if(memuat||document.hidden)return;memuat=true;
