@@ -5857,6 +5857,13 @@ const UNDANGAN_CSS = `
    kunci 100% agar teks rancangan tidak membesar tak merata di lanskap;
    bukan none supaya cubit-zoom tetap jalan. */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Lapisan interaksi merek (MDN ::selection/caret-color/accent-color,
+   sama seperti terminal L879): seleksi teks + kursor ketik halaman
+   publik ini tidak lagi biru/putih bawaan browser. Hitam di atas emas
+   #D6B25E kontras 10,39:1 (syarat MDN/WCAG >=4,5:1); caret/accent
+   diwariskan dari :root, kursor input password pun emas. */
+:root{accent-color:#D6B25E;caret-color:#D6B25E}
+::selection{background:#D6B25E;color:#000000}
 *{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font-family:Geist,system-ui,sans-serif;padding:22px 16px 48px}
 main{max-width:560px;margin:0 auto}h1{font-size:27px;margin:8px 0 4px;letter-spacing:-.02em}
 .sub{color:#AEAEB2;font-size:15px;line-height:1.55;margin:0 0 20px}
@@ -6591,6 +6598,13 @@ unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+
    kunci 100% agar teks login tidak membesar tak merata di lanskap;
    bukan none supaya cubit-zoom tetap jalan. */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Lapisan interaksi merek (MDN ::selection/caret-color/accent-color,
+   sama seperti terminal L879): seleksi teks + kursor ketik halaman
+   publik ini tidak lagi biru/putih bawaan browser. Hitam di atas emas
+   #D6B25E kontras 10,39:1 (syarat MDN/WCAG >=4,5:1); caret/accent
+   diwariskan dari :root, kursor input password pun emas. */
+:root{accent-color:#D6B25E;caret-color:#D6B25E}
+::selection{background:#D6B25E;color:#000000}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--gold:#D6B25E;--gold2:#D6B25E;--gold-deep:#D6B25E;--text:#FFFFFF;--muted:#AEAEB2;
 --serif:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--sans:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
