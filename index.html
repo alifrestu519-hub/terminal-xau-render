@@ -2888,6 +2888,32 @@ backdrop-filter:none;-webkit-backdrop-filter:none}
 #stars{display:none}
 .watermark img{opacity:.04}
 .watermark{-webkit-text-stroke:1px rgba(255,255,255,.03)}}
+
+/* MODE WARNA-PAKSA PERANGKAT (13 Des 2026 06.12 WIB, Chrome for
+   Developers "Color" + MDN forced-colors): di Windows High
+   Contrast / forced-colors, peramban menimpa semua warna kita
+   dengan palet pilihan pengguna, menghapus bayangan dan gradien
+   kaca. Panel kita dibedakan terutama oleh gradien+blur+bayangan,
+   jadi tanpa lapisan ini batas panel dan tombol bisa lenyap dan
+   terminal jadi teks melayang tanpa kotak. Jawab hanya saat mode
+   itu hidup: panel diberi garis nyata CanvasText, kontrol garis
+   ButtonText, fokus garis Highlight, dekorasi bintang/watermark
+   dimatikan (gambar latar bisa bertabrakan dengan palet paksa).
+   forced-color-adjust:none HANYA untuk .coin-logo, karena warna
+   di situ adalah identitas koin dan pasangan latar+teksnya sudah
+   kontras; bukan untuk mempertahankan gaya. Tanpa mode ini
+   lapisan tidak pernah aktif, tampilan persis sebelumnya. Warna
+   pasar di canvas tidak digeser. Bot/jalur harga/server/panel
+   MT5 tidak disentuh. */
+@media(forced-colors:active){
+.topbar,.card,.page-head,.stat,.panel-menu,.futures-grid,.rgj-top,
+.pita,.ask-card,.ai-panel,.sym-pop,.rgj-laci,.ask-panel,.fut-chart,
+.bottom-nav,.chart-main,.future-card,.tickbox{border:1px solid CanvasText;
+backdrop-filter:none;-webkit-backdrop-filter:none}
+button,input,select,textarea{outline:1px solid ButtonText;outline-offset:-1px}
+:focus-visible{outline:2px solid Highlight;outline-offset:2px}
+#stars,.watermark{display:none}
+.coin-logo{forced-color-adjust:none}}
 </style>
 
 
