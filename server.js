@@ -549,6 +549,314 @@ function restMetaApi(pathRest) {
     req.end();
   });
 }
+/* RAK 32 — TICKWIRE SUMBER UTAMA + GRAFIK POSISI (12 Des 2026
+   17.52 WIB, perintah Restu: grafik posisi, gerakan cepat,
+   saldo/ekuitas ikut bergerak). Tickwire terbukti 17.50:
+   positions bersih 1 BTCUSDT, info cocok. REST resmi:
+   /users/current/accounts/{id}/positions, account-information,
+   historical-market-data/symbols/{s}/timeframes/1m/candles.
+   Dorong resmi (docs/streaming): wss .../mt5/{id}/ws header
+   X-API-Key, subscribe sync+marketData quotes/candles; frame
+   accountInformation/positions/positionUpdated/prices (memuat
+   equity/margin/freeMargin)/candles. Kunci dari env Railway
+   TICKWIRE_API_KEY (read-only) + TICKWIRE_ACCOUNT_ID; belum
+   terpasang = MetaApi cadangan berlabel jalan seperti semula.
+   Ekuitas/margin bebas/profit diperbarui tiap tick dorong;
+   saldo apa adanya dari broker, berubah bila broker berubah.
+   Hanya-baca, bot tidak disentuh. */
+const TICKWIRE_API_KEY = process.env.TICKWIRE_API_KEY || '';
+const TICKWIRE_ACCOUNT_ID = process.env.TICKWIRE_ACCOUNT_ID
+  || '86a08e282a94459cc19f25831eeed4ce';
+const tickwireConfigured = Boolean(TICKWIRE_API_KEY);
+akunMt5.sumber = tickwireConfigured ? 'Tickwire' : 'MetaApi cadangan';
+akunMt5.grafik = null; akunMt5.tickwirePada = null;
+akunMt5.tickwireGalat = tickwireConfigured ? null
+  : 'kunci Tickwire belum terpasang di server (TICKWIRE_API_KEY)';
+akunMt5.jalurDorong = 'poll';
+let twPollBolehLagi = 0, twCandlePada = 0, twCandleSimbol = '';
+const twSseClients = new Set();
+function muatanAkunMt5() {
+  return { ok: true, status: akunMt5.status, pesan: akunMt5.pesan,
+    diperbaruiPada: akunMt5.diperbaruiPada,
+    umurDetik: akunMt5.diperbaruiPada ? Math.max(0, Math.round((Date.now() - Date.parse(akunMt5.diperbaruiPada)) / 1000)) : null,
+    akun: akunMt5.akun, posisi: akunMt5.posisi, galatTerakhir: akunMt5.galatTerakhir,
+    jalur: akunMt5.jalur, modeSinkron: akunMt5.modeSinkron, pollKe: akunMt5.pollKe,
+    posisiMentah: akunMt5.posisiMentah, orderMentah: akunMt5.orderMentah,
+    ekuitasBerubahPada: akunMt5.ekuitasBerubahPada,
+    infoPada: akunMt5.infoPada, infoBenih: akunMt5.infoBenih,
+    infoUmurDetik: akunMt5.infoPada ? Math.max(0, Math.round((Date.now() - Date.parse(akunMt5.infoPada)) / 1000)) : null,
+    tickPada: akunMt5.tickPada, tickGalat: akunMt5.tickGalat,
+    tickUmurDetik: akunMt5.tickPada ? Math.max(0, Math.round((Date.now() - Date.parse(akunMt5.tickPada)) / 1000)) : null,
+    ekuitasLokal: akunMt5.ekuitasLokal, pnlJalan: akunMt5.pnlJalan,
+    rekonsiliasi: akunMt5.rekonsiliasi, posisiHantu: akunMt5.posisiHantu,
+    infoTertahan: akunMt5.infoTertahan, sumberPosisi: akunMt5.sumberPosisi,
+    sumber: akunMt5.sumber, grafik: akunMt5.grafik,
+    tickwirePada: akunMt5.tickwirePada, tickwireGalat: akunMt5.tickwireGalat,
+    jalurDorong: akunMt5.jalurDorong };
+}
+let twDorongTerakhir = 0;
+function dorongPanelAkun() {
+  const kini = Date.now();
+  if (kini - twDorongTerakhir < 200) return; /* maks 5x/detik ke HP */
+  twDorongTerakhir = kini;
+  if (!twSseClients.size) return;
+  const baris = 'data: ' + JSON.stringify(muatanAkunMt5()) + '\n\n';
+  for (const res of twSseClients) { try { res.write(baris); } catch (_) {} }
+}
+function restTickwire(pathRest) {
+  return new Promise((resolve, reject) => {
+    const url = new URL('https://api.tickwire.io/users/current/accounts/'
+      + encodeURIComponent(TICKWIRE_ACCOUNT_ID) + pathRest);
+    const req = https.request(url, { method: 'GET', timeout: 15000,
+      headers: { 'X-API-Key': TICKWIRE_API_KEY, accept: 'application/json' } }, (res) => {
+      let badan = '';
+      res.on('data', (c) => { badan += c; if (badan.length > 5e6) req.destroy(new Error('respons terlalu besar')); });
+      res.on('end', () => {
+        let json = null;
+        try { json = JSON.parse(badan); } catch (_) {}
+        if (res.statusCode >= 200 && res.statusCode < 300) return resolve(json);
+        const err = new Error('HTTP ' + res.statusCode + ' '
+          + ((json && (json.message || json.error)) || badan.slice(0, 160)));
+        err.status = res.statusCode; reject(err);
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout 15 dtk')));
+    req.on('error', reject); req.end();
+  });
+}
+function petaPosisiTw(x) {
+  return { id: String(x.id), simbol: x.symbol || '',
+    arah: String(x.type || '').includes('SELL') ? 'SELL' : 'BUY',
+    lot: Number(x.volume) || 0, hargaBuka: Number(x.openPrice) || null,
+    hargaKini: Number(x.currentPrice) || null,
+    profit: x.profit != null ? Number(x.profit) : null,
+    swap: x.swap != null ? Number(x.swap) : null,
+    tp: Number(x.takeProfit) || 0, sl: Number(x.stopLoss) || 0,
+    waktu: x.time || null, tickPada: new Date().toISOString(), tickUmurDetik: 0 };
+}
+function terapkanInfoTw(info) {
+  if (!info) return;
+  const lama = akunMt5.akun || {};
+  akunMt5.akun = { mataUang: info.currency || lama.mataUang || 'UTC',
+    saldo: info.balance != null ? Number(info.balance) : lama.saldo,
+    kredit: info.credit != null ? Number(info.credit) : (lama.kredit || 0),
+    ekuitas: info.equity != null ? Number(info.equity) : lama.ekuitas,
+    margin: info.margin != null ? Number(info.margin) : lama.margin,
+    marginBebas: info.freeMargin != null ? Number(info.freeMargin) : lama.marginBebas,
+    levelMargin: info.marginLevel != null ? Number(info.marginLevel) : lama.levelMargin,
+    leverage: info.leverage || lama.leverage, mode: info.marginMode || lama.mode,
+    bolehTrading: info.tradeAllowed };
+  akunMt5.infoPada = new Date().toISOString(); akunMt5.infoBenih = false;
+  akunMt5.infoTertahan = false;
+  if (akunMt5._ekuitasTerakhir !== akunMt5.akun.ekuitas) {
+    akunMt5._ekuitasTerakhir = akunMt5.akun.ekuitas;
+    akunMt5.ekuitasBerubahPada = akunMt5.infoPada;
+  }
+}
+function terapkanPosisiTw(daftar) {
+  akunMt5.posisi = (Array.isArray(daftar) ? daftar : []).map(petaPosisiTw);
+  akunMt5.posisiMentah = akunMt5.posisi.length;
+  akunMt5.posisiHantu = 0;
+  akunMt5.rekonsiliasi = { terekonsiliasi: true, hantuDisembunyikan: 0,
+    catatan: null, marginAkun: akunMt5.akun ? akunMt5.akun.margin : null };
+  akunMt5.pnlJalan = akunMt5.posisi.reduce((s, p) => s + (p.profit || 0), 0);
+  akunMt5.ekuitasLokal = null; /* ekuitas broker langsung, bukan hitungan */
+  akunMt5.tickPada = new Date().toISOString(); akunMt5.tickGalat = null;
+}
+async function segarkanCandleTw(simbol) {
+  if (!simbol) { akunMt5.grafik = null; return; }
+  if (simbol === twCandleSimbol && Date.now() - twCandlePada < 20000
+      && akunMt5.grafik) return;
+  const candle = await restTickwire('/historical-market-data/symbols/'
+    + encodeURIComponent(simbol) + '/timeframes/1m/candles?limit=120');
+  const daftar = (Array.isArray(candle) ? candle : []).map((c) => ({
+    waktu: c.time, buka: Number(c.open), tinggi: Number(c.high),
+    rendah: Number(c.low), tutup: Number(c.close) }))
+    .filter((c) => c.buka > 0 && c.tinggi > 0);
+  if (daftar.length) {
+    akunMt5.grafik = { simbol, timeframe: '1m', candle: daftar,
+      diperbaruiPada: new Date().toISOString() };
+    twCandlePada = Date.now(); twCandleSimbol = simbol;
+  }
+}
+async function segarkanTickwire() {
+  const [info, posisi] = await Promise.all([
+    restTickwire('/account-information'), restTickwire('/positions')]);
+  terapkanInfoTw(info); terapkanPosisiTw(posisi);
+  const simbol = akunMt5.posisi.length ? akunMt5.posisi[0].simbol : '';
+  try { await segarkanCandleTw(simbol); } catch (_) { /* grafik gagal, angka tetap */ }
+  akunMt5.sumber = 'Tickwire'; akunMt5.status = 'terhubung';
+  akunMt5.jalur = 'Tickwire positions langsung';
+  akunMt5.sumberPosisi = 'daftar posisi hidup broker lewat Tickwire (investor, hanya-baca)';
+  akunMt5.tickwirePada = new Date().toISOString();
+  akunMt5.tickwireGalat = null; akunMt5.galatTerakhir = null;
+  akunMt5.diperbaruiPada = akunMt5.tickwirePada; akunMt5.pollKe += 1;
+  akunMt5.pesan = 'Posisi hidup dari broker lewat Tickwire'
+    + (akunMt5.jalurDorong === 'websocket' ? ', dorong WebSocket' : ', poll 1,5 detik') + '.';
+  simpanAkunMt5();
+  dorongPanelAkun();
+  twWsPastikanSimbol(simbol);
+}
+/* WebSocket dorong resmi: upgrade manual agar header X-API-Key
+   ikut (WebSocket bawaan Node tidak bisa header khusus). */
+let twWs = null, twWsSimbol = '', twWsCoba = 0, twWsTimer = null;
+function twWsKirim(socket, teks) {
+  const data = Buffer.from(teks);
+  const topeng = crypto.randomBytes(4);
+  let kepala;
+  if (data.length < 126) { kepala = Buffer.from([0x81, 0x80 | data.length]); }
+  else { kepala = Buffer.alloc(4); kepala[0] = 0x81; kepala[1] = 0x80 | 126;
+    kepala.writeUInt16BE(data.length, 2); }
+  const tersamar = Buffer.from(data.map((b, i) => b ^ topeng[i % 4]));
+  socket.write(Buffer.concat([kepala, topeng, tersamar]));
+}
+function twWsLangganan(socket, simbol) {
+  twWsKirim(socket, JSON.stringify({ type: 'subscribe',
+    sync: { startingHistoryTime: new Date(Date.now() - 3600000).toISOString() },
+    marketData: simbol ? [{ symbol: simbol, subscriptions: [
+      { type: 'quotes', intervalInMilliseconds: 250 },
+      { type: 'candles', timeframe: '1m' }] }] : [] }));
+}
+function twWsPastikanSimbol(simbol) {
+  if (twWs && simbol && simbol !== twWsSimbol) {
+    twWsSimbol = simbol; twWsLangganan(twWs, simbol);
+    segarkanCandleTw(simbol).catch(() => {});
+  }
+}
+function twWsTanganiFrame(f) {
+  if (!f || !f.type) return;
+  let berubah = false;
+  if (f.type === 'accountInformation' || f.type === 'accountInformationUpdated') {
+    terapkanInfoTw(f.accountInformation || f); berubah = true;
+  } else if (f.type === 'positions') { terapkanPosisiTw(f.positions || []); berubah = true; }
+  else if (f.type === 'positionUpdated' && f.position) {
+    const baru = petaPosisiTw(f.position);
+    const i = akunMt5.posisi.findIndex((p) => p.id === baru.id);
+    if (i >= 0) akunMt5.posisi[i] = Object.assign({}, akunMt5.posisi[i], baru);
+    else akunMt5.posisi.push(baru);
+    akunMt5.pnlJalan = akunMt5.posisi.reduce((s, p) => s + (p.profit || 0), 0);
+    berubah = true;
+  } else if (f.type === 'positionRemoved') {
+    const id = String((f.position && f.position.id) || f.positionId || '');
+    akunMt5.posisi = akunMt5.posisi.filter((p) => p.id !== id); berubah = true;
+  } else if (f.type === 'prices') {
+    /* Frame prices memuat equity/margin/freeMargin broker. */
+    if (akunMt5.akun) {
+      if (f.equity != null) akunMt5.akun.ekuitas = Number(f.equity);
+      if (f.margin != null) akunMt5.akun.margin = Number(f.margin);
+      if (f.freeMargin != null) akunMt5.akun.marginBebas = Number(f.freeMargin);
+      if (f.marginLevel != null) akunMt5.akun.levelMargin = Number(f.marginLevel);
+      if (f.balance != null) akunMt5.akun.saldo = Number(f.balance);
+      akunMt5.ekuitasBerubahPada = new Date().toISOString();
+    }
+    const daftar = Array.isArray(f.prices) ? f.prices
+      : (f.price ? [f.price] : (f.symbol ? [f] : []));
+    for (const q of daftar) {
+      for (const pos of akunMt5.posisi) {
+        if (pos.simbol !== q.symbol) continue;
+        const bid = Number(q.bid), ask = Number(q.ask);
+        if (bid > 0 && ask > 0) {
+          pos.hargaKini = pos.arah === 'BUY' ? bid : ask;
+          pos.tickPada = q.time || new Date().toISOString();
+          pos.tickUmurDetik = 0;
+          const cs = AKUN_CONTRACT_TERBUKTI[pos.simbol];
+          if (cs && pos.hargaBuka) pos.profit = (pos.hargaKini - pos.hargaBuka)
+            * (pos.arah === 'BUY' ? 1 : -1) * pos.lot * cs;
+        }
+      }
+    }
+    akunMt5.pnlJalan = akunMt5.posisi.reduce((s, p) => s + (p.profit || 0), 0);
+    berubah = true;
+  } else if (f.type === 'candles') {
+    const daftar = Array.isArray(f.candles) ? f.candles : (f.candle ? [f.candle] : []);
+    if (akunMt5.grafik && daftar.length) {
+      for (const c of daftar) {
+        const baru = { waktu: c.time, buka: Number(c.open), tinggi: Number(c.high),
+          rendah: Number(c.low), tutup: Number(c.close) };
+        const i = akunMt5.grafik.candle.findIndex((x) => x.waktu === baru.waktu);
+        if (i >= 0) akunMt5.grafik.candle[i] = baru;
+        else akunMt5.grafik.candle.push(baru);
+      }
+      akunMt5.grafik.candle = akunMt5.grafik.candle.slice(-120);
+      berubah = true;
+    }
+  }
+  if (berubah) {
+    akunMt5.sumber = 'Tickwire'; akunMt5.status = 'terhubung';
+    akunMt5.jalurDorong = 'websocket';
+    akunMt5.tickwirePada = new Date().toISOString();
+    akunMt5.diperbaruiPada = akunMt5.tickwirePada;
+    akunMt5.tickPada = akunMt5.tickwirePada;
+    akunMt5.pesan = 'Posisi hidup dari broker lewat Tickwire, dorong WebSocket.';
+    dorongPanelAkun();
+  }
+}
+function twWsSambung() {
+  if (!tickwireConfigured || twWs || akunTutup) return;
+  if (Date.now() - akunDilihatPada >= 10 * 60000) return;
+  const req = https.request({ host: 'api.tickwire.io', method: 'GET',
+    path: '/mt5/' + encodeURIComponent(TICKWIRE_ACCOUNT_ID) + '/ws',
+    headers: { Connection: 'Upgrade', Upgrade: 'websocket',
+      'Sec-WebSocket-Version': '13',
+      'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64'),
+      'X-API-Key': TICKWIRE_API_KEY } });
+  req.on('upgrade', (res, socket) => {
+    twWs = socket; twWsCoba = 0;
+    twWsSimbol = akunMt5.posisi.length ? akunMt5.posisi[0].simbol : 'BTCUSDT';
+    twWsLangganan(socket, twWsSimbol);
+    let sisa = Buffer.alloc(0), fragmen = [];
+    socket.on('data', (potong) => {
+      sisa = Buffer.concat([sisa, potong]);
+      for (;;) {
+        if (sisa.length < 2) return;
+        const fin = (sisa[0] & 0x80) !== 0, op = sisa[0] & 0x0f;
+        let len = sisa[1] & 0x7f, off = 2;
+        if (len === 126) { if (sisa.length < 4) return; len = sisa.readUInt16BE(2); off = 4; }
+        else if (len === 127) { if (sisa.length < 10) return;
+          len = Number(sisa.readBigUInt64BE(2)); off = 10; }
+        if (sisa.length < off + len) return;
+        const isi = sisa.slice(off, off + len);
+        sisa = sisa.slice(off + len);
+        if (op === 9) { /* ping -> pong tersamar */
+          const t = crypto.randomBytes(4);
+          socket.write(Buffer.concat([Buffer.from([0x8a, 0x80 | isi.length]), t,
+            Buffer.from(isi.map((b, i) => b ^ t[i % 4]))]));
+        } else if (op === 8) { socket.end(); return; }
+        else if (op === 1 || op === 0) {
+          fragmen.push(isi);
+          if (fin) {
+            const teks = Buffer.concat(fragmen).toString('utf8'); fragmen = [];
+            try { twWsTanganiFrame(JSON.parse(teks)); } catch (_) {}
+          }
+        }
+      }
+    });
+    const putus = () => {
+      if (twWs === socket) twWs = null;
+      akunMt5.jalurDorong = 'poll';
+      twWsJadwal();
+    };
+    socket.on('close', putus); socket.on('error', putus);
+  });
+  req.on('response', (res) => {
+    akunMt5.tickwireGalat = 'WebSocket Tickwire HTTP ' + res.statusCode
+      + ' — poll 1,5 detik dipakai';
+    res.resume(); twWsJadwal();
+  });
+  req.on('error', (e) => {
+    akunMt5.tickwireGalat = 'WebSocket Tickwire: ' + String(e.message || e).slice(0, 120)
+      + ' — poll 1,5 detik dipakai';
+    twWsJadwal();
+  });
+  req.end();
+}
+function twWsJadwal() {
+  if (twWsTimer || akunTutup) return;
+  twWsCoba += 1;
+  const jeda = Math.min(60000, 2000 * 2 ** Math.min(twWsCoba - 1, 5));
+  twWsTimer = setTimeout(() => { twWsTimer = null; twWsSambung(); }, jeda);
+  if (twWsTimer.unref) twWsTimer.unref();
+}
 /* Rekonstruksi posisi terbuka per positionId, deal urut waktu.
    IN menambah, OUT/OUT_BY mengurangi (arah deal lawan posisi),
    INOUT membalik: menutup sisi lama, sisa volume membuka sisi
@@ -800,7 +1108,25 @@ async function segarkanTickAkun() {
   }
 }
 async function segarkanAkunMt5() {
-  if (!configured || akunSibuk || akunTutup) return;
+  if ((!configured && !tickwireConfigured) || akunSibuk || akunTutup) return;
+  if (tickwireConfigured) {
+    twWsSambung();
+    const wsSegar = akunMt5.jalurDorong === 'websocket' && akunMt5.tickwirePada
+      && Date.now() - Date.parse(akunMt5.tickwirePada) < 20000;
+    if (wsSegar) return;
+    if (Date.now() >= twPollBolehLagi) {
+      akunSibuk = true;
+      try { await segarkanTickwire(); twPollBolehLagi = Date.now() + 1500; return; }
+      catch (e) {
+        twPollBolehLagi = Date.now() + (e.status === 429 ? 300000 : 15000);
+        akunMt5.tickwireGalat = 'Tickwire: ' + String(e.message || e).slice(0, 160)
+          + ' — MetaApi cadangan dipakai';
+        akunMt5.sumber = 'MetaApi cadangan';
+        pushDiag('tickwire gagal, cadangan MetaApi: ' + akunMt5.tickwireGalat);
+      } finally { akunSibuk = false; }
+      if (!configured) return;
+    } else if (akunMt5.sumber === 'Tickwire') return;
+  }
   const kini = Date.now();
   const dealsDue = kini >= akunDealsBolehLagi;
   const infoDue = kini >= akunInfoBolehLagi;
@@ -952,7 +1278,7 @@ galat = hasil.gagal.length + ' irisan riwayat lama gagal diambil (hitungan belum
   } finally { akunSibuk = false; }
 }
 function nyalakanAkunMt5() {
-  if (!configured || akunTutup) return Promise.resolve();
+  if ((!configured && !tickwireConfigured) || akunTutup) return Promise.resolve();
   akunDilihatPada = Date.now();
   if (!akunTimer) {
     akunTimer = setInterval(() => {
@@ -963,7 +1289,7 @@ function nyalakanAkunMt5() {
          pindai deal lama yang sibuk tidak boleh menahan tick
          (ekuitas diam 12 Des 17.23). 429 = jeda tick 5 menit
          saja, deals/info tidak ikut dihukum. */
-      if (!akunTickSibuk && akunMt5.posisi.length
+      if (!akunTickSibuk && akunMt5.sumber !== 'Tickwire' && akunMt5.posisi.length
           && Date.now() >= akunTickBolehLagi) {
         akunTickSibuk = true;
         segarkanTickAkun()
@@ -985,70 +1311,104 @@ function tutupAkunMt5() {
   if (akunTimer) { clearInterval(akunTimer); akunTimer = null; }
 }
 function tanganiAkunMt5(req, res, url) {
+  if (url.pathname === '/api/pemilik/akun-mt5/hidup') {
+    if (sessionRole(req) !== 'pemilik') { req.resume(); sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return true; }
+    nyalakanAkunMt5().catch(() => {});
+    res.writeHead(200, { 'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.write('data: ' + JSON.stringify(muatanAkunMt5()) + '\n\n');
+    twSseClients.add(res);
+    const detak = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 25000);
+    req.on('close', () => { clearInterval(detak); twSseClients.delete(res); });
+    return true;
+  }
   if (url.pathname !== '/api/pemilik/akun-mt5') return false;
   req.resume();
   if (sessionRole(req) !== 'pemilik') { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return true; }
   if (req.method !== 'GET' && req.method !== 'HEAD') { sendJson(res, 405, { ok: false, error: 'hanya baca' }); return true; }
   nyalakanAkunMt5().catch(() => {}); /* panel dibuka = bangunkan poll hemat */
-  sendJson(res, 200, { ok: true, status: akunMt5.status, pesan: akunMt5.pesan,
-    diperbaruiPada: akunMt5.diperbaruiPada,
-    umurDetik: akunMt5.diperbaruiPada ? Math.max(0, Math.round((Date.now() - Date.parse(akunMt5.diperbaruiPada)) / 1000)) : null,
-    akun: akunMt5.akun, posisi: akunMt5.posisi, galatTerakhir: akunMt5.galatTerakhir,
-    jalur: akunMt5.jalur, modeSinkron: akunMt5.modeSinkron, pollKe: akunMt5.pollKe,
-    posisiMentah: akunMt5.posisiMentah, orderMentah: akunMt5.orderMentah,
-    ekuitasBerubahPada: akunMt5.ekuitasBerubahPada,
-    infoPada: akunMt5.infoPada, infoBenih: akunMt5.infoBenih,
-    infoUmurDetik: akunMt5.infoPada ? Math.max(0, Math.round((Date.now() - Date.parse(akunMt5.infoPada)) / 1000)) : null,
-    tickPada: akunMt5.tickPada, tickGalat: akunMt5.tickGalat,
-    tickUmurDetik: akunMt5.tickPada ? Math.max(0, Math.round((Date.now() - Date.parse(akunMt5.tickPada)) / 1000)) : null,
-    ekuitasLokal: akunMt5.ekuitasLokal, pnlJalan: akunMt5.pnlJalan,
-    rekonsiliasi: akunMt5.rekonsiliasi, posisiHantu: akunMt5.posisiHantu,
-    infoTertahan: akunMt5.infoTertahan,
-    sumberPosisi: akunMt5.sumberPosisi });
+  sendJson(res, 200, muatanAkunMt5());
   return true;
 }
 const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:14px 0;width:100%;box-sizing:border-box;grid-column:1/-1;min-width:0">
 <h2 style="margin:0 0 4px">Akun MT5 Asli <span class="lencana" id="akunMt5Lencana">MEMUAT</span></h2>
-<p class="sub" id="akunMt5Pesan" style="margin:0">Membaca jembatan MetaApi…</p>
+<p class="sub" id="akunMt5Pesan" style="margin:0">Membaca jembatan…</p>
 <div class="angka" id="akunMt5Angka"></div>
+<div id="akunMt5GrafikWrap" style="margin:10px 0 0;display:none">
+<div class="sub" id="akunMt5GrafikJudul" style="margin:0 0 4px"></div>
+<canvas id="akunMt5Grafik" style="width:100%;height:220px;display:block;background:#000;border:1px solid #3A3A3C;border-radius:10px"></canvas>
+<div class="sub" id="akunMt5GrafikKaki" style="font-size:12.5px;margin:4px 0 0"></div></div>
 <div class="gulir" id="akunMt5Posisi"></div>
-<p class="sub" style="font-size:12.5px;margin:8px 0 0">Hanya-baca dari broker lewat MetaApi. Posisi = hitungan lokal dari riwayat deal broker (IN-OUT), PnL jalan dari tick REST. Bot kertas tidak menyentuh akun ini.</p>
+<p class="sub" style="font-size:12.5px;margin:8px 0 0">Hanya-baca dari broker. Sumber utama Tickwire (posisi hidup + grafik candle + dorong WebSocket), MetaApi cadangan berlabel bila Tickwire gagal. Bot kertas tidak menyentuh akun ini.</p>
 </section>
 <script>
 (function(){var L=document.getElementById('akunMt5Lencana'),P=document.getElementById('akunMt5Pesan'),
-A=document.getElementById('akunMt5Angka'),T=document.getElementById('akunMt5Posisi');
+A=document.getElementById('akunMt5Angka'),T=document.getElementById('akunMt5Posisi'),GW=document.getElementById('akunMt5GrafikWrap'),GC=document.getElementById('akunMt5Grafik'),GJ=document.getElementById('akunMt5GrafikJudul'),GK=document.getElementById('akunMt5GrafikKaki');
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n(v,d){return v==null||isNaN(v)?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})}
 function kotak(l,v,s){return '<div><span>'+esc(l)+'</span><b>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'}
 var dataTerakhir=null,diambilPada=0;
 function jam(iso){if(!iso)return'—';var t=new Date(iso);return isNaN(t)?'—':t.toLocaleTimeString('id-ID',{hour12:false})}
+
+function gambarGrafik(d){var g=d.grafik,pos=d.posisi&&d.posisi[0];
+if(!g||!g.candle||!g.candle.length||!pos){GW.style.display='none';return}
+GW.style.display='block';
+GJ.textContent='Grafik posisi '+pos.simbol+' '+pos.arah+' '+n(pos.lot,2)+' lot · candle '+g.timeframe+' Tickwire · profit '+n(pos.profit)+' '+(d.akun?d.akun.mataUang:'');
+var dpr=window.devicePixelRatio||1,W=GC.clientWidth,H=220;
+if(GC.width!==W*dpr){GC.width=W*dpr;GC.height=H*dpr}
+var x=GC.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+var cs=g.candle.slice(-90),lo=1e18,hi=-1e18;
+cs.forEach(function(c){lo=Math.min(lo,c.rendah);hi=Math.max(hi,c.tinggi)});
+[pos.hargaBuka,pos.hargaKini,pos.tp||null,pos.sl||null].forEach(function(v){if(v){lo=Math.min(lo,v);hi=Math.max(hi,v)}});
+var pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;
+var L=6,R=64,Tp=8,B=18,pw=W-L-R,ph=H-Tp-B;
+function Y(v){return Tp+(hi-v)/(hi-lo)*ph}
+x.strokeStyle='#2C2C2E';x.fillStyle='#AEAEB2';x.font='10px Geist Mono,monospace';
+for(var i=0;i<=4;i++){var v=lo+(hi-lo)*i/4,y=Y(v);x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.fillText(n(v,0),L+pw+4,y+3)}
+var langkah=pw/cs.length,lebar=Math.max(1,Math.min(7,langkah*0.62));
+cs.forEach(function(c,i){var cx=L+langkah*i+langkah/2,naik=c.tutup>=c.buka;
+x.strokeStyle=naik?'#30D158':'#FF453A';x.fillStyle=x.strokeStyle;
+x.beginPath();x.moveTo(cx,Y(c.tinggi));x.lineTo(cx,Y(c.rendah));x.stroke();
+var y1=Y(Math.max(c.buka,c.tutup)),y2=Y(Math.min(c.buka,c.tutup));
+x.fillRect(cx-lebar/2,y1,lebar,Math.max(1,y2-y1))});
+function garis(v,warna,label,putus){if(!v)return;var y=Y(v);x.strokeStyle=warna;x.fillStyle=warna;
+x.setLineDash(putus?[5,4]:[]);x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.setLineDash([]);
+x.fillText(label+' '+n(v,1),L+4,y-3)}
+garis(pos.hargaBuka,'#D6B25E','MASUK',true);
+garis(pos.tp,'#30D158','TP',true);garis(pos.sl,'#FF453A','SL',true);
+garis(pos.hargaKini,'#FFFFFF','KINI',false);
+GK.textContent='Garis sampanye putus-putus = harga masuk '+n(pos.hargaBuka,1)+' · putih = harga kini '+n(pos.hargaKini,1)
++(pos.tp?' · TP '+n(pos.tp,1):' · TP —')+(pos.sl?' · SL '+n(pos.sl,1):' · SL —')
++' · profit bergerak '+(pos.profit>=0?'+':'')+n(pos.profit)+' '+(d.akun?d.akun.mataUang:'');}
 function gambar(d){dataTerakhir=d;diambilPada=Date.now();var hidup=d.status==='terhubung'||d.status==='jeda unduh riwayat';
 L.textContent=hidup?'TERHUBUNG':d.status.toUpperCase();L.className='lencana '+(hidup?'hidup':'mati');
 tulisPesan();
-if(!d.akun&&!d.posisi.length){A.innerHTML='';T.innerHTML='<p class="kosong">Belum ada bacaan akun — jembatan '+(d.status==='galat'?'galat':'tidur/menyambung')+', angka tidak dikarang.</p>';return}
+if(!d.akun&&!d.posisi.length){GW.style.display='none';A.innerHTML='';T.innerHTML='<p class="kosong">Belum ada bacaan akun — jembatan '+(d.status==='galat'?'galat':'tidur/menyambung')+', angka tidak dikarang.</p>';return}
 var a=d.akun||{},u=a.mataUang||'';
 var infoTua=d.infoUmurDetik!=null&&d.infoUmurDetik>120;
 var ekLokal=d.ekuitasLokal!=null&&(infoTua||d.infoTertahan);var ekHitung=ekLokal&&a.saldo!=null&&d.pnlJalan!=null?Number(a.saldo)+Number(a.kredit||0)+Number(d.pnlJalan):d.ekuitasLokal;var tickUmur=d.tickUmurDetik==null?null:d.tickUmurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
 A.innerHTML=kotak('Saldo',n(a.saldo)+' '+u,'kredit bonus '+n(a.kredit)+(infoTua?' · bacaan terakhir '+jam(d.infoPada)+' WIB':''))
 +kotak('Ekuitas',n(ekLokal?ekHitung:a.ekuitas)+' '+u,ekLokal?'hitungan lokal saldo+kredit+PnL jalan '+n(d.pnlJalan)+' · tick umur '+(tickUmur==null?'—':tickUmur+' detik'):infoTua?'bacaan terakhir, umur '+Math.round(d.infoUmurDetik/60)+' menit':'berubah '+jam(d.ekuitasBerubahPada))
-+kotak('Margin',n(a.margin)+' '+u,'bebas '+n(ekLokal&&a.margin!=null?ekHitung-a.margin:a.marginBebas)+(ekLokal?' (hitungan lokal)':''))+kotak('Posisi hidup',String(d.posisi.length),(d.jalur||'')+' MetaApi · poll ke-'+(d.pollKe||0)+(d.posisiHantu?' · '+d.posisiHantu+' kandidat hantu disembunyikan, hitungan belum lengkap':'')+(tickUmur!=null?' · tick umur '+tickUmur+' detik':''));
-if(!d.posisi.length){T.innerHTML=(a.margin>0
++kotak('Margin',n(a.margin)+' '+u,'bebas '+n(ekLokal&&a.margin!=null?ekHitung-a.margin:a.marginBebas)+(ekLokal?' (hitungan lokal)':''))+kotak('Posisi hidup',String(d.posisi.length),(d.jalur||'')+' · '+(d.sumber||'')+' · poll ke-'+(d.pollKe||0)+(d.posisiHantu?' · '+d.posisiHantu+' kandidat hantu disembunyikan, hitungan belum lengkap':'')+(tickUmur!=null?' · tick umur '+tickUmur+' detik':''));
+if(!d.posisi.length){GW.style.display='none';T.innerHTML=(a.margin>0
 ?'<p class="kosong">Margin '+n(a.margin)+' '+u+' hidup, tetapi hitungan riwayat deal kosong. Selisih ini belum bersih — posisi tidak dikarang.</p>'
 :'<p class="kosong">Tidak ada posisi hidup terbaca dari broker.</p>');return}
 var h='<table><tr><th>Simbol</th><th>Arah</th><th>Lot</th><th>Buka</th><th>Kini</th><th>Profit</th><th>Swap</th><th>TP</th><th>SL</th></tr>';
 d.posisi.forEach(function(x){h+='<tr><td>'+esc(x.simbol)+'</td><td>'+esc(x.arah)+'</td><td>'+n(x.lot,2)+'</td><td>'+n(x.hargaBuka,1)+'</td><td>'+n(x.hargaKini,1)+(x.tickBasi?' (tick basi '+x.tickUmurDetik+' dtk)':'')+'</td><td>'+(x.tickBasi?'— basi':n(x.profit))+'</td><td>'+n(x.swap)+'</td><td>'+(x.tp?n(x.tp,1):'—')+'</td><td>'+(x.sl?n(x.sl,1):'—')+'</td></tr>'});
-T.innerHTML=h+'</table>'}
+T.innerHTML=h+'</table>';gambarGrafik(d)}
 function tulisPesan(){var d=dataTerakhir;if(!d)return;
 var umur=d.umurDetik==null?null:d.umurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
 P.textContent=d.pesan
-+(umur!=null?' Data umur '+umur+' detik, diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri; tick PnL poll 5 detik, deal/info poll hemat 45-60 detik.':'')}
++(umur!=null?' Data umur '+umur+' detik, diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri; '+(d.jalurDorong==='websocket'?'dorong WebSocket Tickwire':'poll 1,5 detik berlabel')+'.':'')}
 var memuat=false;
 function muat(){if(memuat||document.hidden)return;memuat=true;
 fetch('/api/pemilik/akun-mt5',{headers:{accept:'application/json'},cache:'no-store'})
 .then(function(r){return r.json()}).then(gambar)
 .catch(function(){P.textContent='Panel gagal membaca server, mencoba lagi sendiri…'})
 .then(function(){memuat=false})}
-muat();setInterval(muat,1000);setInterval(tulisPesan,1000)})();
+muat();setInterval(muat,1000);setInterval(tulisPesan,1000);
+try{var es=new EventSource('/api/pemilik/akun-mt5/hidup');
+es.onmessage=function(ev){try{gambar(JSON.parse(ev.data))}catch(e){}}}catch(e){}})();
 </script>`;
 /* Sisipkan panel ke halaman /pemilik tanpa mengubah bot-kertas.js:
    bungkus res.end khusus rute itu untuk pemilik, tempel sebelum
