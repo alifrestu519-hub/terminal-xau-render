@@ -2740,6 +2740,83 @@ color:var(--gold);font-size:12.5px;font-weight:800;line-height:1.5}
 .jam-pasar-sumber a{color:var(--gold)}
 @media(max-width:640px){.jam-pasar-utama{margin-left:0;text-align:left;width:100%}
 .jam-pasar-isi{grid-template-columns:minmax(0,1fr)}.jam-pasar-status{font-size:24px}}
+
+/* WARNA DALAM = ETALASE (13 Des 2026 03.06 WIB, pilihan Restu
+   "Sesuaikan warna dalamnya juga" sesudah vonis etalase elegan):
+   corak dalam disamakan etalase sebelum login — gelap #000000,
+   panel #1C1C1E/#2C2C2E, garis #3A3A3C, aksen hijau hasil
+   #30D158 (tua #0B7A43). HANYA panel/tombol/aksen/latar:
+   lavender paus + sampanye aksen panel jadi hijau, tombol utama
+   putih jadi hijau seperti tombol Masuk etalase. TIDAK disentuh:
+   candle naik-turun, garis grafik/EMA (canvas), logo/warna
+   kripto (.coin-logo), ikon emas Au, angka spread, PnL/ekuitas
+   biru-merah MT5 (server.js), bot/jalur harga/data panel MT5. */
+:root{--gold:#30D158;--gold2:#30D158;--gold-deep:#0B7A43;
+--lav:#30D158;--lav-deep:#0B7A43;accent-color:#30D158;caret-color:#30D158}
+::selection{background:#30D158;color:#04150A}
+.topbar:before,.page-head:before,.ask-ai:before,.rgj-laci:before{
+background:linear-gradient(90deg,transparent,rgba(48,209,88,.55) 50%,transparent)}
+.verdict:before{background:#30D158}
+.panel-menu button.active,#tfBtns button.active,#futChartTf button.active,
+.toolbar button.active,.feed-tab button.aktif,.lik-rentang button.aktif,
+.ask-team button.active,.draw-bar button.active,.draw-bar button.ai-btn.active,
+.ai-layer button.active,.sym-row.active{box-shadow:inset 0 -2px 0 #30D158}
+.bottom-nav button.active:after{background:#30D158}
+.rgj-menu-btn .garis i{background:#30D158}
+.chart-main .sym-btn:hover{border-color:#30D158}
+.sym-chev{color:#30D158}
+.logo{color:#30D158}
+.ask-ai-form button,.ask-open-btn,.pos-actions button:first-child{
+background:#30D158;color:#04150A;box-shadow:0 12px 30px rgba(48,209,88,.24)}
+.skor.s70{background:#30D158;color:#04150A}
+.cara-baca{border-left-color:#30D158}
+.lacak-maju i{background:#30D158}
+input:focus,.zone-form input:focus,.risk-grid input:focus,.ask-ai-form input:focus,
+.feed-kata input:focus,.pandu-input:focus{border-color:#30D158;
+box-shadow:0 0 0 3px rgba(48,209,88,.22);outline:none}
+input.feed-slider::-webkit-slider-runnable-track{
+background:linear-gradient(90deg,#3A3A3C,#30D158 68%,#FF453A)}
+input.feed-slider::-moz-range-track{
+background:linear-gradient(90deg,#3A3A3C,#30D158 68%,#FF453A)}
+.ask-bubble .ask-bubble-ai{background:#30D158;color:#04150A}
+.halaman-kembali:hover,.lipat-tombol:hover{border-color:#30D158}
+.halaman-kembali:focus-visible,.lipat-tombol:focus-visible,
+.rgj-isi-menu:focus-visible,.rgj-laci-tutup:focus-visible,
+.rgj-keluar-btn:focus-visible{outline:2px solid #30D158;outline-offset:2px}
+.rgj-peran{border-color:rgba(48,209,88,.65);background:rgba(48,209,88,.14);color:#30D158}
+.rgj-isi-menu.aktif{border-color:rgba(48,209,88,.45);box-shadow:inset 3px 0 0 #30D158}
+.rgj-isi-menu.aktif .ikon{background:rgba(48,209,88,.16);
+border-color:rgba(48,209,88,.38);color:#30D158}
+.rgj-isi-menu.aktif .panah{color:#30D158}
+.tur-ring{border-color:#30D158}
+.tur-kartu .tur-langkah,.pandu-langkah,.pandu-tidak-tahu{color:#30D158}
+.pandu-bar i{background:#30D158}
+.pandu-pilihan button.terpilih,.sim-koin button.terpilih{
+border-color:#30D158;background:rgba(48,209,88,.13)}
+.dia-sel.sorot,.dia-kepala .sorot{border-color:#30D158!important;
+background:rgba(48,209,88,.15);box-shadow:0 0 0 3px rgba(48,209,88,.25)}
+.sim-slider{accent-color:#30D158}
+.sim-masuk{border-color:rgba(48,209,88,.72);
+background:linear-gradient(170deg,rgba(48,209,88,.13),#1C1C1E 58%);
+box-shadow:0 0 0 3px rgba(48,209,88,.08)}
+.sim-masuk .sim-label{color:#30D158}
+.sim-masuk input{border-color:rgba(48,209,88,.75)}
+.sim-masuk input:focus{box-shadow:0 0 0 3px rgba(48,209,88,.28)}
+.sim-lev-kotak:focus-within{border-color:#30D158;
+box-shadow:0 0 0 3px rgba(48,209,88,.22)}
+.sim-lev-cepat button.terpilih{border-color:#30D158;
+background:rgba(48,209,88,.18);box-shadow:0 0 0 2px rgba(48,209,88,.24)}
+#pagePosisi .sim-slider::-webkit-slider-thumb{background:#30D158}
+#pagePosisi .sim-slider::-moz-range-thumb{background:#30D158}
+.tek-koin button.terpilih{border-color:#30D158;
+background:rgba(48,209,88,.14);color:#30D158}
+.tek-koin button.terpilih small{color:#30D158}
+.tek-baris.terpilih{border-color:#30D158}
+.tek-mundur{color:#30D158}
+.tek-tengah{border-top-color:#30D158;border-bottom-color:#30D158;color:#30D158}
+.tek-lencana.sumber{color:#30D158;background:rgba(48,209,88,.14);
+border-color:rgba(48,209,88,.45)}
+.tek-atribusi a{color:#30D158}
 </style>
 
 
