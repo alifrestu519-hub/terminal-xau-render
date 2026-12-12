@@ -5227,6 +5227,25 @@ function recordAuthFailure(ip, now) {
 // seminggu bersih. Hanya dikirim bila edge menyatakan skema https —
 // Railway menimpa X-Forwarded-Proto dengan 'https' untuk trafik publik,
 // dan browser memang mengabaikan HSTS yang datang lewat HTTP polos.
+// upgrade-insecure-requests (12 Des 2026, MDN/CSP + Upgrade Insecure
+// Requests, Baseline widely available): SATU-SATUNYA direktif yang
+// dikirim sebagai Content-Security-Policy yang MENEGAKKAN — header
+// terpisah yang hanya berisi direktif ini, tanpa satu pun aturan
+// pemblokiran lain, jadi kebijakan report-only di atas tetap utuh.
+// Perilaku: browser menulis ulang setiap URL http:// (sub-sumber daya
+// maupun fetch, se-asal maupun lintas-asal) menjadi https:// sebelum
+// mengambilnya. WAJIB di header menegakkan, BUKAN report-only:
+// spesifikasi menyatakan direktif ini DIABAIKAN bila dikirim lewat
+// Report-Only (Chrome/Edge/Safari mencatatnya di konsol), karena ia
+// menulis ulang permintaan, bukan memblokir — report-only hanya bisa
+// melapor. Aman di sini: grep index.html + server.js + bot-kertas.js
+// NOL URL http:// pada sub-sumber daya/fetch (hanya komentar, skema,
+// dan localhost), jadi hari ini tidak ada satu pun permintaan yang
+// berubah; ia hanya menutup regresi kelak (mis. gambar berita atau
+// feed baru yang terselip sebagai http://). Bukan pengganti HSTS:
+// navigasi tingkat-atas dari tautan luar tetap urusan HSTS.
+// Chromium tidak menulis ulang http://localhost/127.0.0.1 (dianggap
+// tepercaya), jadi server dev lokal tetap jalan lewat HTTP polos.
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "script-src 'self'",
@@ -5255,6 +5274,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
+  res.setHeader('Content-Security-Policy', 'upgrade-insecure-requests');
 }
 
 // Halaman login: satu berkas inline penuh (tanpa aset luar, jadi tidak ada
