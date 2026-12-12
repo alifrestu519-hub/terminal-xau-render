@@ -77,6 +77,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    jadi tidak berubah. Browser lama mengabaikan ketiganya diam-diam. */
 :root{accent-color:#D6B25E;caret-color:#D6B25E}
 ::selection{background:#D6B25E;color:#000000}
+/* Kontrol rasa aplikasi asli (12 Des 2026, MDN user-select): teks yang
+   berupa KONTROL (tombol/tab) tidak boleh ikut terseleksi saat ditekan
+   cepat atau ditekan lama di HP — label menyala emas terlihat seperti
+   bug, dan iOS memunculkan callout salin/bagikan. Prefiks -webkit-
+   wajib untuk Safari. Batasnya tegas: HANYA kontrol; teks konten
+   (berita, jurnal, angka yang mau disalin) tetap bisa diseleksi —
+   user-select:none di body adalah cacat, di tombol adalah benar. */
+button,[role="button"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;padding:0}
 body{font-family:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--text);background:
 radial-gradient(1000px 520px at 18% -140px,rgba(255,255,255,.16),transparent 60%),
