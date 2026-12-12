@@ -440,6 +440,144 @@ function jagaMetaApiCadangan() {
 }
 
 
+/* RAK 31 — PANEL AKUN MT5 PEMILIK via streaming MetaApi (12 Des 2026).
+   Uji streaming dari mesin Muse ditolak otorisasi walau token baru
+   semua scope; REST positions kosong 20/20 selama posisi hidup.
+   Jalur produksi sebenarnya adalah server website ini dengan token
+   env langsung. Sambungan KHUSUS baca akun/posisi (terminalState),
+   terpisah dari cadangan harga, TIDAK menyentuh bot kertas/tick/
+   candle/cache/jam pasar, TIDAK trading (kata sandi investor).
+   Satu koneksi, jeda mundur 1/2/5/10/15 menit, satu baris log per
+   percobaan. Data hanya keluar lewat /api/pemilik/akun-mt5 dan
+   panel sisipan di /pemilik — pemilik saja, tamu 404. Bila jembatan
+   tidur/gagal panel menulis apa adanya, angka basi diberi umur. */
+const akunMt5 = { status: configured ? 'tidur' : 'tidak dikonfigurasi',
+  pesan: configured ? 'Jembatan belum menyambung.' : 'Token MetaApi belum terpasang di server.',
+  diperbaruiPada: null, akun: null, posisi: [], galatTerakhir: null };
+let akunApi = null, akunSibuk = false, akunPercobaan = 0, akunTimer = null, akunPoll = null, akunTutup = false;
+function potretAkunMt5(connection) {
+  const ts = connection.terminalState;
+  const info = ts.accountInformation || null;
+  const posisi = (ts.positions || []).map((x) => ({
+    id: String(x.id || ''), simbol: x.symbol || '',
+    arah: String(x.type || '').includes('SELL') ? 'SELL' : 'BUY',
+    lot: x.volume, hargaBuka: x.openPrice, hargaKini: x.currentPrice,
+    profit: x.profit, swap: x.swap, tp: x.takeProfit || 0, sl: x.stopLoss || 0,
+    waktu: x.time || null }));
+  akunMt5.akun = info ? { mataUang: info.currency, saldo: info.balance, kredit: info.credit,
+    ekuitas: info.equity, margin: info.margin, marginBebas: info.freeMargin,
+    levelMargin: info.marginLevel, leverage: info.leverage, mode: info.marginMode,
+    bolehTrading: info.tradeAllowed } : null;
+  akunMt5.posisi = posisi;
+  akunMt5.diperbaruiPada = new Date().toISOString();
+}
+async function nyalakanAkunMt5() {
+  if (!configured || akunSibuk || akunApi || akunTutup) return;
+  akunSibuk = true; akunPercobaan += 1;
+  akunMt5.status = 'menyambung';
+  akunMt5.pesan = 'Menyambung ke MetaApi (percobaan ke-' + akunPercobaan + ')…';
+  let api = null;
+  try {
+    const MetaApi = require('metaapi.cloud-sdk').default;
+    api = new MetaApi(METAAPI_TOKEN);
+    const account = await api.metatraderAccountApi.getAccount(METAAPI_ACCOUNT_ID);
+    if (account.state !== 'DEPLOYED') throw new Error('akun MetaApi belum deployed (state ' + account.state + ')');
+    const connection = account.getStreamingConnection();
+    await connection.connect();
+    await Promise.race([connection.waitSynchronized(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('waitSynchronized timeout 60 dtk')), 60000))]);
+    akunApi = api; akunPercobaan = 0;
+    akunMt5.status = 'terhubung'; akunMt5.galatTerakhir = null;
+    akunMt5.pesan = 'Streaming MetaApi terhubung + sinkron dari server website.';
+    potretAkunMt5(connection);
+    console.log('[akun-mt5] streaming terhubung, posisi terbaca ' + akunMt5.posisi.length);
+    pushDiag('akun-mt5 streaming terhubung, posisi ' + akunMt5.posisi.length);
+    akunPoll = setInterval(() => { try { potretAkunMt5(connection); } catch (_) {} }, 2000);
+    if (akunPoll.unref) akunPoll.unref();
+  } catch (err) {
+    if (api) { try { api.close(); } catch (_) {} }
+    const jedaMenit = [1, 2, 5, 10, 15][Math.min(akunPercobaan - 1, 4)];
+    const pesan = String(err && err.message || err).slice(0, 200);
+    akunMt5.status = 'galat'; akunMt5.galatTerakhir = pesan;
+    akunMt5.pesan = 'Jembatan gagal: ' + pesan + ' — coba lagi ' + jedaMenit + ' menit.';
+    console.error('[akun-mt5] streaming gagal (' + pesan + '), jeda mundur ' + jedaMenit + ' menit');
+    pushDiag('akun-mt5 gagal, jeda ' + jedaMenit + ' mnt: ' + pesan);
+    if (!akunTutup) { akunTimer = setTimeout(() => { akunTimer = null; nyalakanAkunMt5().catch(() => {}); }, jedaMenit * 60000);
+      if (akunTimer.unref) akunTimer.unref(); }
+  } finally { akunSibuk = false; }
+}
+function tutupAkunMt5() {
+  akunTutup = true;
+  if (akunTimer) { clearTimeout(akunTimer); akunTimer = null; }
+  if (akunPoll) { clearInterval(akunPoll); akunPoll = null; }
+  if (akunApi) { try { akunApi.close(); } catch (_) {} akunApi = null; }
+}
+function tanganiAkunMt5(req, res, url) {
+  if (url.pathname !== '/api/pemilik/akun-mt5') return false;
+  req.resume();
+  if (sessionRole(req) !== 'pemilik') { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return true; }
+  if (req.method !== 'GET' && req.method !== 'HEAD') { sendJson(res, 405, { ok: false, error: 'hanya baca' }); return true; }
+  nyalakanAkunMt5().catch(() => {}); /* panel dibuka = bangunkan jembatan bila tidur */
+  sendJson(res, 200, { ok: true, status: akunMt5.status, pesan: akunMt5.pesan,
+    diperbaruiPada: akunMt5.diperbaruiPada,
+    umurDetik: akunMt5.diperbaruiPada ? Math.max(0, Math.round((Date.now() - Date.parse(akunMt5.diperbaruiPada)) / 1000)) : null,
+    akun: akunMt5.akun, posisi: akunMt5.posisi, galatTerakhir: akunMt5.galatTerakhir });
+  return true;
+}
+const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:14px 0">
+<h2 style="margin:0 0 4px">Akun MT5 Asli <span class="lencana" id="akunMt5Lencana">MEMUAT</span></h2>
+<p class="sub" id="akunMt5Pesan" style="margin:0">Membaca jembatan MetaApi…</p>
+<div class="angka" id="akunMt5Angka"></div>
+<div class="gulir" id="akunMt5Posisi"></div>
+<p class="sub" style="font-size:12.5px;margin:8px 0 0">Hanya-baca dari broker lewat MetaApi. Bot kertas tidak menyentuh akun ini.</p>
+</section>
+<script>
+(function(){var L=document.getElementById('akunMt5Lencana'),P=document.getElementById('akunMt5Pesan'),
+A=document.getElementById('akunMt5Angka'),T=document.getElementById('akunMt5Posisi');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function n(v,d){return v==null||isNaN(v)?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})}
+function kotak(l,v,s){return '<div><span>'+esc(l)+'</span><b>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'}
+function gambar(d){var hidup=d.status==='terhubung';
+L.textContent=hidup?'TERHUBUNG':d.status.toUpperCase();L.className='lencana '+(hidup?'hidup':'mati');
+P.textContent=d.pesan+(d.umurDetik!=null?' Data umur '+d.umurDetik+' detik.':'');
+if(!d.akun){A.innerHTML='';T.innerHTML='<p class="kosong">Belum ada bacaan akun — jembatan '+(d.status==='galat'?'galat':'tidur/menyambung')+', angka tidak dikarang.</p>';return}
+var a=d.akun,u=a.mataUang||'';
+A.innerHTML=kotak('Saldo',n(a.saldo)+' '+u,'kredit bonus '+n(a.kredit))+kotak('Ekuitas',n(a.ekuitas)+' '+u,'')
++kotak('Margin',n(a.margin)+' '+u,'bebas '+n(a.marginBebas))+kotak('Posisi hidup',String(d.posisi.length),'streaming MetaApi');
+if(!d.posisi.length){T.innerHTML='<p class="kosong">Tidak ada posisi hidup terbaca dari broker.</p>';return}
+var h='<table><tr><th>Simbol</th><th>Arah</th><th>Lot</th><th>Buka</th><th>Kini</th><th>Profit</th><th>Swap</th><th>TP</th><th>SL</th></tr>';
+d.posisi.forEach(function(x){h+='<tr><td>'+esc(x.simbol)+'</td><td>'+esc(x.arah)+'</td><td>'+n(x.lot,2)+'</td><td>'+n(x.hargaBuka,1)+'</td><td>'+n(x.hargaKini,1)+'</td><td>'+n(x.profit)+'</td><td>'+n(x.swap)+'</td><td>'+(x.tp?n(x.tp,1):'—')+'</td><td>'+(x.sl?n(x.sl,1):'—')+'</td></tr>'});
+T.innerHTML=h+'</table>'}
+function muat(){fetch('/api/pemilik/akun-mt5',{headers:{accept:'application/json'}}).then(function(r){return r.json()}).then(gambar).catch(function(){P.textContent='Panel gagal membaca server, coba muat ulang.'})}
+muat();setInterval(muat,5000)})();
+</script>`;
+/* Sisipkan panel ke halaman /pemilik tanpa mengubah bot-kertas.js:
+   bungkus res.end khusus rute itu untuk pemilik, tempel sebelum
+   </main>. Tamu/tanpa sesi tidak pernah sampai sini (404/401 di
+   gerbang), dan isi panel sendiri hanya dari rute pemilik. */
+function sisipPanelAkunMt5(req, res, url) {
+  if (url.pathname !== '/pemilik' || req.method !== 'GET' || sessionRole(req) !== 'pemilik') return;
+  const writeHeadAsli = res.writeHead.bind(res);
+  res.writeHead = function (status, headers) {
+    if (headers) { const h = Object.assign({}, headers); delete h['Content-Length']; delete h['content-length']; return writeHeadAsli(status, h); }
+    return writeHeadAsli(status);
+  };
+  const endAsli = res.end.bind(res);
+  res.end = function (chunk, enc, cb) {
+    try {
+      if (chunk && res.statusCode === 200) {
+        let html = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
+        if (html.includes('</main>') && !html.includes('panelAkunMt5')) {
+          html = html.replace('</main>', PANEL_AKUN_MT5 + '</main>');
+          chunk = Buffer.from(html, 'utf8');
+          if (!res.headersSent) res.setHeader('Content-Length', chunk.length);
+        }
+      }
+    } catch (_) {}
+    return endAsli(chunk, enc, cb);
+  };
+}
+
 /* Sambungan biquote dengan pagar penuh (11 Des 2026). Celah lama: handler
    onreconnected async tanpa catch (invoke gagal = unhandledRejection yang
    bisa menjatuhkan proses), dan onclose tidak ditangani — reconnect
@@ -6240,6 +6378,8 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
     return;
   }
 
+  if (tanganiAkunMt5(req, res, url)) return; /* RAK 31: akun MT5 pemilik saja, tamu 404 */
+  sisipPanelAkunMt5(req, res, url); /* RAK 31: panel sisipan /pemilik */
   if (tanganiBotKertasAman(req, res, url)) return; /* RAK 28: pemilik saja, tamu 404; pagar pisah: galat bot tidak menjatuhkan website */
 
   /* RAK 25: tamu HANYA BACA di server. POST yang boleh adalah bertanya
@@ -6491,6 +6631,7 @@ for (const sinyal of ['SIGTERM', 'SIGINT']) {
     if (menutup) return; menutup = true;
     console.log('[server] ' + sinyal + ' diterima (pergantian deploy biasa, bukan crash) — menutup anggun, keluar 0');
     try { tutupMetaApi(null); } catch (_) {}
+    try { tutupAkunMt5(); } catch (_) {}
     for (const klien of sseClients) { try { klien.end(); } catch (_) {} }
     sseClients.clear();
     server.close(() => process.exit(0));
@@ -6503,5 +6644,6 @@ server.listen(PORT, () => {
   console.log(`Terminal XAU Render jalan di port ${PORT} (configured=${configured})`);
   connectBiquote().catch((err) => scheduleBiquote(err && err.message || err));
   connectMetaApi();
+  nyalakanAkunMt5().catch(() => {}); /* RAK 31: streaming akun pemilik */
   try { likMulai(); } catch (e) { pushDiag('likuidasi gagal mulai: ' + e.message); }
 });
