@@ -5320,6 +5320,27 @@ function recordAuthFailure(ip, now) {
 // navigasi tingkat-atas dari tautan luar tetap urusan HSTS.
 // Chromium tidak menulis ulang http://localhost/127.0.0.1 (dianggap
 // tepercaya), jadi server dev lokal tetap jalan lewat HTTP polos.
+// local-network/loopback-network (12 Des 2026, MDN Local network
+// access): Permissions-Policy bawaan kedua direktif ini = 'self',
+// artinya halaman terminal BOLEH meminta izin browser untuk
+// menembak alamat jaringan lokal pengguna (mis. router 192.168.0.1)
+// dan loopback perangkatnya (127.0.0.1/localhost) lewat fetch,
+// sub-sumber daya, WebSocket, WebRTC, atau service worker — pola
+// CSRF ke perangkat lokal (ubah DNS router, dll.). Terminal tidak
+// punya satu pun kebutuhan itu: semua host luar di index.html
+// publik (biquote.io, okx.com, btcscan.org, cmegroup.com,
+// coinalyze.net, blockchain.info, fiscaldata.treasury.gov) dan
+// grep index.html + server.js + bot-kertas.js nol IP privat,
+// nol RTCPeerConnection. Jadi ketiganya dimatikan total '=()':
+// local-network + loopback-network (nama kini, Chrome 145+) dan
+// alias lama local-network-access (Chrome 142-144) — MDN
+// menganjurkan ketiganya sekaligus demi kompatibilitas mundur,
+// alias setara mengatur dua direktif granular bersamaan. Dengan
+// '=()' browser menolak tanpa memunculkan dialog izin, jadi
+// skrip asing yang terselip pun tidak bisa memancing Restu
+// mengetuk "izinkan". Browser tanpa dukungan mengabaikan
+// direktif tak dikenal; tidak ada perilaku streaming/tampilan
+// yang berubah.
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "script-src 'self'",
@@ -5344,7 +5365,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=(), ambient-light-sensor=(), attribution-reporting=(), captured-surface-control=(), ch-ua-high-entropy-values=(), compute-pressure=(), encrypted-media=(), gamepad=(), identity-credentials-get=(), idle-detection=(), local-fonts=(), otp-credentials=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), speaker-selection=(), storage-access=(), window-management=(), xr-spatial-tracking=()');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=(), ambient-light-sensor=(), attribution-reporting=(), captured-surface-control=(), ch-ua-high-entropy-values=(), compute-pressure=(), encrypted-media=(), gamepad=(), identity-credentials-get=(), idle-detection=(), local-fonts=(), otp-credentials=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), speaker-selection=(), storage-access=(), window-management=(), xr-spatial-tracking=(), local-network=(), loopback-network=(), local-network-access=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Origin-Agent-Cluster', '?1');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
