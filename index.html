@@ -95,6 +95,18 @@ button,[role="button"]{-webkit-user-select:none;user-select:none;-webkit-touch-c
    Di HP scrollbar melayang di atas konten, jadi tanpa efek (aman).
    Baseline sejak Des 2024; browser lama mengabaikannya diam-diam. */
 html{scrollbar-gutter:stable}
+/* Anti-rantai-scroll wadah dalam (12 Des 2026, MDN overscroll-behavior
+   + CSSWG: contoh resmi mereka persis sidebar): wadah scroll dalam
+   yang mentok di ujung meneruskan sisa geseran ke halaman di
+   belakangnya (scroll chaining) — panel samping/menu terasa
+   "menyeret" seluruh terminal, di HP bisa memicu pull-to-refresh.
+   contain memutus rantai itu; efek pantul lokal tetap boleh.
+   Panel AI/daftar simbol/laci sudah contain; yang belum: panel
+   samping (.side), menu panel + baris tim/cepat AI (geser mendatar),
+   dan grafik futures layar-penuh. Wadah scroll baru wajib masuk
+   daftar ini sejak lahir. */
+.side,.fut-chart.expanded{overscroll-behavior:contain}
+.panel-menu,.ask-panel .ask-team,.ask-quick{overscroll-behavior-x:contain}
 html,body{margin:0;padding:0}
 body{font-family:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--text);background:
 radial-gradient(1000px 520px at 18% -140px,rgba(255,255,255,.16),transparent 60%),
