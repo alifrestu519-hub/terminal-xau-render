@@ -5249,6 +5249,23 @@ function recordAuthFailure(ip, now) {
 // memegang referensi window yang bisa dipakai tabnabbing/XS-Leaks.
 // Aman di sini: halaman tidak memakai window.open/popup/OAuth sama
 // sekali (terverifikasi grep), jadi tidak ada alur yang putus.
+// Origin-Agent-Cluster (12 Des 2026, MDN/HTML Standard): nilai ?1
+// meminta browser menaruh dokumen terminal dalam agent cluster
+// berkunci-origin (bukan berkunci-situs), sehingga browser bebas
+// memberinya proses sendiri — terminal ini berat (chart + streaming
+// tick), jadi isolasi proses membantu halaman lain di subdomain
+// *.up.railway.app yang sama tidak ikut terseret beban/jank kita,
+// dan sebaliknya. Harga yang dibayar: document.domain menjadi
+// no-op dan WebAssembly.Module/SharedArrayBuffer tidak bisa
+// dikirim ke halaman lintas-origin sesama situs — terminal tidak
+// memakai ketiganya sama sekali (terverifikasi grep index.html +
+// server.js + bot-kertas.js: nol document.domain, SharedArrayBuffer,
+// WebAssembly). Ini petunjuk, bukan jaminan: browser boleh
+// mengabaikannya (mis. demi konsistensi grup jendela), dan hanya
+// berlaku di secure context. Beda dari COOP/COEP: bukan isolasi
+// lintas-asal, melainkan pengelompokan proses per origin persis.
+// Wajib dikirim konsisten di setiap respons origin ini —
+// setSecurityHeaders memang dipanggil untuk semua respons.
 // CORP (11 Des 2026, OWASP/MDN): Cross-Origin-Resource-Policy
 // same-origin melarang situs lain menanam sumber daya terminal
 // (halaman, API JSON, ikon, manifest) sebagai sub-sumber daya
@@ -5312,6 +5329,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=(), ambient-light-sensor=(), attribution-reporting=(), captured-surface-control=(), ch-ua-high-entropy-values=(), compute-pressure=(), encrypted-media=(), gamepad=(), identity-credentials-get=(), idle-detection=(), local-fonts=(), otp-credentials=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), speaker-selection=(), storage-access=(), window-management=(), xr-spatial-tracking=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Origin-Agent-Cluster', '?1');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
