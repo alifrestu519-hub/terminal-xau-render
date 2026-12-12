@@ -5537,9 +5537,34 @@ function recordAuthFailure(ip, now) {
 // ada, migrasi nonce belum; menegakkannya sekarang memutus chart
 // dan streaming. base-uri kelak bisa diperketat ke 'none' (nol
 // <base> sama sekali) sesudah subset ini bersih di produksi.
+// CSP subset menegakkan putaran 2 (12 Des 2026 15.12 WIB, MDN/CSP L3):
+// empat direktif berikutnya naik dari report-only, masing-masing bukti
+// grep nol pemakaian nyata (index.html + server.js + bot-kertas.js;
+// kemunculan di server.js hanya komentar penjelasan di atas):
+// frame-src 'none' (nol <iframe>/<frame>/createElement iframe — skrip
+// sisipan tidak bisa lagi menanam halaman lain, termasuk /login kita
+// sendiri, di dalam terminal; tanpa direktif ini ia mewarisi child-src
+// lalu default-src), worker-src 'none' (nol Worker/SharedWorker/
+// serviceWorker/importScripts — menutup vektor persistensi service
+// worker yang bisa menyadap semua fetch harga/login dan bertahan di
+// browser; tanpa direktif ini ia mewarisi child-src lalu script-src),
+// media-src 'none' (nol <audio>/<video>/<track>/new Audio/AudioContext/
+// MediaRecorder/berkas media — ".webm" yang cocok grep hanyalah
+// substring manifest.webmanifest), dan manifest-src 'self' (satu-satunya
+// manifest se-asal /manifest.webmanifest; manifest asing tidak bisa
+// mengubah nama/ikon/start_url aplikasi terpasang). Sama seperti putaran
+// 1, keempatnya SENGAJA tetap di report-only agar percobaan pelanggaran
+// tetap terblokir DAN terlapor ke /api/csp-report. Yang masih menunggu:
+// script-src/style-src/connect-src/img-src/font-src (skrip/gaya inline +
+// fetch lintas-asal nyata — migrasi nonce), base-uri 'none' sesudah
+// subset ini bersih.
 const CSP_MENEGAKKAN = [
   'upgrade-insecure-requests',
   "object-src 'none'",
+  "frame-src 'none'",
+  "worker-src 'none'",
+  "media-src 'none'",
+  "manifest-src 'self'",
   "base-uri 'self'",
   "frame-ancestors 'self'",
   "form-action 'self'",
