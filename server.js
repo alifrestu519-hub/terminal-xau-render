@@ -1346,8 +1346,8 @@ const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:1
 A=document.getElementById('akunMt5Angka'),T=document.getElementById('akunMt5Posisi'),GW=document.getElementById('akunMt5GrafikWrap'),GC=document.getElementById('akunMt5Grafik'),GJ=document.getElementById('akunMt5GrafikJudul'),GK=document.getElementById('akunMt5GrafikKaki');
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n(v,d){return v==null||isNaN(v)?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})}
-function kotak(l,v,s){return '<div><span>'+esc(l)+'</span><b>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'}
-var dataTerakhir=null,diambilPada=0;
+function kotak(l,v,s,warna){return '<div><span>'+esc(l)+'</span><b'+(warna?' style="color:'+warna+'"':'')+'>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'}
+var dataTerakhir=null,diambilPada=0,ekuitasSebelum=null,ekuitasArah=0,ekuitasArahPada=0;
 function jam(iso){if(!iso)return'—';var t=new Date(iso);return isNaN(t)?'—':t.toLocaleTimeString('id-ID',{hour12:false})}
 
 function gambarGrafik(d){var g=d.grafik,pos=d.posisi&&d.posisi[0];
@@ -1387,8 +1387,16 @@ if(!d.akun&&!d.posisi.length){GW.style.display='none';A.innerHTML='';T.innerHTML
 var a=d.akun||{},u=a.mataUang||'';
 var infoTua=d.infoUmurDetik!=null&&d.infoUmurDetik>120;
 var ekLokal=d.ekuitasLokal!=null&&(infoTua||d.infoTertahan);var ekHitung=ekLokal&&a.saldo!=null&&d.pnlJalan!=null?Number(a.saldo)+Number(a.kredit||0)+Number(d.pnlJalan):d.ekuitasLokal;var tickUmur=d.tickUmurDetik==null?null:d.tickUmurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
+/* Warna ekuitas ala MT5 (perintah Restu 12 Des 18.18): naik biru,
+   turun merah, diam kembali netral. Hanya angka ekuitas. */
+var ekKini=ekLokal?ekHitung:a.ekuitas;
+if(ekKini!=null&&!isNaN(ekKini)){ekKini=Number(ekKini);
+if(ekuitasSebelum!=null&&ekKini!==ekuitasSebelum){ekuitasArah=ekKini>ekuitasSebelum?1:-1;ekuitasArahPada=Date.now()}
+ekuitasSebelum=ekKini}
+var ekWarna=ekuitasArah&&Date.now()-ekuitasArahPada<2500?(ekuitasArah>0?'#0A84FF':'#FF453A'):null;
+var ekPanah=ekWarna?(ekuitasArah>0?' ▲':' ▼'):'';
 A.innerHTML=kotak('Saldo',n(a.saldo)+' '+u,'kredit bonus '+n(a.kredit)+(infoTua?' · bacaan terakhir '+jam(d.infoPada)+' WIB':''))
-+kotak('Ekuitas',n(ekLokal?ekHitung:a.ekuitas)+' '+u,ekLokal?'hitungan lokal saldo+kredit+PnL jalan '+n(d.pnlJalan)+' · tick umur '+(tickUmur==null?'—':tickUmur+' detik'):infoTua?'bacaan terakhir, umur '+Math.round(d.infoUmurDetik/60)+' menit':'berubah '+jam(d.ekuitasBerubahPada))
++kotak('Ekuitas',n(ekKini)+' '+u+ekPanah,ekLokal?'hitungan lokal saldo+kredit+PnL jalan '+n(d.pnlJalan)+' · tick umur '+(tickUmur==null?'—':tickUmur+' detik'):infoTua?'bacaan terakhir, umur '+Math.round(d.infoUmurDetik/60)+' menit':'berubah '+jam(d.ekuitasBerubahPada),ekWarna)
 +kotak('Margin',n(a.margin)+' '+u,'bebas '+n(ekLokal&&a.margin!=null?ekHitung-a.margin:a.marginBebas)+(ekLokal?' (hitungan lokal)':''))+kotak('Posisi hidup',String(d.posisi.length),(d.jalur||'')+' · '+(d.sumber||'')+' · poll ke-'+(d.pollKe||0)+(d.posisiHantu?' · '+d.posisiHantu+' kandidat hantu disembunyikan, hitungan belum lengkap':'')+(tickUmur!=null?' · tick umur '+tickUmur+' detik':''));
 if(!d.posisi.length){GW.style.display='none';T.innerHTML=(a.margin>0
 ?'<p class="kosong">Margin '+n(a.margin)+' '+u+' hidup, tetapi hitungan riwayat deal kosong. Selisih ini belum bersih — posisi tidak dikarang.</p>'
