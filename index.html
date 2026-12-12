@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="RGJPROJECT">
 <!-- Preconnect dua asal data yang dipakai dalam detik pertama (OHLC/kalender
-     biquote + ticker/candle OKX): DNS+TCP+TLS jalan duluan, fetch pertama
+     emas + ticker/candle kripto): DNS+TCP+TLS jalan duluan, fetch pertama
      tinggal satu round-trip (web.dev: hemat 100–500 ms). crossorigin wajib
      karena fetch() CORS anonim — tanpa itu koneksi hangat tidak bisa dipakai
      ulang. Hanya dua asal kritis; jangan tambah lagi tanpa bukti dipakai awal. -->
@@ -2748,9 +2748,9 @@ color:var(--gold);font-size:12.5px;font-weight:800;line-height:1.5}
     <div class="brand">
       <div class="sym-brand">
         <span class="logo emas-ikon" id="brandLogo" aria-hidden="true">Au</span>
-        <span class="sym-text"><b id="brandName">XAU/USD <span>Terminal</span></b><small id="brandSub">Emas · biquote MT5</small></span>
+        <span class="sym-text"><b id="brandName">XAU/USD <span>Terminal</span></b><small id="brandSub">Emas · data langsung</small></span>
       </div>
-      <div class="source"><span id="sourceLabel">Streaming tick asli</span></div>
+      <div class="source"><span id="sourceLabel">Data langsung</span></div>
     </div>
     <div class="ticker">
       <div class="tickbox"><div class="label">Bid</div><div class="price bid" id="bid">—</div></div>
@@ -3153,7 +3153,7 @@ color:var(--gold);font-size:12.5px;font-weight:800;line-height:1.5}
     <section class="card" aria-label="Berita dunia segar">
       <h2>Berita Dunia <span class="gold">· segar, jam WIB</span></h2>
       <div id="beritaDunia"><div class="feed-status">Memuat judul terbaru…</div></div>
-      <div class="feed-status" id="beritaDuniaStatus">Federal Reserve + FXStreet + Investing via server.</div>
+      <div class="feed-status" id="beritaDuniaStatus">Berita pasar dunia.</div>
     </section>
     <section class="card" aria-label="Indeks 5 koin">
       <h2>Indeks 5 Koin <span class="gold">· rata-rata 24J</span></h2>
@@ -3164,7 +3164,7 @@ color:var(--gold);font-size:12.5px;font-weight:800;line-height:1.5}
     <section class="card" aria-label="Feed berita pasar">
       <h2>Jadwal Terdekat <span class="gold">· WIB</span></h2>
       <div class="feed-list" id="analysisFeed"><div class="feed-status">Memuat berita…</div></div>
-      <div class="feed-status" id="analysisFeedStatus">Kalender biquote · kepentingan menengah ke atas.</div>
+      <div class="feed-status" id="analysisFeedStatus">Kalender ekonomi · kepentingan menengah ke atas.</div>
     </section>
     <section class="card" id="halvingKartu" aria-label="Hitung mundur halving Bitcoin">
       <h2>Halving Bitcoin <span class="gold">· blok nyata</span></h2>
@@ -3210,7 +3210,7 @@ color:var(--gold);font-size:12.5px;font-weight:800;line-height:1.5}
   <section class="card" aria-label="Kalender ekonomi lengkap">
     <h2>Kalender Ekonomi <span class="gold">· aktual · perkiraan · sebelumnya</span></h2>
     <div id="kalenderLengkap"><div class="feed-status">Memuat kalender…</div></div>
-    <div class="feed-status" id="kalenderStatus">Kalender biquote via server.</div>
+    <div class="feed-status" id="kalenderStatus">Kalender ekonomi.</div>
     <p class="note">Penjelasan tiap peristiwa bersifat umum — kenapa pasar biasanya memperhatikannya, bukan ramalan arah. Angka apa adanya dari sumber; tanda — berarti sumber belum mengisinya.</p>
   </section>
   <div class="calendar-grid" id="calendarGrid"></div>
@@ -3513,7 +3513,7 @@ color:var(--gold);font-size:12.5px;font-weight:800;line-height:1.5}
     <div class="sym-pop" id="symPop" role="listbox" aria-label="Pilih simbol grafik utama" hidden>
       <div class="sym-pop-head"><h2>Pilih Simbol <span class="gold">· grafik utama</span></h2><span id="symPopStatus">harga nyata</span></div>
       <div class="sym-list" id="symList"></div>
-      <div class="sym-pop-foot">XAU streaming tick biquote MT5 · BTC–HYPE OKX perpetual · EVAA Gate perpetual. Perpetual bukan spot. Gambar tiap simbol tersimpan terpisah di HP ini.</div>
+      <div class="sym-pop-foot">XAU data langsung · BTC–HYPE perpetual · EVAA perpetual. Perpetual bukan spot. Gambar tiap simbol tersimpan terpisah di HP ini.</div>
     </div>
 <nav class="bottom-nav" id="bottomNav" aria-label="Menu halaman">
   <button type="button" data-page="beranda" class="active" aria-pressed="true">
@@ -3661,7 +3661,7 @@ var chartSym = 'XAU';
 var chartQuote = null;   /* kutipan kripto aktif {bid,ask,price,chg,at,source,stale} */
 var chartSR = null;      /* swing simbol kripto aktif untuk garis S/R */
 var SYM_CFG = {
-  XAU:  { nama: 'XAU/USD', sub: 'Emas · biquote MT5', logo: 'Au', logoCls: 'logo emas-ikon', dec: 2, sumber: 'biquote MT5' },
+  XAU:  { nama: 'XAU/USD', sub: 'Emas · data langsung', logo: 'Au', logoCls: 'logo emas-ikon', dec: 2, sumber: 'data langsung' },
   BTC:  { nama: 'BTC/USDT', sub: 'Bitcoin · OKX Perp', logo: '₿', logoCls: 'coin-logo', dec: 1, inst: 'BTC-USDT-SWAP', sumber: 'OKX Perp' },
   ETH:  { nama: 'ETH/USDT', sub: 'Ethereum · OKX Perp', logo: 'Ξ', logoCls: 'coin-logo eth', dec: 2, inst: 'ETH-USDT-SWAP', sumber: 'OKX Perp' },
   SOL:  { nama: 'SOL/USDT', sub: 'Solana · OKX Perp', logo: '◎', logoCls: 'coin-logo sol', dec: 2, inst: 'SOL-USDT-SWAP', sumber: 'OKX Perp' },
@@ -4280,7 +4280,7 @@ function catTick(d) {
   document.getElementById('brokerTime').textContent = d.brokerTime || '—';
   document.getElementById('receivedAt').textContent = d.receivedAt
     ? new Date(d.receivedAt).toLocaleTimeString('id-ID') + ' WIB' : '—';
-  document.getElementById('conn').textContent = d.status; document.getElementById('sourceLabel').textContent = d.source || 'Streaming tick asli';
+  document.getElementById('conn').textContent = d.status; document.getElementById('sourceLabel').textContent = 'Data langsung';
   document.getElementById('candleCount').textContent = candles.length;
   var e9 = emaSeries(9), e21 = emaSeries(21);
   var e9v = e9.length ? e9[e9.length - 1] : null;
@@ -4472,7 +4472,7 @@ renderZones(); drawChart(); renderJournal();
 
 
 
-/* Fetch biquote wajib berbatas waktu 10 dtk: fetch() tanpa timeout bisa
+/* Fetch data wajib berbatas waktu 10 dtk: fetch() tanpa timeout bisa
    menggantung selamanya di jaringan HP — tombol timeframe tampak mati,
    berita stuck "Memuat…", matriks tidak pernah terisi. Pola sama seperti
    futFetchJson di skrip kedua; bila gagal, jalur catch lama yang berlaku
@@ -4489,7 +4489,7 @@ var TF='1m';
 
 /* RAK 04 — HITUNG MUNDUR PENUTUPAN CANDLE
    Batas diambil dari waktu BUKA candle terakhir sumber aktif
-   (biquote/OKX/Gate) + lama timeframe, jadi D1 emas mengikuti
+   (sumber aktif) + lama timeframe, jadi D1 emas mengikuti
    hari broker dan kripto mengikuti bursanya — bukan tebakan UTC.
    Selagi candle timeframe/simbol baru belum tiba, dipakai batas
    epoch sebagai sementara agar angka berganti seketika. Candle
@@ -4526,7 +4526,7 @@ function updateCandleTimer() {
   if (el) el.classList.toggle('ct-akhir', sisa != null && sisa <= 10000);
 }
 setInterval(updateCandleTimer, 250);
-function loadTF(tf){TF=tf;updateCandleTimer();window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});if(chartSym!=='XAU'){loadSymbolCandles();return;}bqFetchJson('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(d=>{if(chartSym!=='XAU'||TF!==tf)return;candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));window.__candlesKey='XAU|'+tf;updateCandleTimer();drawChart();renderPlan(true);}).catch(()=>{/* biquote langsung gagal (jaringan HP/proxy): cadangan proxy server kita, candle yang sama */
+function loadTF(tf){TF=tf;updateCandleTimer();window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===tf);});if(chartSym!=='XAU'){loadSymbolCandles();return;}bqFetchJson('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(d=>{if(chartSym!=='XAU'||TF!==tf)return;candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));window.__candlesKey='XAU|'+tf;updateCandleTimer();drawChart();renderPlan(true);}).catch(()=>{/* jalur langsung gagal (jaringan HP/proxy): cadangan server kita, candle yang sama */
 bqFetchJson('/api/xau/candles?tf='+tf).then(d=>{if(chartSym!=='XAU'||TF!==tf||!d.bars||!d.bars.length)return;candles=d.bars.map(b=>({t:b.t,o:b.o,h:b.h,l:b.l,c:b.c}));window.__candlesKey='XAU|'+tf;updateCandleTimer();drawChart();renderPlan(true);}).catch(()=>{});});}
 ['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.textContent=tf.toUpperCase();b.dataset.tf=tf;b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
 loadTF('1m');
@@ -5619,7 +5619,7 @@ document.addEventListener('pointerdown',e=>{
 /* ===== pemilih simbol grafik utama — popup di atas (11 Des 2026) =====
    Ketuk nama simbol di kepala halaman -> menu melayang berisi logo,
    simbol, harga dan perubahan 24 jam nyata -> ketuk satu, grafik utama
-   langsung berganti dan popup tertutup. XAU streaming biquote persis
+   langsung berganti dan popup tertutup. XAU data langsung persis
    seperti semula; BTC-HYPE OKX Perp dan EVAA Gate Perp lewat proxy
    server yang sama dengan halaman Futures (whitelist, cache, timeout).
    Harga kripto disegarkan tiap 2,5 detik, candle tiap 15 detik; gagal =
@@ -5649,7 +5649,7 @@ function symMuatKutipanSemua() {
   var tugas = [];
   if (last && last.mid != null) {
     symQuotes.XAU = { price: last.mid, bid: last.bid, ask: last.ask, chg: symXauChg,
-      at: last.receivedAt ? Date.parse(last.receivedAt) : Date.now(), sumber: 'biquote MT5 streaming' };
+      at: last.receivedAt ? Date.parse(last.receivedAt) : Date.now(), sumber: 'data langsung' };
   }
   if (symXauChg == null) tugas.push(symFetch('/api/xau/daily').then(function (j) {
     var b0 = j && j.bars && j.bars[0];
@@ -5690,7 +5690,7 @@ function symRenderPopup() {
     logo.className = cfg.logoCls; logo.textContent = cfg.logo; logo.setAttribute('aria-hidden', 'true');
     var id = document.createElement('span'); id.className = 'sym-id';
     var b = document.createElement('b'); b.textContent = sym;
-    var em = document.createElement('em'); em.textContent = sym === 'XAU' ? 'EMAS · STREAMING' : 'USDT PERP';
+    var em = document.createElement('em'); em.textContent = sym === 'XAU' ? 'EMAS · LANGSUNG' : 'USDT PERP';
     b.appendChild(em);
     var small = document.createElement('small'); small.textContent = cfg.sub;
     id.appendChild(b); id.appendChild(small);
@@ -5790,7 +5790,7 @@ function symRenderQuote() {
   setText('receivedAt', new Date(q.at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB');
   setText('conn', 'hidup · ' + q.sumber);
   var box = document.getElementById('statusBox');
-  box.textContent = cfg.nama + ' perpetual dari ' + q.sumber + ' — bukan spot. Streaming emas tetap hidup di belakang; ketuk nama simbol untuk kembali ke XAU.';
+  box.textContent = cfg.nama + ' perpetual dari ' + q.sumber + ' — bukan spot. Data emas tetap hidup di belakang; ketuk nama simbol untuk kembali ke XAU.';
   box.className = 'status hidup';
   /* candle berjalan mengikuti harga terakhir nyata di antara muat ulang;
      RAK 03b: ember yang berganti langsung melahirkan candle baru, tidak
@@ -5868,8 +5868,8 @@ function pilihSimbol(sym) {
   document.getElementById('planTitle').appendChild(pg);
   if (window.__setDrawingSymbol) window.__setDrawingSymbol();
   if (sym === 'XAU') {
-    setText('sourceLabel', last && last.source ? last.source : 'Streaming tick asli');
-    loadTF(TF);                 /* candle emas segar dari biquote */
+    setText('sourceLabel', 'Data langsung');
+    loadTF(TF);                 /* candle emas segar */
     if (last) render(last);     /* tick streaming terakhir langsung tampil */
     renderPlan(true);
     return;
@@ -5896,7 +5896,7 @@ function pilihSimbol(sym) {
 window.__pilihSimbol = pilihSimbol;
 
 /* Escape kecil lokal skrip 1: nama/mata uang/kepentingan berita datang dari
-   API luar (biquote) dan disisipkan ke innerHTML — tanpa escape, satu nilai
+   API luar dan disisipkan ke innerHTML — tanpa escape, satu nilai
    berisi markup bisa mengeksekusi skrip di halaman (DOM XSS, OWASP: jangan
    pakai innerHTML dengan data tak tepercaya). Pola sama seperti escHtml di
    skrip 2; didefinisikan di sini karena skrip 1 jalan duluan. */
@@ -6002,7 +6002,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         });
         body.appendChild(tr);
       });
-      setText('mtfUpdated', 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB · OHLC biquote, candle tertutup terakhir.');
+      setText('mtfUpdated', 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB · candle tertutup terakhir.');
     });
   }
   loadMatrix();
@@ -6341,7 +6341,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   setInterval(tickCalendarCountdown, 1000);
 
   /* RAK 07 — FUTURES/EVAA HALAMAN */
-/* ===== Futures lima koin: OKX public WebSocket, REST sebagai cadangan ===== */
+/* ===== Futures lima koin: data langsung, cadangan berkala ===== */
   var futTimer = null;
   var futBusy = false;
   var futWs = null;
@@ -6464,7 +6464,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     futBusy = true;
     /* Jalur utama: server sendiri (same-origin) — HP tidak perlu bicara
        langsung ke OKX yang rawan gagal di jaringan HP. Bila server gagal,
-       baru coba OKX langsung sebagai cadangan. WebSocket tetap jalan. */
+       baru coba jalur langsung sebagai cadangan. Sambungan langsung tetap jalan. */
     futFetchJson('/api/futures/tickers')
       .then(function (j) {
         var rows = j && j.data;
@@ -6571,9 +6571,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }
 
   /* ===== EVAA Gate.io + Posisi Futures Ku =====
-     EVAA sengaja BUKAN anggota futCoins: indeks 5 koin, WebSocket OKX,
-     dan cadangan REST OKX tetap persis 5 koin lama. Harga EVAA dari
-     server sendiri (/api/futures/evaa, API publik resmi Gate v4) karena
+     EVAA sengaja BUKAN anggota futCoins: indeks 5 koin dan cadangannya
+     tetap persis 5 koin lama. Harga EVAA dari
+     server sendiri (/api/futures/evaa) karena
      posisi Restu di Gate — mark price Gate yang menentukan PnL di sana.
      Panel posisi hanya pemeriksa: tidak ada tombol trading apa pun. */
   var evaaCoin = { sym: 'EVAA', card: 'futCardEvaa', inst: 'EVAA_USDT', gate: true, sourceName: 'Gate.io Perp', last: 'futEvaaLast', chg: 'futEvaaChg', bid: 'futEvaaBid', ask: 'futEvaaAsk', high: 'futEvaaHigh', low: 'futEvaaLow', status: 'futEvaaStatus' };
@@ -6832,7 +6832,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
             '<span class="feed-badge">' + escHtml(e.importance || '—') + '</span></div>';
         }).join('');
         analysisFeedAt = Date.now();
-        if (st) { st.textContent = 'Kalender biquote · diperbarui ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }) + ' WIB.'; st.className = 'feed-status'; }
+        if (st) { st.textContent = 'Kalender ekonomi · diperbarui ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }) + ' WIB.'; st.className = 'feed-status'; }
       })
       .catch(function () {
         var st = document.getElementById('analysisFeedStatus');
@@ -7337,9 +7337,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function startFutures() {
     futWsWanted = true;
     startEvaa(); /* EVAA Gate + panel posisi, jalur sendiri */
-    loadFutures(); /* isi awal lewat REST selagi WebSocket menyambung */
+    loadFutures(); /* isi awal selagi sambungan langsung menyambung */
     connectFutWs();
-    /* REST cadangan bila WebSocket tidak memberi tick asli, atau ada koin
+    /* Cadangan berkala bila sambungan langsung tidak memberi tick asli, atau ada koin
        (mis. BTC) yang harganya kosong/basi walau koin lain mengalir. */
     if (!futTimer) futTimer = setInterval(function () {
       if (futNeedsRest()) loadFutures();
@@ -7448,12 +7448,12 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
 <script>
 /* RAK 08 — BERITA/KALENDER/WASPADA (skrip) */
 /* ===== Berita & wawasan pasar kompleks (11 Des 2026) =====
-   Kalender ekonomi biquote via server (tinggi+menengah, aktual/
+   Kalender ekonomi (tinggi+menengah, aktual/
    perkiraan/sebelumnya apa adanya), banner WASPADA bila berita
-   berdampak tinggi <60 menit, feed judul nyata Federal Reserve +
-   FXStreet + Investing via server, dan wawasan dari data terminal
+   berdampak tinggi <60 menit, feed judul nyata sumber berita,
+   dan wawasan dari data terminal
    sendiri. Semua DATA: tanpa label siap buy/sell/wait, tanpa ramalan
-   arah. Modul mandiri — streaming, gambar, jurnal tidak disentuh. */
+   arah. Modul mandiri — data langsung, gambar, jurnal tidak disentuh. */
 (function () {
   'use strict';
   function esc(x) {
@@ -7607,7 +7607,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       calEvents = j.events; calAt = Date.now();
       renderKalender();
       var st = el('kalenderStatus');
-      if (st) { st.textContent = 'Kalender biquote via server · ' + j.events.length + ' peristiwa tinggi+menengah · diperbarui ' + jamWib(j.fetchedAt || Date.now()) + ' WIB' + (j.stale ? ' · cache terakhir, sumber sedang gagal' : '') + '.'; st.className = 'feed-status'; }
+      if (st) { st.textContent = 'Kalender ekonomi · ' + j.events.length + ' peristiwa tinggi+menengah · diperbarui ' + jamWib(j.fetchedAt || Date.now()) + ' WIB' + (j.stale ? ' · cache terakhir, sumber sedang gagal' : '') + '.'; st.className = 'feed-status'; }
     }).catch(function () {
       var st = el('kalenderStatus');
       if (st) { st.textContent = calAt ? 'Kalender gagal diperbarui · daftar terakhir dipertahankan.' : 'Kalender gagal dimuat dari server. Coba lagi sebentar.'; st.className = 'feed-status gagal'; }
@@ -7635,13 +7635,13 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
           '<span class="dunia-umur">' + esc(umurTeks(Date.now() - Date.parse(i.at))) + '</span>' +
           '<span class="feed-badge">' + esc(i.tag) + '</span></div>' +
           '<a class="dunia-judul" href="' + esc(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title) + '</a>' +
-          '<div class="dunia-sumber">' + esc(i.source) + ' · ketuk judul untuk artikel asli</div></article>';
+          '<div class="dunia-sumber">' + (/federal reserve/i.test(i.source || '') ? 'Sumber resmi' : 'Sumber berita') + ' · ketuk judul untuk artikel asli</div></article>';
       }).join('');
       var st = el('beritaDuniaStatus');
       if (st) {
         var gagal = (j.sources || []).filter(function (s) { return !s.ok; }).map(function (s) { return s.name; });
-        st.textContent = 'Judul asli Federal Reserve + FXStreet + Investing · disaring emas/dolar/Fed/data/kripto · diperbarui ' + jamWib(j.fetchedAt || Date.now()) + ' WIB' +
-          (gagal.length ? ' · sumber sedang gagal: ' + gagal.join(', ') : '') + (j.stale ? ' · cache terakhir' : '') + '. Judul bahasa Inggris apa adanya dari sumber.';
+        st.textContent = 'Judul asli sumber berita · disaring emas/dolar/data/kripto · diperbarui ' + jamWib(j.fetchedAt || Date.now()) + ' WIB' +
+          (gagal.length ? ' · sebagian sumber sedang gagal' : '') + (j.stale ? ' · cache terakhir' : '') + '. Judul bahasa Inggris apa adanya dari sumber.';
         st.className = 'feed-status';
       }
     }).catch(function () {
@@ -7701,7 +7701,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         (gerak >= 0 ? '+' : '') + fmt(gerak) + ' (' + (pct >= 0 ? '+' : '') + fmt(pct) + '%)</b>.' +
         (d1Prev ? ' Tutup kemarin ' + fmt(d1Prev.close) + '.' : '')));
       rows.push(baris('Rentang hari', 'Rendah ' + fmt(d1Bar.low) + ' — tinggi ' + fmt(d1Bar.high) + ' (lebar <b>' + fmt(rentang) + '</b>)' +
-        (posisi != null ? ', harga berada di <b>' + posisi + '%</b> rentang itu dari bawah' : '') + '. Candle harian biquote, masih berjalan.'));
+        (posisi != null ? ', harga berada di <b>' + posisi + '%</b> rentang itu dari bawah' : '') + '. Candle harian, masih berjalan.'));
     } else rows.push(baris('Emas hari ini', 'Candle harian belum masuk — tidak dikarang.'));
     /* EMA/RSI dari hitungan terminal langsung, bukan teks layar
        ("menunggu 1/9" pernah terbaca sebagai angka 1 saat uji). */
@@ -7833,7 +7833,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function skorBerita(i, now) {
     var dasar = [], n = 0, s = String(i.source || '');
     if (/federal reserve|fed\b/i.test(s)) { n += 38; dasar.push('resmi Fed +38'); }
-    else if (/fxstreet/i.test(s)) { n += 24; dasar.push('FXStreet +24'); }
+    else if (/fxstreet/i.test(s)) { n += 24; dasar.push('sumber berita +24'); }
     else { n += 20; dasar.push('sumber berita +20'); }
     n += skorTopik(String(i.title || '') + ' ' + String(i.tag || ''), dasar);
     var jam = (now - Date.parse(i.at)) / 3600000;
@@ -7862,7 +7862,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       var sk = skorKalender(e, now);
       out.push({ jenis: 'rilis', t: t, skor: sk.n, dasar: sk.dasar,
         judul: (e.currency ? e.currency + ' · ' : '') + e.name, link: null,
-        meta: jamWib(t) + ' WIB · kalender biquote' +
+        meta: jamWib(t) + ' WIB · kalender ekonomi' +
           (e.forecast != null ? ' · perkiraan ' + e.forecast + (e.unit === 'percent' ? '%' : '') : '') +
           (e.actual != null ? ' · AKTUAL ' + e.actual + (e.unit === 'percent' ? '%' : '') : '') });
     });
@@ -7951,7 +7951,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       renderFeed(); renderPita();
       var st = el('rgjFeedStatus');
       if (st) st.textContent = feedAt
-        ? 'Kalender biquote + Federal Reserve/FXStreet/Investing via server · diperbarui ' + jamWib(feedAt) + ' WIB. Angka aktual rilis muncul begitu sumber mengisinya.'
+        ? 'Kalender ekonomi · diperbarui ' + jamWib(feedAt) + ' WIB. Angka aktual rilis muncul begitu sumber mengisinya.'
         : 'Feed gagal dimuat dari server. Coba lagi sebentar.';
     }).then(function () { feedBusy = false; }, function () { feedBusy = false; });
   }
@@ -8635,7 +8635,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var kerja = [
       ambilJson('/api/live').then(function (j) {
         if (j && isFinite(Number(j.mid)) && Number(j.mid) > 0)
-          harga.XAU = { px: Number(j.mid), at: Date.parse(j.receivedAt) || Date.now(), sumber: 'tick emas server kita (biquote MT5)', basi: !!j.stale };
+          harga.XAU = { px: Number(j.mid), at: Date.parse(j.receivedAt) || Date.now(), sumber: 'data emas langsung', basi: !!j.stale };
       }).catch(function () {}),
       ambilJson('/api/futures/tickers').then(function (j) {
         (j && j.data || []).forEach(function (d) {
@@ -9440,7 +9440,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   /* ambang BASI per bagian (detik), longgar di atas cache servernya:
      tembok 8, OI 15, funding 60, long/short 120 dtk */
   var AMBANG = { hargaAcuan: 75, funding: 300, openInterest: 120, longShort: 480, tembok: 60 };
-  /* RAK 27c: cache Coinalyze memang lebih lambat (OI/funding 3 menit,
+  /* RAK 27c: cache sumber cadangan memang lebih lambat (OI/funding 3 menit,
      long/short 10 menit + titik 5 menitan) dan fetchedAt-nya waktu
      DATA-nya, jadi ambang 120 dtk akan meneriaki BASI angka yang
      segar menurut cache-nya sendiri. Ambang ini longgar di atas TTL
@@ -9497,7 +9497,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function belum(koin, kunci, nama) {
     var alasan = koin && koin.galat && koin.galat[kunci] ? ' — ' + esc(koin.galat[kunci]) : '';
     return '<div class="tek-belum">' + nama + ' belum terambil' + alasan +
-      '. Tidak dikarang; dicoba lagi pada poll berikutnya, koin lain tetap jalan.</div>';
+      '. Tidak dikarang; dicoba lagi pada pembaruan berikutnya, koin lain tetap jalan.</div>';
   }
   function koinDari(sym) {
     if (!data || !Array.isArray(data.koin)) return null;
@@ -9693,12 +9693,12 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var via = b.sumber === 'Coinalyze', ambang = via ? AMBANG_COINALYZE : null;
     var kepalaB = '<div class="tek-bursa-kepala"><h3>' + esc(b.nama || b.id || 'Bursa') + '</h3>' +
       lencanaStatus(b.status) +
-      (via ? '<span class="tek-lencana sumber">VIA COINALYZE</span>' : '') +
+      (via ? '<span class="tek-lencana sumber">VIA SUMBER CADANGAN</span>' : '') +
       (jeda ? '<span class="tek-lencana jeda">OI JEDA ' + fmt(oi.jedaJam, 0) + ' JAM</span>' : '') + '</div>' +
       (b.kontrak ? '<div class="tek-status">kontrak ' + esc(b.kontrak) +
-        (b.simbolSumber ? ' · simbol Coinalyze ' + esc(b.simbolSumber) : '') + '</div>' : '') +
+        (b.simbolSumber ? ' · simbol sumber cadangan ' + esc(b.simbolSumber) : '') + '</div>' : '') +
       (via && b.status !== 'mati' && b.status !== 'tidak-ada'
-        ? '<div class="tek-status">Jalur langsung server kita ke bursa ini tidak tembus, jadi angka di kartu ini <b>tangan kedua lewat Coinalyze</b> — bisa berjeda dari bursanya, umurnya tertulis di tiap bagian.</div>' : '');
+        ? '<div class="tek-status">Jalur langsung server kita ke bursa ini tidak tembus, jadi angka di kartu ini <b>tangan kedua lewat sumber cadangan</b> — bisa berjeda dari bursanya, umurnya tertulis di tiap bagian.</div>' : '');
     if (b.status === 'mati' || b.status === 'tidak-ada') {
       /* redup + alasan aslinya; angka nol akan terbaca sebagai pasar
          kosong, padahal yang kosong hanya jalur kita ke sana */
@@ -9738,7 +9738,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (f && ada(f.rate)) {
       h += bagianBursa('Funding', f, 'funding',
         '<div class="tek-bursa-angka ' + kelasArah(f.rate) + '">' + pct(Number(f.rate) * 100, 4) + '</div>' +
-        '<div class="tek-status">' + (via ? 'rate menurut Coinalyze' : 'rate aslinya') +
+        '<div class="tek-status">' + (via ? 'rate menurut sumber cadangan' : 'rate aslinya') +
         (ada(f.intervalJam) ? ', dibayar <b>tiap ' + fmt(f.intervalJam, 0) + ' jam</b>' : '') +
         (ada(f.rate8j) ? '<br>Setara <b class="tek-mono ' + kelasArah(f.rate8j) + '">' + pct(Number(f.rate8j) * 100, 4) +
           '</b> per 8 jam — angka inilah yang adil dibandingkan antar-bursa' : '') +
@@ -9850,7 +9850,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     h += '<div class="tek-judul-kecil">Satu-satu per bursa</div>' +
       '<div class="tek-bursa">' + k.bursa.map(function (b) { return kartuBursa(k, b, g); }).join('') + '</div>' +
       (adaCoinalyze
-        ? '<div class="tek-atribusi">Data Binance/Bybit berlabel VIA COINALYZE di atas bersumber dari <a href="https://coinalyze.net" target="_blank" rel="noopener">Coinalyze</a> (coinalyze.net), agregator data derivatif kripto — terima kasih, datanya dipakai apa adanya beserta umurnya.</div>'
+        ? '<div class="tek-atribusi">Data Binance/Bybit berlabel VIA SUMBER CADANGAN di atas bersumber dari <a href="https://coinalyze.net" target="_blank" rel="noopener">Coinalyze</a> (coinalyze.net), agregator data derivatif kripto — terima kasih, datanya dipakai apa adanya beserta umurnya.</div>'
         : '') +
       '<div class="cara-baca"><b>Cara membacanya:</b> ' +
       '<b>Kenapa funding disetarakan 8 jam?</b> Jam bayarnya beda-beda — Hyperliquid membayar tiap jam, sebagian kontrak Bitget (mis. HYPE) tiap 4 jam, kebanyakan tiap 8 jam. Rate 0,01% tiap jam itu delapan kali lebih mahal daripada 0,01% tiap 8 jam, jadi yang dibandingkan angka setara 8 jamnya; rate asli dan intervalnya tetap tertulis di tiap kartu. Rata-rata gabungannya tertimbang besar pasar, jadi bursa kecil tidak menyeret angka pasar. ' +
@@ -9858,7 +9858,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       '<b>Kenapa Deribit di luar jumlah OI?</b> Open interest-nya diterbitkan telat ±8 jam; menambah angka pagi tadi ke angka sekarang membuat total yang kelihatan persis padahal tidak. Angkanya tetap tampil berlabel jedanya. ' +
       '<b>dYdX sengaja tidak diambil</b> — pasarnya terlalu kecil dibanding yang di sini, jadi hanya menambah keributan tanpa mengubah gambarannya. ' +
       (adaCoinalyze
-        ? '<b>Kenapa Binance/Bybit tangan kedua?</b> Dua bursa itu menolak jalur langsung server kita, jadi open interest, funding, dan long/short-nya dibaca lewat Coinalyze: open interest-nya ikut jumlah karena tanpa dua pasar terbesar totalnya menyesatkan, tetapi funding-nya hanya per kartu (jam bayarnya tidak diterbitkan, jadi rata-ratanya akan karangan) dan tembok ordernya memang tidak ada dari sana. Angkanya bisa berjeda beberapa menit dari bursanya — umurnya tertulis, dan untuk keputusan mepet angka di bursamu sendiri yang menang. '
+        ? '<b>Kenapa Binance/Bybit tangan kedua?</b> Dua bursa itu menolak jalur langsung server kita, jadi open interest, funding, dan long/short-nya dibaca lewat sumber cadangan: open interest-nya ikut jumlah karena tanpa dua pasar terbesar totalnya menyesatkan, tetapi funding-nya hanya per kartu (jam bayarnya tidak diterbitkan, jadi rata-ratanya akan karangan) dan tembok ordernya memang tidak ada dari sana. Angkanya bisa berjeda beberapa menit dari bursanya — umurnya tertulis, dan untuk keputusan mepet angka di bursamu sendiri yang menang. '
         : '') +
       'Dan bursa berlabel MATI bukan berarti bursanya tutup: jalur server kita ke sana yang tidak tembus, jadi gabungan di atas selalu baca sebagai <b>yang terambil</b>, dengan nama-namanya tertulis.</div></section>';
     return h;
@@ -9901,7 +9901,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         : 'Antrean tembok ±2% lebih berat di <b>' + (im > 0 ? 'bid (pembeli)' : 'ask (penjual)') + '</b> — tapi antrean bisa ditarik kapan pun.');
     }
     if (!baris.length) return '<section class="card"><h2>Pasar sesak sebelah mana <span class="gold">· ' + k.sym + '</span></h2>' +
-      '<div class="tek-belum">Angkanya belum cukup terambil untuk dirangkum jujur. Tunggu poll berikutnya.</div></section>';
+      '<div class="tek-belum">Angkanya belum cukup terambil untuk dirangkum jujur. Tunggu pembaruan berikutnya.</div></section>';
     var artinya = sesak === 'long'
       ? 'Artinya hati-hati: long yang sesak itu bahan bakar likuidasi <b>bila</b> harga turun — penurunan bisa berantai karena banyak posisi dipaksa tutup bersamaan. Itu <b>bukan ramalan</b> harga akan turun; kerumunan bisa sesak berhari-hari sementara harga terus naik.'
       : sesak === 'short'
@@ -9948,7 +9948,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (st) {
       st.className = 'tek-status' + (gagalTerakhir ? ' gagal' : '');
       st.textContent = gagalTerakhir
-        ? 'Poll terakhir gagal (' + gagalTerakhir + ') — angka terakhir yang berhasil tetap ditampilkan dengan umurnya, tidak dihapus.'
+        ? 'Pembaruan terakhir gagal (' + gagalTerakhir + ') — angka terakhir yang berhasil tetap ditampilkan dengan umurnya, tidak dihapus.'
         : (data.koin.some(adaBursa)
             ? 'Gabungan semua bursa yang hidup + rincian dalam OKX/Gate'
             : 'Rincian OKX/Gate (server belum mengirim data semua bursa)') +
@@ -9962,7 +9962,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         '<span class="tek-baris-bawah">' + ringkasKoin(k) + '</span></button>';
     }).join('');
     var k = koinDari(terpilih);
-    if (!k) { isi.innerHTML = '<section class="card"><div class="tek-belum">' + terpilih + ' belum ada di respons server — dicoba lagi pada poll berikutnya.</div></section>'; return; }
+    if (!k) { isi.innerHTML = '<section class="card"><div class="tek-belum">' + terpilih + ' belum ada di respons server — dicoba lagi pada pembaruan berikutnya.</div></section>'; return; }
     k = Object.assign({}, k, { sym: terpilih }); /* simbol dari daftar kita sendiri */
     isi.innerHTML = panelSesak(k) + panelSemuaBursa(k) + panelHarga(k) + panelFunding(k) + panelOi(k) + panelLs(k) + panelTembok(k) +
       (Array.isArray(data.catatan) && data.catatan.length
@@ -10233,7 +10233,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var hariIni=kunciNY(k.ny), liburKini=LIBUR_CME.filter(function(x){return x[0]===hariIni;})[0];
     var kotak=el('jamPasarLiburKini'); kotak.hidden=!liburKini;
     if(liburKini) kotak.textContent='LIBUR KHUSUS CME HARI INI · '+liburKini[1]+
-      ' — jam dapat dipersingkat atau berhenti. Status di atas tetap jadwal umum; jadwal persis PrimeXBT belum terbukti.';
+      ' — jam dapat dipersingkat atau berhenti. Status di atas tetap jadwal umum; jadwal persis broker belum terbukti.';
     var tm=k.peristiwa.map(function(e){return e.t;}).join(',');
     if(tm!==tandaMingguan){ tandaMingguan=tm;
       var nama=['Buka pekan','Jeda Senin','Buka lagi','Jeda Selasa','Buka lagi',
@@ -10254,7 +10254,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         'Tanggal libur khusus adalah acuan catatan libur resmi <a href="https://www.cmegroup.com/trading-hours" '+
         'target="_blank" rel="noopener noreferrer">CME Group</a> yang dibaca 12 Des 2026; CME menyatakan jam '+
         'libur dapat berubah dan biasanya dipastikan kira-kira dua minggu sebelumnya, dan sebagian libur hanya '+
-        'dipersingkat. Ini bukan jadwal resmi spot atau PrimeXBT — jadwal persis PrimeXBT MT5 belum terbukti '+
+        'dipersingkat. Ini bukan jadwal resmi spot atau broker — jadwal persis broker belum terbukti '+
         'dari MT5 Restu. Tick segar di grafik tetap bukti harga yang benar-benar datang.';
     }
     return k;

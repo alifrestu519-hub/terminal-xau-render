@@ -26,8 +26,8 @@ const state = {
   configured,
   status: configured ? 'menyambung' : 'belum-ada-token',
   message: configured
-    ? 'Menyambung ke MetaApi…'
-    : 'Belum ada token — isi METAAPI_TOKEN dan METAAPI_ACCOUNT_ID di pengaturan Render.',
+    ? 'Menyambung…'
+    : 'Menyiapkan data…',
   connectedAt: null,
   lastError: null,
   sdkError: null,
@@ -459,9 +459,9 @@ function jagaMetaApiCadangan() {
    jam pasar, TIDAK trading (kata sandi investor). Data hanya
    keluar lewat /api/pemilik/akun-mt5 + panel /pemilik. */
 const akunMt5 = { status: configured ? 'tidur' : 'tidak dikonfigurasi',
-  pesan: configured ? 'Jembatan belum menyambung.' : 'Token MetaApi belum terpasang di server.',
+  pesan: 'Membaca akun…',
   diperbaruiPada: null, akun: null, posisi: [], galatTerakhir: null,
-  jalur: 'history-deals REST', modeSinkron: null, pollKe: 0,
+  jalur: 'riwayat broker', modeSinkron: null, pollKe: 0,
   posisiMentah: null, orderMentah: null, ekuitasBerubahPada: null,
   infoPada: null, infoBenih: false, tickPada: null, tickGalat: null,
   ekuitasLokal: null, pnlJalan: null, infoTertahan: false,
@@ -524,7 +524,7 @@ if (!akunMt5.akun) {
 }
 if (configured && (akunMt5.akun || akunMt5.posisi.length)) {
   akunMt5.status = 'jeda unduh riwayat';
-  akunMt5.pesan = 'Bacaan terakhir tampil berlabel umur; poll posisi, tick PnL, dan info akun berjalan.';
+  akunMt5.pesan = 'Bacaan terakhir tampil berlabel umur; posisi, PnL, dan info akun diperbarui sendiri.';
 }
 function restMetaApi(pathRest) {
   return new Promise((resolve, reject) => {
@@ -728,12 +728,11 @@ async function segarkanTickwire() {
   try { await segarkanCandleTw(simbol); } catch (_) { /* grafik gagal, angka tetap */ }
   akunMt5.sumber = 'Tickwire'; akunMt5.status = 'terhubung';
   akunMt5.jalur = 'Tickwire positions langsung';
-  akunMt5.sumberPosisi = 'daftar posisi hidup broker lewat Tickwire (investor, hanya-baca)';
+  akunMt5.sumberPosisi = 'daftar posisi hidup broker (hanya-baca)';
   akunMt5.tickwirePada = new Date().toISOString();
   akunMt5.tickwireGalat = null; akunMt5.galatTerakhir = null;
   akunMt5.diperbaruiPada = akunMt5.tickwirePada; akunMt5.pollKe += 1;
-  akunMt5.pesan = 'Posisi hidup dari broker lewat Tickwire'
-    + (akunMt5.jalurDorong === 'websocket' ? ', dorong WebSocket' : ', poll berkala') + '.';
+  akunMt5.pesan = 'Posisi hidup dari broker, data langsung.';
   simpanAkunMt5();
   dorongPanelAkun();
   twWsPastikanSimbol(simbol);
@@ -860,7 +859,7 @@ function twWsTanganiFrame(f) {
     akunMt5.tickwirePada = new Date().toISOString();
     akunMt5.diperbaruiPada = akunMt5.tickwirePada;
     akunMt5.tickPada = akunMt5.tickwirePada;
-    akunMt5.pesan = 'Posisi hidup dari broker lewat Tickwire, dorong WebSocket.';
+    akunMt5.pesan = 'Posisi hidup dari broker, data langsung.';
     dorongPanelAkun();
   }
 }
@@ -1373,7 +1372,7 @@ galat = hasil.gagal.length + ' irisan riwayat lama gagal diambil (hitungan belum
     const pesan = String(err.message || err).slice(0, 200);
     akunMt5.status = akunMt5.diperbaruiPada ? 'terhubung' : 'galat';
     akunMt5.galatTerakhir = pesan;
-    akunMt5.pesan = 'Jembatan tertahan: ' + pesan + ' — coba lagi ' + jedaMenit + ' menit.'
+    akunMt5.pesan = 'Bacaan tertahan — coba lagi ' + jedaMenit + ' menit.'
       + (akunMt5.diperbaruiPada ? ' Angka terakhir diberi umur, tidak dikarang.' : '');
     simpanAkunMt5(true);
     console.error('[akun-mt5] REST gagal (' + pesan + '), jeda mundur ' + jedaMenit + ' menit');
@@ -1446,7 +1445,7 @@ const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:1
 <canvas id="akunMt5Grafik" style="width:100%;height:220px;display:block;background:#000;border:1px solid #3A3A3C;border-radius:10px"></canvas>
 <div class="sub" id="akunMt5GrafikKaki" style="font-size:12.5px;margin:4px 0 0"></div></div>
 <div class="gulir" id="akunMt5Posisi">__POSISI_AWAL__</div>
-<p class="sub" style="font-size:12.5px;margin:8px 0 0">Hanya-baca dari broker. Sumber utama Tickwire (posisi hidup + grafik candle + dorong WebSocket), MetaApi cadangan berlabel bila Tickwire gagal. Bot kertas tidak menyentuh akun ini.</p>
+<p class="sub" style="font-size:12.5px;margin:8px 0 0">Hanya-baca dari broker, data langsung. Bot kertas tidak menyentuh akun ini.</p>
 </section>
 <script>
 (function(){var L=document.getElementById('akunMt5Lencana'),P=document.getElementById('akunMt5Pesan'),
@@ -1460,7 +1459,7 @@ function jam(iso){if(!iso)return'—';var t=new Date(iso);return isNaN(t)?'—':
 function gambarGrafik(d){var g=d.grafik,pos=d.posisi&&d.posisi[0];
 if(!g||!g.candle||!g.candle.length||!pos){GW.style.display='none';return}
 GW.style.display='block';
-var totProfit=d.posisi.reduce(function(s2,x){return s2+(x.profit||0)},0);GJ.textContent='Grafik '+d.posisi.length+' posisi '+pos.simbol+' · candle '+g.timeframe+' Tickwire · profit total '+(totProfit>=0?'+':'')+n(totProfit)+' '+(d.akun?d.akun.mataUang:'');
+var totProfit=d.posisi.reduce(function(s2,x){return s2+(x.profit||0)},0);GJ.textContent='Grafik '+d.posisi.length+' posisi '+pos.simbol+' · candle '+g.timeframe+' · profit total '+(totProfit>=0?'+':'')+n(totProfit)+' '+(d.akun?d.akun.mataUang:'');
 var dpr=window.devicePixelRatio||1,W=GC.clientWidth,H=220;
 if(GC.width!==W*dpr){GC.width=W*dpr;GC.height=H*dpr}
 var x=GC.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
@@ -1515,7 +1514,7 @@ gambarTimer=setTimeout(function(){gambarTimer=null;var x=gambarMenunggu;gambarMe
 function gambarMentah(d){dataTerakhir=d;diambilPada=Date.now();var hidup=d.status==='terhubung'||d.status==='jeda unduh riwayat';
 L.textContent=hidup?'TERHUBUNG':d.status.toUpperCase();L.className='lencana '+(hidup?'hidup':'mati');
 tulisPesan();
-if(!d.akun&&!d.posisi.length){GW.style.display='none';A.innerHTML='';T.innerHTML='<p class="kosong">Belum ada bacaan akun — jembatan '+(d.status==='galat'?'galat':'tidur/menyambung')+', angka tidak dikarang.</p>';return}
+if(!d.akun&&!d.posisi.length){GW.style.display='none';A.innerHTML='';T.innerHTML='<p class="kosong">Belum ada bacaan akun — '+(d.status==='galat'?'bacaan galat':'sedang menyambung')+', angka tidak dikarang.</p>';return}
 var a=d.akun||{},u=a.mataUang||'';
 var infoTua=d.infoUmurDetik!=null&&d.infoUmurDetik>120;
 var ekLokal=d.ekuitasLokal!=null&&(infoTua||d.infoTertahan);var ekHitung=ekLokal&&a.saldo!=null&&d.pnlJalan!=null?Number(a.saldo)+Number(a.kredit||0)+Number(d.pnlJalan):d.ekuitasLokal;var tickUmur=d.tickUmurDetik==null?null:d.tickUmurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
@@ -1529,7 +1528,7 @@ var ekWarna=ekuitasArah&&Date.now()-ekuitasArahPada<2500?(ekuitasArah>0?'#0A84FF
 var ekPanah=ekWarna?(ekuitasArah>0?' ▲':' ▼'):'  ';
 A.innerHTML=kotak('Saldo',n(a.saldo)+' '+u,'kredit bonus '+n(a.kredit)+(infoTua?' · bacaan terakhir '+jam(d.infoPada)+' WIB':''))
 +kotak('Ekuitas',n(ekKini)+' '+u+ekPanah,ekLokal?'hitungan lokal saldo+kredit+PnL jalan '+n(d.pnlJalan):infoTua?'bacaan terakhir, umur '+Math.round(d.infoUmurDetik/60)+' menit':'berubah '+jam(d.ekuitasBerubahPada),ekWarna)
-+kotak('Margin',n(a.margin)+' '+u,'bebas '+n(ekLokal&&a.margin!=null?ekHitung-a.margin:a.marginBebas)+(ekLokal?' (hitungan lokal)':''))+kotak('Posisi hidup',String(d.posisi.length),(d.jalur||'')+' · '+(d.sumber||'')+' · poll ke-'+(d.pollKe||0)+(d.posisiHantu?' · '+d.posisiHantu+' kandidat hantu disembunyikan, hitungan belum lengkap':''));
++kotak('Margin',n(a.margin)+' '+u,'bebas '+n(ekLokal&&a.margin!=null?ekHitung-a.margin:a.marginBebas)+(ekLokal?' (hitungan lokal)':''))+kotak('Posisi hidup',String(d.posisi.length),'data langsung'+(d.posisiHantu?' · '+d.posisiHantu+' kandidat hantu disembunyikan, hitungan belum lengkap':''));
 if(!d.posisi.length){GW.style.display='none';T.innerHTML=(a.margin>0
 ?'<p class="kosong">Margin '+n(a.margin)+' '+u+' hidup, tetapi hitungan riwayat deal kosong. Selisih ini belum bersih — posisi tidak dikarang.</p>'
 :'<p class="kosong">Tidak ada posisi hidup terbaca dari broker.</p>');return}
@@ -1542,7 +1541,7 @@ if(Date.now()-grafikTerakhir>=900){grafikTerakhir=Date.now();gambarGrafik(d)}}
 function tulisPesan(){var d=dataTerakhir;if(!d)return;
 var umur=d.umurDetik==null?null:d.umurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
 P.textContent=d.pesan
-+(umur!=null?' Diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri; '+(d.jalurDorong==='websocket'?'dorong WebSocket Tickwire':'poll berkala')+'.':'')}
++(umur!=null?' Diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri.':'')}
 var memuat=false;
 /* Anti-macet (Restu 12 Des 22.11, panel stuck MEMUAT): fetch lama
    tanpa timeout — sekali menggantung, memuat terkunci selamanya
@@ -1619,7 +1618,7 @@ function sisipPanelAkunMt5(req, res, url) {
             ? kotakS('Saldo', nS(a.saldo) + ' ' + u, 'kredit bonus ' + nS(a.kredit))
               + kotakS('Ekuitas', nS(a.ekuitas) + ' ' + u, '')
               + kotakS('Margin', nS(a.margin) + ' ' + u, 'bebas ' + nS(a.marginBebas))
-              + kotakS('Posisi hidup', String(d.posisi.length), (d.jalur || '') + ' · ' + (d.sumber || ''))
+              + kotakS('Posisi hidup', String(d.posisi.length), 'data langsung')
             : '';
           const posisiAwal = d.posisi.length
             ? '<p class="sub" style="margin:12px 0 0">Posisi hidup per kartu — muncul saat dibuat, hilang saat ditutup ('
@@ -1639,7 +1638,7 @@ function sisipPanelAkunMt5(req, res, url) {
             : '<p class="kosong">Belum ada bacaan posisi dari broker saat halaman dibuka — panel mencoba lagi sendiri.</p>';
           const panel = PANEL_AKUN_MT5
             .replace('__LENCANA_AWAL__', () => escS(d.status === 'terhubung' ? 'TERHUBUNG' : String(d.status || 'MEMUAT').toUpperCase()))
-            .replace('__PESAN_AWAL__', () => escS(d.pesan || 'Membaca jembatan…'))
+            .replace('__PESAN_AWAL__', () => escS(d.pesan || 'Membaca akun…'))
             .replace('__ANGKA_AWAL__', () => angkaAwal)
             .replace('__POSISI_AWAL__', () => posisiAwal)
             .replace('__DATA_AWAL_AKUN_MT5__', () => JSON.stringify(d).replace(/</g, '\\u003c'));
@@ -1735,7 +1734,7 @@ function connectMetaApi() {
 function connectMetaApiSocket() {
   if (!configured || connecting || socket) return; // single-flight
   connecting = true;
-  setStatus('menyambung', 'Menyambung ke MetaApi…', null);
+  setStatus('menyambung', 'Menyambung…', null);
 
   const clientId = `terminal-xau-render-${crypto.randomUUID()}`;
   const s = ioClient(METAAPI_HOST, {
@@ -1770,7 +1769,7 @@ function connectMetaApiSocket() {
     connecting = false;
     state.connectedAt = new Date().toISOString();
     state.reconnectAttempt = 0;
-    setStatus('tersambung', 'Tersambung ke MetaApi, berlangganan XAUUSD…', null);
+    setStatus('tersambung', 'Tersambung, data langsung…', null);
     diag('connect');
     s.emit('request', { accountId: METAAPI_ACCOUNT_ID, type: 'subscribe', requestId: crypto.randomUUID(), application: 'MetaApi', sessionId: crypto.randomBytes(16).toString('hex') });
     setTimeout(() => subscribe(0), 5000);
@@ -1792,7 +1791,7 @@ function connectMetaApiSocket() {
 
   s.on('processingError', (err) => {
     const msg = (err && (err.message || err.error)) || 'processingError';
-    state.diag.push('processingError '+JSON.stringify(err).slice(0,300)); setStatus('gagal', `MetaApi menolak permintaan: ${msg}`, String(msg));
+    state.diag.push('processingError '+JSON.stringify(err).slice(0,300)); setStatus('gagal', 'Sambungan menolak permintaan.', String(msg));
   });
 
   const onDown = (reason) => {
@@ -3012,7 +3011,7 @@ function tekProbeBursa(kunci, panggil, sah) {
    mengelilingi blokir bursa — server tidak pernah menyentuh Binance/
    Bybit lewat cermin/proxy; yang dibaca agregator publik yang memang
    menerbitkan datanya dengan kunci kita sendiri, dan kartunya
-   berlabel "via Coinalyze" + atribusi bertautan seperti diminta
+   berlabel "via sumber cadangan" + atribusi bertautan seperti diminta
    syarat gratisnya. Kunci HANYA dari process.env, dikirim sebagai
    header api_key (tidak pernah query, jadi tidak masuk log URL),
    tidak pernah ditulis ke log/JSON/halaman; pesan galat di bawah
@@ -3021,7 +3020,7 @@ function tekProbeBursa(kunci, panggil, sah) {
 
    Batas jujur sumber ini, semuanya dibawa datanya: tidak ada mark
    price dan tidak ada buku order (mark/tembok null ber-catatan
-   "tidak tersedia via Coinalyze", bukan "belum terambil"); funding
+   "tidak tersedia via sumber cadangan", bukan "belum terambil"); funding
    diterbitkan sebagai PERSEN (0.01 = 0,01%) tanpa interval dan
    tanpa keterangan apakah sudah ternormalisasi 8 jam (situs webnya
    menulis ternormalisasi 8 jam, API-nya diam — kami tidak menebak),
@@ -3308,9 +3307,9 @@ async function tekCoinalyzeSemua(ids) {
   return { penemuan, inti, ls };
 }
 
-const TEK_COINALYZE_MARK = 'Mark price tidak tersedia via Coinalyze — API-nya tidak menerbitkan mark price, jadi tidak dikarang dari bursa lain. Harga acuan koin ini tetap dari bursa utamanya di atas.';
-const TEK_COINALYZE_TEMBOK = 'Tembok order tidak tersedia via Coinalyze — API-nya tidak menerbitkan buku order, jadi antrean bursa ini tidak ikut tembok gabungan dan tidak dihitung nol.';
-/* Baris satu bursa via Coinalyze, atau null bila jalurnya memang
+const TEK_COINALYZE_MARK = 'Mark price tidak tersedia via sumber cadangan — API-nya tidak menerbitkan mark price, jadi tidak dikarang dari bursa lain. Harga acuan koin ini tetap dari bursa utamanya di atas.';
+const TEK_COINALYZE_TEMBOK = 'Tembok order tidak tersedia via sumber cadangan — API-nya tidak menerbitkan buku order, jadi antrean bursa ini tidak ikut tembok gabungan dan tidak dihitung nol.';
+/* Baris satu bursa via sumber cadangan, atau null bila jalurnya memang
    tidak jalan (tanpa kunci) supaya pemanggil memakai baris mati
    lama persis. Hidup = OI + funding ada; mark/tembok/long-short
    bukan yang diharapkan di jalur ini. */
@@ -3321,22 +3320,22 @@ async function tekBarisCoinalyze(id, sym, janji, alasanLangsung) {
   const kontrak = sym + 'USDT';
   const tambahan = { sumber: 'Coinalyze', markCatatan: TEK_COINALYZE_MARK, tembokCatatan: TEK_COINALYZE_TEMBOK };
   if (!c.penemuan.data) {
-    return tekBarisMati(id, nama, 'mati', alasanLangsung + '; jalur via Coinalyze juga gagal — '
+    return tekBarisMati(id, nama, 'mati', alasanLangsung + '; jalur via sumber cadangan juga gagal — '
       + (c.penemuan.galat || 'penemuan simbol Coinalyze belum berhasil'), kontrak, tambahan);
   }
   const b = c.penemuan.data.perBursa[id];
   if (!b || !b.kode) {
     return tekBarisMati(id, nama, 'mati', alasanLangsung
-      + '; ' + nama + ' juga tidak ketemu di daftar bursa Coinalyze dengan nama yang dikenal', kontrak, tambahan);
+      + '; ' + nama + ' juga tidak ketemu di daftar bursa sumber cadangan dengan nama yang dikenal', kontrak, tambahan);
   }
   const pasar = b.pasar[sym];
   if (!pasar) {
     return tekBarisMati(id, nama, 'tidak-ada',
-      kontrak + ' perpetual USDT tidak ketemu di daftar pasar ' + nama + ' menurut Coinalyze', kontrak, tambahan);
+      kontrak + ' perpetual USDT tidak ketemu di daftar pasar ' + nama + ' menurut sumber cadangan', kontrak, tambahan);
   }
   const inti = c.inti;
   const d = inti && inti.data ? inti.data.perSimbol[pasar.simbol] : null;
-  const galatInti = (inti && inti.galat) || 'data Coinalyze belum terambil';
+  const galatInti = (inti && inti.galat) || 'data sumber cadangan belum terambil';
   let openInterest = null;
   if (d && d.oiUsd && d.oiUsd.nilai > 0) {
     const koin = pasar.denominasi === 'BASE_ASSET' && d.oiKoin && d.oiKoin.nilai > 0 ? d.oiKoin.nilai : null;
@@ -3347,7 +3346,7 @@ async function tekBarisCoinalyze(id, sym, janji, alasanLangsung) {
       /* Umur dari data tertua yang ditampilkan, bukan jam ambil. */
       fetchedAt: waktuKoin ? Math.min(waktuUsd, waktuKoin) : waktuUsd,
       stale: Boolean(inti.stale),
-      catatan: 'Open interest ' + nama + ' via Coinalyze (tangan kedua, bisa berjeda dari bursanya); nilai USD konversi Coinalyze'
+      catatan: 'Open interest ' + nama + ' via sumber cadangan (tangan kedua, bisa berjeda dari bursanya); nilai USD konversi sumber cadangan'
         + (koin ? ', jumlah koin nilai aslinya.' : pasar.denominasi === 'BASE_ASSET'
           ? '; jumlah koinnya tidak ikut terambil kali ini, jadi tidak diturunkan dari harga bursa lain.'
           : '; jumlah koin tidak ditampilkan karena denominasi aslinya ' + (pasar.denominasi || 'tidak disebut') + ', bukan koin dasar.'),
@@ -3363,12 +3362,12 @@ async function tekBarisCoinalyze(id, sym, janji, alasanLangsung) {
       waktuBayarBerikutnya: null,
       fetchedAt: tekWaktuDataCoinalyze(d.funding.update, inti.fetchedAt),
       stale: Boolean(inti.stale),
-      catatan: 'Funding ' + nama + ' menurut Coinalyze. Interval bayarnya tidak diterbitkan API Coinalyze dan tidak ditulis apakah angka ini sudah ternormalisasi 8 jam, jadi setara 8 jamnya tidak ditebak dan funding ini tidak ikut gabungan funding — baca sebagai tanda arah siapa membayar, bukan angka yang adil dibandingkan antar-bursa.',
+      catatan: 'Funding ' + nama + ' menurut sumber cadangan. Interval bayarnya tidak diterbitkan API sumber cadangan dan tidak ditulis apakah angka ini sudah ternormalisasi 8 jam, jadi setara 8 jamnya tidak ditebak dan funding ini tidak ikut gabungan funding — baca sebagai tanda arah siapa membayar, bukan angka yang adil dibandingkan antar-bursa.',
     };
   }
   let longShort = null; let longShortCatatan = null;
   if (!pasar.adaLs) {
-    longShortCatatan = 'Coinalyze menyatakan kontrak ini tidak punya data long/short — tidak dikarang dari bursa lain.';
+    longShortCatatan = 'sumber cadangan menyatakan kontrak ini tidak punya data long/short — tidak dikarang dari bursa lain.';
   } else {
     const t = c.ls && c.ls.data ? c.ls.data.perSimbol[pasar.simbol] : null;
     if (t) {
@@ -3377,11 +3376,11 @@ async function tekBarisCoinalyze(id, sym, janji, alasanLangsung) {
         pctLong: tekBulat(t.l, 3), pctShort: tekBulat(t.s, 3), waktuData,
         fetchedAt: tekWaktuDataCoinalyze(waktuData, c.ls.fetchedAt),
         stale: Boolean(c.ls.stale),
-        cakupan: 'long vs short kontrak ini di ' + nama + ' menurut Coinalyze (titik 5 menitan terakhir, definisi dan populasi Coinalyze; tidak dicampur bursa lain)',
+        cakupan: 'long vs short kontrak ini di ' + nama + ' menurut sumber cadangan (titik 5 menitan terakhir, definisi dan populasi sumber cadangan; tidak dicampur bursa lain)',
       };
     } else {
-      longShortCatatan = 'Long/short via Coinalyze belum tampil — '
-        + ((c.ls && c.ls.galat) || 'riwayat 5 menitan kontrak ini kosong dari Coinalyze') + '.';
+      longShortCatatan = 'Long/short via sumber cadangan belum tampil — '
+        + ((c.ls && c.ls.galat) || 'riwayat 5 menitan kontrak ini kosong dari sumber cadangan') + '.';
     }
   }
   return tekSelesaikanBursa({
@@ -3389,8 +3388,8 @@ async function tekBarisCoinalyze(id, sym, janji, alasanLangsung) {
     ...(pasar.simbol !== kontrak ? { simbolSumber: pasar.simbol } : {}),
     mark: null, funding, openInterest, longShort, longShortCatatan, tembok: null,
   }, ['funding', 'openInterest'], {
-    funding: d ? 'funding kontrak ini kosong dari Coinalyze' : galatInti,
-    openInterest: d ? 'open interest kontrak ini kosong dari Coinalyze' : galatInti,
+    funding: d ? 'funding kontrak ini kosong dari sumber cadangan' : galatInti,
+    openInterest: d ? 'open interest kontrak ini kosong dari sumber cadangan' : galatInti,
   });
 }
 
@@ -3607,7 +3606,7 @@ function tekGabungan(sym, bursa) {
         ? 'Deribit di luar jumlah karena open interest resminya berjeda 8 jam; angkanya tampil per bursa.'
         : 'Deribit tidak dimasukkan untuk ' + sym + ' (volume kecil).')
       + (oiViaCoinalyze.length
-        ? ' ' + oiViaCoinalyze.join(' + ') + ' masuk jumlah ini via Coinalyze (tangan kedua karena jalur langsung server ini ke sana tidak tembus; angkanya bisa berjeda dari bursanya, umurnya tertulis di kartunya).'
+        ? ' ' + oiViaCoinalyze.join(' + ') + ' masuk jumlah ini via sumber cadangan (tangan kedua karena jalur langsung server ini ke sana tidak tembus; angkanya bisa berjeda dari bursanya, umurnya tertulis di kartunya).'
         : '')
       + (oiTanpaKoin.length
         ? ' Jumlah koin gabungan tidak ditampilkan karena open interest ' + oiTanpaKoin.join(', ') + ' datang tanpa jumlah koin — yang hilang tidak dihitung nol; jumlah USD-nya tetap lengkap untuk cakupan di atas.'
@@ -3621,7 +3620,7 @@ function tekGabungan(sym, bursa) {
       + ', semua rate dinormalisasi ke 8 jam dulu (Hyperliquid per jam, interval lain dibaca dari bursanya).'
       + (adaDeribit ? ' Deribit di luar: funding kontinu ber-damper ±0,025% dan open interest-nya berjeda 8 jam.' : '')
       + (fundingViaCoinalyze.length
-        ? ' ' + fundingViaCoinalyze.join(' + ') + ' via Coinalyze juga di luar gabungan funding ini: interval bayarnya tidak diterbitkan API Coinalyze dan tidak ditulis apakah ratenya sudah ternormalisasi 8 jam, jadi menimbangnya akan mengarang ketepatan — angkanya tampil per kartu di bawah.'
+        ? ' ' + fundingViaCoinalyze.join(' + ') + ' via sumber cadangan juga di luar gabungan funding ini: interval bayarnya tidak diterbitkan API sumber cadangan dan tidak ditulis apakah ratenya sudah ternormalisasi 8 jam, jadi menimbangnya akan mengarang ketepatan — angkanya tampil per kartu di bawah.'
         : '')
       + ' Long/short sengaja tidak dicampur — populasi akun tiap bursa berbeda.',
     tembokBidUsd: tembokBaris.length ? tekBulat(tembokBaris.reduce((n, b) => n + b.tembok.totalBidUsd, 0), 2) : null,
@@ -3634,7 +3633,7 @@ function tekGabungan(sym, bursa) {
         ? 'Pita terpotong di ' + terpotong.join(', ') + ' — level yang diambil habis sebelum tepi ±2%, jadi total gabungan ini batas bawah, bukan seluruh antrean.'
         : 'Semua buku menjangkau tepi pita.')
       + (tembokViaCoinalyze.length
-        ? ' Tembok ' + tembokViaCoinalyze.join(' + ') + ' tidak tersedia via Coinalyze (API-nya tanpa buku order), jadi antreannya tidak ada di total ini dan tidak dihitung nol.'
+        ? ' Tembok ' + tembokViaCoinalyze.join(' + ') + ' tidak tersedia via sumber cadangan (API-nya tanpa buku order), jadi antreannya tidak ada di total ini dan tidak dihitung nol.'
         : '')
       + ' Snapshot sesaat: order bisa ditarik atau sekadar pameran.',
     dibuatPada: Date.now(),
@@ -3685,7 +3684,7 @@ async function tekananPasar() {
       riwayatOi: TEK_TTL.riwayatOi / 1000,
     },
     catatan: [
-      'Field utama tiap koin tetap satu bursa acuan (BTC/ETH/SOL/DOGE/HYPE OKX Perp, EVAA Gate); di sampingnya bursa[] membawa OKX + Bitget + Hyperliquid + Deribit (BTC/ETH/SOL saja, DOGE/HYPE volumenya kecil dan sengaja tanpa baris) + Binance/Bybit langsung bila server ini boleh menjangkaunya atau via Coinalyze bila jalur langsungnya tidak tembus dan kuncinya ada, dan gabungan merangkum cakupan yang benar-benar menjawab. EVAA tetap Gate saja, gabungan-nya null. dYdX diuji hidup tetapi tidak dimasukkan: open interest-nya hanya 0,005–2,4% Hyperliquid dengan spread 7–42 bp.',
+      'Field utama tiap koin tetap satu bursa acuan (BTC/ETH/SOL/DOGE/HYPE OKX Perp, EVAA Gate); di sampingnya bursa[] membawa OKX + Bitget + Hyperliquid + Deribit (BTC/ETH/SOL saja, DOGE/HYPE volumenya kecil dan sengaja tanpa baris) + Binance/Bybit langsung bila server ini boleh menjangkaunya atau via sumber cadangan bila jalur langsungnya tidak tembus dan kuncinya ada, dan gabungan merangkum cakupan yang benar-benar menjawab. EVAA tetap Gate saja, gabungan-nya null. dYdX diuji hidup tetapi tidak dimasukkan: open interest-nya hanya 0,005–2,4% Hyperliquid dengan spread 7–42 bp.',
       'Gabungan tidak pernah lebih pintar dari cakupannya: open interest hanya dijumlah dari bursa seketika (Deribit berjeda 8 jam resmi, di luar jumlah dan berlabel jedaJam 8), funding rata-rata tertimbang open interest sesudah semua rate dinormalisasi ke 8 jam (Deribit kontinu ber-damper di luar), long/short tidak dicampur sama sekali, tembok ±2% dijumlah dari buku yang ada termasuk Deribit yang bukunya seketika. Bursa mati angkanya null beralasan, bukan nol, dan tidak ikut jumlah mana pun — Binance/Bybit yang menolak wilayah server ini (HTTP 451/403) tidak dikelilingi: bila kunci Coinalyze ada, open interest + funding + long/short-nya dibaca tangan kedua dari agregator itu berlabel sumber Coinalyze (OI ikut jumlah seketika berumur data aslinya, funding di luar gabungan karena intervalnya tidak diterbitkan API, mark price dan tembok tidak tersedia dari sana), dan tanpa kunci barisnya mati beralasan seperti sebelumnya.',
       'Tembok adalah snapshot buku order saat fetchedAt-nya: order bisa ditarik atau dipasang lagi kapan pun dan sebagian bisa sekadar pameran, bukan jaminan harga berhenti di sana. Total dan tembok dihitung dalam pita ±2% dari tengah buku; pitaTerpotong true berarti level yang diambil habis sebelum tepi pita dan total sisi itu batas bawah.',
       'Perubahan open interest utama pctKoin (jumlah koin); pctUsd ikut bergerak hanya karena harga bergerak. Pembandingnya titik riwayat resmi 5 menitan terdekat — selisihMenit adalah jarak persisnya.',
@@ -3816,7 +3815,7 @@ function marketNews() {
       .map(({ relevant: _r, ...rest }) => rest);
     return {
       ok: true,
-      source: 'Federal Reserve + FXStreet + Investing (RSS via server)',
+      source: 'Berita pasar dunia',
       fetchedAt: new Date().toISOString(),
       sources: settled.map((s) => ({ name: s.name, ok: s.ok, error: s.error || null, count: s.items.length })),
       items,
@@ -3848,7 +3847,7 @@ function economicCalendar() {
         previous: e.previous == null ? null : Number(e.previous),
       }));
     if (!events.length) throw new Error('kalender kosong');
-    return { ok: true, source: 'Kalender biquote via server', fetchedAt: new Date().toISOString(), events };
+    return { ok: true, source: 'Kalender ekonomi', fetchedAt: new Date().toISOString(), events };
   });
 }
 
@@ -3857,7 +3856,7 @@ function xauDaily() {
     const text = await httpsGetText('biquote.io', '/api/XAUUSD/ohlc?interval=1d&limit=3', 'biquote');
     const j = JSON.parse(text);
     if (!j || !Array.isArray(j.bars) || !j.bars.length) throw new Error('candle harian kosong');
-    return { ok: true, source: 'OHLC harian biquote via server', fetchedAt: new Date().toISOString(), bars: j.bars };
+    return { ok: true, source: 'OHLC harian', fetchedAt: new Date().toISOString(), bars: j.bars };
   });
 }
 
@@ -3952,7 +3951,7 @@ async function ambilCandleBiquote(tf) {
     .filter((b) => Number.isFinite(b.t) && Number.isFinite(b.c) && Number.isFinite(b.h) && Number.isFinite(b.l))
     .sort((x, y) => x.t - y.t);
   if (bars.length < 5) throw new Error('candle ' + tf + ' kosong');
-  return { ok: true, source: 'OHLC biquote ' + tf + ' via server', fetchedAt: new Date().toISOString(), tf, bars };
+  return { ok: true, source: 'OHLC ' + tf, fetchedAt: new Date().toISOString(), tf, bars };
 }
 
 /* RAK 29b — CACHE CANDLE SADAR BATAS TUTUP (12 Des 2026, PAKET 2).
@@ -4192,8 +4191,8 @@ async function agentEmas(a, modes) {
   if (modes.includes('day') || modes.includes('now')) {
     const d = await aSafe(xauDaily());
     if (d.ok) {
-      sources.push(aSource('Candle harian biquote', d.data.fetchedAt, 10 * 60000, d.data.stale));
-      dataUsed.push('candle harian biquote');
+      sources.push(aSource('Candle harian', d.data.fetchedAt, 10 * 60000, d.data.stale));
+      dataUsed.push('candle harian');
       const bars = d.data.bars.map((b) => ({ t: Date.parse(b.openTime), o: Number(b.open), h: Number(b.high), l: Number(b.low), c: Number(b.close) }))
         .filter((b) => Number.isFinite(b.t) && Number.isFinite(b.o)).sort((x, y) => x.t - y.t);
       const hari = bars[bars.length - 1], kemarin = bars[bars.length - 2];
@@ -4209,7 +4208,7 @@ async function agentEmas(a, modes) {
         ]));
       }
     } else if (modes.includes('day')) {
-      sources.push(aSource('Candle harian biquote', null, 0, false, d.error));
+      sources.push(aSource('Candle harian', null, 0, false, d.error));
       blocks.push(aBlock('Candle harian gagal diambil (' + d.error + '), jadi gerak hari ini tidak kuhitung dari tebakan.'));
     }
   }
@@ -4218,10 +4217,10 @@ async function agentEmas(a, modes) {
   if (needTf) {
     const r = await aSafe(askXauCandles(a.tf));
     if (!r.ok) {
-      sources.push(aSource('Candle ' + a.tf + ' biquote', null, 0, false, r.error));
+      sources.push(aSource('Candle ' + a.tf, null, 0, false, r.error));
       blocks.push(aBlock('Candle ' + a.tf + ' gagal diambil (' + r.error + '). Indikator tidak dikarang.'));
     } else {
-      sources.push(aSource('Candle ' + a.tf + ' biquote', r.data.fetchedAt, 3 * 60000, r.data.stale));
+      sources.push(aSource('Candle ' + a.tf, r.data.fetchedAt, 3 * 60000, r.data.stale));
       dataUsed.push('candle ' + a.tf + ' (' + r.data.bars.length + ' bar)');
       const bars = aClosed(r.data.bars);
       const lastBar = bars[bars.length - 1];
@@ -4260,7 +4259,7 @@ async function agentEmas(a, modes) {
     const rows = tfs.map((tf, i) => {
       const r = hasil[i];
       if (!r.ok) { sources.push(aSource('Candle ' + tf, null, 0, false, r.error)); return [tf, 'gagal', '—', '—', '—', '—', '—']; }
-      sources.push(aSource('Candle ' + tf + ' biquote', r.data.fetchedAt, 3 * 60000, r.data.stale));
+      sources.push(aSource('Candle ' + tf, r.data.fetchedAt, 3 * 60000, r.data.stale));
       const bars = aClosed(r.data.bars), b = bars[bars.length - 1];
       return [tf, aNum(b.c), aPct(b.o ? (b.c - b.o) / b.o * 100 : null), aNum(aEma(bars, 9)), aNum(aEma(bars, 21)), aNum(aRsi(bars), 1), aNum(aAtr(bars))];
     });
@@ -4357,8 +4356,8 @@ function askOutsideMarkets() {
           chgPrev: kemarin && kemarin.c ? (hari.c - kemarin.c) / kemarin.c * 100 : null, barAt: hari.t };
       } catch (err) { return { ...cfg, ok: false, error: String(err && err.message || err).slice(0, 100) }; }
     }));
-    if (!items.some((i) => i.ok)) throw new Error('semua data luar biquote gagal');
-    return { ok: true, source: 'biquote MT5 via server', fetchedAt: new Date().toISOString(), items };
+    if (!items.some((i) => i.ok)) throw new Error('semua data luar gagal');
+    return { ok: true, source: 'data emas langsung', fetchedAt: new Date().toISOString(), items };
   });
 }
 function askTreasuryYield() {
@@ -4379,7 +4378,7 @@ function askFearGreed() {
     const j = JSON.parse(text);
     const d = j && Array.isArray(j.data) && j.data[0];
     if (!d || !Number.isFinite(Number(d.value))) throw new Error('Fear & Greed kosong');
-    return { ok: true, source: 'alternative.me Fear & Greed (harian)', fetchedAt: new Date().toISOString(),
+    return { ok: true, source: 'Fear & Greed (harian)', fetchedAt: new Date().toISOString(),
       value: Number(d.value), label: String(d.value_classification || '').slice(0, 40),
       at: Number(d.timestamp) * 1000, prev: j.data[1] ? Number(j.data[1].value) : null };
   });
@@ -4391,8 +4390,8 @@ async function askOutsideBlocks(sources, dataUsed, facts, ringkas) {
   const blocks = [];
   const [pasar, yieldR] = await Promise.all([aSafe(askOutsideMarkets()), aSafe(askTreasuryYield())]);
   if (pasar.ok) {
-    sources.push(aSource('Data luar biquote (DXY/perak/minyak/bursa)', pasar.data.fetchedAt, 5 * 60000, pasar.data.stale));
-    dataUsed.push('data luar biquote');
+    sources.push(aSource('Data luar (DXY/perak/minyak/bursa)', pasar.data.fetchedAt, 5 * 60000, pasar.data.stale));
+    dataUsed.push('data luar');
     const items = pasar.data.items;
     const dxy = items.find((i) => i.sym === 'DXY' && i.ok);
     if (dxy) { facts.dxy = dxy.price; facts.dxyChg = dxy.chgDay; }
@@ -4408,7 +4407,7 @@ async function askOutsideBlocks(sources, dataUsed, facts, ringkas) {
           : 'berlawanan arah, sesuai pola yang sering terlihat (dolar dan emas kerap berlawanan). Ini konteks, bukan sebab pasti dan bukan ramalan.')));
     }
   } else {
-    sources.push(aSource('Data luar biquote', null, 0, false, pasar.error));
+    sources.push(aSource('Data luar', null, 0, false, pasar.error));
     blocks.push(aBlock('Data luar (dolar/perak/minyak/bursa) gagal diambil: ' + pasar.error + '. Tidak kuganti tebakan.'));
   }
   if (yieldR.ok) {
@@ -4467,8 +4466,8 @@ async function aLoadTfs(tfs, sources, dataUsed, price) {
   const out = {};
   tfs.forEach((tf, i) => {
     const r = hasil[i];
-    if (!r.ok) { sources.push(aSource('Candle ' + tf + ' biquote', null, 0, false, r.error)); out[tf] = null; return; }
-    sources.push(aSource('Candle ' + tf + ' biquote', r.data.fetchedAt, 3 * 60000, r.data.stale));
+    if (!r.ok) { sources.push(aSource('Candle ' + tf, null, 0, false, r.error)); out[tf] = null; return; }
+    sources.push(aSource('Candle ' + tf, r.data.fetchedAt, 3 * 60000, r.data.stale));
     if (!dataUsed.some((d) => d.includes('candle ' + tf))) dataUsed.push('candle ' + tf + ' (' + r.data.bars.length + ' bar)');
     const bars = aClosed(r.data.bars);
     out[tf] = { bars, m: aMetrics(bars, price) };
@@ -4664,7 +4663,7 @@ function askOutsideDaily() {
       } catch (err) { return { ...cfg, ok: false, error: String(err && err.message || err).slice(0, 100) }; }
     }));
     if (!items.some((i) => i.ok)) throw new Error('semua candle harian luar gagal');
-    return { ok: true, source: 'candle harian biquote via server', fetchedAt: new Date().toISOString(), items };
+    return { ok: true, source: 'candle harian', fetchedAt: new Date().toISOString(), items };
   });
 }
 function aPearson(xs, ys) {
@@ -4681,8 +4680,8 @@ async function askCorrelationBlocks(sources, dataUsed, facts, price) {
     sources.push(aSource('Candle harian korelasi', null, 0, false, (xau.ok ? luar : xau).error));
     return [aBlock('Candle harian untuk korelasi gagal diambil (' + (xau.ok ? luar : xau).error + '). Angka korelasi tidak kukarang.')];
   }
-  sources.push(aSource('Candle D1 biquote', xau.data.fetchedAt, 3 * 60000, xau.data.stale));
-  sources.push(aSource('Candle harian luar biquote', luar.data.fetchedAt, 60 * 60000, luar.data.stale));
+  sources.push(aSource('Candle D1', xau.data.fetchedAt, 3 * 60000, xau.data.stale));
+  sources.push(aSource('Candle harian luar', luar.data.fetchedAt, 60 * 60000, luar.data.stale));
   dataUsed.push('candle harian emas + dolar/perak/minyak/bursa');
   const hariKey = (t) => new Date(t).toISOString().slice(0, 10);
   const petaEmas = new Map(aClosed(xau.data.bars).map((b) => [hariKey(b.t), b.c]));
@@ -4775,11 +4774,11 @@ async function agentBerita(a, modes) {
   if (modes.includes('kalender') || modes.includes('jadwal-besar')) {
     const r = await aSafe(economicCalendar());
     if (!r.ok) {
-      sources.push(aSource('Kalender biquote', null, 0, false, r.error));
+      sources.push(aSource('Kalender ekonomi', null, 0, false, r.error));
       blocks.push(aBlock('Kalender ekonomi gagal diambil (' + r.error + '). Jadwal tidak kukarang.'));
     } else {
-      sources.push(aSource('Kalender ekonomi biquote', r.data.fetchedAt, 15 * 60000, r.data.stale));
-      dataUsed.push('kalender biquote (' + r.data.events.length + ' peristiwa)');
+      sources.push(aSource('Kalender ekonomi', r.data.fetchedAt, 15 * 60000, r.data.stale));
+      dataUsed.push('kalender ekonomi (' + r.data.events.length + ' peristiwa)');
       const now = Date.now();
       const depan = r.data.events.filter((e) => Date.parse(e.time) > now - 30 * 60000);
       const besar = depan.find((e) => /high/i.test(e.importance) && Date.parse(e.time) > now);
@@ -4829,7 +4828,7 @@ async function agentBerita(a, modes) {
       sources.push(aSource('Berita dunia RSS', null, 0, false, r.error));
       blocks.push(aBlock('Berita dunia gagal diambil (' + r.error + ').'));
     } else {
-      sources.push(aSource('RSS Fed + FXStreet + Investing', r.data.fetchedAt, 20 * 60000, r.data.stale));
+      sources.push(aSource('Berita pasar dunia', r.data.fetchedAt, 20 * 60000, r.data.stale));
       dataUsed.push('berita RSS 3 sumber');
       let items = r.data.items;
       if (a.newsTopic) {
@@ -4903,11 +4902,11 @@ async function agentKripto(a, modes) {
   if (modes.includes('sentimen') || modes.includes('semua') || modes.includes('banding')) {
     const f = await aSafe(askFearGreed());
     if (f.ok) {
-      sources.push(aSource('Fear & Greed alternative.me', f.data.fetchedAt, 2 * 86400000, f.data.stale));
+      sources.push(aSource('Fear & Greed', f.data.fetchedAt, 2 * 86400000, f.data.stale));
       dataUsed.push('Fear & Greed kripto');
       facts.fng = f.data.value;
       blocks.push(aRows([['Sentimen kripto', f.data.value + '/100 · ' + f.data.label +
-        (f.data.prev != null ? ' · kemarin ' + f.data.prev : '') + ' · indeks harian alternative.me', f.data.value >= 55 ? 'pos' : f.data.value <= 45 ? 'neg' : '']]));
+        (f.data.prev != null ? ' · kemarin ' + f.data.prev : '') + ' · indeks harian', f.data.value >= 55 ? 'pos' : f.data.value <= 45 ? 'neg' : '']]));
       blocks.push(aNote('Sentimen adalah cermin keramaian, bukan ramalan. Angka sangat rendah/tinggi sering datang sesudah gerak besar, bukan sebelumnya.'));
     } else sources.push(aSource('Fear & Greed', null, 0, false, f.error));
   }
@@ -5071,7 +5070,7 @@ async function agentRisiko(a, modes) {
     if (pos.sym === 'XAU') {
       const t = state.tick;
       if (t && Number.isFinite(Number(t.mid))) { harga = Number(t.mid); diambil = t.receivedAt; basi = Date.now() - Date.parse(t.receivedAt) > 5000; }
-      sumber = 'Harga emas terminal (biquote MT5)';
+      sumber = 'Harga emas terminal';
     } else if (pos.sym === 'EVAA') {
       const r = await aSafe(evaaTicker());
       sumber = 'Mark EVAA Gate.io Perp';
@@ -5188,11 +5187,11 @@ async function agentRisiko(a, modes) {
   if (modes.includes('risiko-atr')) {
     const r = await aSafe(askXauCandles(a.tf));
     if (!r.ok) {
-      sources.push(aSource('Candle ' + a.tf + ' biquote', null, 0, false, r.error));
+      sources.push(aSource('Candle ' + a.tf, null, 0, false, r.error));
       blocks.push(aBlock('Candle ' + a.tf + ' gagal, jadi ATR dan hitungan risikonya tidak kukarang.'));
     } else {
-      sources.push(aSource('Candle ' + a.tf + ' biquote', r.data.fetchedAt, 3 * 60000, r.data.stale));
-      dataUsed.push('ATR ' + a.tf + ' biquote');
+      sources.push(aSource('Candle ' + a.tf, r.data.fetchedAt, 3 * 60000, r.data.stale));
+      dataUsed.push('ATR ' + a.tf);
       const bars = aClosed(r.data.bars), atr = aAtr(bars);
       const q = a.q;
       const saldo = aFindNum(q, /(?:saldo|modal|balance|dana|uangku|punya)\D{0,12}?(\d[\d.,]*)/);
@@ -5236,14 +5235,14 @@ async function agentPenjaga(sources, mandiri) {
     const tick = snapshot();
     daftar.push(aSource('Tick XAU ' + (tick.source || 'server'), tick.receivedAt, 5000, tick.stale, tick.mid == null ? 'tick belum masuk' : null));
     const uji = [
-      ['Candle XAU M15 biquote', askXauCandles('M15'), 3 * 60000],
-      ['Data luar biquote (DXY dll)', askOutsideMarkets(), 5 * 60000],
+      ['Candle XAU M15', askXauCandles('M15'), 3 * 60000],
+      ['Data luar (DXY dll)', askOutsideMarkets(), 5 * 60000],
       ['Yield U.S. Treasury resmi', askTreasuryYield(), 4 * 86400000],
-      ['Kalender ekonomi biquote', economicCalendar(), 15 * 60000],
-      ['RSS Fed + FXStreet + Investing', marketNews(), 20 * 60000],
+      ['Kalender ekonomi', economicCalendar(), 15 * 60000],
+      ['Berita pasar dunia', marketNews(), 20 * 60000],
       ['Ticker OKX Perp', futTickers(), 60000],
       ['Mark EVAA Gate', evaaTicker(), 60000],
-      ['Fear & Greed alternative.me', askFearGreed(), 2 * 86400000],
+      ['Fear & Greed', askFearGreed(), 2 * 86400000],
     ];
     const hasil = await Promise.all(uji.map((u) => aSafe(u[1])));
     uji.forEach((u, i) => {
@@ -5577,7 +5576,7 @@ const JELAS_HALAMAN = {
   kalender: ['Kalender Ekonomi', 'Jadwal pengumuman ekonomi dunia dalam jam WIB. Yang berdampak tinggi ditandai, dan banner WASPADA muncul menjelang pengumuman besar.', 'Buat pemula, gunanya sederhana: tahu kapan pasar akan liar, supaya tidak kaget dan tidak membuka posisi persis sebelum pengumuman besar.'],
   rilis: ['Rilis Live', 'Angka pengumuman begitu terbit: aktual (hasil sungguhan) dibanding perkiraan pasar dan angka sebelumnya.', 'Yang menggerakkan harga biasanya selisih aktual dari perkiraan, bukan angkanya sendiri. Kalau aktualnya belum diisi sumber, halaman ini mengaku apa adanya.'],
   likuidasi: ['Likuidasi Kripto', 'Peta orang yang posisinya ditutup paksa oleh bursa karena modalnya habis. Kotak besar berarti uang yang hangus besar; merah posisi long yang kena, hijau posisi short yang kena.', 'Datanya dikumpulkan server kita sendiri dari siaran publik bursa sejak server menyala, jadi ini cakupan pengumpul kita, bukan total seluruh pasar.', 'Pelajaran buat pemula: angka raksasa di sini adalah alasan leverage besar itu berbahaya.'],
-  tekanan: ['Tekanan Pasar', 'Halaman ini menunjukkan pasar kripto sedang sesak di sebelah mana, dari data publik bursa yang nyata: funding (biaya berkala — siapa membayar siapa, long atau short), open interest (total posisi yang masih terbuka dan naik-turunnya), perbandingan akun long dan short, dan tembok order besar yang sedang mengantre.', 'Cara membacanya pelan-pelan: kalau kerumunan sangat sesak long, penurunan harga bisa memicu likuidasi berantai — itu bahan bakar bila harga turun, bukan ramalan bahwa harga akan turun. Batang pedagang besar sengaja terpisah dari kerumunan, karena dua kelompok itu sering berlawanan dan justru bedanya yang menarik.', 'Tembok order adalah potret antrean saat ini: order bisa ditarik atau hanya pameran, jadi jangan memperlakukannya sebagai lantai atau atap yang pasti. Angka utamanya dari satu bursa acuan, lalu ada perbandingan antar-bursa (OKX, Bitget, Hyperliquid, Deribit, plus Binance dan Bybit — dua bursa terbesar itu menolak jalur langsung server kita, jadi angkanya dibaca lewat agregator Coinalyze dan kartunya berlabel via Coinalyze: open interest-nya ikut jumlah, funding-nya tampil per kartu saja karena jam bayarnya tidak diterbitkan, dan tembok ordernya memang tidak ada dari sana) dengan gabungan yang cakupannya selalu tertulis — bursa yang menolak, berjeda, atau tangan kedua ditandai apa adanya, bukan ditambal nol. Tetap bukan seluruh pasar dunia, dan tidak ada label beli atau jual di sini — keputusan tetap di tanganmu.'],
+  tekanan: ['Tekanan Pasar', 'Halaman ini menunjukkan pasar kripto sedang sesak di sebelah mana, dari data publik bursa yang nyata: funding (biaya berkala — siapa membayar siapa, long atau short), open interest (total posisi yang masih terbuka dan naik-turunnya), perbandingan akun long dan short, dan tembok order besar yang sedang mengantre.', 'Cara membacanya pelan-pelan: kalau kerumunan sangat sesak long, penurunan harga bisa memicu likuidasi berantai — itu bahan bakar bila harga turun, bukan ramalan bahwa harga akan turun. Batang pedagang besar sengaja terpisah dari kerumunan, karena dua kelompok itu sering berlawanan dan justru bedanya yang menarik.', 'Tembok order adalah potret antrean saat ini: order bisa ditarik atau hanya pameran, jadi jangan memperlakukannya sebagai lantai atau atap yang pasti. Angka utamanya dari satu bursa acuan, lalu ada perbandingan antar-bursa (OKX, Bitget, Hyperliquid, Deribit, plus Binance dan Bybit — dua bursa terbesar itu menolak jalur langsung server kita, jadi angkanya dibaca lewat sumber cadangan dan kartunya berlabel via sumber cadangan: open interest-nya ikut jumlah, funding-nya tampil per kartu saja karena jam bayarnya tidak diterbitkan, dan tembok ordernya memang tidak ada dari sana) dengan gabungan yang cakupannya selalu tertulis — bursa yang menolak, berjeda, atau tangan kedua ditandai apa adanya, bukan ditambal nol. Tetap bukan seluruh pasar dunia, dan tidak ada label beli atau jual di sini — keputusan tetap di tanganmu.'],
   halving: ['Halving Bitcoin', 'Hitung mundur peristiwa empat tahunan Bitcoin: imbalan penambang dipotong separuh. Bloknya nyata dari jaringan, tanggalnya perkiraan dari laju blok.', 'Halving bukan jaminan harga naik — ini pelacak jadwal, bukan ramalan.'],
   utang: ['Utang AS', 'Total utang pemerintah Amerika dari catatan resmi Treasury. Angka berjalan adalah perkiraan berlabel: catatan resmi terakhir ditambah laju rata-ratanya.', 'Buat trader emas ini konteks jangka panjang soal dolar, bukan pemicu keputusan harian.'],
   jurnal: ['Jurnal & Zona', 'Buku catatanmu sendiri di HP ini: rencana, hasil menang/kalah, dan zona harga yang kau tandai.', 'Kebiasaan yang menyelamatkan pemula: tulis rencananya sebelum masuk, lalu catat hasilnya jujur — termasuk yang kalah. Isinya tidak pernah dikirim ke server.'],
@@ -5615,7 +5614,7 @@ function handleAskPost(req, res) {
     if (!q) { sendJson(res, 400, { ok: false, error: 'pertanyaan kosong' }); return; }
     if (q.length > 300) { sendJson(res, 400, { ok: false, error: 'pertanyaan maks 300 aksara — ringkas dulu ya' }); return; }
     if (/https?:\/\/|www\.\S+\.\S+|<\s*\/?\s*[a-z!]|javascript:|data:text|file:\/\//i.test(q)) {
-      sendJson(res, 400, { ok: false, error: 'alamat bebas dan kode tidak diterima. Agen hanya mengambil dari sumber tetap terminal: biquote, Treasury AS, Fed, FXStreet, Investing, OKX, Gate, alternative.me.' });
+      sendJson(res, 400, { ok: false, error: 'alamat bebas dan kode tidak diterima. Agen hanya mengambil dari sumber tetap terminal.' });
       return;
     }
     const pilihan = ['semua', 'emas', 'berita', 'kripto', 'risiko', 'penjaga'].includes(body.agent) ? body.agent : 'semua';
@@ -6151,7 +6150,7 @@ function jam(t){return t?new Date(t).toLocaleString('id-ID',{day:'numeric',month
 function api(jalur,badan){return fetch(jalur,badan?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(badan)}:{})
  .then(function(r){return r.json()})}
 function gambar(j){
- el('awas').innerHTML=(j.awet?'':'<div class="awas"><b>Penyimpanan belum awet.</b> Volume Railway belum terpasang, jadi akun dan undangan bisa <b>hilang saat website di-deploy ulang</b>. Pasang volume dulu sebelum mengundang teman sungguhan.</div>')
+ el('awas').innerHTML=(j.awet?'':'<div class="awas"><b>Penyimpanan belum awet.</b> Penyimpanan awet belum terpasang, jadi akun dan undangan bisa <b>hilang saat website di-deploy ulang</b>. Pasang penyimpanan awet dulu sebelum mengundang teman sungguhan.</div>')
   +(j.galat?'<div class="galat">'+esc(j.galat)+'</div>':'');
  el('daftarAkun').innerHTML=j.akun.length?j.akun.map(function(a){
   return '<div class="baris"><div><b>'+esc(a.nama)+'</b> <span class="lencana '+(a.aktif?'hidup':'mati')+'">'+(a.aktif?'AKTIF':'DIMATIKAN')+'</span>'
@@ -7003,10 +7002,10 @@ min-height:50px;padding:11px 2px;font-size:14px;font-weight:650;line-height:1.45
 
       <details class="faq-butir"><summary>Harganya dari mana? Nyata atau karangan?</summary><div class="faq-jawab">
         <ul>
-          <li><b>Emas XAU:</b> umpan tick MT5 biquote lewat server terminal, lengkap Bid, Ask, spread, dan umur datanya.</li>
+          <li><b>Emas XAU:</b> umpan harga langsung lewat server terminal, lengkap Bid, Ask, spread, dan umur datanya.</li>
           <li><b>BTC, ETH, SOL, DOGE, HYPE:</b> data perpetual OKX; untuk PnL dipakai mark price resminya bila tersedia.</li>
           <li><b>EVAA:</b> data perpetual Gate.io.</li>
-          <li><b>Halaman Tekanan Pasar:</b> harga utama tetap OKX/Gate di atas; perbandingan funding, open interest, long/short, dan tembok ordernya juga membaca API publik resmi Bitget, Hyperliquid, dan Deribit (BTC/ETH/SOL), Binance/Bybit dibaca langsung hanya bila server terminal boleh menjangkaunya; karena jalur langsungnya ditolak wilayah server, open interest, funding, dan long/short-nya diambil tangan kedua dari API resmi Coinalyze (coinalyze.net) dan kartunya berlabel <b>via Coinalyze</b> — tanpa mark price dan tembok order, karena API itu memang tidak menerbitkannya, dan funding-nya tidak ikut rata-rata gabungan karena interval bayarnya tidak diterbitkan. Blokir bursa tidak dikelilingi dan yang kosong tidak ditambal angka karangan.</li>
+          <li><b>Halaman Tekanan Pasar:</b> harga utama tetap OKX/Gate di atas; perbandingan funding, open interest, long/short, dan tembok ordernya juga membaca API publik resmi Bitget, Hyperliquid, dan Deribit (BTC/ETH/SOL), Binance/Bybit dibaca langsung hanya bila server terminal boleh menjangkaunya; karena jalur langsungnya ditolak wilayah server, open interest, funding, dan long/short-nya diambil tangan kedua dari sumber cadangan dan kartunya berlabel <b>via sumber cadangan</b> — tanpa mark price dan tembok order, karena sumber itu memang tidak menerbitkannya, dan funding-nya tidak ikut rata-rata gabungan karena interval bayarnya tidak diterbitkan. Blokir bursa tidak dikelilingi dan yang kosong tidak ditambal angka karangan.</li>
           <li><b>Berita, kalender, likuidasi, dan pelacak:</b> sumbernya tertulis di panelnya masing-masing, termasuk cakupan dan waktu datanya.</li>
         </ul>
         <p>Harga tidak dikarang di antara tick. Bila sumber tersendat, angka terakhir dipertahankan dengan tanda <b>BASI</b> dan umurnya, bukan dipoles seolah-olah segar. Skor dampak berita dan angka berjalan tertentu adalah olahan atau perkiraan terminal — dasarnya ditulis di tempatnya, bukan disamarkan sebagai angka resmi.</p>
@@ -7285,7 +7284,7 @@ async function likBenihOkx() {
    WebSocket bawaan; bila hosting lebih tua, modul mengaku mati
    dan benih REST OKX tetap jalan. */
 function likSambung(nama, url, langganan, padaPesan, ping) {
-  if (typeof WebSocket === 'undefined') { likStatus(nama, 'tanpa-websocket', 'Node hosting tanpa WebSocket bawaan'); return; }
+  if (typeof WebSocket === 'undefined') { likStatus(nama, 'terganggu', 'sambungan langsung tidak tersedia'); return; }
   let coba = 0;
   const sambung = () => {
     let ws;
@@ -7305,7 +7304,7 @@ function likSambung(nama, url, langganan, padaPesan, ping) {
     ws.onmessage = (e) => {
       try { padaPesan(JSON.parse(String(e.data))); } catch (_) { /* pong/teks bukan JSON */ }
     };
-    ws.onerror = () => { likStatus(nama, 'terganggu', 'WebSocket error'); };
+    ws.onerror = () => { likStatus(nama, 'terganggu', 'sambungan langsung terganggu'); };
     ws.onclose = (e) => { likStatus(nama, 'menyambung-ulang', 'tutup ' + (e && e.code)); jadwal(); };
   };
   sambung();
@@ -7677,14 +7676,14 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
   if (url.pathname === '/api/calendar') {
     economicCalendar()
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => upstreamError(res, 'Kalender biquote via server', err));
+      .catch((err) => upstreamError(res, 'Kalender ekonomi', err));
     return;
   }
 
   if (url.pathname === '/api/xau/daily') {
     xauDaily()
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => upstreamError(res, 'OHLC harian biquote via server', err));
+      .catch((err) => upstreamError(res, 'OHLC harian', err));
     return;
   }
 
@@ -7694,7 +7693,7 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
     if (!tf) { sendJson(res, 400, { ok: false, error: 'tf tidak dikenal' }); return; }
     askXauCandles(tf)
       .then((payload) => sendJson(res, 200, payload))
-      .catch((err) => upstreamError(res, 'OHLC biquote via server', err));
+      .catch((err) => upstreamError(res, 'OHLC', err));
     return;
   }
 
@@ -7708,7 +7707,7 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
     const ipSse = clientIp(req);
     if (sseClients.size >= 300 || (ssePerIp.get(ipSse) || 0) >= 10) {
       res.setHeader('Retry-After', '30');
-      sendJson(res, 429, { ok: false, error: 'terlalu banyak sambungan streaming' });
+      sendJson(res, 429, { ok: false, error: 'terlalu banyak sambungan langsung' });
       return;
     }
     ssePerIp.set(ipSse, (ssePerIp.get(ipSse) || 0) + 1);

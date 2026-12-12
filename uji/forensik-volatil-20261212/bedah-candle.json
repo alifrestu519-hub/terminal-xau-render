@@ -1,0 +1,3396 @@
+{
+ "m1": {
+  "candleTertutup": 300,
+  "dariWib": "11 Dec 19:41",
+  "sampaiWib": "12 Dec 00:41",
+  "candleTerbukaTerakhir": {
+   "jamWib": "12 Dec 00:41",
+   "utc": "11 Dec 17:41:00Z",
+   "o": 3709.956,
+   "h": 3710.644,
+   "l": 3709.817,
+   "c": 3710.405,
+   "range": 0.827,
+   "badan": 0.449,
+   "sumbuAtas": 0.239,
+   "sumbuBawah": 0.139,
+   "arah": "naik",
+   "tickVolume": 26
+  },
+  "volatilitasKini": {
+   "atrKini": 1.3683,
+   "atrKhas": 2.8136,
+   "rasio": 0.486,
+   "sampelKhas": 100
+  },
+  "atr14Seri": {
+   "min": 1.293,
+   "maks": 5.381,
+   "maksWib": "11 Dec 22:06",
+   "rasioMaks": 1.869,
+   "rasioMaksWib": "11 Dec 22:06",
+   "rasioMedian": 0.913
+  },
+  "ambangTersentuh": {
+   "1.25": {
+    "candle": 54,
+    "dari": 251,
+    "persen": 21.5,
+    "pertamaWib": "11 Dec 21:33",
+    "terakhirWib": "11 Dec 22:34"
+   },
+   "1.5": {
+    "candle": 17,
+    "dari": 251,
+    "persen": 6.8,
+    "pertamaWib": "11 Dec 22:00",
+    "terakhirWib": "11 Dec 22:16"
+   },
+   "1.75": {
+    "candle": 6,
+    "dari": 251,
+    "persen": 2.4,
+    "pertamaWib": "11 Dec 22:05",
+    "terakhirWib": "11 Dec 22:10"
+   },
+   "2.0": {
+    "candle": 0,
+    "dari": 251,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   },
+   "2.5": {
+    "candle": 0,
+    "dari": 251,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   },
+   "3.0": {
+    "candle": 0,
+    "dari": 251,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   }
+  },
+  "range": {
+   "median": 2.639,
+   "rata": 2.955,
+   "p90": 4.754,
+   "p99": 7.164,
+   "maks": 13.225
+  },
+  "candleTerbesar": [
+   {
+    "jamWib": "11 Dec 22:03",
+    "utc": "11 Dec 15:03:00Z",
+    "o": 3686.082,
+    "h": 3698.731,
+    "l": 3685.506,
+    "c": 3696.554,
+    "range": 13.225,
+    "badan": 10.472,
+    "sumbuAtas": 2.177,
+    "sumbuBawah": 0.576,
+    "arah": "naik",
+    "tickVolume": 430,
+    "tr": 13.225
+   },
+   {
+    "jamWib": "11 Dec 20:00",
+    "utc": "11 Dec 13:00:00Z",
+    "o": 3715.061,
+    "h": 3715.958,
+    "l": 3707.279,
+    "c": 3711.013,
+    "range": 8.679,
+    "badan": 4.048,
+    "sumbuAtas": 0.897,
+    "sumbuBawah": 3.734,
+    "arah": "turun",
+    "tickVolume": 470,
+    "tr": 8.679
+   },
+   {
+    "jamWib": "11 Dec 22:21",
+    "utc": "11 Dec 15:21:00Z",
+    "o": 3686.916,
+    "h": 3694.07,
+    "l": 3686.795,
+    "c": 3692.942,
+    "range": 7.275,
+    "badan": 6.026,
+    "sumbuAtas": 1.128,
+    "sumbuBawah": 0.121,
+    "arah": "naik",
+    "tickVolume": 320,
+    "tr": 7.275
+   },
+   {
+    "jamWib": "12 Dec 00:05",
+    "utc": "11 Dec 17:05:00Z",
+    "o": 3721.471,
+    "h": 3722.2,
+    "l": 3715.037,
+    "c": 3715.249,
+    "range": 7.163,
+    "badan": 6.222,
+    "sumbuAtas": 0.729,
+    "sumbuBawah": 0.212,
+    "arah": "turun",
+    "tickVolume": 261,
+    "tr": 7.163
+   },
+   {
+    "jamWib": "11 Dec 20:20",
+    "utc": "11 Dec 13:20:00Z",
+    "o": 3724.427,
+    "h": 3727.004,
+    "l": 3720.324,
+    "c": 3725.344,
+    "range": 6.68,
+    "badan": 0.917,
+    "sumbuAtas": 1.66,
+    "sumbuBawah": 4.103,
+    "arah": "naik",
+    "tickVolume": 246,
+    "tr": 6.68
+   },
+   {
+    "jamWib": "11 Dec 21:41",
+    "utc": "11 Dec 14:41:00Z",
+    "o": 3720.702,
+    "h": 3720.769,
+    "l": 3714.102,
+    "c": 3715.718,
+    "range": 6.667,
+    "badan": 4.984,
+    "sumbuAtas": 0.067,
+    "sumbuBawah": 1.616,
+    "arah": "turun",
+    "tickVolume": 282,
+    "tr": 6.702
+   },
+   {
+    "jamWib": "11 Dec 21:56",
+    "utc": "11 Dec 14:56:00Z",
+    "o": 3697.049,
+    "h": 3698.809,
+    "l": 3692.347,
+    "c": 3693.107,
+    "range": 6.462,
+    "badan": 3.942,
+    "sumbuAtas": 1.76,
+    "sumbuBawah": 0.76,
+    "arah": "turun",
+    "tickVolume": 343,
+    "tr": 6.462
+   },
+   {
+    "jamWib": "11 Dec 21:53",
+    "utc": "11 Dec 14:53:00Z",
+    "o": 3701.404,
+    "h": 3703.434,
+    "l": 3697.105,
+    "c": 3697.462,
+    "range": 6.329,
+    "badan": 3.942,
+    "sumbuAtas": 2.03,
+    "sumbuBawah": 0.357,
+    "arah": "turun",
+    "tickVolume": 316,
+    "tr": 6.329
+   }
+  ],
+  "sumbuTerpanjang": [
+   {
+    "jamWib": "11 Dec 20:20",
+    "utc": "11 Dec 13:20:00Z",
+    "o": 3724.427,
+    "h": 3727.004,
+    "l": 3720.324,
+    "c": 3725.344,
+    "range": 6.68,
+    "badan": 0.917,
+    "sumbuAtas": 1.66,
+    "sumbuBawah": 4.103,
+    "arah": "naik",
+    "tickVolume": 246
+   },
+   {
+    "jamWib": "11 Dec 20:00",
+    "utc": "11 Dec 13:00:00Z",
+    "o": 3715.061,
+    "h": 3715.958,
+    "l": 3707.279,
+    "c": 3711.013,
+    "range": 8.679,
+    "badan": 4.048,
+    "sumbuAtas": 0.897,
+    "sumbuBawah": 3.734,
+    "arah": "turun",
+    "tickVolume": 470
+   },
+   {
+    "jamWib": "11 Dec 22:00",
+    "utc": "11 Dec 15:00:00Z",
+    "o": 3688.728,
+    "h": 3689.59,
+    "l": 3683.812,
+    "c": 3687.19,
+    "range": 5.778,
+    "badan": 1.538,
+    "sumbuAtas": 0.862,
+    "sumbuBawah": 3.378,
+    "arah": "turun",
+    "tickVolume": 392
+   },
+   {
+    "jamWib": "11 Dec 22:22",
+    "utc": "11 Dec 15:22:00Z",
+    "o": 3692.987,
+    "h": 3696.758,
+    "l": 3692.624,
+    "c": 3693.703,
+    "range": 4.134,
+    "badan": 0.716,
+    "sumbuAtas": 3.055,
+    "sumbuBawah": 0.363,
+    "arah": "naik",
+    "tickVolume": 275
+   },
+   {
+    "jamWib": "11 Dec 22:07",
+    "utc": "11 Dec 15:07:00Z",
+    "o": 3690.738,
+    "h": 3694.61,
+    "l": 3690.344,
+    "c": 3691.824,
+    "range": 4.266,
+    "badan": 1.086,
+    "sumbuAtas": 2.786,
+    "sumbuBawah": 0.394,
+    "arah": "naik",
+    "tickVolume": 310
+   }
+  ],
+  "gapKontigu": {
+   "n": 299,
+   "absMedian": 0.115,
+   "absMaks": 0.648,
+   "terbesar": [
+    {
+     "i": 144,
+     "jamWib": "11 Dec 22:05",
+     "utc": "11 Dec 15:05:00Z",
+     "gapHarga": 0.648,
+     "jedaDetik": 0,
+     "tutupSebelum": 3694.663,
+     "buka": 3695.311
+    },
+    {
+     "i": 84,
+     "jamWib": "11 Dec 21:05",
+     "utc": "11 Dec 14:05:00Z",
+     "gapHarga": 0.542,
+     "jedaDetik": 0,
+     "tutupSebelum": 3718.201,
+     "buka": 3718.743
+    },
+    {
+     "i": 196,
+     "jamWib": "11 Dec 22:57",
+     "utc": "11 Dec 15:57:00Z",
+     "gapHarga": -0.502,
+     "jedaDetik": 0,
+     "tutupSebelum": 3697.899,
+     "buka": 3697.397
+    },
+    {
+     "i": 247,
+     "jamWib": "11 Dec 23:48",
+     "utc": "11 Dec 16:48:00Z",
+     "gapHarga": 0.501,
+     "jedaDetik": 0,
+     "tutupSebelum": 3710.684,
+     "buka": 3711.185
+    },
+    {
+     "i": 4,
+     "jamWib": "11 Dec 19:45",
+     "utc": "11 Dec 12:45:00Z",
+     "gapHarga": 0.482,
+     "jedaDetik": 0,
+     "tutupSebelum": 3720.433,
+     "buka": 3720.915
+    },
+    {
+     "i": 1,
+     "jamWib": "11 Dec 19:42",
+     "utc": "11 Dec 12:42:00Z",
+     "gapHarga": 0.476,
+     "jedaDetik": 0,
+     "tutupSebelum": 3723.97,
+     "buka": 3724.446
+    }
+   ]
+  },
+  "lubangWaktu": [],
+  "kecepatanTutupKeTutup": {
+   "medianDolarPerMenit": 1.225,
+   "p99": 5.643,
+   "maks": 10.514
+  },
+  "jendelaTertajam": {
+   "5mnt": {
+    "mulaiWib": "11 Dec 21:49",
+    "akhirWib": "11 Dec 21:55",
+    "rentang": 17.74,
+    "gerakBersih": -15.15,
+    "dolarPerMenitRentang": 3.548,
+    "dolarPerMenitBersih": 3.031
+   },
+   "15mnt": {
+    "mulaiWib": "11 Dec 21:45",
+    "akhirWib": "11 Dec 22:01",
+    "rentang": 31.21,
+    "gerakBersih": -27.76,
+    "dolarPerMenitRentang": 2.08,
+    "dolarPerMenitBersih": 1.851
+   },
+   "30mnt": {
+    "mulaiWib": "11 Dec 21:30",
+    "akhirWib": "11 Dec 22:01",
+    "rentang": 46.34,
+    "gerakBersih": -40.44,
+    "dolarPerMenitRentang": 1.545,
+    "dolarPerMenitBersih": 1.348
+   },
+   "60mnt": {
+    "mulaiWib": "11 Dec 21:23",
+    "akhirWib": "11 Dec 22:24",
+    "rentang": 49.47,
+    "gerakBersih": -35.35,
+    "dolarPerMenitRentang": 0.825,
+    "dolarPerMenitBersih": 0.589
+   }
+  },
+  "jamTerakhir": {
+   "satuJam": {
+    "n": 60,
+    "rangeMedian": 1.834,
+    "rangeRata": 2.167,
+    "rangeMaks": 7.163,
+    "rentang": 15.38,
+    "gerakBersih": -3.31
+   },
+   "tigaJam": {
+    "n": 180,
+    "rangeMedian": 2.77,
+    "rangeRata": 3.069,
+    "rangeMaks": 13.225,
+    "rentang": 38.87,
+    "gerakBersih": -10.49
+   },
+   "limaJam": {
+    "n": 300,
+    "rangeMedian": 2.639,
+    "rangeRata": 2.955,
+    "rangeMaks": 13.225,
+    "rentang": 50.33,
+    "gerakBersih": -16.04
+   }
+  },
+  "perJamWib": {
+   "11 Dec 19:00": {
+    "n": 19,
+    "buka": 3726.249,
+    "tutup": 3715.142,
+    "gerak": -11.11,
+    "tinggi": 3726.249,
+    "rendah": 3714.607,
+    "rentang": 11.64,
+    "rangeMedian": 1.918,
+    "rangeMaks": 4.103,
+    "tickVol": 2440
+   },
+   "11 Dec 20:00": {
+    "n": 60,
+    "buka": 3715.061,
+    "tutup": 3720.093,
+    "gerak": 5.03,
+    "tinggi": 3733.981,
+    "rendah": 3707.279,
+    "rentang": 26.7,
+    "rangeMedian": 2.448,
+    "rangeMaks": 8.679,
+    "tickVol": 11663
+   },
+   "11 Dec 21:00": {
+    "n": 60,
+    "buka": 3720.191,
+    "tutup": 3688.774,
+    "gerak": -31.42,
+    "tinggi": 3733.119,
+    "rendah": 3688.203,
+    "rentang": 44.92,
+    "rangeMedian": 3.108,
+    "rangeMaks": 6.667,
+    "tickVol": 15148
+   },
+   "11 Dec 22:00": {
+    "n": 60,
+    "buka": 3688.728,
+    "tutup": 3693.755,
+    "gerak": 5.03,
+    "tinggi": 3707.286,
+    "rendah": 3683.647,
+    "rentang": 23.64,
+    "rangeMedian": 3.489,
+    "rangeMaks": 13.225,
+    "tickVol": 17014
+   },
+   "11 Dec 23:00": {
+    "n": 60,
+    "buka": 3693.954,
+    "tutup": 3721.064,
+    "gerak": 27.11,
+    "tinggi": 3722.514,
+    "rendah": 3691.28,
+    "rentang": 31.23,
+    "rangeMedian": 2.578,
+    "rangeMaks": 5.65,
+    "tickVol": 12124
+   },
+   "12 Dec 00:00": {
+    "n": 41,
+    "buka": 3720.852,
+    "tutup": 3710.211,
+    "gerak": -10.64,
+    "tinggi": 3722.52,
+    "rendah": 3709.661,
+    "rentang": 12.86,
+    "rangeMedian": 1.798,
+    "rangeMaks": 7.163,
+    "tickVol": 5927
+   }
+  },
+  "tickVolume": {
+   "median": 202.0,
+   "maks": 470,
+   "maksWib": "11 Dec 20:00"
+  },
+  "rasioSeriTerakhir": [
+   {
+    "jamWib": "12 Dec 00:29",
+    "rasio": 0.499,
+    "atr": 1.4932,
+    "khas": 2.9932
+   },
+   {
+    "jamWib": "12 Dec 00:30",
+    "rasio": 0.496,
+    "atr": 1.4806,
+    "khas": 2.9862
+   },
+   {
+    "jamWib": "12 Dec 00:31",
+    "rasio": 0.492,
+    "atr": 1.4669,
+    "khas": 2.9807
+   },
+   {
+    "jamWib": "12 Dec 00:32",
+    "rasio": 0.479,
+    "atr": 1.4276,
+    "khas": 2.9785
+   },
+   {
+    "jamWib": "12 Dec 00:33",
+    "rasio": 0.463,
+    "atr": 1.3786,
+    "khas": 2.9762
+   },
+   {
+    "jamWib": "12 Dec 00:34",
+    "rasio": 0.454,
+    "atr": 1.3511,
+    "khas": 2.9741
+   },
+   {
+    "jamWib": "12 Dec 00:35",
+    "rasio": 0.458,
+    "atr": 1.3584,
+    "khas": 2.9671
+   },
+   {
+    "jamWib": "12 Dec 00:36",
+    "rasio": 0.439,
+    "atr": 1.2928,
+    "khas": 2.9424
+   },
+   {
+    "jamWib": "12 Dec 00:37",
+    "rasio": 0.447,
+    "atr": 1.2934,
+    "khas": 2.8943
+   },
+   {
+    "jamWib": "12 Dec 00:38",
+    "rasio": 0.487,
+    "atr": 1.3879,
+    "khas": 2.8482
+   },
+   {
+    "jamWib": "12 Dec 00:39",
+    "rasio": 0.485,
+    "atr": 1.3697,
+    "khas": 2.8235
+   },
+   {
+    "jamWib": "12 Dec 00:40",
+    "rasio": 0.486,
+    "atr": 1.3683,
+    "khas": 2.8136
+   }
+  ]
+ },
+ "m5": {
+  "candleTertutup": 288,
+  "dariWib": "10 Dec 23:40",
+  "sampaiWib": "12 Dec 00:40",
+  "candleTerbukaTerakhir": {
+   "jamWib": "12 Dec 00:40",
+   "utc": "11 Dec 17:40:00Z",
+   "o": 3710.244,
+   "h": 3710.831,
+   "l": 3709.661,
+   "c": 3710.11,
+   "range": 1.17,
+   "badan": 0.134,
+   "sumbuAtas": 0.587,
+   "sumbuBawah": 0.449,
+   "arah": "turun",
+   "tickVolume": 177
+  },
+  "volatilitasKini": {
+   "atrKini": 5.0181,
+   "atrKhas": 5.9596,
+   "rasio": 0.842,
+   "sampelKhas": 100
+  },
+  "atr14Seri": {
+   "min": 3.594,
+   "maks": 9.672,
+   "maksWib": "11 Dec 22:35",
+   "rasioMaks": 1.8,
+   "rasioMaksWib": "11 Dec 22:35",
+   "rasioMedian": 1.026
+  },
+  "ambangTersentuh": {
+   "1.25": {
+    "candle": 51,
+    "dari": 239,
+    "persen": 21.3,
+    "pertamaWib": "11 Dec 07:35",
+    "terakhirWib": "11 Dec 23:40"
+   },
+   "1.5": {
+    "candle": 24,
+    "dari": 239,
+    "persen": 10.0,
+    "pertamaWib": "11 Dec 08:05",
+    "terakhirWib": "11 Dec 23:05"
+   },
+   "1.75": {
+    "candle": 5,
+    "dari": 239,
+    "persen": 2.1,
+    "pertamaWib": "11 Dec 22:05",
+    "terakhirWib": "11 Dec 22:45"
+   },
+   "2.0": {
+    "candle": 0,
+    "dari": 239,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   },
+   "2.5": {
+    "candle": 0,
+    "dari": 239,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   },
+   "3.0": {
+    "candle": 0,
+    "dari": 239,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   }
+  },
+  "range": {
+   "median": 5.306,
+   "rata": 5.901,
+   "p90": 9.767,
+   "p99": 14.362,
+   "maks": 15.39
+  },
+  "candleTerbesar": [
+   {
+    "jamWib": "11 Dec 07:50",
+    "utc": "11 Dec 00:50:00Z",
+    "o": 3663.406,
+    "h": 3678.096,
+    "l": 3662.706,
+    "c": 3673.737,
+    "range": 15.39,
+    "badan": 10.331,
+    "sumbuAtas": 4.359,
+    "sumbuBawah": 0.7,
+    "arah": "naik",
+    "tickVolume": 1012,
+    "tr": 15.39
+   },
+   {
+    "jamWib": "11 Dec 22:00",
+    "utc": "11 Dec 15:00:00Z",
+    "o": 3688.728,
+    "h": 3698.989,
+    "l": 3683.812,
+    "c": 3694.663,
+    "range": 15.177,
+    "badan": 5.935,
+    "sumbuAtas": 4.326,
+    "sumbuBawah": 4.916,
+    "arah": "naik",
+    "tickVolume": 1947,
+    "tr": 15.177
+   },
+   {
+    "jamWib": "11 Dec 08:30",
+    "utc": "11 Dec 01:30:00Z",
+    "o": 3659.757,
+    "h": 3674.544,
+    "l": 3659.757,
+    "c": 3669.838,
+    "range": 14.787,
+    "badan": 10.081,
+    "sumbuAtas": 4.706,
+    "sumbuBawah": 0.0,
+    "arah": "naik",
+    "tickVolume": 1561,
+    "tr": 14.991
+   },
+   {
+    "jamWib": "11 Dec 08:05",
+    "utc": "11 Dec 01:05:00Z",
+    "o": 3672.432,
+    "h": 3679.709,
+    "l": 3665.411,
+    "c": 3665.502,
+    "range": 14.298,
+    "badan": 6.93,
+    "sumbuAtas": 7.277,
+    "sumbuBawah": 0.091,
+    "arah": "turun",
+    "tickVolume": 2006,
+    "tr": 14.298
+   },
+   {
+    "jamWib": "11 Dec 00:25",
+    "utc": "10 Dec 17:25:00Z",
+    "o": 3728.363,
+    "h": 3728.78,
+    "l": 3714.731,
+    "c": 3716.351,
+    "range": 14.049,
+    "badan": 12.012,
+    "sumbuAtas": 0.417,
+    "sumbuBawah": 1.62,
+    "arah": "turun",
+    "tickVolume": 1316,
+    "tr": 14.049
+   },
+   {
+    "jamWib": "11 Dec 21:50",
+    "utc": "11 Dec 14:50:00Z",
+    "o": 3706.277,
+    "h": 3706.946,
+    "l": 3692.916,
+    "c": 3695.023,
+    "range": 14.03,
+    "badan": 11.254,
+    "sumbuAtas": 0.669,
+    "sumbuBawah": 2.107,
+    "arah": "turun",
+    "tickVolume": 1649,
+    "tr": 14.03
+   },
+   {
+    "jamWib": "11 Dec 20:00",
+    "utc": "11 Dec 13:00:00Z",
+    "o": 3715.061,
+    "h": 3721.09,
+    "l": 3707.279,
+    "c": 3719.11,
+    "range": 13.811,
+    "badan": 4.049,
+    "sumbuAtas": 1.98,
+    "sumbuBawah": 7.782,
+    "arah": "naik",
+    "tickVolume": 1701,
+    "tr": 13.811
+   },
+   {
+    "jamWib": "11 Dec 22:20",
+    "utc": "11 Dec 15:20:00Z",
+    "o": 3685.582,
+    "h": 3697.81,
+    "l": 3685.102,
+    "c": 3693.649,
+    "range": 12.708,
+    "badan": 8.067,
+    "sumbuAtas": 4.161,
+    "sumbuBawah": 0.48,
+    "arah": "naik",
+    "tickVolume": 1475,
+    "tr": 12.708
+   }
+  ],
+  "sumbuTerpanjang": [
+   {
+    "jamWib": "11 Dec 07:55",
+    "utc": "11 Dec 00:55:00Z",
+    "o": 3673.686,
+    "h": 3683.139,
+    "l": 3672.364,
+    "c": 3674.61,
+    "range": 10.775,
+    "badan": 0.924,
+    "sumbuAtas": 8.529,
+    "sumbuBawah": 1.322,
+    "arah": "naik",
+    "tickVolume": 1246
+   },
+   {
+    "jamWib": "11 Dec 20:00",
+    "utc": "11 Dec 13:00:00Z",
+    "o": 3715.061,
+    "h": 3721.09,
+    "l": 3707.279,
+    "c": 3719.11,
+    "range": 13.811,
+    "badan": 4.049,
+    "sumbuAtas": 1.98,
+    "sumbuBawah": 7.782,
+    "arah": "naik",
+    "tickVolume": 1701
+   },
+   {
+    "jamWib": "11 Dec 08:05",
+    "utc": "11 Dec 01:05:00Z",
+    "o": 3672.432,
+    "h": 3679.709,
+    "l": 3665.411,
+    "c": 3665.502,
+    "range": 14.298,
+    "badan": 6.93,
+    "sumbuAtas": 7.277,
+    "sumbuBawah": 0.091,
+    "arah": "turun",
+    "tickVolume": 2006
+   },
+   {
+    "jamWib": "11 Dec 06:30",
+    "utc": "10 Dec 23:30:00Z",
+    "o": 3682.214,
+    "h": 3682.631,
+    "l": 3671.2,
+    "c": 3677.518,
+    "range": 11.431,
+    "badan": 4.696,
+    "sumbuAtas": 0.417,
+    "sumbuBawah": 6.318,
+    "arah": "turun",
+    "tickVolume": 846
+   },
+   {
+    "jamWib": "12 Dec 00:00",
+    "utc": "11 Dec 17:00:00Z",
+    "o": 3720.852,
+    "h": 3721.953,
+    "l": 3715.493,
+    "c": 3721.601,
+    "range": 6.46,
+    "badan": 0.749,
+    "sumbuAtas": 0.352,
+    "sumbuBawah": 5.359,
+    "arah": "naik",
+    "tickVolume": 787
+   }
+  ],
+  "gapKontigu": {
+   "n": 286,
+   "absMedian": 0.129,
+   "absMaks": 1.481,
+   "terbesar": [
+    {
+     "i": 50,
+     "jamWib": "11 Dec 03:50",
+     "utc": "10 Dec 20:50:00Z",
+     "gapHarga": 1.481,
+     "jedaDetik": 0,
+     "tutupSebelum": 3697.912,
+     "buka": 3699.393
+    },
+    {
+     "i": 106,
+     "jamWib": "11 Dec 09:30",
+     "utc": "11 Dec 02:30:00Z",
+     "gapHarga": 0.72,
+     "jedaDetik": 0,
+     "tutupSebelum": 3653.637,
+     "buka": 3654.357
+    },
+    {
+     "i": 51,
+     "jamWib": "11 Dec 03:55",
+     "utc": "10 Dec 20:55:00Z",
+     "gapHarga": 0.68,
+     "jedaDetik": 0,
+     "tutupSebelum": 3694.02,
+     "buka": 3694.7
+    },
+    {
+     "i": 257,
+     "jamWib": "11 Dec 22:05",
+     "utc": "11 Dec 15:05:00Z",
+     "gapHarga": 0.648,
+     "jedaDetik": 0,
+     "tutupSebelum": 3694.663,
+     "buka": 3695.311
+    },
+    {
+     "i": 39,
+     "jamWib": "11 Dec 02:55",
+     "utc": "10 Dec 19:55:00Z",
+     "gapHarga": -0.559,
+     "jedaDetik": 0,
+     "tutupSebelum": 3701.287,
+     "buka": 3700.728
+    },
+    {
+     "i": 145,
+     "jamWib": "11 Dec 12:45",
+     "utc": "11 Dec 05:45:00Z",
+     "gapHarga": -0.542,
+     "jedaDetik": 0,
+     "tutupSebelum": 3649.201,
+     "buka": 3648.659
+    }
+   ]
+  },
+  "lubangWaktu": [
+   {
+    "jamWib": "11 Dec 06:00",
+    "utc": "10 Dec 23:00:00Z",
+    "gapHarga": 2.539,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3683.271,
+    "buka": 3685.81
+   }
+  ],
+  "kecepatanTutupKeTutup": {
+   "medianDolarPerMenit": 0.485,
+   "p99": 2.059,
+   "maks": 2.403
+  },
+  "jendelaTertajam": {
+   "5mnt": {
+    "mulaiWib": "11 Dec 21:45",
+    "akhirWib": "11 Dec 21:55",
+    "rentang": 22.1,
+    "gerakBersih": -19.93,
+    "dolarPerMenitRentang": 4.421,
+    "dolarPerMenitBersih": 3.986
+   },
+   "15mnt": {
+    "mulaiWib": "11 Dec 21:40",
+    "akhirWib": "11 Dec 22:00",
+    "rentang": 32.64,
+    "gerakBersih": -30.78,
+    "dolarPerMenitRentang": 2.176,
+    "dolarPerMenitBersih": 2.052
+   },
+   "30mnt": {
+    "mulaiWib": "11 Dec 21:30",
+    "akhirWib": "11 Dec 22:05",
+    "rentang": 46.34,
+    "gerakBersih": -32.97,
+    "dolarPerMenitRentang": 1.545,
+    "dolarPerMenitBersih": 1.099
+   },
+   "60mnt": {
+    "mulaiWib": "11 Dec 14:05",
+    "akhirWib": "11 Dec 15:10",
+    "rentang": 50.37,
+    "gerakBersih": 47.86,
+    "dolarPerMenitRentang": 0.839,
+    "dolarPerMenitBersih": 0.798
+   }
+  },
+  "jamTerakhir": {
+   "satuJam": {
+    "n": 12,
+    "rangeMedian": 4.454,
+    "rangeRata": 4.957,
+    "rangeMaks": 11.361,
+    "rentang": 15.38,
+    "gerakBersih": -4.14
+   },
+   "tigaJam": {
+    "n": 36,
+    "rangeMedian": 7.25,
+    "rangeRata": 7.451,
+    "rangeMaks": 15.177,
+    "rentang": 38.87,
+    "gerakBersih": -9.46
+   },
+   "limaJam": {
+    "n": 60,
+    "rangeMedian": 6.562,
+    "rangeRata": 7.08,
+    "rangeMaks": 15.177,
+    "rentang": 50.33,
+    "gerakBersih": -16.76
+   }
+  },
+  "perJamWib": {
+   "10 Dec 23:00": {
+    "n": 4,
+    "buka": 3733.424,
+    "tutup": 3735.928,
+    "gerak": 2.5,
+    "tinggi": 3741.702,
+    "rendah": 3730.146,
+    "rentang": 11.56,
+    "rangeMedian": 7.225,
+    "rangeMaks": 11.038,
+    "tickVol": 6209
+   },
+   "11 Dec 00:00": {
+    "n": 12,
+    "buka": 3735.764,
+    "tutup": 3722.618,
+    "gerak": -13.15,
+    "tinggi": 3739.058,
+    "rendah": 3714.731,
+    "rentang": 24.33,
+    "rangeMedian": 7.204,
+    "rangeMaks": 14.049,
+    "tickVol": 14379
+   },
+   "11 Dec 01:00": {
+    "n": 12,
+    "buka": 3722.727,
+    "tutup": 3713.722,
+    "gerak": -9.0,
+    "tinggi": 3729.203,
+    "rendah": 3713.233,
+    "rentang": 15.97,
+    "rangeMedian": 5.669,
+    "rangeMaks": 7.342,
+    "tickVol": 13005
+   },
+   "11 Dec 02:00": {
+    "n": 12,
+    "buka": 3713.588,
+    "tutup": 3699.263,
+    "gerak": -14.33,
+    "tinggi": 3714.3,
+    "rendah": 3695.532,
+    "rentang": 18.77,
+    "rangeMedian": 5.325,
+    "rangeMaks": 9.657,
+    "tickVol": 13523
+   },
+   "11 Dec 03:00": {
+    "n": 12,
+    "buka": 3699.311,
+    "tutup": 3693.217,
+    "gerak": -6.09,
+    "tinggi": 3703.71,
+    "rendah": 3692.171,
+    "rentang": 11.54,
+    "rangeMedian": 4.254,
+    "rangeMaks": 7.621,
+    "tickVol": 11997
+   },
+   "11 Dec 04:00": {
+    "n": 12,
+    "buka": 3693.194,
+    "tutup": 3683.271,
+    "gerak": -9.92,
+    "tinggi": 3696.787,
+    "rendah": 3681.621,
+    "rentang": 15.17,
+    "rangeMedian": 3.179,
+    "rangeMaks": 5.685,
+    "tickVol": 6998
+   },
+   "11 Dec 06:00": {
+    "n": 12,
+    "buka": 3685.81,
+    "tutup": 3666.101,
+    "gerak": -19.71,
+    "tinggi": 3690.194,
+    "rendah": 3664.251,
+    "rentang": 25.94,
+    "rangeMedian": 5.925,
+    "rangeMaks": 11.431,
+    "tickVol": 7346
+   },
+   "11 Dec 07:00": {
+    "n": 12,
+    "buka": 3666.141,
+    "tutup": 3674.61,
+    "gerak": 8.47,
+    "tinggi": 3683.139,
+    "rendah": 3654.433,
+    "rentang": 28.71,
+    "rangeMedian": 6.063,
+    "rangeMaks": 15.39,
+    "tickVol": 10127
+   },
+   "11 Dec 08:00": {
+    "n": 12,
+    "buka": 3674.849,
+    "tutup": 3663.443,
+    "gerak": -11.41,
+    "tinggi": 3679.709,
+    "rendah": 3654.943,
+    "rentang": 24.77,
+    "rangeMedian": 7.804,
+    "rangeMaks": 14.787,
+    "tickVol": 16884
+   },
+   "11 Dec 09:00": {
+    "n": 12,
+    "buka": 3663.487,
+    "tutup": 3646.608,
+    "gerak": -16.88,
+    "tinggi": 3667.032,
+    "rendah": 3645.926,
+    "rentang": 21.11,
+    "rangeMedian": 5.521,
+    "rangeMaks": 10.998,
+    "tickVol": 12637
+   },
+   "11 Dec 10:00": {
+    "n": 12,
+    "buka": 3646.73,
+    "tutup": 3646.23,
+    "gerak": -0.5,
+    "tinggi": 3658.721,
+    "rendah": 3642.459,
+    "rentang": 16.26,
+    "rangeMedian": 5.294,
+    "rangeMaks": 9.89,
+    "tickVol": 10036
+   },
+   "11 Dec 11:00": {
+    "n": 12,
+    "buka": 3646.378,
+    "tutup": 3652.041,
+    "gerak": 5.66,
+    "tinggi": 3655.159,
+    "rendah": 3641.423,
+    "rentang": 13.74,
+    "rangeMedian": 3.525,
+    "rangeMaks": 5.908,
+    "tickVol": 6812
+   },
+   "11 Dec 12:00": {
+    "n": 12,
+    "buka": 3652.188,
+    "tutup": 3653.601,
+    "gerak": 1.41,
+    "tinggi": 3657.755,
+    "rendah": 3646.913,
+    "rentang": 10.84,
+    "rangeMedian": 5.313,
+    "rangeMaks": 8.875,
+    "tickVol": 9893
+   },
+   "11 Dec 13:00": {
+    "n": 12,
+    "buka": 3653.875,
+    "tutup": 3664.713,
+    "gerak": 10.84,
+    "tinggi": 3670.794,
+    "rendah": 3647.434,
+    "rentang": 23.36,
+    "rangeMedian": 4.516,
+    "rangeMaks": 10.866,
+    "tickVol": 9127
+   },
+   "11 Dec 14:00": {
+    "n": 12,
+    "buka": 3664.76,
+    "tutup": 3700.385,
+    "gerak": 35.62,
+    "tinggi": 3702.808,
+    "rendah": 3662.604,
+    "rentang": 40.2,
+    "rangeMedian": 5.413,
+    "rangeMaks": 10.24,
+    "tickVol": 8774
+   },
+   "11 Dec 15:00": {
+    "n": 12,
+    "buka": 3700.058,
+    "tutup": 3712.96,
+    "gerak": 12.9,
+    "tinggi": 3718.097,
+    "rendah": 3699.402,
+    "rentang": 18.7,
+    "rangeMedian": 5.978,
+    "rangeMaks": 11.047,
+    "tickVol": 11636
+   },
+   "11 Dec 16:00": {
+    "n": 12,
+    "buka": 3712.922,
+    "tutup": 3729.875,
+    "gerak": 16.95,
+    "tinggi": 3733.562,
+    "rendah": 3712.149,
+    "rentang": 21.41,
+    "rangeMedian": 5.522,
+    "rangeMaks": 10.413,
+    "tickVol": 9059
+   },
+   "11 Dec 17:00": {
+    "n": 12,
+    "buka": 3729.697,
+    "tutup": 3728.613,
+    "gerak": -1.08,
+    "tinggi": 3734.201,
+    "rendah": 3718.602,
+    "rentang": 15.6,
+    "rangeMedian": 4.171,
+    "rangeMaks": 7.721,
+    "tickVol": 7964
+   },
+   "11 Dec 18:00": {
+    "n": 12,
+    "buka": 3728.363,
+    "tutup": 3737.266,
+    "gerak": 8.9,
+    "tinggi": 3740.243,
+    "rendah": 3727.222,
+    "rentang": 13.02,
+    "rangeMedian": 3.653,
+    "rangeMaks": 7.35,
+    "tickVol": 6072
+   },
+   "11 Dec 19:00": {
+    "n": 12,
+    "buka": 3737.001,
+    "tutup": 3715.142,
+    "gerak": -21.86,
+    "tinggi": 3737.522,
+    "rendah": 3714.607,
+    "rentang": 22.91,
+    "rangeMedian": 3.737,
+    "rangeMaks": 7.494,
+    "tickVol": 7340
+   },
+   "11 Dec 20:00": {
+    "n": 12,
+    "buka": 3715.061,
+    "tutup": 3720.093,
+    "gerak": 5.03,
+    "tinggi": 3733.981,
+    "rendah": 3707.279,
+    "rentang": 26.7,
+    "rangeMedian": 5.736,
+    "rangeMaks": 13.811,
+    "tickVol": 11663
+   },
+   "11 Dec 21:00": {
+    "n": 12,
+    "buka": 3720.191,
+    "tutup": 3688.774,
+    "gerak": -31.42,
+    "tinggi": 3733.119,
+    "rendah": 3688.203,
+    "rentang": 44.92,
+    "rangeMedian": 8.428,
+    "rangeMaks": 14.03,
+    "tickVol": 15148
+   },
+   "11 Dec 22:00": {
+    "n": 12,
+    "buka": 3688.728,
+    "tutup": 3693.755,
+    "gerak": 5.03,
+    "tinggi": 3707.286,
+    "rendah": 3683.647,
+    "rentang": 23.64,
+    "rangeMedian": 7.823,
+    "rangeMaks": 15.177,
+    "tickVol": 17014
+   },
+   "11 Dec 23:00": {
+    "n": 12,
+    "buka": 3693.954,
+    "tutup": 3721.064,
+    "gerak": 27.11,
+    "tinggi": 3722.514,
+    "rendah": 3691.28,
+    "rentang": 31.23,
+    "rangeMedian": 6.572,
+    "rangeMaks": 11.886,
+    "tickVol": 12124
+   },
+   "12 Dec 00:00": {
+    "n": 8,
+    "buka": 3720.852,
+    "tutup": 3710.092,
+    "gerak": -10.76,
+    "tinggi": 3722.52,
+    "rendah": 3710.013,
+    "rentang": 12.51,
+    "rangeMedian": 3.85,
+    "rangeMaks": 7.163,
+    "tickVol": 5782
+   }
+  },
+  "tickVolume": {
+   "median": 862.5,
+   "maks": 2367,
+   "maksWib": "11 Dec 08:00"
+  },
+  "rasioSeriTerakhir": [
+   {
+    "jamWib": "11 Dec 23:40",
+    "rasio": 1.296,
+    "atr": 7.4288,
+    "khas": 5.7301
+   },
+   {
+    "jamWib": "11 Dec 23:45",
+    "rasio": 1.231,
+    "atr": 7.1066,
+    "khas": 5.7739
+   },
+   {
+    "jamWib": "11 Dec 23:50",
+    "rasio": 1.201,
+    "atr": 6.9812,
+    "khas": 5.8126
+   },
+   {
+    "jamWib": "11 Dec 23:55",
+    "rasio": 1.245,
+    "atr": 7.2394,
+    "khas": 5.815
+   },
+   {
+    "jamWib": "12 Dec 00:00",
+    "rasio": 1.231,
+    "atr": 7.1768,
+    "khas": 5.8279
+   },
+   {
+    "jamWib": "12 Dec 00:05",
+    "rasio": 1.22,
+    "atr": 7.1242,
+    "khas": 5.8407
+   },
+   {
+    "jamWib": "12 Dec 00:10",
+    "rasio": 1.222,
+    "atr": 7.1824,
+    "khas": 5.8752
+   },
+   {
+    "jamWib": "12 Dec 00:15",
+    "rasio": 1.166,
+    "atr": 6.8502,
+    "khas": 5.8767
+   },
+   {
+    "jamWib": "12 Dec 00:20",
+    "rasio": 1.085,
+    "atr": 6.4263,
+    "khas": 5.9238
+   },
+   {
+    "jamWib": "12 Dec 00:25",
+    "rasio": 1.025,
+    "atr": 6.1093,
+    "khas": 5.9596
+   },
+   {
+    "jamWib": "12 Dec 00:30",
+    "rasio": 0.906,
+    "atr": 5.3994,
+    "khas": 5.9596
+   },
+   {
+    "jamWib": "12 Dec 00:35",
+    "rasio": 0.842,
+    "atr": 5.0181,
+    "khas": 5.9596
+   }
+  ]
+ },
+ "m15": {
+  "candleTertutup": 192,
+  "dariWib": "09 Dec 22:30",
+  "sampaiWib": "12 Dec 00:30",
+  "candleTerbukaTerakhir": {
+   "jamWib": "12 Dec 00:30",
+   "utc": "11 Dec 17:30:00Z",
+   "o": 3713.263,
+   "h": 3714.598,
+   "l": 3709.661,
+   "c": 3710.098,
+   "range": 4.937,
+   "badan": 3.165,
+   "sumbuAtas": 1.335,
+   "sumbuBawah": 0.437,
+   "arah": "turun",
+   "tickVolume": 1422
+  },
+  "volatilitasKini": {
+   "atrKini": 13.5078,
+   "atrKhas": 10.4929,
+   "rasio": 1.287,
+   "sampelKhas": 100
+  },
+  "atr14Seri": {
+   "min": 7.34,
+   "maks": 24.09,
+   "maksWib": "10 Dec 23:15",
+   "rasioMaks": 1.928,
+   "rasioMaksWib": "10 Dec 23:30",
+   "rasioMedian": 0.802
+  },
+  "ambangTersentuh": {
+   "1.25": {
+    "candle": 22,
+    "dari": 143,
+    "persen": 15.4,
+    "pertamaWib": "10 Dec 21:30",
+    "terakhirWib": "12 Dec 00:15"
+   },
+   "1.5": {
+    "candle": 8,
+    "dari": 143,
+    "persen": 5.6,
+    "pertamaWib": "10 Dec 22:15",
+    "terakhirWib": "11 Dec 00:00"
+   },
+   "1.75": {
+    "candle": 4,
+    "dari": 143,
+    "persen": 2.8,
+    "pertamaWib": "10 Dec 23:00",
+    "terakhirWib": "10 Dec 23:45"
+   },
+   "2.0": {
+    "candle": 0,
+    "dari": 143,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   },
+   "2.5": {
+    "candle": 0,
+    "dari": 143,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   },
+   "3.0": {
+    "candle": 0,
+    "dari": 143,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   }
+  },
+  "range": {
+   "median": 9.983,
+   "rata": 13.048,
+   "p90": 21.122,
+   "p99": 59.667,
+   "maks": 66.721
+  },
+  "candleTerbesar": [
+   {
+    "jamWib": "10 Dec 02:00",
+    "utc": "09 Dec 19:00:00Z",
+    "o": 3785.987,
+    "h": 3785.987,
+    "l": 3719.266,
+    "c": 3723.679,
+    "range": 66.721,
+    "badan": 62.308,
+    "sumbuAtas": 0.0,
+    "sumbuBawah": 4.413,
+    "arah": "turun",
+    "tickVolume": 7926,
+    "tr": 66.721
+   },
+   {
+    "jamWib": "10 Dec 20:30",
+    "utc": "10 Dec 13:30:00Z",
+    "o": 3801.659,
+    "h": 3831.808,
+    "l": 3767.208,
+    "c": 3784.205,
+    "range": 64.6,
+    "badan": 17.454,
+    "sumbuAtas": 30.149,
+    "sumbuBawah": 16.997,
+    "arah": "turun",
+    "tickVolume": 7943,
+    "tr": 64.6
+   },
+   {
+    "jamWib": "10 Dec 03:30",
+    "utc": "09 Dec 20:30:00Z",
+    "o": 3770.661,
+    "h": 3829.84,
+    "l": 3770.661,
+    "c": 3826.145,
+    "range": 59.179,
+    "badan": 55.484,
+    "sumbuAtas": 3.695,
+    "sumbuBawah": 0.0,
+    "arah": "naik",
+    "tickVolume": 6294,
+    "tr": 59.949
+   },
+   {
+    "jamWib": "10 Dec 02:30",
+    "utc": "09 Dec 19:30:00Z",
+    "o": 3732.529,
+    "h": 3784.839,
+    "l": 3727.378,
+    "c": 3770.818,
+    "range": 57.461,
+    "badan": 38.289,
+    "sumbuAtas": 14.021,
+    "sumbuBawah": 5.151,
+    "arah": "naik",
+    "tickVolume": 8216,
+    "tr": 57.461
+   },
+   {
+    "jamWib": "10 Dec 02:45",
+    "utc": "09 Dec 19:45:00Z",
+    "o": 3770.931,
+    "h": 3797.035,
+    "l": 3756.743,
+    "c": 3790.923,
+    "range": 40.292,
+    "badan": 19.992,
+    "sumbuAtas": 6.112,
+    "sumbuBawah": 14.188,
+    "arah": "naik",
+    "tickVolume": 8042,
+    "tr": 40.292
+   },
+   {
+    "jamWib": "10 Dec 08:30",
+    "utc": "10 Dec 01:30:00Z",
+    "o": 3790.687,
+    "h": 3795.566,
+    "l": 3755.467,
+    "c": 3757.943,
+    "range": 40.099,
+    "badan": 32.744,
+    "sumbuAtas": 4.879,
+    "sumbuBawah": 2.476,
+    "arah": "turun",
+    "tickVolume": 5893,
+    "tr": 40.099
+   },
+   {
+    "jamWib": "10 Dec 03:45",
+    "utc": "09 Dec 20:45:00Z",
+    "o": 3826.108,
+    "h": 3852.568,
+    "l": 3816.414,
+    "c": 3850.336,
+    "range": 36.154,
+    "badan": 24.228,
+    "sumbuAtas": 2.232,
+    "sumbuBawah": 9.694,
+    "arah": "naik",
+    "tickVolume": 7200,
+    "tr": 36.154
+   },
+   {
+    "jamWib": "10 Dec 03:15",
+    "utc": "09 Dec 20:15:00Z",
+    "o": 3777.427,
+    "h": 3778.349,
+    "l": 3742.348,
+    "c": 3769.891,
+    "range": 36.001,
+    "badan": 7.536,
+    "sumbuAtas": 0.922,
+    "sumbuBawah": 27.543,
+    "arah": "turun",
+    "tickVolume": 7374,
+    "tr": 36.001
+   }
+  ],
+  "sumbuTerpanjang": [
+   {
+    "jamWib": "10 Dec 20:30",
+    "utc": "10 Dec 13:30:00Z",
+    "o": 3801.659,
+    "h": 3831.808,
+    "l": 3767.208,
+    "c": 3784.205,
+    "range": 64.6,
+    "badan": 17.454,
+    "sumbuAtas": 30.149,
+    "sumbuBawah": 16.997,
+    "arah": "turun",
+    "tickVolume": 7943
+   },
+   {
+    "jamWib": "10 Dec 03:15",
+    "utc": "09 Dec 20:15:00Z",
+    "o": 3777.427,
+    "h": 3778.349,
+    "l": 3742.348,
+    "c": 3769.891,
+    "range": 36.001,
+    "badan": 7.536,
+    "sumbuAtas": 0.922,
+    "sumbuBawah": 27.543,
+    "arah": "turun",
+    "tickVolume": 7374
+   },
+   {
+    "jamWib": "10 Dec 04:30",
+    "utc": "09 Dec 21:30:00Z",
+    "o": 3833.855,
+    "h": 3844.404,
+    "l": 3816.02,
+    "c": 3843.308,
+    "range": 28.384,
+    "badan": 9.453,
+    "sumbuAtas": 1.096,
+    "sumbuBawah": 17.835,
+    "arah": "naik",
+    "tickVolume": 4901
+   },
+   {
+    "jamWib": "10 Dec 22:30",
+    "utc": "10 Dec 15:30:00Z",
+    "o": 3748.841,
+    "h": 3752.208,
+    "l": 3730.974,
+    "c": 3747.709,
+    "range": 21.234,
+    "badan": 1.132,
+    "sumbuAtas": 3.367,
+    "sumbuBawah": 16.735,
+    "arah": "turun",
+    "tickVolume": 6330
+   },
+   {
+    "jamWib": "10 Dec 21:45",
+    "utc": "10 Dec 14:45:00Z",
+    "o": 3764.8,
+    "h": 3782.778,
+    "l": 3764.247,
+    "c": 3766.363,
+    "range": 18.531,
+    "badan": 1.563,
+    "sumbuAtas": 16.415,
+    "sumbuBawah": 0.553,
+    "arah": "naik",
+    "tickVolume": 6231
+   }
+  ],
+  "gapKontigu": {
+   "n": 189,
+   "absMedian": 0.134,
+   "absMaks": 0.77,
+   "terbesar": [
+    {
+     "i": 20,
+     "jamWib": "10 Dec 03:30",
+     "utc": "09 Dec 20:30:00Z",
+     "gapHarga": 0.77,
+     "jedaDetik": 0,
+     "tutupSebelum": 3769.891,
+     "buka": 3770.661
+    },
+    {
+     "i": 71,
+     "jamWib": "10 Dec 17:15",
+     "utc": "10 Dec 10:15:00Z",
+     "gapHarga": -0.736,
+     "jedaDetik": 0,
+     "tutupSebelum": 3769.172,
+     "buka": 3768.436
+    },
+    {
+     "i": 132,
+     "jamWib": "11 Dec 09:30",
+     "utc": "11 Dec 02:30:00Z",
+     "gapHarga": 0.72,
+     "jedaDetik": 0,
+     "tutupSebelum": 3653.637,
+     "buka": 3654.357
+    },
+    {
+     "i": 84,
+     "jamWib": "10 Dec 20:30",
+     "utc": "10 Dec 13:30:00Z",
+     "gapHarga": -0.606,
+     "jedaDetik": 0,
+     "tutupSebelum": 3802.265,
+     "buka": 3801.659
+    },
+    {
+     "i": 86,
+     "jamWib": "10 Dec 21:00",
+     "utc": "10 Dec 14:00:00Z",
+     "gapHarga": 0.603,
+     "jedaDetik": 0,
+     "tutupSebelum": 3783.207,
+     "buka": 3783.81
+    },
+    {
+     "i": 145,
+     "jamWib": "11 Dec 12:45",
+     "utc": "11 Dec 05:45:00Z",
+     "gapHarga": -0.542,
+     "jedaDetik": 0,
+     "tutupSebelum": 3649.201,
+     "buka": 3648.659
+    }
+   ]
+  },
+  "lubangWaktu": [
+   {
+    "jamWib": "10 Dec 06:00",
+    "utc": "09 Dec 23:00:00Z",
+    "gapHarga": -3.912,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3833.16,
+    "buka": 3829.248
+   },
+   {
+    "jamWib": "11 Dec 06:00",
+    "utc": "10 Dec 23:00:00Z",
+    "gapHarga": 2.539,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3683.271,
+    "buka": 3685.81
+   }
+  ],
+  "kecepatanTutupKeTutup": {
+   "medianDolarPerMenit": 0.295,
+   "p99": 2.689,
+   "maks": 4.14
+  },
+  "jendelaTertajam": {
+   "15mnt": {
+    "mulaiWib": "10 Dec 03:15",
+    "akhirWib": "10 Dec 03:45",
+    "rentang": 87.49,
+    "gerakBersih": 48.72,
+    "dolarPerMenitRentang": 5.833,
+    "dolarPerMenitBersih": 3.248
+   },
+   "30mnt": {
+    "mulaiWib": "10 Dec 03:15",
+    "akhirWib": "10 Dec 04:00",
+    "rentang": 110.22,
+    "gerakBersih": 72.91,
+    "dolarPerMenitRentang": 3.674,
+    "dolarPerMenitBersih": 2.43
+   },
+   "60mnt": {
+    "mulaiWib": "10 Dec 03:15",
+    "akhirWib": "10 Dec 04:30",
+    "rentang": 112.03,
+    "gerakBersih": 56.49,
+    "dolarPerMenitRentang": 1.867,
+    "dolarPerMenitBersih": 0.941
+   }
+  },
+  "jamTerakhir": {
+   "satuJam": {
+    "n": 4,
+    "rangeMedian": 7.146,
+    "rangeRata": 8.609,
+    "rangeMaks": 15.374,
+    "rentang": 15.38,
+    "gerakBersih": 1.46
+   },
+   "tigaJam": {
+    "n": 12,
+    "rangeMedian": 15.11,
+    "rangeRata": 13.532,
+    "rangeMaks": 26.816,
+    "rentang": 46.51,
+    "gerakBersih": -14.34
+   },
+   "limaJam": {
+    "n": 20,
+    "rangeMedian": 12.772,
+    "rangeRata": 12.692,
+    "rangeMaks": 26.816,
+    "rentang": 50.33,
+    "gerakBersih": -13.57
+   }
+  },
+  "perJamWib": null,
+  "tickVolume": {
+   "median": 2629.0,
+   "maks": 8216,
+   "maksWib": "10 Dec 02:30"
+  },
+  "rasioSeriTerakhir": [
+   {
+    "jamWib": "11 Dec 21:30",
+    "rasio": 0.972,
+    "atr": 10.1991,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "11 Dec 21:45",
+    "rasio": 1.102,
+    "atr": 11.5581,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "11 Dec 22:00",
+    "rasio": 1.158,
+    "atr": 12.1491,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "11 Dec 22:15",
+    "rasio": 1.226,
+    "atr": 12.8656,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "11 Dec 22:30",
+    "rasio": 1.259,
+    "atr": 13.2053,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "11 Dec 22:45",
+    "rasio": 1.278,
+    "atr": 13.4106,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "11 Dec 23:00",
+    "rasio": 1.313,
+    "atr": 13.7764,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "11 Dec 23:15",
+    "rasio": 1.362,
+    "atr": 14.2934,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "11 Dec 23:30",
+    "rasio": 1.294,
+    "atr": 13.577,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "11 Dec 23:45",
+    "rasio": 1.338,
+    "atr": 14.0424,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "12 Dec 00:00",
+    "rasio": 1.299,
+    "atr": 13.6274,
+    "khas": 10.4929
+   },
+   {
+    "jamWib": "12 Dec 00:15",
+    "rasio": 1.287,
+    "atr": 13.5078,
+    "khas": 10.4929
+   }
+  ]
+ },
+ "m30": {
+  "candleTertutup": 192,
+  "dariWib": "07 Dec 20:30",
+  "sampaiWib": "12 Dec 00:30",
+  "candleTerbukaTerakhir": {
+   "jamWib": "12 Dec 00:30",
+   "utc": "11 Dec 17:30:00Z",
+   "o": 3713.263,
+   "h": 3714.598,
+   "l": 3709.661,
+   "c": 3710.13,
+   "range": 4.937,
+   "badan": 3.133,
+   "sumbuAtas": 1.335,
+   "sumbuBawah": 0.469,
+   "arah": "turun",
+   "tickVolume": 1424
+  },
+  "volatilitasKini": {
+   "atrKini": 17.2961,
+   "atrKhas": 14.868,
+   "rasio": 1.163,
+   "sampelKhas": 100
+  },
+  "atr14Seri": {
+   "min": 7.996,
+   "maks": 37.882,
+   "maksWib": "10 Dec 09:30",
+   "rasioMaks": 3.11,
+   "rasioMaksWib": "10 Dec 09:30",
+   "rasioMedian": 1.075
+  },
+  "ambangTersentuh": {
+   "1.25": {
+    "candle": 41,
+    "dari": 143,
+    "persen": 28.7,
+    "pertamaWib": "10 Dec 02:00",
+    "terakhirWib": "11 Dec 04:00"
+   },
+   "1.5": {
+    "candle": 35,
+    "dari": 143,
+    "persen": 24.5,
+    "pertamaWib": "10 Dec 02:30",
+    "terakhirWib": "11 Dec 03:00"
+   },
+   "1.75": {
+    "candle": 22,
+    "dari": 143,
+    "persen": 15.4,
+    "pertamaWib": "10 Dec 03:00",
+    "terakhirWib": "11 Dec 02:30"
+   },
+   "2.0": {
+    "candle": 14,
+    "dari": 143,
+    "persen": 9.8,
+    "pertamaWib": "10 Dec 03:30",
+    "terakhirWib": "10 Dec 11:00"
+   },
+   "2.5": {
+    "candle": 10,
+    "dari": 143,
+    "persen": 7.0,
+    "pertamaWib": "10 Dec 04:30",
+    "terakhirWib": "10 Dec 10:00"
+   },
+   "3.0": {
+    "candle": 3,
+    "dari": 143,
+    "persen": 2.1,
+    "pertamaWib": "10 Dec 08:30",
+    "terakhirWib": "10 Dec 09:30"
+   }
+  },
+  "range": {
+   "median": 13.571,
+   "rata": 15.979,
+   "p90": 25.877,
+   "p99": 68.304,
+   "maks": 81.907
+  },
+  "candleTerbesar": [
+   {
+    "jamWib": "10 Dec 03:30",
+    "utc": "09 Dec 20:30:00Z",
+    "o": 3770.661,
+    "h": 3852.568,
+    "l": 3770.661,
+    "c": 3850.336,
+    "range": 81.907,
+    "badan": 79.675,
+    "sumbuAtas": 2.232,
+    "sumbuBawah": 0.0,
+    "arah": "naik",
+    "tickVolume": 13494,
+    "tr": 82.677
+   },
+   {
+    "jamWib": "10 Dec 02:30",
+    "utc": "09 Dec 19:30:00Z",
+    "o": 3732.529,
+    "h": 3797.035,
+    "l": 3727.378,
+    "c": 3790.923,
+    "range": 69.657,
+    "badan": 58.394,
+    "sumbuAtas": 6.112,
+    "sumbuBawah": 5.151,
+    "arah": "naik",
+    "tickVolume": 16258,
+    "tr": 69.657
+   },
+   {
+    "jamWib": "10 Dec 02:00",
+    "utc": "09 Dec 19:00:00Z",
+    "o": 3785.987,
+    "h": 3785.987,
+    "l": 3717.817,
+    "c": 3732.654,
+    "range": 68.17,
+    "badan": 53.333,
+    "sumbuAtas": 0.0,
+    "sumbuBawah": 14.837,
+    "arah": "turun",
+    "tickVolume": 15319,
+    "tr": 68.17
+   },
+   {
+    "jamWib": "10 Dec 20:30",
+    "utc": "10 Dec 13:30:00Z",
+    "o": 3801.659,
+    "h": 3831.808,
+    "l": 3767.208,
+    "c": 3783.207,
+    "range": 64.6,
+    "badan": 18.452,
+    "sumbuAtas": 30.149,
+    "sumbuBawah": 15.999,
+    "arah": "turun",
+    "tickVolume": 14201,
+    "tr": 64.6
+   },
+   {
+    "jamWib": "10 Dec 03:00",
+    "utc": "09 Dec 20:00:00Z",
+    "o": 3790.704,
+    "h": 3806.938,
+    "l": 3742.348,
+    "c": 3769.891,
+    "range": 64.59,
+    "badan": 20.813,
+    "sumbuAtas": 16.234,
+    "sumbuBawah": 27.543,
+    "arah": "turun",
+    "tickVolume": 14624,
+    "tr": 64.59
+   },
+   {
+    "jamWib": "11 Dec 21:30",
+    "utc": "11 Dec 14:30:00Z",
+    "o": 3727.633,
+    "h": 3730.152,
+    "l": 3688.203,
+    "c": 3688.774,
+    "range": 41.949,
+    "badan": 38.859,
+    "sumbuAtas": 2.519,
+    "sumbuBawah": 0.571,
+    "arah": "turun",
+    "tickVolume": 9454,
+    "tr": 41.949
+   },
+   {
+    "jamWib": "10 Dec 08:30",
+    "utc": "10 Dec 01:30:00Z",
+    "o": 3790.687,
+    "h": 3795.566,
+    "l": 3754.134,
+    "c": 3761.091,
+    "range": 41.432,
+    "badan": 29.596,
+    "sumbuAtas": 4.879,
+    "sumbuBawah": 6.957,
+    "arah": "turun",
+    "tickVolume": 12144,
+    "tr": 41.432
+   },
+   {
+    "jamWib": "10 Dec 08:00",
+    "utc": "10 Dec 01:00:00Z",
+    "o": 3815.974,
+    "h": 3817.335,
+    "l": 3777.695,
+    "c": 3790.898,
+    "range": 39.64,
+    "badan": 25.076,
+    "sumbuAtas": 1.361,
+    "sumbuBawah": 13.203,
+    "arah": "turun",
+    "tickVolume": 12384,
+    "tr": 39.64
+   }
+  ],
+  "sumbuTerpanjang": [
+   {
+    "jamWib": "10 Dec 20:30",
+    "utc": "10 Dec 13:30:00Z",
+    "o": 3801.659,
+    "h": 3831.808,
+    "l": 3767.208,
+    "c": 3783.207,
+    "range": 64.6,
+    "badan": 18.452,
+    "sumbuAtas": 30.149,
+    "sumbuBawah": 15.999,
+    "arah": "turun",
+    "tickVolume": 14201
+   },
+   {
+    "jamWib": "10 Dec 03:00",
+    "utc": "09 Dec 20:00:00Z",
+    "o": 3790.704,
+    "h": 3806.938,
+    "l": 3742.348,
+    "c": 3769.891,
+    "range": 64.59,
+    "badan": 20.813,
+    "sumbuAtas": 16.234,
+    "sumbuBawah": 27.543,
+    "arah": "turun",
+    "tickVolume": 14624
+   },
+   {
+    "jamWib": "09 Dec 22:00",
+    "utc": "09 Dec 15:00:00Z",
+    "o": 3793.2,
+    "h": 3817.044,
+    "l": 3791.273,
+    "c": 3797.369,
+    "range": 25.771,
+    "badan": 4.169,
+    "sumbuAtas": 19.675,
+    "sumbuBawah": 1.927,
+    "arah": "naik",
+    "tickVolume": 7495
+   },
+   {
+    "jamWib": "10 Dec 23:00",
+    "utc": "10 Dec 16:00:00Z",
+    "o": 3735.63,
+    "h": 3756.075,
+    "l": 3733.947,
+    "c": 3737.834,
+    "range": 22.128,
+    "badan": 2.204,
+    "sumbuAtas": 18.241,
+    "sumbuBawah": 1.683,
+    "arah": "naik",
+    "tickVolume": 8771
+   },
+   {
+    "jamWib": "08 Dec 08:00",
+    "utc": "08 Dec 01:00:00Z",
+    "o": 3762.648,
+    "h": 3790.52,
+    "l": 3762.648,
+    "c": 3773.33,
+    "range": 27.872,
+    "badan": 10.682,
+    "sumbuAtas": 17.19,
+    "sumbuBawah": 0.0,
+    "arah": "naik",
+    "tickVolume": 8557
+   }
+  ],
+  "gapKontigu": {
+   "n": 187,
+   "absMedian": 0.148,
+   "absMaks": 0.77,
+   "terbesar": [
+    {
+     "i": 106,
+     "jamWib": "10 Dec 03:30",
+     "utc": "09 Dec 20:30:00Z",
+     "gapHarga": 0.77,
+     "jedaDetik": 0,
+     "tutupSebelum": 3769.891,
+     "buka": 3770.661
+    },
+    {
+     "i": 43,
+     "jamWib": "08 Dec 19:00",
+     "utc": "08 Dec 12:00:00Z",
+     "gapHarga": 0.741,
+     "jedaDetik": 0,
+     "tutupSebelum": 3782.996,
+     "buka": 3783.737
+    },
+    {
+     "i": 162,
+     "jamWib": "11 Dec 09:30",
+     "utc": "11 Dec 02:30:00Z",
+     "gapHarga": 0.72,
+     "jedaDetik": 0,
+     "tutupSebelum": 3653.637,
+     "buka": 3654.357
+    },
+    {
+     "i": 92,
+     "jamWib": "09 Dec 20:30",
+     "utc": "09 Dec 13:30:00Z",
+     "gapHarga": -0.614,
+     "jedaDetik": 0,
+     "tutupSebelum": 3776.263,
+     "buka": 3775.649
+    },
+    {
+     "i": 138,
+     "jamWib": "10 Dec 20:30",
+     "utc": "10 Dec 13:30:00Z",
+     "gapHarga": -0.606,
+     "jedaDetik": 0,
+     "tutupSebelum": 3802.265,
+     "buka": 3801.659
+    },
+    {
+     "i": 139,
+     "jamWib": "10 Dec 21:00",
+     "utc": "10 Dec 14:00:00Z",
+     "gapHarga": 0.603,
+     "jedaDetik": 0,
+     "tutupSebelum": 3783.207,
+     "buka": 3783.81
+    }
+   ]
+  },
+  "lubangWaktu": [
+   {
+    "jamWib": "08 Dec 06:00",
+    "utc": "07 Dec 23:00:00Z",
+    "gapHarga": -1.583,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3780.993,
+    "buka": 3779.41
+   },
+   {
+    "jamWib": "09 Dec 06:00",
+    "utc": "08 Dec 23:00:00Z",
+    "gapHarga": 0.132,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3758.916,
+    "buka": 3759.048
+   },
+   {
+    "jamWib": "10 Dec 06:00",
+    "utc": "09 Dec 23:00:00Z",
+    "gapHarga": -3.912,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3833.16,
+    "buka": 3829.248
+   },
+   {
+    "jamWib": "11 Dec 06:00",
+    "utc": "10 Dec 23:00:00Z",
+    "gapHarga": 2.539,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3683.271,
+    "buka": 3685.81
+   }
+  ],
+  "kecepatanTutupKeTutup": {
+   "medianDolarPerMenit": 0.193,
+   "p99": 1.795,
+   "maks": 2.681
+  },
+  "jendelaTertajam": {
+   "30mnt": {
+    "mulaiWib": "10 Dec 03:00",
+    "akhirWib": "10 Dec 04:00",
+    "rentang": 110.22,
+    "gerakBersih": 59.63,
+    "dolarPerMenitRentang": 3.674,
+    "dolarPerMenitBersih": 1.988
+   },
+   "60mnt": {
+    "mulaiWib": "10 Dec 02:30",
+    "akhirWib": "10 Dec 04:00",
+    "rentang": 125.19,
+    "gerakBersih": 117.81,
+    "dolarPerMenitRentang": 2.087,
+    "dolarPerMenitBersih": 1.963
+   }
+  },
+  "jamTerakhir": {
+   "satuJam": {
+    "n": 2,
+    "rangeMedian": 12.961,
+    "rangeRata": 12.961,
+    "rangeMaks": 15.374,
+    "rentang": 15.38,
+    "gerakBersih": 1.46
+   },
+   "tigaJam": {
+    "n": 6,
+    "rangeMedian": 15.358,
+    "rangeRata": 21.324,
+    "rangeMaks": 41.949,
+    "rentang": 46.51,
+    "gerakBersih": -14.34
+   },
+   "limaJam": {
+    "n": 10,
+    "rangeMedian": 15.65,
+    "rangeRata": 20.055,
+    "rangeMaks": 41.949,
+    "rentang": 50.33,
+    "gerakBersih": -13.57
+   }
+  },
+  "perJamWib": null,
+  "tickVolume": {
+   "median": 4530.5,
+   "maks": 16258,
+   "maksWib": "10 Dec 02:30"
+  },
+  "rasioSeriTerakhir": [
+   {
+    "jamWib": "11 Dec 18:30",
+    "rasio": 0.962,
+    "atr": 14.3231,
+    "khas": 14.8887
+   },
+   {
+    "jamWib": "11 Dec 19:00",
+    "rasio": 0.982,
+    "atr": 14.6154,
+    "khas": 14.8887
+   },
+   {
+    "jamWib": "11 Dec 19:30",
+    "rasio": 1.006,
+    "atr": 14.9785,
+    "khas": 14.8887
+   },
+   {
+    "jamWib": "11 Dec 20:00",
+    "rasio": 1.064,
+    "atr": 15.8398,
+    "khas": 14.8887
+   },
+   {
+    "jamWib": "11 Dec 20:30",
+    "rasio": 1.023,
+    "atr": 15.2661,
+    "khas": 14.9184
+   },
+   {
+    "jamWib": "11 Dec 21:00",
+    "rasio": 1.033,
+    "atr": 15.4149,
+    "khas": 14.927
+   },
+   {
+    "jamWib": "11 Dec 21:30",
+    "rasio": 1.104,
+    "atr": 16.4858,
+    "khas": 14.927
+   },
+   {
+    "jamWib": "11 Dec 22:00",
+    "rasio": 1.104,
+    "atr": 16.4787,
+    "khas": 14.927
+   },
+   {
+    "jamWib": "11 Dec 22:30",
+    "rasio": 1.128,
+    "atr": 16.8411,
+    "khas": 14.927
+   },
+   {
+    "jamWib": "11 Dec 23:00",
+    "rasio": 1.167,
+    "atr": 17.4255,
+    "khas": 14.927
+   },
+   {
+    "jamWib": "11 Dec 23:30",
+    "rasio": 1.186,
+    "atr": 17.6569,
+    "khas": 14.8881
+   },
+   {
+    "jamWib": "12 Dec 00:00",
+    "rasio": 1.163,
+    "atr": 17.2961,
+    "khas": 14.868
+   }
+  ]
+ },
+ "h1": {
+  "candleTertutup": 168,
+  "dariWib": "02 Dec 16:00",
+  "sampaiWib": "12 Dec 00:00",
+  "candleTerbukaTerakhir": {
+   "jamWib": "12 Dec 00:00",
+   "utc": "11 Dec 17:00:00Z",
+   "o": 3720.852,
+   "h": 3722.52,
+   "l": 3709.661,
+   "c": 3709.979,
+   "range": 12.859,
+   "badan": 10.873,
+   "sumbuAtas": 1.668,
+   "sumbuBawah": 0.318,
+   "arah": "turun",
+   "tickVolume": 5971
+  },
+  "volatilitasKini": {
+   "atrKini": 23.0384,
+   "atrKhas": 20.1487,
+   "rasio": 1.143,
+   "sampelKhas": 100
+  },
+  "atr14Seri": {
+   "min": 14.057,
+   "maks": 36.473,
+   "maksWib": "10 Dec 12:00",
+   "rasioMaks": 1.871,
+   "rasioMaksWib": "10 Dec 12:00",
+   "rasioMedian": 0.971
+  },
+  "ambangTersentuh": {
+   "1.25": {
+    "candle": 32,
+    "dari": 119,
+    "persen": 26.9,
+    "pertamaWib": "07 Dec 08:00",
+    "terakhirWib": "11 Dec 10:00"
+   },
+   "1.5": {
+    "candle": 11,
+    "dari": 119,
+    "persen": 9.2,
+    "pertamaWib": "10 Dec 07:00",
+    "terakhirWib": "10 Dec 17:00"
+   },
+   "1.75": {
+    "candle": 8,
+    "dari": 119,
+    "persen": 6.7,
+    "pertamaWib": "10 Dec 09:00",
+    "terakhirWib": "10 Dec 16:00"
+   },
+   "2.0": {
+    "candle": 0,
+    "dari": 119,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   },
+   "2.5": {
+    "candle": 0,
+    "dari": 119,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   },
+   "3.0": {
+    "candle": 0,
+    "dari": 119,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   }
+  },
+  "range": {
+   "median": 18.681,
+   "rata": 22.03,
+   "p90": 35.21,
+   "p99": 80.974,
+   "maks": 110.22
+  },
+  "candleTerbesar": [
+   {
+    "jamWib": "10 Dec 03:00",
+    "utc": "09 Dec 20:00:00Z",
+    "o": 3790.704,
+    "h": 3852.568,
+    "l": 3742.348,
+    "c": 3850.336,
+    "range": 110.22,
+    "badan": 59.632,
+    "sumbuAtas": 2.232,
+    "sumbuBawah": 48.356,
+    "arah": "naik",
+    "tickVolume": 28118,
+    "tr": 110.22
+   },
+   {
+    "jamWib": "04 Dec 20:00",
+    "utc": "04 Dec 13:00:00Z",
+    "o": 3649.348,
+    "h": 3715.487,
+    "l": 3630.947,
+    "c": 3708.042,
+    "range": 84.54,
+    "badan": 58.694,
+    "sumbuAtas": 7.445,
+    "sumbuBawah": 18.401,
+    "arah": "naik",
+    "tickVolume": 20385,
+    "tr": 84.54
+   },
+   {
+    "jamWib": "10 Dec 02:00",
+    "utc": "09 Dec 19:00:00Z",
+    "o": 3785.987,
+    "h": 3797.035,
+    "l": 3717.817,
+    "c": 3790.923,
+    "range": 79.218,
+    "badan": 4.936,
+    "sumbuAtas": 6.112,
+    "sumbuBawah": 68.17,
+    "arah": "naik",
+    "tickVolume": 31577,
+    "tr": 79.218
+   },
+   {
+    "jamWib": "10 Dec 20:00",
+    "utc": "10 Dec 13:00:00Z",
+    "o": 3776.536,
+    "h": 3831.808,
+    "l": 3767.208,
+    "c": 3783.207,
+    "range": 64.6,
+    "badan": 6.671,
+    "sumbuAtas": 48.601,
+    "sumbuBawah": 9.328,
+    "arah": "naik",
+    "tickVolume": 21430,
+    "tr": 64.6
+   },
+   {
+    "jamWib": "10 Dec 08:00",
+    "utc": "10 Dec 01:00:00Z",
+    "o": 3815.974,
+    "h": 3817.335,
+    "l": 3754.134,
+    "c": 3761.091,
+    "range": 63.201,
+    "badan": 54.883,
+    "sumbuAtas": 1.361,
+    "sumbuBawah": 6.957,
+    "arah": "turun",
+    "tickVolume": 24528,
+    "tr": 63.201
+   },
+   {
+    "jamWib": "02 Dec 20:00",
+    "utc": "02 Dec 13:00:00Z",
+    "o": 3639.656,
+    "h": 3679.904,
+    "l": 3630.441,
+    "c": 3660.265,
+    "range": 49.463,
+    "badan": 20.609,
+    "sumbuAtas": 19.639,
+    "sumbuBawah": 9.215,
+    "arah": "naik",
+    "tickVolume": 15328,
+    "tr": 49.463
+   },
+   {
+    "jamWib": "03 Dec 16:00",
+    "utc": "03 Dec 09:00:00Z",
+    "o": 3652.938,
+    "h": 3701.247,
+    "l": 3652.569,
+    "c": 3698.972,
+    "range": 48.678,
+    "badan": 46.034,
+    "sumbuAtas": 2.275,
+    "sumbuBawah": 0.369,
+    "arah": "naik",
+    "tickVolume": 9816,
+    "tr": 48.678
+   },
+   {
+    "jamWib": "07 Dec 08:00",
+    "utc": "07 Dec 01:00:00Z",
+    "o": 3793.869,
+    "h": 3800.521,
+    "l": 3754.541,
+    "c": 3767.111,
+    "range": 45.98,
+    "badan": 26.758,
+    "sumbuAtas": 6.652,
+    "sumbuBawah": 12.57,
+    "arah": "turun",
+    "tickVolume": 22749,
+    "tr": 45.98
+   }
+  ],
+  "sumbuTerpanjang": [
+   {
+    "jamWib": "10 Dec 02:00",
+    "utc": "09 Dec 19:00:00Z",
+    "o": 3785.987,
+    "h": 3797.035,
+    "l": 3717.817,
+    "c": 3790.923,
+    "range": 79.218,
+    "badan": 4.936,
+    "sumbuAtas": 6.112,
+    "sumbuBawah": 68.17,
+    "arah": "naik",
+    "tickVolume": 31577
+   },
+   {
+    "jamWib": "10 Dec 20:00",
+    "utc": "10 Dec 13:00:00Z",
+    "o": 3776.536,
+    "h": 3831.808,
+    "l": 3767.208,
+    "c": 3783.207,
+    "range": 64.6,
+    "badan": 6.671,
+    "sumbuAtas": 48.601,
+    "sumbuBawah": 9.328,
+    "arah": "naik",
+    "tickVolume": 21430
+   },
+   {
+    "jamWib": "10 Dec 03:00",
+    "utc": "09 Dec 20:00:00Z",
+    "o": 3790.704,
+    "h": 3852.568,
+    "l": 3742.348,
+    "c": 3850.336,
+    "range": 110.22,
+    "badan": 59.632,
+    "sumbuAtas": 2.232,
+    "sumbuBawah": 48.356,
+    "arah": "naik",
+    "tickVolume": 28118
+   },
+   {
+    "jamWib": "03 Dec 20:00",
+    "utc": "03 Dec 13:00:00Z",
+    "o": 3754.348,
+    "h": 3778.142,
+    "l": 3748.997,
+    "c": 3749.945,
+    "range": 29.145,
+    "badan": 4.403,
+    "sumbuAtas": 23.794,
+    "sumbuBawah": 0.948,
+    "arah": "turun",
+    "tickVolume": 19383
+   },
+   {
+    "jamWib": "10 Dec 23:00",
+    "utc": "10 Dec 16:00:00Z",
+    "o": 3735.63,
+    "h": 3756.075,
+    "l": 3725.513,
+    "c": 3735.928,
+    "range": 30.562,
+    "badan": 0.298,
+    "sumbuAtas": 20.147,
+    "sumbuBawah": 10.117,
+    "arah": "naik",
+    "tickVolume": 17966
+   }
+  ],
+  "gapKontigu": {
+   "n": 160,
+   "absMedian": 0.128,
+   "absMaks": 4.767,
+   "terbesar": [
+    {
+     "i": 29,
+     "jamWib": "03 Dec 22:00",
+     "utc": "03 Dec 15:00:00Z",
+     "gapHarga": -4.767,
+     "jedaDetik": 0,
+     "tutupSebelum": 3762.44,
+     "buka": 3757.673
+    },
+    {
+     "i": 45,
+     "jamWib": "04 Dec 15:00",
+     "utc": "04 Dec 08:00:00Z",
+     "gapHarga": -0.777,
+     "jedaDetik": 0,
+     "tutupSebelum": 3631.425,
+     "buka": 3630.648
+    },
+    {
+     "i": 94,
+     "jamWib": "08 Dec 19:00",
+     "utc": "08 Dec 12:00:00Z",
+     "gapHarga": 0.741,
+     "jedaDetik": 0,
+     "tutupSebelum": 3782.996,
+     "buka": 3783.737
+    },
+    {
+     "i": 142,
+     "jamWib": "10 Dec 21:00",
+     "utc": "10 Dec 14:00:00Z",
+     "gapHarga": 0.603,
+     "jedaDetik": 0,
+     "tutupSebelum": 3783.207,
+     "buka": 3783.81
+    },
+    {
+     "i": 63,
+     "jamWib": "07 Dec 11:00",
+     "utc": "07 Dec 04:00:00Z",
+     "gapHarga": -0.504,
+     "jedaDetik": 0,
+     "tutupSebelum": 3766.74,
+     "buka": 3766.236
+    },
+    {
+     "i": 59,
+     "jamWib": "07 Dec 07:00",
+     "utc": "07 Dec 00:00:00Z",
+     "gapHarga": 0.49,
+     "jedaDetik": 0,
+     "tutupSebelum": 3809.792,
+     "buka": 3810.282
+    }
+   ]
+  },
+  "lubangWaktu": [
+   {
+    "jamWib": "03 Dec 06:00",
+    "utc": "02 Dec 23:00:00Z",
+    "gapHarga": 1.845,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3660.529,
+    "buka": 3662.374
+   },
+   {
+    "jamWib": "04 Dec 06:00",
+    "utc": "03 Dec 23:00:00Z",
+    "gapHarga": -0.812,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3733.739,
+    "buka": 3732.927
+   },
+   {
+    "jamWib": "07 Dec 06:00",
+    "utc": "06 Dec 23:00:00Z",
+    "gapHarga": 2.095,
+    "jedaDetik": 180000,
+    "tutupSebelum": 3786.567,
+    "buka": 3788.662
+   },
+   {
+    "jamWib": "08 Dec 06:00",
+    "utc": "07 Dec 23:00:00Z",
+    "gapHarga": -1.583,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3780.993,
+    "buka": 3779.41
+   },
+   {
+    "jamWib": "09 Dec 06:00",
+    "utc": "08 Dec 23:00:00Z",
+    "gapHarga": 0.132,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3758.916,
+    "buka": 3759.048
+   },
+   {
+    "jamWib": "10 Dec 06:00",
+    "utc": "09 Dec 23:00:00Z",
+    "gapHarga": -3.912,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3833.16,
+    "buka": 3829.248
+   },
+   {
+    "jamWib": "11 Dec 06:00",
+    "utc": "10 Dec 23:00:00Z",
+    "gapHarga": 2.539,
+    "jedaDetik": 3600,
+    "tutupSebelum": 3683.271,
+    "buka": 3685.81
+   }
+  ],
+  "kecepatanTutupKeTutup": {
+   "medianDolarPerMenit": 0.141,
+   "p99": 0.941,
+   "maks": 0.99
+  },
+  "jendelaTertajam": {
+   "60mnt": {
+    "mulaiWib": "10 Dec 02:00",
+    "akhirWib": "10 Dec 04:00",
+    "rentang": 134.75,
+    "gerakBersih": 64.35,
+    "dolarPerMenitRentang": 2.246,
+    "dolarPerMenitBersih": 1.072
+   }
+  },
+  "jamTerakhir": {
+   "satuJam": {
+    "n": 1,
+    "rangeMedian": 31.234,
+    "rangeRata": 31.234,
+    "rangeMaks": 31.234,
+    "rentang": 31.23,
+    "gerakBersih": 27.11
+   },
+   "tigaJam": {
+    "n": 3,
+    "rangeMedian": 31.234,
+    "rangeRata": 33.263,
+    "rangeMaks": 44.916,
+    "rentang": 49.47,
+    "gerakBersih": 0.87
+   },
+   "limaJam": {
+    "n": 5,
+    "rangeMedian": 26.702,
+    "rangeRata": 29.881,
+    "rangeMaks": 44.916,
+    "rentang": 53.88,
+    "gerakBersih": -15.94
+   }
+  },
+  "perJamWib": null,
+  "tickVolume": {
+   "median": 9266.0,
+   "maks": 31577,
+   "maksWib": "10 Dec 02:00"
+  },
+  "rasioSeriTerakhir": [
+   {
+    "jamWib": "11 Dec 12:00",
+    "rasio": 1.078,
+    "atr": 20.9518,
+    "khas": 19.4383
+   },
+   {
+    "jamWib": "11 Dec 13:00",
+    "rasio": 1.033,
+    "atr": 20.0752,
+    "khas": 19.4383
+   },
+   {
+    "jamWib": "11 Dec 14:00",
+    "rasio": 1.065,
+    "atr": 20.7639,
+    "khas": 19.4902
+   },
+   {
+    "jamWib": "11 Dec 15:00",
+    "rasio": 1.039,
+    "atr": 20.3616,
+    "khas": 19.5933
+   },
+   {
+    "jamWib": "11 Dec 16:00",
+    "rasio": 1.055,
+    "atr": 20.7504,
+    "khas": 19.6704
+   },
+   {
+    "jamWib": "11 Dec 17:00",
+    "rasio": 1.041,
+    "atr": 20.5241,
+    "khas": 19.7069
+   },
+   {
+    "jamWib": "11 Dec 18:00",
+    "rasio": 1.038,
+    "atr": 20.6299,
+    "khas": 19.8787
+   },
+   {
+    "jamWib": "11 Dec 19:00",
+    "rasio": 1.051,
+    "atr": 21.1834,
+    "khas": 20.1487
+   },
+   {
+    "jamWib": "11 Dec 20:00",
+    "rasio": 1.054,
+    "atr": 21.2376,
+    "khas": 20.1487
+   },
+   {
+    "jamWib": "11 Dec 21:00",
+    "rasio": 1.112,
+    "atr": 22.3955,
+    "khas": 20.1487
+   },
+   {
+    "jamWib": "11 Dec 22:00",
+    "rasio": 1.108,
+    "atr": 22.315,
+    "khas": 20.1487
+   },
+   {
+    "jamWib": "11 Dec 23:00",
+    "rasio": 1.143,
+    "atr": 23.0384,
+    "khas": 20.1487
+   }
+  ]
+ },
+ "d1": {
+  "candleTertutup": 60,
+  "dariWib": "01 Oct 07:00",
+  "sampaiWib": "11 Dec 07:00",
+  "candleTerbukaTerakhir": {
+   "jamWib": "11 Dec 07:00",
+   "utc": "11 Dec 00:00:00Z",
+   "o": 3666.141,
+   "h": 3740.243,
+   "l": 3641.423,
+   "c": 3710.276,
+   "range": 98.82,
+   "badan": 44.135,
+   "sumbuAtas": 29.967,
+   "sumbuBawah": 24.718,
+   "arah": "naik",
+   "tickVolume": 188282
+  },
+  "volatilitasKini": {
+   "atrKini": 104.0686,
+   "atrKhas": 70.8971,
+   "rasio": 1.468,
+   "sampelKhas": 32
+  },
+  "atr14Seri": {
+   "min": 92.413,
+   "maks": 109.103,
+   "maksWib": "03 Dec 07:00",
+   "rasioMaks": 1.778,
+   "rasioMaksWib": "03 Dec 07:00",
+   "rasioMedian": 1.596
+  },
+  "ambangTersentuh": {
+   "1.25": {
+    "candle": 11,
+    "dari": 11,
+    "persen": 100.0,
+    "pertamaWib": "27 Nov 07:00",
+    "terakhirWib": "10 Dec 07:00"
+   },
+   "1.5": {
+    "candle": 8,
+    "dari": 11,
+    "persen": 72.7,
+    "pertamaWib": "27 Nov 07:00",
+    "terakhirWib": "07 Dec 07:00"
+   },
+   "1.75": {
+    "candle": 1,
+    "dari": 11,
+    "persen": 9.1,
+    "pertamaWib": "03 Dec 07:00",
+    "terakhirWib": "03 Dec 07:00"
+   },
+   "2.0": {
+    "candle": 0,
+    "dari": 11,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   },
+   "2.5": {
+    "candle": 0,
+    "dari": 11,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   },
+   "3.0": {
+    "candle": 0,
+    "dari": 11,
+    "persen": 0.0,
+    "pertamaWib": null,
+    "terakhirWib": null
+   }
+  },
+  "range": {
+   "median": 72.051,
+   "rata": 79.045,
+   "p90": 141.263,
+   "p99": 167.65,
+   "maks": 167.785
+  },
+  "candleTerbesar": [
+   {
+    "jamWib": "19 Nov 07:00",
+    "utc": "19 Nov 00:00:00Z",
+    "o": 3740.218,
+    "h": 3758.597,
+    "l": 3590.812,
+    "c": 3607.545,
+    "range": 167.785,
+    "badan": 132.673,
+    "sumbuAtas": 18.379,
+    "sumbuBawah": 16.733,
+    "arah": "turun",
+    "tickVolume": 242259,
+    "tr": 167.785
+   },
+   {
+    "jamWib": "10 Dec 07:00",
+    "utc": "10 Dec 00:00:00Z",
+    "o": 3823.495,
+    "h": 3831.808,
+    "l": 3664.251,
+    "c": 3666.101,
+    "range": 167.557,
+    "badan": 157.394,
+    "sumbuAtas": 8.313,
+    "sumbuBawah": 1.85,
+    "arah": "turun",
+    "tickVolume": 302468,
+    "tr": 167.557
+   },
+   {
+    "jamWib": "25 Nov 07:00",
+    "utc": "25 Nov 00:00:00Z",
+    "o": 3551.2415,
+    "h": 3590.0505,
+    "l": 3426.7245,
+    "c": 3576.5775,
+    "range": 163.326,
+    "badan": 25.336,
+    "sumbuAtas": 13.473,
+    "sumbuBawah": 124.517,
+    "arah": "naik",
+    "tickVolume": 297783,
+    "tr": 163.326
+   },
+   {
+    "jamWib": "04 Nov 07:00",
+    "utc": "04 Nov 00:00:00Z",
+    "o": 3938.486,
+    "h": 4071.654,
+    "l": 3919.821,
+    "c": 4065.557,
+    "range": 151.833,
+    "badan": 127.071,
+    "sumbuAtas": 6.097,
+    "sumbuBawah": 18.665,
+    "arah": "naik",
+    "tickVolume": 227056,
+    "tr": 151.833
+   },
+   {
+    "jamWib": "30 Oct 07:00",
+    "utc": "30 Oct 00:00:00Z",
+    "o": 4008.075,
+    "h": 4018.929,
+    "l": 3870.048,
+    "c": 3875.823,
+    "range": 148.881,
+    "badan": 132.252,
+    "sumbuAtas": 10.854,
+    "sumbuBawah": 5.775,
+    "arah": "turun",
+    "tickVolume": 197981,
+    "tr": 148.881
+   },
+   {
+    "jamWib": "12 Nov 07:00",
+    "utc": "12 Nov 00:00:00Z",
+    "o": 3979.08,
+    "h": 4000.693,
+    "l": 3852.469,
+    "c": 3880.79,
+    "range": 148.224,
+    "badan": 98.29,
+    "sumbuAtas": 21.613,
+    "sumbuBawah": 28.321,
+    "arah": "turun",
+    "tickVolume": 185493,
+    "tr": 148.224
+   },
+   {
+    "jamWib": "03 Dec 07:00",
+    "utc": "03 Dec 00:00:00Z",
+    "o": 3642.526,
+    "h": 3778.142,
+    "l": 3637.653,
+    "c": 3728.456,
+    "range": 140.489,
+    "badan": 85.93,
+    "sumbuAtas": 49.686,
+    "sumbuBawah": 4.873,
+    "arah": "naik",
+    "tickVolume": 269554,
+    "tr": 140.489
+   },
+   {
+    "jamWib": "09 Dec 07:00",
+    "utc": "09 Dec 00:00:00Z",
+    "o": 3752.761,
+    "h": 3854.381,
+    "l": 3717.817,
+    "c": 3823.402,
+    "range": 136.564,
+    "badan": 70.641,
+    "sumbuAtas": 30.979,
+    "sumbuBawah": 34.944,
+    "arah": "naik",
+    "tickVolume": 258781,
+    "tr": 136.564
+   }
+  ],
+  "sumbuTerpanjang": [
+   {
+    "jamWib": "25 Nov 07:00",
+    "utc": "25 Nov 00:00:00Z",
+    "o": 3551.2415,
+    "h": 3590.0505,
+    "l": 3426.7245,
+    "c": 3576.5775,
+    "range": 163.326,
+    "badan": 25.336,
+    "sumbuAtas": 13.473,
+    "sumbuBawah": 124.517,
+    "arah": "naik",
+    "tickVolume": 297783
+   },
+   {
+    "jamWib": "05 Nov 07:00",
+    "utc": "05 Nov 00:00:00Z",
+    "o": 4065.527,
+    "h": 4147.028,
+    "l": 4061.479,
+    "c": 4086.009,
+    "range": 85.549,
+    "badan": 20.482,
+    "sumbuAtas": 61.019,
+    "sumbuBawah": 4.048,
+    "arah": "naik",
+    "tickVolume": 248974
+   },
+   {
+    "jamWib": "23 Nov 07:00",
+    "utc": "23 Nov 00:00:00Z",
+    "o": 3583.945,
+    "h": 3689.814,
+    "l": 3568.257,
+    "c": 3631.799,
+    "range": 121.557,
+    "badan": 47.854,
+    "sumbuAtas": 58.015,
+    "sumbuBawah": 15.688,
+    "arah": "naik",
+    "tickVolume": 259398
+   },
+   {
+    "jamWib": "01 Dec 07:00",
+    "utc": "01 Dec 00:00:00Z",
+    "o": 3620.121,
+    "h": 3677.445,
+    "l": 3587.296,
+    "c": 3595.329,
+    "range": 90.149,
+    "badan": 24.792,
+    "sumbuAtas": 57.324,
+    "sumbuBawah": 8.033,
+    "arah": "turun",
+    "tickVolume": 211764
+   },
+   {
+    "jamWib": "03 Dec 07:00",
+    "utc": "03 Dec 00:00:00Z",
+    "o": 3642.526,
+    "h": 3778.142,
+    "l": 3637.653,
+    "c": 3728.456,
+    "range": 140.489,
+    "badan": 85.93,
+    "sumbuAtas": 49.686,
+    "sumbuBawah": 4.873,
+    "arah": "naik",
+    "tickVolume": 269554
+   }
+  ],
+  "gapKontigu": {
+   "n": 49,
+   "absMedian": 0.105,
+   "absMaks": 0.644,
+   "terbesar": [
+    {
+     "i": 45,
+     "jamWib": "23 Nov 07:00",
+     "utc": "23 Nov 00:00:00Z",
+     "gapHarga": -0.644,
+     "jedaDetik": 0,
+     "tutupSebelum": 3584.589,
+     "buka": 3583.945
+    },
+    {
+     "i": 51,
+     "jamWib": "30 Nov 07:00",
+     "utc": "30 Nov 00:00:00Z",
+     "gapHarga": -0.505,
+     "jedaDetik": 0,
+     "tutupSebelum": 3693.8925,
+     "buka": 3693.3875
+    },
+    {
+     "i": 33,
+     "jamWib": "09 Nov 07:00",
+     "utc": "09 Nov 00:00:00Z",
+     "gapHarga": 0.499,
+     "jedaDetik": 0,
+     "tutupSebelum": 4055.548,
+     "buka": 4056.047
+    },
+    {
+     "i": 56,
+     "jamWib": "07 Dec 07:00",
+     "utc": "07 Dec 00:00:00Z",
+     "gapHarga": 0.49,
+     "jedaDetik": 0,
+     "tutupSebelum": 3809.792,
+     "buka": 3810.282
+    },
+    {
+     "i": 13,
+     "jamWib": "16 Oct 07:00",
+     "utc": "16 Oct 00:00:00Z",
+     "gapHarga": -0.485,
+     "jedaDetik": 0,
+     "tutupSebelum": 4156.248,
+     "buka": 4155.763
+    },
+    {
+     "i": 43,
+     "jamWib": "20 Nov 07:00",
+     "utc": "20 Nov 00:00:00Z",
+     "gapHarga": -0.401,
+     "jedaDetik": 0,
+     "tutupSebelum": 3607.545,
+     "buka": 3607.144
+    }
+   ]
+  },
+  "lubangWaktu": [
+   {
+    "jamWib": "04 Oct 07:00",
+    "utc": "04 Oct 00:00:00Z",
+    "gapHarga": -5.159,
+    "jedaDetik": 86400,
+    "tutupSebelum": 4140.439,
+    "buka": 4135.28
+   },
+   {
+    "jamWib": "11 Oct 07:00",
+    "utc": "11 Oct 00:00:00Z",
+    "gapHarga": -3.176,
+    "jedaDetik": 86400,
+    "tutupSebelum": 4195.118,
+    "buka": 4191.942
+   },
+   {
+    "jamWib": "18 Oct 07:00",
+    "utc": "18 Oct 00:00:00Z",
+    "gapHarga": 1.664,
+    "jedaDetik": 86400,
+    "tutupSebelum": 4165.277,
+    "buka": 4166.941
+   },
+   {
+    "jamWib": "25 Oct 07:00",
+    "utc": "25 Oct 00:00:00Z",
+    "gapHarga": 3.344,
+    "jedaDetik": 86400,
+    "tutupSebelum": 3996.187,
+    "buka": 3999.531
+   },
+   {
+    "jamWib": "01 Nov 07:00",
+    "utc": "01 Nov 00:00:00Z",
+    "gapHarga": 9.356,
+    "jedaDetik": 86400,
+    "tutupSebelum": 3875.823,
+    "buka": 3885.179
+   },
+   {
+    "jamWib": "08 Nov 07:00",
+    "utc": "08 Nov 00:00:00Z",
+    "gapHarga": -9.63,
+    "jedaDetik": 86400,
+    "tutupSebelum": 4071.183,
+    "buka": 4061.553
+   },
+   {
+    "jamWib": "15 Nov 07:00",
+    "utc": "15 Nov 00:00:00Z",
+    "gapHarga": -4.442,
+    "jedaDetik": 86400,
+    "tutupSebelum": 3882.943,
+    "buka": 3878.501
+   },
+   {
+    "jamWib": "22 Nov 07:00",
+    "utc": "22 Nov 00:00:00Z",
+    "gapHarga": 30.66,
+    "jedaDetik": 86400,
+    "tutupSebelum": 3540.183,
+    "buka": 3570.843
+   },
+   {
+    "jamWib": "29 Nov 07:00",
+    "utc": "29 Nov 00:00:00Z",
+    "gapHarga": -3.75,
+    "jedaDetik": 86400,
+    "tutupSebelum": 3654.0615,
+    "buka": 3650.3115
+   },
+   {
+    "jamWib": "06 Dec 07:00",
+    "utc": "06 Dec 00:00:00Z",
+    "gapHarga": 60.206,
+    "jedaDetik": 172800,
+    "tutupSebelum": 3728.456,
+    "buka": 3788.662
+   }
+  ],
+  "kecepatanTutupKeTutup": {
+   "medianDolarPerMenit": 0.031,
+   "p99": 0.101,
+   "maks": 0.109
+  },
+  "jendelaTertajam": {},
+  "jamTerakhir": {
+   "satuJam": {
+    "n": 1,
+    "rangeMedian": 167.557,
+    "rangeRata": 167.557,
+    "rangeMaks": 167.557,
+    "rentang": 167.56,
+    "gerakBersih": -157.39
+   },
+   "tigaJam": {
+    "n": 1,
+    "rangeMedian": 167.557,
+    "rangeRata": 167.557,
+    "rangeMaks": 167.557,
+    "rentang": 167.56,
+    "gerakBersih": -157.39
+   },
+   "limaJam": {
+    "n": 1,
+    "rangeMedian": 167.557,
+    "rangeRata": 167.557,
+    "rangeMaks": 167.557,
+    "rentang": 167.56,
+    "gerakBersih": -157.39
+   }
+  },
+  "perJamWib": null,
+  "tickVolume": {
+   "median": 182799.0,
+   "maks": 346340,
+   "maksWib": "20 Nov 07:00"
+  },
+  "rasioSeriTerakhir": [
+   {
+    "jamWib": "27 Nov 07:00",
+    "rasio": 1.684,
+    "atr": 99.1947,
+    "khas": 58.9093
+   },
+   {
+    "jamWib": "29 Nov 07:00",
+    "rasio": 1.568,
+    "atr": 92.4127,
+    "khas": 58.918
+   },
+   {
+    "jamWib": "30 Nov 07:00",
+    "rasio": 1.596,
+    "atr": 95.3006,
+    "khas": 59.7162
+   },
+   {
+    "jamWib": "01 Dec 07:00",
+    "rasio": 1.653,
+    "atr": 100.0221,
+    "khas": 60.5144
+   },
+   {
+    "jamWib": "02 Dec 07:00",
+    "rasio": 1.689,
+    "atr": 102.9458,
+    "khas": 60.9384
+   },
+   {
+    "jamWib": "03 Dec 07:00",
+    "rasio": 1.778,
+    "atr": 109.1026,
+    "khas": 61.3624
+   },
+   {
+    "jamWib": "06 Dec 07:00",
+    "rasio": 1.691,
+    "atr": 106.2801,
+    "khas": 62.8539
+   },
+   {
+    "jamWib": "07 Dec 07:00",
+    "rasio": 1.55,
+    "atr": 99.7237,
+    "khas": 64.3454
+   },
+   {
+    "jamWib": "08 Dec 07:00",
+    "rasio": 1.398,
+    "atr": 94.4658,
+    "khas": 67.5852
+   },
+   {
+    "jamWib": "09 Dec 07:00",
+    "rasio": 1.423,
+    "atr": 100.7829,
+    "khas": 70.8251
+   },
+   {
+    "jamWib": "10 Dec 07:00",
+    "rasio": 1.468,
+    "atr": 104.0686,
+    "khas": 70.8971
+   }
+  ]
+ }
+}

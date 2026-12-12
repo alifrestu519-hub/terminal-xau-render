@@ -1,0 +1,208 @@
+
+=== malam-H-dulu 11 Des, 20.41.00 -> 12 Des, 00.53.00 | M1 saat mulai 60
+ekuitas $13.647 DD $1.6358999999999995 maksPosisi 2 maksRisikoTerbuka 123 USC entry { M1: 11, M5: 1 } jeda null
+M1 {"dinilai":1165,"layak":551,"rencanaDibuat":153,"terpicu":36,"masuk":11,"dilewati":19,"kedaluwarsa":0,"gugur":122,"dibatalkan":0,"sebabDilewati":{"RR nyata menyusut":16,"spread terlalu lebar":3},"perJenis":{"retest":{"dinilai":971,"layak":462,"bersenjata":123,"terpicu":24,"masuk":9,"dilewati":12,"ditahan":3,"kedaluwarsa":0,"gugur":101,"dibatalkan":0},"jebol-retest":{"dinilai":194,"layak":89,"bersenjata":30,"terpicu":12,"masuk":2,"dilewati":7,"ditahan":3,"kedaluwarsa":0,"gugur":21,"dibatalkan":0}}}
+M5 {"dinilai":255,"layak":108,"rencanaDibuat":35,"terpicu":2,"masuk":1,"dilewati":1,"kedaluwarsa":0,"gugur":31,"dibatalkan":0,"sebabDilewati":{"RR nyata menyusut":1},"perJenis":{"retest":{"dinilai":204,"layak":88,"bersenjata":29,"terpicu":1,"masuk":1,"dilewati":0,"ditahan":0,"kedaluwarsa":0,"gugur":26,"dibatalkan":0},"jebol-retest":{"dinilai":51,"layak":20,"bersenjata":6,"terpicu":1,"masuk":0,"dilewati":1,"ditahan":0,"kedaluwarsa":0,"gugur":5,"dibatalkan":0}}}
+sebab: {
+ "gugur :: harga terlalu jauh": 68,
+ "rencana dibuat :: retest resisten · TUNGGU RETEST": 48,
+ "gugur :: RR menyusut": 45,
+ "gugur :: pembatal": 39,
+ "rencana dibuat :: retest support · TUNGGU RETEST": 38,
+ "rencana dibuat :: retest support · TUNGGU": 24,
+ "rencana dibuat :: retest resisten · TUNGGU": 23,
+ "dilewati :: RR nyata menyusut": 17,
+ "rencana dibuat :: retest support · DI ZONA RETEST": 10,
+ "rencana dibuat :: jebol resisten lalu retest · TUNGGU RETEST": 9,
+ "rencana dibuat :: retest resisten · DI ZONA RETEST": 9,
+ "rencana dibuat :: jebol resisten lalu retest · DI ZONA RETEST": 7,
+ "rencana dibuat :: jebol resisten lalu retest · TUNGGU": 6,
+ "rencana dibuat :: jebol support lalu retest · TUNGGU RETEST": 5,
+ "rencana dibuat :: jebol support lalu retest · DI ZONA RETEST": 5,
+ "ditahan :: ditahan zona sama sudah terbuka": 5,
+ "rencana dibuat :: jebol support lalu retest · TUNGGU": 4,
+ "dilewati :: spread terlalu lebar": 3,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3731,68 (BID efektif 3731,73, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3715,18 (ASK efektif 3715,13, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3686,55 (ASK efektif 3686,50, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [lawan-pendek (hedge scalp)] di 3692,76 (BID efek": 1,
+ "ditahan :: kalah urutan candle sama": 1,
+ "masuk :: masuk kertas 0,1 lot [lawan-pendek (hedge scalp)] di 3696,65 (BID efek": 1,
+ "gugur :: zona tidak lagi ada": 1,
+ "masuk :: masuk kertas 0,1 lot [lawan-pendek (hedge scalp)] di 3698,43 (BID efek": 1,
+ "masuk :: masuk kertas 0,1 lot [lawan-pendek (hedge scalp)] di 3698,91 (BID efek": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3709,78 (ASK efektif 3709,73, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [tambahan searah (zona baru)] di 3713,30 (ASK efe": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3719,61 (BID efektif 3719,66, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3712,13 (ASK efektif 3712,08, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3720,03 (BID efektif 3720,08, spread ef": 1
+}
+tertutup 12:
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 21.24.02","entry":3731.6759999999995,"entryRencana":3733.0290114285717,"sl":3735.751382857143,"tp":3725.012988571428,"atrRencana":3.02485714285714,"jarakSl":4.08,"risikoUsc":40.8,"rrNyata":1.635,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 21.27.30","sebabTutup":"TP","hargaKeluar":3724.991,"gapDariLevel":0.072,"pnlUsc":66.8,"r":1.64,"mfe":6.73,"mae":0.44,"lamaMenit":3,"candlePemicu":{"t":1796998980000,"o":3730.52,"h":3733.12,"l":3730.48,"c":3732.16}}
+  {"tf":"M5","sisi":"long","peran":"awal","jenis":"retest","bukaWib":"11 Des, 21.45.02","entry":3715.1770000000006,"entryRencana":3712.9966114285717,"sl":3707.184732857143,"tp":3732.3453885714284,"atrRencana":6.457642857142868,"jarakSl":7.99,"risikoUsc":79.9,"rrNyata":2.148,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 21.49.33","sebabTutup":"SL","hargaKeluar":3707.062,"gapDariLevel":0.0727,"pnlUsc":-81.2,"r":-1.015,"mfe":0,"mae":8.07,"lamaMenit":5,"candlePemicu":{"t":1797000000000,"o":3719.55,"h":3720.85,"l":3711.72,"c":3714.81}}
+  {"tf":"M1","sisi":"short","peran":"lawan-pendek","jenis":"retest","bukaWib":"11 Des, 22.22.02","entry":3692.7619999999997,"entryRencana":3693.4912285714286,"sl":3697.594907142857,"tp":3685.9225357142855,"atrRencana":4.559642857142892,"jarakSl":4.83,"risikoUsc":48.3,"rrNyata":1.415,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 22.24.02","sebabTutup":"pembatal lawan-pendek","hargaKeluar":3695.4950000000003,"gapDariLevel":null,"pnlUsc":-27.3,"r":-0.565,"mfe":0,"mae":4.17,"lamaMenit":2,"candlePemicu":{"t":1797002460000,"o":3686.92,"h":3694.07,"l":3686.8,"c":3692.94}}
+  {"tf":"M1","sisi":"short","peran":"lawan-pendek","jenis":"retest","bukaWib":"11 Des, 22.30.02","entry":3696.6489999999994,"entryRencana":3698.68708,"sl":3702.08368,"tp":3690.9879999999994,"atrRencana":3.7740000000000173,"jarakSl":5.43,"risikoUsc":54.3,"rrNyata":1.042,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 22.30.18","sebabTutup":"SL","hargaKeluar":3702.1600000000003,"gapDariLevel":0.0263,"pnlUsc":-55.1,"r":-1.014,"mfe":0,"mae":5.46,"lamaMenit":0,"candlePemicu":{"t":1797002940000,"o":3695.26,"h":3698.69,"l":3695.26,"c":3697.26}}
+  {"tf":"M1","sisi":"short","peran":"lawan-pendek","jenis":"retest","bukaWib":"11 Des, 22.56.02","entry":3698.433,"entryRencana":3698.7180685714284,"sl":3701.766047142857,"tp":3693.353035714286,"atrRencana":3.3866428571428906,"jarakSl":3.33,"risikoUsc":33.3,"rrNyata":1.524,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 22.59.38","sebabTutup":"TP","hargaKeluar":3693.344,"gapDariLevel":0.059,"pnlUsc":50.9,"r":1.527,"mfe":5.14,"mae":0.91,"lamaMenit":4,"candlePemicu":{"t":1797004500000,"o":3698.78,"h":3700.72,"l":3698.11,"c":3698.61}}
+  {"tf":"M1","sisi":"short","peran":"lawan-pendek","jenis":"retest","bukaWib":"11 Des, 23.10.02","entry":3698.915,"entryRencana":3700.4996571428574,"sl":3703.0235142857146,"tp":3694.7085714285713,"atrRencana":2.8042857142856974,"jarakSl":4.11,"risikoUsc":41.1,"rrNyata":1.024,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 23.11.02","sebabTutup":"pembatal lawan-pendek","hargaKeluar":3701.938,"gapDariLevel":null,"pnlUsc":-30.2,"r":-0.736,"mfe":0.54,"mae":3.83,"lamaMenit":1,"candlePemicu":{"t":1797005340000,"o":3699.52,"h":3700.66,"l":3698.54,"c":3699.3}}
+  {"tf":"M1","sisi":"long","peran":"awal","jenis":"retest","bukaWib":"11 Des, 22.17.02","entry":3686.5480000000007,"entryRencana":3684.2147885714285,"sl":3679.683417142857,"tp":3718.8682114285716,"atrRencana":5.034857142857228,"jarakSl":6.86,"risikoUsc":68.6,"rrNyata":4.708,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.17.02","sebabTutup":"waktu habis","hargaKeluar":3707.2289999999994,"gapDariLevel":null,"pnlUsc":206.8,"r":3.013,"mfe":24.29,"mae":3.08,"lamaMenit":60,"candlePemicu":{"t":1797002160000,"o":3687.63,"h":3688.53,"l":3683.71,"c":3686.16}}
+  {"tf":"M1","sisi":"long","peran":"tambahan","jenis":"retest","bukaWib":"11 Des, 23.22.02","entry":3713.299,"entryRencana":3712.743445714286,"sl":3709.7796814285716,"tp":3719.8835542857146,"atrRencana":3.2930714285713685,"jarakSl":3.52,"risikoUsc":35.2,"rrNyata":1.871,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 23.27.17","sebabTutup":"TP","hargaKeluar":3719.866,"gapDariLevel":0.0324,"pnlUsc":65.7,"r":1.866,"mfe":6.62,"mae":1.48,"lamaMenit":5,"candlePemicu":{"t":1797006060000,"o":3713.32,"h":3714.77,"l":3711.87,"c":3713.19}}
+  {"tf":"M1","sisi":"long","peran":"awal","jenis":"jebol-retest","bukaWib":"11 Des, 23.18.02","entry":3709.7750000000005,"entryRencana":3707.515194285714,"sl":3704.9367585714285,"tp":3719.9178057142863,"atrRencana":2.864928571428566,"jarakSl":4.84,"risikoUsc":48.4,"rrNyata":2.096,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.27.17","sebabTutup":"TP","hargaKeluar":3719.964,"gapDariLevel":0.0962,"pnlUsc":101.9,"r":2.106,"mfe":10.24,"mae":2.7,"lamaMenit":9,"candlePemicu":{"t":1797005820000,"o":3707.45,"h":3709.82,"l":3706.91,"c":3709.61}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 23.28.02","entry":3719.615,"entryRencana":3720.5835542857144,"sl":3723.5473185714286,"tp":3713.4434457142856,"atrRencana":3.2930714285713685,"jarakSl":3.93,"risikoUsc":39.3,"rrNyata":1.569,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.29.42","sebabTutup":"TP","hargaKeluar":3713.4310000000005,"gapDariLevel":0.0624,"pnlUsc":61.8,"r":1.573,"mfe":6.23,"mae":0.4,"lamaMenit":2,"candlePemicu":{"t":1797006420000,"o":3716.56,"h":3720.88,"l":3716.08,"c":3719.74}}
+  {"tf":"M1","sisi":"long","peran":"awal","jenis":"jebol-retest","bukaWib":"11 Des, 23.31.02","entry":3712.1330000000007,"entryRencana":3711.272445714286,"sl":3708.3086814285716,"tp":3719.8835542857146,"atrRencana":3.2930714285713685,"jarakSl":3.82,"risikoUsc":38.2,"rrNyata":2.027,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.49.25","sebabTutup":"SL","hargaKeluar":3708.169,"gapDariLevel":0.0897,"pnlUsc":-39.6,"r":-1.037,"mfe":4.47,"mae":3.91,"lamaMenit":18,"candlePemicu":{"t":1797006600000,"o":3711.83,"h":3713.4,"l":3710.66,"c":3711.96}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"12 Des, 00.11.02","entry":3720.0289999999995,"entryRencana":3720.5776571428573,"sl":3723.6077642857144,"tp":3715.5743428571427,"atrRencana":3.3667857142857622,"jarakSl":3.58,"risikoUsc":35.8,"rrNyata":1.245,"posisiTerbukaSaatBuka":0,"tutupWib":"12 Des, 00.15.33","sebabTutup":"TP","hargaKeluar":3715.608,"gapDariLevel":0.0163,"pnlUsc":44.2,"r":1.235,"mfe":4.47,"mae":2.67,"lamaMenit":5,"candlePemicu":{"t":1797009000000,"o":3719.72,"h":3721.07,"l":3718.57,"c":3720.5}}
+masih terbuka: []
+rencana akhir: [{"tf":"M5","sisi":"short","jenis":"retest","entry":3720.4430457142857,"sl":3725.3025314285715,"tp":3713.611954285714,"rr":1.406,"dibuatWib":"12 Des, 00.35.02","ditahanTerakhir":null},{"tf":"M5","sisi":"long","jenis":"retest","entry":3707.6804514285714,"sl":3703.164122857143,"tp":3713.7415485714287,"rr":1.342,"dibuatWib":"12 Des, 00.40.02","ditahanTerakhir":null},{"tf":"M1","sisi":"long","jenis":"retest","entry":3713.0951028571426,"sl":3711.5639457142856,"tp":3715.9458971428576,"rr":1.862,"dibuatWib":"12 Des, 00.45.02","ditahanTerakhir":null}]
+
+=== malam-L-dulu 11 Des, 20.41.00 -> 12 Des, 00.53.00 | M1 saat mulai 60
+ekuitas $13.6444 DD $1.6349999999999998 maksPosisi 2 maksRisikoTerbuka 123 USC entry { M1: 11, M5: 1 } jeda null
+M1 {"dinilai":1165,"layak":551,"rencanaDibuat":153,"terpicu":36,"masuk":11,"dilewati":19,"kedaluwarsa":0,"gugur":122,"dibatalkan":0,"sebabDilewati":{"RR nyata menyusut":16,"spread terlalu lebar":3},"perJenis":{"retest":{"dinilai":971,"layak":462,"bersenjata":123,"terpicu":24,"masuk":9,"dilewati":12,"ditahan":3,"kedaluwarsa":0,"gugur":101,"dibatalkan":0},"jebol-retest":{"dinilai":194,"layak":89,"bersenjata":30,"terpicu":12,"masuk":2,"dilewati":7,"ditahan":3,"kedaluwarsa":0,"gugur":21,"dibatalkan":0}}}
+M5 {"dinilai":255,"layak":108,"rencanaDibuat":35,"terpicu":2,"masuk":1,"dilewati":1,"kedaluwarsa":0,"gugur":31,"dibatalkan":0,"sebabDilewati":{"RR nyata menyusut":1},"perJenis":{"retest":{"dinilai":204,"layak":88,"bersenjata":29,"terpicu":1,"masuk":1,"dilewati":0,"ditahan":0,"kedaluwarsa":0,"gugur":26,"dibatalkan":0},"jebol-retest":{"dinilai":51,"layak":20,"bersenjata":6,"terpicu":1,"masuk":0,"dilewati":1,"ditahan":0,"kedaluwarsa":0,"gugur":5,"dibatalkan":0}}}
+sebab: {
+ "gugur :: harga terlalu jauh": 68,
+ "rencana dibuat :: retest resisten · TUNGGU RETEST": 48,
+ "gugur :: RR menyusut": 45,
+ "gugur :: pembatal": 39,
+ "rencana dibuat :: retest support · TUNGGU RETEST": 38,
+ "rencana dibuat :: retest support · TUNGGU": 24,
+ "rencana dibuat :: retest resisten · TUNGGU": 23,
+ "dilewati :: RR nyata menyusut": 17,
+ "rencana dibuat :: retest support · DI ZONA RETEST": 10,
+ "rencana dibuat :: jebol resisten lalu retest · TUNGGU RETEST": 9,
+ "rencana dibuat :: retest resisten · DI ZONA RETEST": 9,
+ "rencana dibuat :: jebol resisten lalu retest · DI ZONA RETEST": 7,
+ "rencana dibuat :: jebol resisten lalu retest · TUNGGU": 6,
+ "rencana dibuat :: jebol support lalu retest · TUNGGU RETEST": 5,
+ "rencana dibuat :: jebol support lalu retest · DI ZONA RETEST": 5,
+ "ditahan :: ditahan zona sama sudah terbuka": 5,
+ "rencana dibuat :: jebol support lalu retest · TUNGGU": 4,
+ "dilewati :: spread terlalu lebar": 3,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3731,68 (BID efektif 3731,73, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3715,18 (ASK efektif 3715,13, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3686,55 (ASK efektif 3686,50, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [lawan-pendek (hedge scalp)] di 3692,76 (BID efek": 1,
+ "ditahan :: kalah urutan candle sama": 1,
+ "masuk :: masuk kertas 0,1 lot [lawan-pendek (hedge scalp)] di 3696,65 (BID efek": 1,
+ "gugur :: zona tidak lagi ada": 1,
+ "masuk :: masuk kertas 0,1 lot [lawan-pendek (hedge scalp)] di 3698,43 (BID efek": 1,
+ "masuk :: masuk kertas 0,1 lot [lawan-pendek (hedge scalp)] di 3698,91 (BID efek": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3709,78 (ASK efektif 3709,73, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [tambahan searah (zona baru)] di 3713,30 (ASK efe": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3719,61 (BID efektif 3719,66, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3712,13 (ASK efektif 3712,08, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3720,03 (BID efektif 3720,08, spread ef": 1
+}
+tertutup 12:
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 21.24.02","entry":3731.6759999999995,"entryRencana":3733.0290114285717,"sl":3735.751382857143,"tp":3725.012988571428,"atrRencana":3.02485714285714,"jarakSl":4.08,"risikoUsc":40.8,"rrNyata":1.635,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 21.27.06","sebabTutup":"TP","hargaKeluar":3725.0240000000003,"gapDariLevel":0.039,"pnlUsc":66.5,"r":1.632,"mfe":6.7,"mae":0.44,"lamaMenit":3,"candlePemicu":{"t":1796998980000,"o":3730.52,"h":3733.12,"l":3730.48,"c":3732.16}}
+  {"tf":"M5","sisi":"long","peran":"awal","jenis":"retest","bukaWib":"11 Des, 21.45.02","entry":3715.1770000000006,"entryRencana":3712.9966114285717,"sl":3707.184732857143,"tp":3732.3453885714284,"atrRencana":6.457642857142868,"jarakSl":7.99,"risikoUsc":79.9,"rrNyata":2.148,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 21.49.12","sebabTutup":"SL","hargaKeluar":3707.0679999999993,"gapDariLevel":0.0667,"pnlUsc":-81.1,"r":-1.015,"mfe":0,"mae":8.06,"lamaMenit":4,"candlePemicu":{"t":1797000000000,"o":3719.55,"h":3720.85,"l":3711.72,"c":3714.81}}
+  {"tf":"M1","sisi":"short","peran":"lawan-pendek","jenis":"retest","bukaWib":"11 Des, 22.22.02","entry":3692.7619999999997,"entryRencana":3693.4912285714286,"sl":3697.594907142857,"tp":3685.9225357142855,"atrRencana":4.559642857142892,"jarakSl":4.83,"risikoUsc":48.3,"rrNyata":1.415,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 22.24.02","sebabTutup":"pembatal lawan-pendek","hargaKeluar":3695.4950000000003,"gapDariLevel":null,"pnlUsc":-27.3,"r":-0.565,"mfe":0,"mae":4.17,"lamaMenit":2,"candlePemicu":{"t":1797002460000,"o":3686.92,"h":3694.07,"l":3686.8,"c":3692.94}}
+  {"tf":"M1","sisi":"short","peran":"lawan-pendek","jenis":"retest","bukaWib":"11 Des, 22.30.02","entry":3696.6489999999994,"entryRencana":3698.68708,"sl":3702.08368,"tp":3690.9879999999994,"atrRencana":3.7740000000000173,"jarakSl":5.43,"risikoUsc":54.3,"rrNyata":1.042,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 22.30.47","sebabTutup":"SL","hargaKeluar":3702.157,"gapDariLevel":0.0233,"pnlUsc":-55.1,"r":-1.013,"mfe":0,"mae":5.46,"lamaMenit":1,"candlePemicu":{"t":1797002940000,"o":3695.26,"h":3698.69,"l":3695.26,"c":3697.26}}
+  {"tf":"M1","sisi":"short","peran":"lawan-pendek","jenis":"retest","bukaWib":"11 Des, 22.56.02","entry":3698.433,"entryRencana":3698.7180685714284,"sl":3701.766047142857,"tp":3693.353035714286,"atrRencana":3.3866428571428906,"jarakSl":3.33,"risikoUsc":33.3,"rrNyata":1.524,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 22.59.17","sebabTutup":"TP","hargaKeluar":3693.3380000000006,"gapDariLevel":0.065,"pnlUsc":50.9,"r":1.529,"mfe":5.14,"mae":0.91,"lamaMenit":3,"candlePemicu":{"t":1797004500000,"o":3698.78,"h":3700.72,"l":3698.11,"c":3698.61}}
+  {"tf":"M1","sisi":"short","peran":"lawan-pendek","jenis":"retest","bukaWib":"11 Des, 23.10.02","entry":3698.915,"entryRencana":3700.4996571428574,"sl":3703.0235142857146,"tp":3694.7085714285713,"atrRencana":2.8042857142856974,"jarakSl":4.11,"risikoUsc":41.1,"rrNyata":1.024,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 23.11.02","sebabTutup":"pembatal lawan-pendek","hargaKeluar":3701.938,"gapDariLevel":null,"pnlUsc":-30.2,"r":-0.736,"mfe":0.54,"mae":3.83,"lamaMenit":1,"candlePemicu":{"t":1797005340000,"o":3699.52,"h":3700.66,"l":3698.54,"c":3699.3}}
+  {"tf":"M1","sisi":"long","peran":"awal","jenis":"retest","bukaWib":"11 Des, 22.17.02","entry":3686.5480000000007,"entryRencana":3684.2147885714285,"sl":3679.683417142857,"tp":3718.8682114285716,"atrRencana":5.034857142857228,"jarakSl":6.86,"risikoUsc":68.6,"rrNyata":4.708,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.17.02","sebabTutup":"waktu habis","hargaKeluar":3707.2289999999994,"gapDariLevel":null,"pnlUsc":206.8,"r":3.013,"mfe":24.29,"mae":3.08,"lamaMenit":60,"candlePemicu":{"t":1797002160000,"o":3687.63,"h":3688.53,"l":3683.71,"c":3686.16}}
+  {"tf":"M1","sisi":"long","peran":"tambahan","jenis":"retest","bukaWib":"11 Des, 23.22.02","entry":3713.299,"entryRencana":3712.743445714286,"sl":3709.7796814285716,"tp":3719.8835542857146,"atrRencana":3.2930714285713685,"jarakSl":3.52,"risikoUsc":35.2,"rrNyata":1.871,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 23.27.41","sebabTutup":"TP","hargaKeluar":3719.8514999999998,"gapDariLevel":0.0179,"pnlUsc":65.5,"r":1.862,"mfe":6.6,"mae":1.48,"lamaMenit":6,"candlePemicu":{"t":1797006060000,"o":3713.32,"h":3714.77,"l":3711.87,"c":3713.19}}
+  {"tf":"M1","sisi":"long","peran":"awal","jenis":"jebol-retest","bukaWib":"11 Des, 23.18.02","entry":3709.7750000000005,"entryRencana":3707.515194285714,"sl":3704.9367585714285,"tp":3719.9178057142863,"atrRencana":2.864928571428566,"jarakSl":4.84,"risikoUsc":48.4,"rrNyata":2.096,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.27.42","sebabTutup":"TP","hargaKeluar":3719.951,"gapDariLevel":0.0832,"pnlUsc":101.8,"r":2.103,"mfe":10.23,"mae":2.7,"lamaMenit":10,"candlePemicu":{"t":1797005820000,"o":3707.45,"h":3709.82,"l":3706.91,"c":3709.61}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 23.28.02","entry":3719.615,"entryRencana":3720.5835542857144,"sl":3723.5473185714286,"tp":3713.4434457142856,"atrRencana":3.2930714285713685,"jarakSl":3.93,"risikoUsc":39.3,"rrNyata":1.569,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.29.13","sebabTutup":"TP","hargaKeluar":3713.4320000000007,"gapDariLevel":0.0614,"pnlUsc":61.8,"r":1.572,"mfe":6.23,"mae":0.4,"lamaMenit":1,"candlePemicu":{"t":1797006420000,"o":3716.56,"h":3720.88,"l":3716.08,"c":3719.74}}
+  {"tf":"M1","sisi":"long","peran":"awal","jenis":"jebol-retest","bukaWib":"11 Des, 23.31.02","entry":3712.1330000000007,"entryRencana":3711.272445714286,"sl":3708.3086814285716,"tp":3719.8835542857146,"atrRencana":3.2930714285713685,"jarakSl":3.82,"risikoUsc":38.2,"rrNyata":2.027,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.49.13","sebabTutup":"SL","hargaKeluar":3708.178,"gapDariLevel":0.0807,"pnlUsc":-39.6,"r":-1.034,"mfe":4.47,"mae":3.91,"lamaMenit":18,"candlePemicu":{"t":1797006600000,"o":3711.83,"h":3713.4,"l":3710.66,"c":3711.96}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"12 Des, 00.11.02","entry":3720.0289999999995,"entryRencana":3720.5776571428573,"sl":3723.6077642857144,"tp":3715.5743428571427,"atrRencana":3.3667857142857622,"jarakSl":3.58,"risikoUsc":35.8,"rrNyata":1.245,"posisiTerbukaSaatBuka":0,"tutupWib":"12 Des, 00.15.09","sebabTutup":"TP","hargaKeluar":3715.5960000000005,"gapDariLevel":0.0283,"pnlUsc":44.3,"r":1.239,"mfe":4.48,"mae":2.67,"lamaMenit":4,"candlePemicu":{"t":1797009000000,"o":3719.72,"h":3721.07,"l":3718.57,"c":3720.5}}
+masih terbuka: []
+rencana akhir: [{"tf":"M5","sisi":"short","jenis":"retest","entry":3720.4430457142857,"sl":3725.3025314285715,"tp":3713.611954285714,"rr":1.406,"dibuatWib":"12 Des, 00.35.02","ditahanTerakhir":null},{"tf":"M5","sisi":"long","jenis":"retest","entry":3707.6804514285714,"sl":3703.164122857143,"tp":3713.7415485714287,"rr":1.342,"dibuatWib":"12 Des, 00.40.02","ditahanTerakhir":null},{"tf":"M1","sisi":"long","jenis":"retest","entry":3713.0951028571426,"sl":3711.5639457142856,"tp":3715.9458971428576,"rr":1.862,"dibuatWib":"12 Des, 00.45.02","ditahanTerakhir":null}]
+
+=== setia160-H-dulu 11 Des, 22.21.00 -> 12 Des, 00.53.00 | M1 saat mulai 160
+ekuitas $11.5748 DD $0.9633000000000003 maksPosisi 2 maksRisikoTerbuka 83.6 USC entry { M1: 9, M5: 0 } jeda null
+M1 {"dinilai":728,"layak":387,"rencanaDibuat":104,"terpicu":30,"masuk":9,"dilewati":16,"kedaluwarsa":0,"gugur":78,"dibatalkan":0,"sebabDilewati":{"RR nyata menyusut":13,"spread terlalu lebar":3},"perJenis":{"retest":{"dinilai":612,"layak":324,"bersenjata":83,"terpicu":20,"masuk":7,"dilewati":11,"ditahan":2,"kedaluwarsa":0,"gugur":64,"dibatalkan":0},"jebol-retest":{"dinilai":116,"layak":63,"bersenjata":21,"terpicu":10,"masuk":2,"dilewati":5,"ditahan":3,"kedaluwarsa":0,"gugur":14,"dibatalkan":0}}}
+M5 {"dinilai":154,"layak":55,"rencanaDibuat":21,"terpicu":1,"masuk":0,"dilewati":1,"kedaluwarsa":0,"gugur":18,"dibatalkan":0,"sebabDilewati":{"risiko 0,1 lot kelewat pagar harian":1},"perJenis":{"retest":{"dinilai":124,"layak":48,"bersenjata":18,"terpicu":0,"masuk":0,"dilewati":0,"ditahan":0,"kedaluwarsa":0,"gugur":16,"dibatalkan":0},"jebol-retest":{"dinilai":30,"layak":7,"bersenjata":3,"terpicu":1,"masuk":0,"dilewati":1,"ditahan":0,"kedaluwarsa":0,"gugur":2,"dibatalkan":0}}}
+sebab: {
+ "gugur :: harga terlalu jauh": 47,
+ "rencana dibuat :: retest resisten · TUNGGU RETEST": 31,
+ "rencana dibuat :: retest support · TUNGGU RETEST": 26,
+ "gugur :: pembatal": 24,
+ "gugur :: RR menyusut": 24,
+ "rencana dibuat :: retest support · TUNGGU": 14,
+ "rencana dibuat :: retest resisten · TUNGGU": 14,
+ "dilewati :: RR nyata menyusut": 13,
+ "rencana dibuat :: retest resisten · DI ZONA RETEST": 9,
+ "rencana dibuat :: retest support · DI ZONA RETEST": 7,
+ "rencana dibuat :: jebol resisten lalu retest · TUNGGU RETEST": 7,
+ "rencana dibuat :: jebol resisten lalu retest · DI ZONA RETEST": 6,
+ "ditahan :: ditahan zona sama sudah terbuka": 4,
+ "rencana dibuat :: jebol support lalu retest · DI ZONA RETEST": 4,
+ "rencana dibuat :: jebol support lalu retest · TUNGGU": 3,
+ "rencana dibuat :: jebol resisten lalu retest · TUNGGU": 3,
+ "dilewati :: spread terlalu lebar": 3,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3692,76 (BID efektif 3692,81, spread ef": 1,
+ "ditahan :: kalah urutan candle sama": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3696,65 (BID efektif 3696,70, spread ef": 1,
+ "gugur :: zona tidak lagi ada": 1,
+ "dilewati :: risiko 0,1 lot kelewat pagar harian": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3698,43 (BID efektif 3698,48, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3698,91 (BID efektif 3698,97, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3709,78 (ASK efektif 3709,73, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [tambahan searah (zona baru)] di 3713,30 (ASK efe": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3719,61 (BID efektif 3719,66, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3712,13 (ASK efektif 3712,08, spread ef": 1,
+ "rencana dibuat :: jebol support lalu retest · TUNGGU RETEST": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3720,03 (BID efektif 3720,08, spread ef": 1
+}
+tertutup 9:
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 22.22.02","entry":3692.7619999999997,"entryRencana":3693.5712742857145,"sl":3696.7744385714286,"tp":3688.3397257142856,"atrRencana":3.559071428571445,"jarakSl":4.01,"risikoUsc":40.1,"rrNyata":1.102,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 22.22.24","sebabTutup":"SL","hargaKeluar":3696.884,"gapDariLevel":0.0596,"pnlUsc":-41.2,"r":-1.027,"mfe":0,"mae":4.07,"lamaMenit":0,"candlePemicu":{"t":1797002460000,"o":3686.92,"h":3694.07,"l":3686.8,"c":3692.94}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 22.30.02","entry":3696.6489999999994,"entryRencana":3698.68708,"sl":3702.08368,"tp":3688.3569199999997,"atrRencana":3.7740000000000173,"jarakSl":5.43,"risikoUsc":54.3,"rrNyata":1.526,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 22.30.18","sebabTutup":"SL","hargaKeluar":3702.1600000000003,"gapDariLevel":0.0263,"pnlUsc":-55.1,"r":-1.014,"mfe":0,"mae":5.46,"lamaMenit":0,"candlePemicu":{"t":1797002940000,"o":3695.26,"h":3698.69,"l":3695.26,"c":3697.26}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 22.56.02","entry":3698.433,"entryRencana":3698.7180685714284,"sl":3701.766047142857,"tp":3692.2209314285715,"atrRencana":3.3866428571428906,"jarakSl":3.33,"risikoUsc":33.3,"rrNyata":1.864,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.02.32","sebabTutup":"TP","hargaKeluar":3692.201,"gapDariLevel":0.0699,"pnlUsc":62.3,"r":1.87,"mfe":6.28,"mae":0.91,"lamaMenit":7,"candlePemicu":{"t":1797004500000,"o":3698.78,"h":3700.72,"l":3698.11,"c":3698.61}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 23.10.02","entry":3698.915,"entryRencana":3700.4996571428574,"sl":3703.0235142857146,"tp":3693.0753428571425,"atrRencana":2.8042857142856974,"jarakSl":4.11,"risikoUsc":41.1,"rrNyata":1.421,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.12.02","sebabTutup":"SL","hargaKeluar":3703.1630000000005,"gapDariLevel":0.0895,"pnlUsc":-42.5,"r":-1.034,"mfe":0.54,"mae":4.2,"lamaMenit":2,"candlePemicu":{"t":1797005340000,"o":3699.52,"h":3700.66,"l":3698.54,"c":3699.3}}
+  {"tf":"M1","sisi":"long","peran":"tambahan","jenis":"retest","bukaWib":"11 Des, 23.22.02","entry":3713.299,"entryRencana":3712.743445714286,"sl":3709.7796814285716,"tp":3719.8835542857146,"atrRencana":3.2930714285713685,"jarakSl":3.52,"risikoUsc":35.2,"rrNyata":1.871,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 23.27.17","sebabTutup":"TP","hargaKeluar":3719.866,"gapDariLevel":0.0324,"pnlUsc":65.7,"r":1.866,"mfe":6.62,"mae":1.48,"lamaMenit":5,"candlePemicu":{"t":1797006060000,"o":3713.32,"h":3714.77,"l":3711.87,"c":3713.19}}
+  {"tf":"M1","sisi":"long","peran":"awal","jenis":"jebol-retest","bukaWib":"11 Des, 23.18.02","entry":3709.7750000000005,"entryRencana":3707.515194285714,"sl":3704.9367585714285,"tp":3719.9178057142863,"atrRencana":2.864928571428566,"jarakSl":4.84,"risikoUsc":48.4,"rrNyata":2.096,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.27.17","sebabTutup":"TP","hargaKeluar":3719.964,"gapDariLevel":0.0962,"pnlUsc":101.9,"r":2.106,"mfe":10.24,"mae":2.7,"lamaMenit":9,"candlePemicu":{"t":1797005820000,"o":3707.45,"h":3709.82,"l":3706.91,"c":3709.61}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 23.28.02","entry":3719.615,"entryRencana":3720.5835542857144,"sl":3723.5473185714286,"tp":3713.4434457142856,"atrRencana":3.2930714285713685,"jarakSl":3.93,"risikoUsc":39.3,"rrNyata":1.569,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.29.42","sebabTutup":"TP","hargaKeluar":3713.4310000000005,"gapDariLevel":0.0624,"pnlUsc":61.8,"r":1.573,"mfe":6.23,"mae":0.4,"lamaMenit":2,"candlePemicu":{"t":1797006420000,"o":3716.56,"h":3720.88,"l":3716.08,"c":3719.74}}
+  {"tf":"M1","sisi":"long","peran":"awal","jenis":"jebol-retest","bukaWib":"11 Des, 23.31.02","entry":3712.1330000000007,"entryRencana":3711.272445714286,"sl":3708.3086814285716,"tp":3719.8835542857146,"atrRencana":3.2930714285713685,"jarakSl":3.82,"risikoUsc":38.2,"rrNyata":2.027,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.49.25","sebabTutup":"SL","hargaKeluar":3708.169,"gapDariLevel":0.0897,"pnlUsc":-39.6,"r":-1.037,"mfe":4.47,"mae":3.91,"lamaMenit":18,"candlePemicu":{"t":1797006600000,"o":3711.83,"h":3713.4,"l":3710.66,"c":3711.96}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"12 Des, 00.11.02","entry":3720.0289999999995,"entryRencana":3720.5776571428573,"sl":3723.6077642857144,"tp":3715.5743428571427,"atrRencana":3.3667857142857622,"jarakSl":3.58,"risikoUsc":35.8,"rrNyata":1.245,"posisiTerbukaSaatBuka":0,"tutupWib":"12 Des, 00.15.33","sebabTutup":"TP","hargaKeluar":3715.608,"gapDariLevel":0.0163,"pnlUsc":44.2,"r":1.235,"mfe":4.47,"mae":2.67,"lamaMenit":5,"candlePemicu":{"t":1797009000000,"o":3719.72,"h":3721.07,"l":3718.57,"c":3720.5}}
+masih terbuka: []
+rencana akhir: [{"tf":"M5","sisi":"short","jenis":"retest","entry":3720.4430457142857,"sl":3725.3025314285715,"tp":3713.611954285714,"rr":1.406,"dibuatWib":"12 Des, 00.35.02","ditahanTerakhir":null},{"tf":"M5","sisi":"long","jenis":"retest","entry":3707.6804514285714,"sl":3703.164122857143,"tp":3713.7415485714287,"rr":1.342,"dibuatWib":"12 Des, 00.40.02","ditahanTerakhir":null},{"tf":"M1","sisi":"long","jenis":"retest","entry":3713.0951028571426,"sl":3711.5639457142856,"tp":3715.9458971428576,"rr":1.862,"dibuatWib":"12 Des, 00.45.02","ditahanTerakhir":null}]
+
+=== setia160-L-dulu 11 Des, 22.21.00 -> 12 Des, 00.53.00 | M1 saat mulai 160
+ekuitas $11.5757 DD $0.9631000000000007 maksPosisi 2 maksRisikoTerbuka 83.6 USC entry { M1: 9, M5: 0 } jeda null
+M1 {"dinilai":728,"layak":387,"rencanaDibuat":104,"terpicu":30,"masuk":9,"dilewati":16,"kedaluwarsa":0,"gugur":78,"dibatalkan":0,"sebabDilewati":{"RR nyata menyusut":13,"spread terlalu lebar":3},"perJenis":{"retest":{"dinilai":612,"layak":324,"bersenjata":83,"terpicu":20,"masuk":7,"dilewati":11,"ditahan":2,"kedaluwarsa":0,"gugur":64,"dibatalkan":0},"jebol-retest":{"dinilai":116,"layak":63,"bersenjata":21,"terpicu":10,"masuk":2,"dilewati":5,"ditahan":3,"kedaluwarsa":0,"gugur":14,"dibatalkan":0}}}
+M5 {"dinilai":154,"layak":55,"rencanaDibuat":21,"terpicu":1,"masuk":0,"dilewati":1,"kedaluwarsa":0,"gugur":18,"dibatalkan":0,"sebabDilewati":{"risiko 0,1 lot kelewat pagar harian":1},"perJenis":{"retest":{"dinilai":124,"layak":48,"bersenjata":18,"terpicu":0,"masuk":0,"dilewati":0,"ditahan":0,"kedaluwarsa":0,"gugur":16,"dibatalkan":0},"jebol-retest":{"dinilai":30,"layak":7,"bersenjata":3,"terpicu":1,"masuk":0,"dilewati":1,"ditahan":0,"kedaluwarsa":0,"gugur":2,"dibatalkan":0}}}
+sebab: {
+ "gugur :: harga terlalu jauh": 47,
+ "rencana dibuat :: retest resisten · TUNGGU RETEST": 31,
+ "rencana dibuat :: retest support · TUNGGU RETEST": 26,
+ "gugur :: pembatal": 24,
+ "gugur :: RR menyusut": 24,
+ "rencana dibuat :: retest support · TUNGGU": 14,
+ "rencana dibuat :: retest resisten · TUNGGU": 14,
+ "dilewati :: RR nyata menyusut": 13,
+ "rencana dibuat :: retest resisten · DI ZONA RETEST": 9,
+ "rencana dibuat :: retest support · DI ZONA RETEST": 7,
+ "rencana dibuat :: jebol resisten lalu retest · TUNGGU RETEST": 7,
+ "rencana dibuat :: jebol resisten lalu retest · DI ZONA RETEST": 6,
+ "ditahan :: ditahan zona sama sudah terbuka": 4,
+ "rencana dibuat :: jebol support lalu retest · DI ZONA RETEST": 4,
+ "rencana dibuat :: jebol support lalu retest · TUNGGU": 3,
+ "rencana dibuat :: jebol resisten lalu retest · TUNGGU": 3,
+ "dilewati :: spread terlalu lebar": 3,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3692,76 (BID efektif 3692,81, spread ef": 1,
+ "ditahan :: kalah urutan candle sama": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3696,65 (BID efektif 3696,70, spread ef": 1,
+ "gugur :: zona tidak lagi ada": 1,
+ "dilewati :: risiko 0,1 lot kelewat pagar harian": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3698,43 (BID efektif 3698,48, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3698,91 (BID efektif 3698,97, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3709,78 (ASK efektif 3709,73, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [tambahan searah (zona baru)] di 3713,30 (ASK efe": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3719,61 (BID efektif 3719,66, spread ef": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3712,13 (ASK efektif 3712,08, spread ef": 1,
+ "rencana dibuat :: jebol support lalu retest · TUNGGU RETEST": 1,
+ "masuk :: masuk kertas 0,1 lot [awal] di 3720,03 (BID efektif 3720,08, spread ef": 1
+}
+tertutup 9:
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 22.22.02","entry":3692.7619999999997,"entryRencana":3693.5712742857145,"sl":3696.7744385714286,"tp":3688.3397257142856,"atrRencana":3.559071428571445,"jarakSl":4.01,"risikoUsc":40.1,"rrNyata":1.102,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 22.22.34","sebabTutup":"SL","hargaKeluar":3696.885,"gapDariLevel":0.0606,"pnlUsc":-41.2,"r":-1.028,"mfe":0,"mae":4.07,"lamaMenit":1,"candlePemicu":{"t":1797002460000,"o":3686.92,"h":3694.07,"l":3686.8,"c":3692.94}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 22.30.02","entry":3696.6489999999994,"entryRencana":3698.68708,"sl":3702.08368,"tp":3688.3569199999997,"atrRencana":3.7740000000000173,"jarakSl":5.43,"risikoUsc":54.3,"rrNyata":1.526,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 22.30.47","sebabTutup":"SL","hargaKeluar":3702.157,"gapDariLevel":0.0233,"pnlUsc":-55.1,"r":-1.013,"mfe":0,"mae":5.46,"lamaMenit":1,"candlePemicu":{"t":1797002940000,"o":3695.26,"h":3698.69,"l":3695.26,"c":3697.26}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 22.56.02","entry":3698.433,"entryRencana":3698.7180685714284,"sl":3701.766047142857,"tp":3692.2209314285715,"atrRencana":3.3866428571428906,"jarakSl":3.33,"risikoUsc":33.3,"rrNyata":1.864,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.02.17","sebabTutup":"TP","hargaKeluar":3692.1860000000006,"gapDariLevel":0.0849,"pnlUsc":62.5,"r":1.874,"mfe":6.3,"mae":0.91,"lamaMenit":6,"candlePemicu":{"t":1797004500000,"o":3698.78,"h":3700.72,"l":3698.11,"c":3698.61}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 23.10.02","entry":3698.915,"entryRencana":3700.4996571428574,"sl":3703.0235142857146,"tp":3693.0753428571425,"atrRencana":2.8042857142856974,"jarakSl":4.11,"risikoUsc":41.1,"rrNyata":1.421,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.12.02","sebabTutup":"SL","hargaKeluar":3703.1630000000005,"gapDariLevel":0.0895,"pnlUsc":-42.5,"r":-1.034,"mfe":0.54,"mae":4.2,"lamaMenit":2,"candlePemicu":{"t":1797005340000,"o":3699.52,"h":3700.66,"l":3698.54,"c":3699.3}}
+  {"tf":"M1","sisi":"long","peran":"tambahan","jenis":"retest","bukaWib":"11 Des, 23.22.02","entry":3713.299,"entryRencana":3712.743445714286,"sl":3709.7796814285716,"tp":3719.8835542857146,"atrRencana":3.2930714285713685,"jarakSl":3.52,"risikoUsc":35.2,"rrNyata":1.871,"posisiTerbukaSaatBuka":1,"tutupWib":"11 Des, 23.27.41","sebabTutup":"TP","hargaKeluar":3719.8514999999998,"gapDariLevel":0.0179,"pnlUsc":65.5,"r":1.862,"mfe":6.6,"mae":1.48,"lamaMenit":6,"candlePemicu":{"t":1797006060000,"o":3713.32,"h":3714.77,"l":3711.87,"c":3713.19}}
+  {"tf":"M1","sisi":"long","peran":"awal","jenis":"jebol-retest","bukaWib":"11 Des, 23.18.02","entry":3709.7750000000005,"entryRencana":3707.515194285714,"sl":3704.9367585714285,"tp":3719.9178057142863,"atrRencana":2.864928571428566,"jarakSl":4.84,"risikoUsc":48.4,"rrNyata":2.096,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.27.42","sebabTutup":"TP","hargaKeluar":3719.951,"gapDariLevel":0.0832,"pnlUsc":101.8,"r":2.103,"mfe":10.23,"mae":2.7,"lamaMenit":10,"candlePemicu":{"t":1797005820000,"o":3707.45,"h":3709.82,"l":3706.91,"c":3709.61}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"11 Des, 23.28.02","entry":3719.615,"entryRencana":3720.5835542857144,"sl":3723.5473185714286,"tp":3713.4434457142856,"atrRencana":3.2930714285713685,"jarakSl":3.93,"risikoUsc":39.3,"rrNyata":1.569,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.29.13","sebabTutup":"TP","hargaKeluar":3713.4320000000007,"gapDariLevel":0.0614,"pnlUsc":61.8,"r":1.572,"mfe":6.23,"mae":0.4,"lamaMenit":1,"candlePemicu":{"t":1797006420000,"o":3716.56,"h":3720.88,"l":3716.08,"c":3719.74}}
+  {"tf":"M1","sisi":"long","peran":"awal","jenis":"jebol-retest","bukaWib":"11 Des, 23.31.02","entry":3712.1330000000007,"entryRencana":3711.272445714286,"sl":3708.3086814285716,"tp":3719.8835542857146,"atrRencana":3.2930714285713685,"jarakSl":3.82,"risikoUsc":38.2,"rrNyata":2.027,"posisiTerbukaSaatBuka":0,"tutupWib":"11 Des, 23.49.13","sebabTutup":"SL","hargaKeluar":3708.178,"gapDariLevel":0.0807,"pnlUsc":-39.6,"r":-1.034,"mfe":4.47,"mae":3.91,"lamaMenit":18,"candlePemicu":{"t":1797006600000,"o":3711.83,"h":3713.4,"l":3710.66,"c":3711.96}}
+  {"tf":"M1","sisi":"short","peran":"awal","jenis":"retest","bukaWib":"12 Des, 00.11.02","entry":3720.0289999999995,"entryRencana":3720.5776571428573,"sl":3723.6077642857144,"tp":3715.5743428571427,"atrRencana":3.3667857142857622,"jarakSl":3.58,"risikoUsc":35.8,"rrNyata":1.245,"posisiTerbukaSaatBuka":0,"tutupWib":"12 Des, 00.15.09","sebabTutup":"TP","hargaKeluar":3715.5960000000005,"gapDariLevel":0.0283,"pnlUsc":44.3,"r":1.239,"mfe":4.48,"mae":2.67,"lamaMenit":4,"candlePemicu":{"t":1797009000000,"o":3719.72,"h":3721.07,"l":3718.57,"c":3720.5}}
+masih terbuka: []
+rencana akhir: [{"tf":"M5","sisi":"short","jenis":"retest","entry":3720.4430457142857,"sl":3725.3025314285715,"tp":3713.611954285714,"rr":1.406,"dibuatWib":"12 Des, 00.35.02","ditahanTerakhir":null},{"tf":"M5","sisi":"long","jenis":"retest","entry":3707.6804514285714,"sl":3703.164122857143,"tp":3713.7415485714287,"rr":1.342,"dibuatWib":"12 Des, 00.40.02","ditahanTerakhir":null},{"tf":"M1","sisi":"long","jenis":"retest","entry":3713.0951028571426,"sl":3711.5639457142856,"tp":3715.9458971428576,"rr":1.862,"dibuatWib":"12 Des, 00.45.02","ditahanTerakhir":null}]
+
+ditulis replay-bot-hasil.json

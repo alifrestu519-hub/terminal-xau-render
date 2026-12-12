@@ -1,0 +1,7 @@
+2026-12-11T17:41:31.718Z mulai rekam durasi 720000ms
+2026-12-11T17:41:35.419Z ws open
+2026-12-11T17:41:35.579Z handshake ok, Subscribe XAUUSD terkirim
+2026-12-11T17:41:35.774Z pesan lain: {"type":1,"target":"ReceiveSubscriptionState","arguments":[[{"symbol":"XAUUSD","state":"open","quoteAgeSeconds":0,"seeded":true}]]}
+2026-12-11T17:41:35.774Z pesan lain: {"type":3,"invocationId":"1","result":null}
+2026-12-11T17:53:33.233Z selesai: tick=1452 pesanLain=2
+2026-12-11T17:53:33.398Z ws close 1000 

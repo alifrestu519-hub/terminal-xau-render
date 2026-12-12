@@ -1,0 +1,454 @@
+{
+ "segmen": {
+  "tick": 1452,
+  "mulaiWib": "12 Des, 00.41.35",
+  "selesaiWib": "12 Des, 00.53.33",
+  "evaluasi": 296
+ },
+ "jedaDeteksiCandle": [
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.40.00",
+   "tutupWib": "12 Des, 00.41.00",
+   "terdeteksiWib": "12 Des, 00.41.35",
+   "jedaDetik": 35.77
+  },
+  {
+   "tf": "M5",
+   "candleWib": "12 Des, 00.35.00",
+   "tutupWib": "12 Des, 00.40.00",
+   "terdeteksiWib": "12 Des, 00.41.35",
+   "jedaDetik": 95.77
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.41.00",
+   "tutupWib": "12 Des, 00.42.00",
+   "terdeteksiWib": "12 Des, 00.42.07",
+   "jedaDetik": 7.48
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.42.00",
+   "tutupWib": "12 Des, 00.43.00",
+   "terdeteksiWib": "12 Des, 00.43.11",
+   "jedaDetik": 11.34
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.43.00",
+   "tutupWib": "12 Des, 00.44.00",
+   "terdeteksiWib": "12 Des, 00.44.15",
+   "jedaDetik": 15.22
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.44.00",
+   "tutupWib": "12 Des, 00.45.00",
+   "terdeteksiWib": "12 Des, 00.45.04",
+   "jedaDetik": 4.92
+  },
+  {
+   "tf": "M5",
+   "candleWib": "12 Des, 00.40.00",
+   "tutupWib": "12 Des, 00.45.00",
+   "terdeteksiWib": "12 Des, 00.45.12",
+   "jedaDetik": 12.32
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.45.00",
+   "tutupWib": "12 Des, 00.46.00",
+   "terdeteksiWib": "12 Des, 00.46.12",
+   "jedaDetik": 12.17
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.46.00",
+   "tutupWib": "12 Des, 00.47.00",
+   "terdeteksiWib": "12 Des, 00.47.03",
+   "jedaDetik": 3.44
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.47.00",
+   "tutupWib": "12 Des, 00.48.00",
+   "terdeteksiWib": "12 Des, 00.48.09",
+   "jedaDetik": 9.65
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.48.00",
+   "tutupWib": "12 Des, 00.49.00",
+   "terdeteksiWib": "12 Des, 00.49.12",
+   "jedaDetik": 12.37
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.49.00",
+   "tutupWib": "12 Des, 00.50.00",
+   "terdeteksiWib": "12 Des, 00.50.01",
+   "jedaDetik": 1.44
+  },
+  {
+   "tf": "M5",
+   "candleWib": "12 Des, 00.45.00",
+   "tutupWib": "12 Des, 00.50.00",
+   "terdeteksiWib": "12 Des, 00.50.25",
+   "jedaDetik": 25.05
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.50.00",
+   "tutupWib": "12 Des, 00.51.00",
+   "terdeteksiWib": "12 Des, 00.51.06",
+   "jedaDetik": 6.14
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.51.00",
+   "tutupWib": "12 Des, 00.52.00",
+   "terdeteksiWib": "12 Des, 00.52.12",
+   "jedaDetik": 12.67
+  },
+  {
+   "tf": "M1",
+   "candleWib": "12 Des, 00.52.00",
+   "tutupWib": "12 Des, 00.53.00",
+   "terdeteksiWib": "12 Des, 00.53.04",
+   "jedaDetik": 4.47
+  }
+ ],
+ "ekuitas": 10,
+ "entryTotal": {
+  "M1": 0,
+  "M5": 0
+ },
+ "corong": {
+  "M1": {
+   "dinilai": 67,
+   "layak": 24,
+   "rencanaDibuat": 9,
+   "terpicu": 0,
+   "masuk": 0,
+   "dilewati": 0,
+   "kedaluwarsa": 0,
+   "gugur": 8,
+   "dibatalkan": 0,
+   "sebabDilewati": {},
+   "perJenis": {
+    "retest": {
+     "dinilai": 52,
+     "layak": 22,
+     "bersenjata": 8,
+     "terpicu": 0,
+     "masuk": 0,
+     "dilewati": 0,
+     "ditahan": 0,
+     "kedaluwarsa": 0,
+     "gugur": 7,
+     "dibatalkan": 0
+    },
+    "jebol-retest": {
+     "dinilai": 15,
+     "layak": 2,
+     "bersenjata": 1,
+     "terpicu": 0,
+     "masuk": 0,
+     "dilewati": 0,
+     "ditahan": 0,
+     "kedaluwarsa": 0,
+     "gugur": 1,
+     "dibatalkan": 0
+    }
+   }
+  },
+  "M5": {
+   "dinilai": 15,
+   "layak": 8,
+   "rencanaDibuat": 4,
+   "terpicu": 0,
+   "masuk": 0,
+   "dilewati": 0,
+   "kedaluwarsa": 0,
+   "gugur": 2,
+   "dibatalkan": 0,
+   "sebabDilewati": {},
+   "perJenis": {
+    "retest": {
+     "dinilai": 12,
+     "layak": 8,
+     "bersenjata": 4,
+     "terpicu": 0,
+     "masuk": 0,
+     "dilewati": 0,
+     "ditahan": 0,
+     "kedaluwarsa": 0,
+     "gugur": 2,
+     "dibatalkan": 0
+    },
+    "jebol-retest": {
+     "dinilai": 3,
+     "layak": 0,
+     "bersenjata": 0,
+     "terpicu": 0,
+     "masuk": 0,
+     "dilewati": 0,
+     "ditahan": 0,
+     "kedaluwarsa": 0,
+     "gugur": 0,
+     "dibatalkan": 0
+    }
+   }
+  }
+ },
+ "posisi": [],
+ "tertutup": [],
+ "rencanaAkhir": [
+  {
+   "tf": "M5",
+   "sisi": "long",
+   "jenis": "retest",
+   "entry": 3707.6804514285714,
+   "sl": 3703.164122857143,
+   "tp": 3713.7415485714287,
+   "rr": 1.342,
+   "atr": 5.018142857142883,
+   "dibuatWib": "12 Des, 00.41.35"
+  },
+  {
+   "tf": "M5",
+   "sisi": "short",
+   "jenis": "retest",
+   "entry": 3720.4735485714286,
+   "sl": 3724.989877142857,
+   "tp": 3708.380451428571,
+   "rr": 2.678,
+   "atr": 5.018142857142883,
+   "dibuatWib": "12 Des, 00.41.35"
+  },
+  {
+   "tf": "M1",
+   "sisi": "long",
+   "jenis": "retest",
+   "entry": 3713.0951028571426,
+   "sl": 3711.5639457142856,
+   "tp": 3715.9458971428576,
+   "rr": 1.862,
+   "atr": 1.701285714285697,
+   "dibuatWib": "12 Des, 00.45.04"
+  }
+ ],
+ "analisisAkhir": {
+  "M1": {
+   "atr": 1.759500000000019,
+   "volatilitas": {
+    "atrKini": 1.7595,
+    "atrKhas": 2.664,
+    "rasio": 0.66,
+    "sampelKhas": 100,
+    "candleDinilai": 160,
+    "catatanKhas": "khas = median 100 ATR14 bergeser sebelum 14 candle kini"
+   },
+   "harga": 3717.032
+  },
+  "M5": {
+   "atr": 4.957214285714339,
+   "volatilitas": {
+    "atrKini": 4.9572,
+    "atrKhas": 5.9596,
+    "rasio": 0.832,
+    "sampelKhas": 100,
+    "candleDinilai": 160,
+    "catatanKhas": "khas = median 100 ATR14 bergeser sebelum 14 candle kini"
+   },
+   "harga": 3715.869
+  }
+ },
+ "sinyal": [
+  {
+   "wib": "12 Des, 00.41.35",
+   "tf": "M1",
+   "sisi": "long",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest support · TUNGGU RETEST — RR 1 : 2,40, 2 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.41.35",
+   "tf": "M5",
+   "sisi": "long",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest support · TUNGGU — HARGA DI TENGAH — RR 1 : 1,34, 5 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.41.35",
+   "tf": "M5",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest resisten · TUNGGU — HARGA DI TENGAH — RR 1 : 1,34, 7 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.41.35",
+   "tf": "M5",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest resisten · TUNGGU — HARGA DI TENGAH — RR 1 : 2,68, 9 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.42.07",
+   "tf": "M1",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest resisten · TUNGGU — HARGA DI TENGAH — RR 1 : 2,18, 9 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.43.11",
+   "tf": "M1",
+   "sisi": "long",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest support · TUNGGU RETEST — RR 1 : 2,56, 7 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.43.11",
+   "tf": "M1",
+   "sisi": "long",
+   "jenis": "jebol-retest",
+   "hasil": "rencana dibuat",
+   "sebab": "jebol resisten lalu retest · DI ZONA RETEST — RR 1 : 1,99, 4 sentuhan, jebolan terbukti candle tertutup 3711,56 melewati 3711,48, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.44.15",
+   "tf": "M1",
+   "sisi": "long",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest support · TUNGGU RETEST — RR 1 : 3,10, 3 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.45.04",
+   "tf": "M1",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "gugur",
+   "sebab": "pembatal — candle tertutup 3717,04 jebol zona+0,1×ATR (3715,32)"
+  },
+  {
+   "wib": "12 Des, 00.45.04",
+   "tf": "M1",
+   "sisi": "long",
+   "jenis": "retest",
+   "hasil": "gugur",
+   "sebab": "harga terlalu jauh — tutup terakhir 3717,04 berjarak 5,76×ATR dari entry 3707,25 (>3×ATR); struktur sudah berubah bila harga sampai sana"
+  },
+  {
+   "wib": "12 Des, 00.45.04",
+   "tf": "M1",
+   "sisi": "long",
+   "jenis": "retest",
+   "hasil": "gugur",
+   "sebab": "harga terlalu jauh — tutup terakhir 3717,04 berjarak 3,92×ATR dari entry 3710,37 (>3×ATR); struktur sudah berubah bila harga sampai sana"
+  },
+  {
+   "wib": "12 Des, 00.45.04",
+   "tf": "M1",
+   "sisi": "long",
+   "jenis": "jebol-retest",
+   "hasil": "gugur",
+   "sebab": "harga terlalu jauh — tutup terakhir 3717,04 berjarak 3,48×ATR dari entry 3711,13 (>3×ATR); struktur sudah berubah bila harga sampai sana"
+  },
+  {
+   "wib": "12 Des, 00.45.04",
+   "tf": "M1",
+   "sisi": "long",
+   "jenis": "retest",
+   "hasil": "gugur",
+   "sebab": "harga terlalu jauh — tutup terakhir 3717,04 berjarak 4,27×ATR dari entry 3709,78 (>3×ATR); struktur sudah berubah bila harga sampai sana"
+  },
+  {
+   "wib": "12 Des, 00.45.04",
+   "tf": "M1",
+   "sisi": "long",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest support · TUNGGU RETEST — RR 1 : 1,86, 10 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.45.04",
+   "tf": "M1",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest resisten · TUNGGU RETEST — RR 1 : 3,18, 3 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.45.12",
+   "tf": "M5",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "gugur",
+   "sebab": "pembatal — candle tertutup 3717,04 jebol zona+0,1×ATR (3715,75)"
+  },
+  {
+   "wib": "12 Des, 00.45.12",
+   "tf": "M5",
+   "sisi": "long",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest support · TUNGGU — HARGA DI TENGAH — RR 1 : 1,51, 7 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.47.03",
+   "tf": "M1",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "gugur",
+   "sebab": "harga terlalu jauh — tutup terakhir 3715,40 berjarak 3,14×ATR dari entry 3720,74 (>3×ATR); struktur sudah berubah bila harga sampai sana"
+  },
+  {
+   "wib": "12 Des, 00.48.09",
+   "tf": "M1",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest resisten · TUNGGU — HARGA DI TENGAH — RR 1 : 3,00, 3 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.49.12",
+   "tf": "M1",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "gugur",
+   "sebab": "harga terlalu jauh — tutup terakhir 3715,28 berjarak 3,02×ATR dari entry 3720,73 (>3×ATR); struktur sudah berubah bila harga sampai sana"
+  },
+  {
+   "wib": "12 Des, 00.50.01",
+   "tf": "M1",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "rencana dibuat",
+   "sebab": "retest resisten · TUNGGU — HARGA DI TENGAH — RR 1 : 3,05, 3 sentuhan, menunggu candle pemicu tertutup"
+  },
+  {
+   "wib": "12 Des, 00.50.25",
+   "tf": "M5",
+   "sisi": "long",
+   "jenis": "retest",
+   "hasil": "gugur",
+   "sebab": "RR menyusut — zona yang sama dinilai segar RR-nya tinggal 1 : 0,19 (<1,3, tembok lawan/ATR berubah); rencana lama tidak dipertahankan demi banyak entry"
+  },
+  {
+   "wib": "12 Des, 00.52.12",
+   "tf": "M1",
+   "sisi": "short",
+   "jenis": "retest",
+   "hasil": "gugur",
+   "sebab": "harga terlalu jauh — tutup terakhir 3715,25 berjarak 3,13×ATR dari entry 3720,73 (>3×ATR); struktur sudah berubah bila harga sampai sana"
+  }
+ ]
+}

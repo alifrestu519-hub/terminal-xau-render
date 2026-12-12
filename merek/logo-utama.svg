@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 480"><defs><linearGradient id="emas" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#f0dcab"/><stop offset=".55" stop-color="#c9a96a"/><stop offset="1" stop-color="#8f7440"/>
+</linearGradient></defs>
+<g transform="translate(10,20) scale(0.859375)"><defs><linearGradient id="emas" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#f0dcab"/><stop offset=".55" stop-color="#c9a96a"/><stop offset="1" stop-color="#8f7440"/>
+</linearGradient></defs>
+<mask id="m"><rect width="512" height="512" fill="#fff"/><rect x="230" y="-6" width="52" height="66" fill="#000"/></mask>
+<g mask="url(#m)"><circle cx="256" cy="256" r="238" fill="none" stroke="url(#emas)" stroke-width="5"/>
+<circle cx="256" cy="256" r="218" fill="none" stroke="url(#emas)" stroke-width="2" opacity=".62"/></g>
+<line x1="256" y1="-2" x2="256" y2="60" stroke="url(#emas)" stroke-width="4"/>
+<rect x="245" y="4" width="22" height="40" fill="url(#emas)"/>
+<text x="256" y="330" text-anchor="middle" font-family="'Noto Serif Display',Georgia,'Times New Roman',serif" font-weight="600" font-size="205" letter-spacing="-8" fill="url(#emas)">RG</text></g>
+<text x="510" y="246" font-family="'Noto Serif Display',Georgia,'Times New Roman',serif" font-weight="500" font-size="104" letter-spacing="10" fill="url(#emas)">RGJPROJECT</text>
+<line x1="516" y1="292" x2="1090" y2="292" stroke="#c9a96a" stroke-width="2" opacity=".8"/>
+<rect x="1098" y="286" width="12" height="12" fill="#c9a96a"/>
+<text x="516" y="348" font-family="'Noto Sans',Helvetica,Arial,sans-serif" font-size="30" letter-spacing="7" fill="#b2b6c4">TERMINAL PASAR EMAS &amp; KRIPTO</text></svg>

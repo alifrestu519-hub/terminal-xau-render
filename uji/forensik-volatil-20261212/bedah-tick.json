@@ -1,0 +1,396 @@
+{
+ "rekam": {
+  "tick": 1452,
+  "mulaiWib": "12 Dec 00:41:35",
+  "selesaiWib": "12 Dec 00:53:33",
+  "durasiMenit": 11.96,
+  "tickPerMenit": 121.4,
+  "sumber": {
+   "ScoreCM.com": 1452
+  },
+  "rentangMid": [
+   3709.847,
+   3718.487
+  ],
+  "gerakBersih": 7.9
+ },
+ "spreadMentah": {
+  "nilaiUnik": {
+   "0.14": 1452
+  },
+  "min": 0.14,
+  "maks": 0.14
+ },
+ "pagarValidTick10Dolar": {
+  "dibuang": 0,
+  "spreadTerlebar": 0.14,
+  "jarakKePagar": 9.86
+ },
+ "jedaAntarTickMs": {
+  "median": 366,
+  "p90": 1087,
+  "p99": 1488,
+  "maks": 2195,
+  "maksWib": "12 Dec 00:48:09",
+  "diAtas2Detik": 1,
+  "diAtas5Detik": 0
+ },
+ "lompatanAntarTick": {
+  "median": 0.077,
+  "p99": 0.361,
+  "maks": 0.754,
+  "terbesar": [
+   {
+    "wib": "12 Dec 00:44:31",
+    "dari": 3713.222,
+    "ke": 3713.976,
+    "lompat": 0.754,
+    "jedaMs": 544
+   },
+   {
+    "wib": "12 Dec 00:44:27",
+    "dari": 3712.217,
+    "ke": 3712.934,
+    "lompat": 0.717,
+    "jedaMs": 950
+   },
+   {
+    "wib": "12 Dec 00:45:03",
+    "dari": 3716.511,
+    "ke": 3717.113,
+    "lompat": 0.602,
+    "jedaMs": 90
+   },
+   {
+    "wib": "12 Dec 00:44:36",
+    "dari": 3714.635,
+    "ke": 3715.227,
+    "lompat": 0.592,
+    "jedaMs": 712
+   },
+   {
+    "wib": "12 Dec 00:42:55",
+    "dari": 3710.634,
+    "ke": 3711.22,
+    "lompat": 0.586,
+    "jedaMs": 983
+   },
+   {
+    "wib": "12 Dec 00:46:02",
+    "dari": 3715.665,
+    "ke": 3716.128,
+    "lompat": 0.463,
+    "jedaMs": 507
+   }
+  ]
+ },
+ "driftJendela": {
+  "2dtk": {
+   "median": 0.214,
+   "p90": 0.461,
+   "p99": 0.901,
+   "maks": 1.37,
+   "n": 1450
+  },
+  "15dtk": {
+   "median": 0.581,
+   "p90": 1.279,
+   "p99": 2.5,
+   "maks": 3.474,
+   "n": 1451
+  },
+  "19dtk": {
+   "median": 0.642,
+   "p90": 1.424,
+   "p99": 2.959,
+   "maks": 4.002,
+   "n": 1451
+  },
+  "30dtk": {
+   "median": 0.829,
+   "p90": 1.729,
+   "p99": 3.94,
+   "maks": 4.925,
+   "n": 1451
+  },
+  "34dtk": {
+   "median": 0.878,
+   "p90": 1.781,
+   "p99": 4.132,
+   "maks": 5.212,
+   "n": 1451
+  },
+  "60dtk": {
+   "median": 1.214,
+   "p90": 2.429,
+   "p99": 5.393,
+   "maks": 5.928,
+   "n": 1451
+  }
+ },
+ "stempelServerMinusTerimaMs": {
+  "median": 254.0,
+  "min": -654,
+  "maks": 856,
+  "catatan": "timestamp tick resolusi 1 detik"
+ },
+ "perMenit": [
+  {
+   "menitWib": "12 Dec 00:41:00",
+   "tickDiterima": 55,
+   "midRendah": 3710.143,
+   "midTinggi": 3710.835,
+   "rentangTick": 0.692,
+   "candle": {
+    "o": 3709.956,
+    "h": 3710.835,
+    "l": 3709.817,
+    "c": 3710.546,
+    "tickVolume": 121
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:42:00",
+   "tickDiterima": 128,
+   "midRendah": 3709.847,
+   "midTinggi": 3711.821,
+   "rentangTick": 1.974,
+   "candle": {
+    "o": 3710.697,
+    "h": 3711.821,
+    "l": 3709.847,
+    "c": 3711.562,
+    "tickVolume": 132
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:43:00",
+   "tickDiterima": 98,
+   "midRendah": 3711.291,
+   "midTinggi": 3712.034,
+   "rentangTick": 0.743,
+   "candle": {
+    "o": 3711.512,
+    "h": 3712.034,
+    "l": 3711.291,
+    "c": 3711.468,
+    "tickVolume": 97
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:44:00",
+   "tickDiterima": 155,
+   "midRendah": 3711.454,
+   "midTinggi": 3717.382,
+   "rentangTick": 5.928,
+   "candle": {
+    "o": 3711.662,
+    "h": 3717.043,
+    "l": 3711.454,
+    "c": 3717.043,
+    "tickVolume": 150
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:45:00",
+   "tickDiterima": 142,
+   "midRendah": 3715.653,
+   "midTinggi": 3717.334,
+   "rentangTick": 1.681,
+   "candle": {
+    "o": 3716.991,
+    "h": 3717.382,
+    "l": 3715.653,
+    "c": 3716.047,
+    "tickVolume": 147
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:46:00",
+   "tickDiterima": 132,
+   "midRendah": 3715.002,
+   "midTinggi": 3716.474,
+   "rentangTick": 1.472,
+   "candle": {
+    "o": 3716.046,
+    "h": 3716.474,
+    "l": 3715.002,
+    "c": 3715.402,
+    "tickVolume": 132
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:47:00",
+   "tickDiterima": 111,
+   "midRendah": 3715.416,
+   "midTinggi": 3717.505,
+   "rentangTick": 2.089,
+   "candle": {
+    "o": 3715.29,
+    "h": 3717.505,
+    "l": 3715.29,
+    "c": 3715.992,
+    "tickVolume": 110
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:48:00",
+   "tickDiterima": 105,
+   "midRendah": 3714.964,
+   "midTinggi": 3716.426,
+   "rentangTick": 1.462,
+   "candle": {
+    "o": 3716.001,
+    "h": 3716.426,
+    "l": 3714.964,
+    "c": 3715.282,
+    "tickVolume": 105
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:49:00",
+   "tickDiterima": 98,
+   "midRendah": 3715.021,
+   "midTinggi": 3715.989,
+   "rentangTick": 0.968,
+   "candle": {
+    "o": 3715.22,
+    "h": 3715.989,
+    "l": 3715.021,
+    "c": 3715.869,
+    "tickVolume": 98
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:50:00",
+   "tickDiterima": 118,
+   "midRendah": 3715.28,
+   "midTinggi": 3716.572,
+   "rentangTick": 1.292,
+   "candle": {
+    "o": 3715.76,
+    "h": 3716.572,
+    "l": 3715.383,
+    "c": 3715.431,
+    "tickVolume": 116
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:51:00",
+   "tickDiterima": 117,
+   "midRendah": 3714.982,
+   "midTinggi": 3715.915,
+   "rentangTick": 0.933,
+   "candle": {
+    "o": 3715.476,
+    "h": 3715.915,
+    "l": 3715.012,
+    "c": 3715.246,
+    "tickVolume": 117
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:52:00",
+   "tickDiterima": 123,
+   "midRendah": 3714.862,
+   "midTinggi": 3717.6,
+   "rentangTick": 2.738,
+   "candle": {
+    "o": 3715.01,
+    "h": 3717.6,
+    "l": 3714.862,
+    "c": 3717.032,
+    "tickVolume": 126
+   }
+  },
+  {
+   "menitWib": "12 Dec 00:53:00",
+   "tickDiterima": 70,
+   "midRendah": 3716.616,
+   "midTinggi": 3718.487,
+   "rentangTick": 1.871,
+   "candle": null
+  }
+ ],
+ "pollCandle": {
+  "n": 144,
+  "galat": 0,
+  "latensiMs": {
+   "median": 1318.0,
+   "p90": 3542,
+   "maks": 27281
+  },
+  "candleTertutupPertamaTerlihat": [
+   {
+    "candle": "2026-12-11T17:41:00Z",
+    "tutupWib": "12 Dec 00:42:00",
+    "pollMulaiSesudahTutupDetik": -1.76,
+    "pollSelesaiSesudahTutupDetik": -0.37,
+    "latensiPollMs": 1398
+   },
+   {
+    "candle": "2026-12-11T17:42:00Z",
+    "tutupWib": "12 Dec 00:43:00",
+    "pollMulaiSesudahTutupDetik": 3.24,
+    "pollSelesaiSesudahTutupDetik": 3.47,
+    "latensiPollMs": 234
+   },
+   {
+    "candle": "2026-12-11T17:44:00Z",
+    "tutupWib": "12 Dec 00:45:00",
+    "pollMulaiSesudahTutupDetik": 3.27,
+    "pollSelesaiSesudahTutupDetik": 7.7,
+    "latensiPollMs": 4434
+   },
+   {
+    "candle": "2026-12-11T17:45:00Z",
+    "tutupWib": "12 Dec 00:46:00",
+    "pollMulaiSesudahTutupDetik": 3.28,
+    "pollSelesaiSesudahTutupDetik": 4.99,
+    "latensiPollMs": 1710
+   },
+   {
+    "candle": "2026-12-11T17:46:00Z",
+    "tutupWib": "12 Dec 00:47:00",
+    "pollMulaiSesudahTutupDetik": 3.28,
+    "pollSelesaiSesudahTutupDetik": 4.92,
+    "latensiPollMs": 1642
+   },
+   {
+    "candle": "2026-12-11T17:47:00Z",
+    "tutupWib": "12 Dec 00:48:00",
+    "pollMulaiSesudahTutupDetik": 3.29,
+    "pollSelesaiSesudahTutupDetik": 5.28,
+    "latensiPollMs": 1987
+   },
+   {
+    "candle": "2026-12-11T17:48:00Z",
+    "tutupWib": "12 Dec 00:49:00",
+    "pollMulaiSesudahTutupDetik": 3.3,
+    "pollSelesaiSesudahTutupDetik": 5.29,
+    "latensiPollMs": 1984
+   },
+   {
+    "candle": "2026-12-11T17:49:00Z",
+    "tutupWib": "12 Dec 00:50:00",
+    "pollMulaiSesudahTutupDetik": 3.31,
+    "pollSelesaiSesudahTutupDetik": 7.56,
+    "latensiPollMs": 4247
+   },
+   {
+    "candle": "2026-12-11T17:50:00Z",
+    "tutupWib": "12 Dec 00:51:00",
+    "pollMulaiSesudahTutupDetik": 3.33,
+    "pollSelesaiSesudahTutupDetik": 5.17,
+    "latensiPollMs": 1844
+   },
+   {
+    "candle": "2026-12-11T17:51:00Z",
+    "tutupWib": "12 Dec 00:52:00",
+    "pollMulaiSesudahTutupDetik": 3.34,
+    "pollSelesaiSesudahTutupDetik": 5.27,
+    "latensiPollMs": 1933
+   }
+  ]
+ }
+}
