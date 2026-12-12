@@ -2863,6 +2863,31 @@ right:max(14px,env(safe-area-inset-right,0px))}}
 @media(pointer:coarse){
 .zone-form input,.risk-grid input,.pos-form input,.pos-form select,
 .ask-ai-form input,#rgjKataInput{font-size:16px}}
+
+/* KONTRAS & TRANSPARANSI PERANGKAT (13 Des 2026 05.12 WIB, MDN
+   prefers-contrast / prefers-reduced-transparency): pengguna yang
+   menyalakan "Increase Contrast" (iOS/macOS, terbaca Safari+Chrome)
+   atau "Reduce Transparency" (Windows/Chrome) sedang meminta teks
+   lebih terbaca, misalnya di bawah cahaya terang bengkel/jalan.
+   Terminal menjawab hanya saat setelan itu hidup: panel kaca
+   gradien jadi solid #1C1C1E, blur latar mati, teks redup naik
+   #AEAEB2 -> #D1D1D6, garis panel dipertegas, watermark+bintang
+   diredam agar tidak bersaing dengan angka. Tanpa setelan itu
+   lapisan ini tidak pernah aktif, tampilan persis seperti
+   sebelumnya. Warna pasar (candle, hijau-merah, logo kripto,
+   PnL) tidak digeser. Bot/jalur harga/server/panel MT5 tidak
+   disentuh. */
+@media(prefers-contrast:more),(prefers-reduced-transparency:reduce){
+:root{--panel:#1C1C1E;--panel2:rgba(255,255,255,.08);
+--line:rgba(255,255,255,.38);--line-soft:rgba(255,255,255,.22);
+--muted:#D1D1D6}
+.topbar,.card,.page-head,.stat,.panel-menu,.futures-grid,.rgj-top,
+.pita,.ask-card,.ai-panel,.sym-pop,.rgj-laci,.ask-panel,.fut-chart,
+.bottom-nav{background:#1C1C1E;
+backdrop-filter:none;-webkit-backdrop-filter:none}
+#stars{display:none}
+.watermark img{opacity:.04}
+.watermark{-webkit-text-stroke:1px rgba(255,255,255,.03)}}
 </style>
 
 
