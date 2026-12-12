@@ -463,11 +463,55 @@ const akunMt5 = { status: configured ? 'tidur' : 'tidak dikonfigurasi',
   diperbaruiPada: null, akun: null, posisi: [], galatTerakhir: null,
   jalur: 'history-deals REST', modeSinkron: null, pollKe: 0,
   posisiMentah: null, orderMentah: null, ekuitasBerubahPada: null,
-  infoPada: null, tickPada: null, sumberPosisi: 'hitungan lokal dari riwayat deal broker (IN-OUT per positionId)' };
+  infoPada: null, infoBenih: false, tickPada: null, sumberPosisi: 'hitungan lokal dari riwayat deal broker (IN-OUT per positionId)' };
 let akunTimer = null, akunTutup = false, akunSibuk = false;
 let akunDilihatPada = 0, akunDealsBolehLagi = 0, akunInfoBolehLagi = 0;
-let akunGagalBeruntun = 0;
+let akunGagalBeruntun = 0, akunPindaiPenuhPada = 0, akunPindaiDalamPada = 0;
 const akunSpecCache = {};
+const akunDealsCache = new Map(); /* id deal -> deal, digabung antar irisan */
+/* Bacaan terakhir disimpan awet di folder data (volume Railway)
+   supaya panel tidak kosong sesudah deploy/restart selagi
+   terminal MetaApi mengunduh riwayat (HTTP 400). */
+const AKUN_MT5_DIR = process.env.TERMINAL_DATA_DIR
+  || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data-lokal');
+const AKUN_MT5_BERKAS = path.join(AKUN_MT5_DIR, 'akun-mt5-terakhir.json');
+let akunSimpanTerakhir = 0;
+function simpanAkunMt5() {
+  const kini = Date.now();
+  if (kini - akunSimpanTerakhir < 30000) return;
+  akunSimpanTerakhir = kini;
+  try {
+    fs.mkdirSync(AKUN_MT5_DIR, { recursive: true });
+    const tmp = AKUN_MT5_BERKAS + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify({ akun: akunMt5.akun,
+      infoPada: akunMt5.infoPada, infoBenih: akunMt5.infoBenih,
+      posisi: akunMt5.posisi, diperbaruiPada: akunMt5.diperbaruiPada,
+      deals: [...akunDealsCache.values()] }), { mode: 0o600 });
+    fs.renameSync(tmp, AKUN_MT5_BERKAS);
+  } catch (_) { /* cache gagal simpan bukan alasan panel mati */ }
+}
+try {
+  const j = JSON.parse(fs.readFileSync(AKUN_MT5_BERKAS, 'utf8'));
+  if (j && j.akun) {
+    akunMt5.akun = j.akun; akunMt5.infoPada = j.infoPada || null;
+    akunMt5.infoBenih = Boolean(j.infoBenih);
+    akunMt5.posisi = Array.isArray(j.posisi) ? j.posisi : [];
+    akunMt5.diperbaruiPada = j.diperbaruiPada || null;
+    for (const d of j.deals || []) if (d && d.id) akunDealsCache.set(String(d.id), d);
+    if (akunDealsCache.size) akunPindaiPenuhPada = Date.now();
+  }
+} catch (_) {}
+if (!akunMt5.akun) {
+  /* Benih bacaan nyata terakhir sebelum panel ini ada: tangkapan
+     layar Restu 12 Des 2026 15.49 WIB (saldo 50, kredit 50,
+     ekuitas 99,51, margin 0,95, bebas 98,56 UTC). Berlabel umur
+     di panel dan langsung diganti bacaan segar pertama. */
+  akunMt5.akun = { mataUang: 'UTC', saldo: 50, kredit: 50, ekuitas: 99.51,
+    margin: 0.95, marginBebas: 98.56, levelMargin: null, leverage: 100,
+    mode: 'ACCOUNT_MARGIN_MODE_RETAIL_HEDGING', bolehTrading: false };
+  akunMt5.infoPada = '2026-12-12T08:49:00.000Z';
+  akunMt5.infoBenih = true;
+}
 function restMetaApi(pathRest) {
   return new Promise((resolve, reject) => {
     const url = new URL(METAAPI_HOST + '/users/current/accounts/'
@@ -491,13 +535,18 @@ function restMetaApi(pathRest) {
     req.end();
   });
 }
-/* Rekonstruksi posisi terbuka: IN menambah, OUT mengurangi,
-   per positionId. Arah dari tanda volume bersih; harga buka
-   rata-rata tertimbang deal IN. TP/SL/swap tidak ada di deal —
-   ditulis 0/null apa adanya, tidak dikarang. */
+/* Rekonstruksi posisi terbuka per positionId, deal urut waktu.
+   IN menambah, OUT/OUT_BY mengurangi (arah deal lawan posisi),
+   INOUT membalik: menutup sisi lama, sisa volume membuka sisi
+   baru. Arah dari tanda volume bersih; harga buka rata-rata
+   tertimbang sisi masuk. TP/SL/swap tidak ada di deal — ditulis
+   0/null apa adanya. Hasil terbaru dulu (posisi hidup tampil
+   pertama). */
 function posisiDariDeals(deals) {
   const per = {};
-  for (const d of deals || []) {
+  const urut = [...(deals || [])].sort((a, b) =>
+    String(a.time || '') < String(b.time || '') ? -1 : 1);
+  for (const d of urut) {
     const tipe = String(d.type || '');
     if (!/DEAL_TYPE_(BUY|SELL)/.test(tipe) || !d.positionId) continue;
     const masuk = String(d.entryType || '');
@@ -507,19 +556,71 @@ function posisiDariDeals(deals) {
     const k = String(d.positionId);
     if (!per[k]) per[k] = { id: k, simbol: d.symbol || '', bersih: 0,
       volMasuk: 0, nilaiMasuk: 0, waktu: d.time || null };
-    if (masuk.includes('DEAL_ENTRY_OUT')) per[k].bersih += tanda * vol; /* deal OUT arahnya lawan posisi */
-    else { /* IN dan INOUT sisi masuk */
-      per[k].bersih += tanda * vol;
-      per[k].volMasuk += vol;
-      per[k].nilaiMasuk += vol * (Number(d.price) || 0);
-      if (!per[k].waktu || String(d.time) < String(per[k].waktu)) per[k].waktu = d.time || per[k].waktu;
+    const x = per[k];
+    if (d.symbol) x.simbol = d.symbol;
+    if (masuk === 'DEAL_ENTRY_INOUT') {
+      const sebelum = x.bersih;
+      x.bersih += tanda * vol;
+      if (x.bersih !== 0 && Math.sign(x.bersih) !== Math.sign(sebelum)) {
+        /* Sisi baru terbuka sebesar sisa bersih. */
+        x.volMasuk = Math.abs(x.bersih);
+        x.nilaiMasuk = x.volMasuk * (Number(d.price) || 0);
+        x.waktu = d.time || x.waktu;
+      }
+    } else if (masuk === 'DEAL_ENTRY_OUT' || masuk === 'DEAL_ENTRY_OUT_BY') {
+      x.bersih += tanda * vol; /* deal OUT arahnya lawan posisi */
+    } else { /* DEAL_ENTRY_IN */
+      x.bersih += tanda * vol;
+      x.volMasuk += vol;
+      x.nilaiMasuk += vol * (Number(d.price) || 0);
+      if (!x.waktu || String(d.time) < String(x.waktu)) x.waktu = d.time || x.waktu;
     }
   }
   return Object.values(per).filter((x) => Math.abs(x.bersih) > 1e-9).map((x) => ({
     id: x.id, simbol: x.simbol, arah: x.bersih < 0 ? 'SELL' : 'BUY',
     lot: Math.abs(x.bersih),
     hargaBuka: x.volMasuk ? x.nilaiMasuk / x.volMasuk : null,
-    hargaKini: null, profit: null, swap: null, tp: 0, sl: 0, waktu: x.waktu }));
+    hargaKini: null, profit: null, swap: null, tp: 0, sl: 0, waktu: x.waktu }))
+    .sort((a, b) => String(b.waktu || '') < String(a.waktu || '') ? -1 : 1);
+}
+/* history-deals MEMOTONG 1.000 deal tertua (terbukti 12 Des
+   16.40: jendela 90 hari hanya mengembalikan 25-26 Nov, 18
+   posisi lama seolah terbuka, BTC hari ini hilang). Jendela
+   lebar juga bisa HTTP 500. Jadi ambil per irisan waktu; irisan
+   yang kembali >=1.000 dibelah dua sampai utuh. */
+async function ambilDealsIrisan(awalMs, akhirMs) {
+  let deals;
+  try {
+    deals = await restMetaApi('/history-deals/time/'
+      + encodeURIComponent(new Date(awalMs).toISOString()) + '/'
+      + encodeURIComponent(new Date(akhirMs).toISOString()));
+  } catch (err) {
+    /* Jendela lebar pernah HTTP 500: belah irisan, jangan menyerah. */
+    if (akhirMs - awalMs > 3600000 && err.status !== 429) {
+      const tengah = Math.floor((awalMs + akhirMs) / 2);
+      await ambilDealsIrisan(awalMs, tengah);
+      await ambilDealsIrisan(tengah, akhirMs);
+      return;
+    }
+    throw err;
+  }
+  const daftar = Array.isArray(deals) ? deals : [];
+  if (daftar.length >= 1000 && akhirMs - awalMs > 3600000) {
+    const tengah = Math.floor((awalMs + akhirMs) / 2);
+    await ambilDealsIrisan(awalMs, tengah);
+    await ambilDealsIrisan(tengah, akhirMs);
+    return;
+  }
+  for (const d of daftar) if (d && d.id) akunDealsCache.set(String(d.id), d);
+}
+async function pindaiDeals(dariMs, sampaiMs, irisanMs) {
+  for (let t = dariMs; t < sampaiMs; t += irisanMs) {
+    await ambilDealsIrisan(t, Math.min(t + irisanMs, sampaiMs));
+  }
+  const batas = Date.now() - 35 * 864e5;
+  for (const [id, d] of akunDealsCache) {
+    if (d.time && Date.parse(d.time) < batas) akunDealsCache.delete(id);
+  }
 }
 async function segarkanAkunMt5() {
   if (!configured || akunSibuk || akunTutup) return;
@@ -531,19 +632,45 @@ async function segarkanAkunMt5() {
   let dealsOk = false, infoOk = false, galat = null;
   try {
     if (dealsDue) {
-      const awal = new Date(kini - 90 * 864e5).toISOString();
-      const akhir = new Date(kini + 36e5).toISOString();
-      const deals = await restMetaApi('/history-deals/time/'
-        + encodeURIComponent(awal) + '/' + encodeURIComponent(akhir));
-      const posisi = posisiDariDeals(Array.isArray(deals) ? deals : []);
-      /* PnL jalan dari tick REST hemat per simbol terbuka. */
+      /* Pindai penuh 7 hari per irisan 12 jam pertama kali / tiap
+         6 jam; poll biasa hanya 3 jam terakhir digabung cache.
+         Margin hidup tetapi posisi kosong = pindai dalam 30 hari
+         per irisan 1 hari (maks 1x/jam), posisi tua tetap ketemu. */
+      if (!akunPindaiPenuhPada || kini - akunPindaiPenuhPada > 6 * 3600000) {
+        await pindaiDeals(kini - 7 * 864e5, kini + 36e5, 12 * 3600000);
+        akunPindaiPenuhPada = Date.now();
+      } else {
+        await pindaiDeals(kini - 3 * 3600000, kini + 36e5, 3 * 3600000);
+      }
+      let posisi = posisiDariDeals([...akunDealsCache.values()]);
+      const infoSegar = akunMt5.infoPada
+        && Date.now() - Date.parse(akunMt5.infoPada) < 10 * 60000;
+      if (!posisi.length && infoSegar && akunMt5.akun && akunMt5.akun.margin > 0
+          && kini - akunPindaiDalamPada > 3600000) {
+        akunPindaiDalamPada = Date.now();
+        await pindaiDeals(kini - 30 * 864e5, kini - 7 * 864e5, 864e5);
+        posisi = posisiDariDeals([...akunDealsCache.values()]);
+      }
+      akunMt5.posisiMentah = posisi.length;
+      if (infoSegar && akunMt5.akun && !(akunMt5.akun.margin > 0) && posisi.length) {
+        /* Margin segar nol = broker tidak mengakui posisi ini;
+           jangan tampilkan hantu riwayat, label selisihnya. */
+        galat = 'margin segar 0 tetapi hitungan deal menemukan '
+          + posisi.length + ' posisi — disaring, selisih dicatat';
+        posisi = [];
+      }
+      /* PnL jalan dari tick REST hemat, sekali per simbol. */
+      const tickSimbol = {};
       for (const pos of posisi) {
         try {
-          if (!(pos.simbol in akunSpecCache)) {
-            const spec = await restMetaApi('/symbols/' + encodeURIComponent(pos.simbol) + '/specification');
-            akunSpecCache[pos.simbol] = spec && Number(spec.contractSize) || null;
+          if (!(pos.simbol in tickSimbol)) {
+            if (!(pos.simbol in akunSpecCache)) {
+              const spec = await restMetaApi('/symbols/' + encodeURIComponent(pos.simbol) + '/specification');
+              akunSpecCache[pos.simbol] = spec && Number(spec.contractSize) || null;
+            }
+            tickSimbol[pos.simbol] = await restMetaApi('/symbols/' + encodeURIComponent(pos.simbol) + '/current-tick');
           }
-          const tick = await restMetaApi('/symbols/' + encodeURIComponent(pos.simbol) + '/current-tick');
+          const tick = tickSimbol[pos.simbol];
           const bid = tick && Number(tick.bid), ask = tick && Number(tick.ask);
           if (bid > 0 && ask > 0 && pos.hargaBuka) {
             pos.hargaKini = pos.arah === 'BUY' ? bid : ask;
@@ -555,11 +682,11 @@ async function segarkanAkunMt5() {
         } catch (_) { /* tick gagal: PnL kosong berlabel, posisi tetap tampil */ }
       }
       akunMt5.posisi = posisi;
-      akunMt5.posisiMentah = posisi.length;
       akunMt5.pollKe += 1;
       akunMt5.diperbaruiPada = new Date().toISOString();
       akunDealsBolehLagi = Date.now() + 45000;
       dealsOk = true;
+      simpanAkunMt5();
     }
     if (infoDue) {
       try {
@@ -570,6 +697,8 @@ async function segarkanAkunMt5() {
             levelMargin: info.marginLevel, leverage: info.leverage, mode: info.marginMode,
             bolehTrading: info.tradeAllowed };
           akunMt5.infoPada = new Date().toISOString();
+          akunMt5.infoBenih = false;
+          simpanAkunMt5();
           if (akunMt5._ekuitasTerakhir !== info.equity) {
             akunMt5._ekuitasTerakhir = info.equity;
             akunMt5.ekuitasBerubahPada = akunMt5.infoPada;
@@ -582,8 +711,11 @@ async function segarkanAkunMt5() {
            posisi dari deals tetap jalan. 429 jeda 15 menit. */
         const jedaMenit = errInfo.status === 429 ? 15 : 5;
         akunInfoBolehLagi = Date.now() + jedaMenit * 60000;
-        galat = 'info akun: ' + String(errInfo.message || errInfo).slice(0, 160)
-          + ' — coba lagi ' + jedaMenit + ' menit';
+        galat = errInfo.status === 400
+          ? 'info akun tertahan, terminal MetaApi mengunduh riwayat (HTTP 400)'
+            + ' — angka terakhir tetap tampil berlabel umur, coba lagi ' + jedaMenit + ' menit'
+          : 'info akun: ' + String(errInfo.message || errInfo).slice(0, 160)
+            + ' — coba lagi ' + jedaMenit + ' menit';
         if (!akunMt5.akun) throw errInfo;
       }
     }
@@ -639,7 +771,9 @@ function tanganiAkunMt5(req, res, url) {
     jalur: akunMt5.jalur, modeSinkron: akunMt5.modeSinkron, pollKe: akunMt5.pollKe,
     posisiMentah: akunMt5.posisiMentah, orderMentah: akunMt5.orderMentah,
     ekuitasBerubahPada: akunMt5.ekuitasBerubahPada,
-    infoPada: akunMt5.infoPada, tickPada: akunMt5.tickPada,
+    infoPada: akunMt5.infoPada, infoBenih: akunMt5.infoBenih,
+    infoUmurDetik: akunMt5.infoPada ? Math.max(0, Math.round((Date.now() - Date.parse(akunMt5.infoPada)) / 1000)) : null,
+    tickPada: akunMt5.tickPada,
     sumberPosisi: akunMt5.sumberPosisi });
   return true;
 }
@@ -663,7 +797,9 @@ L.textContent=hidup?'TERHUBUNG':d.status.toUpperCase();L.className='lencana '+(h
 tulisPesan();
 if(!d.akun&&!d.posisi.length){A.innerHTML='';T.innerHTML='<p class="kosong">Belum ada bacaan akun — jembatan '+(d.status==='galat'?'galat':'tidur/menyambung')+', angka tidak dikarang.</p>';return}
 var a=d.akun||{},u=a.mataUang||'';
-A.innerHTML=kotak('Saldo',n(a.saldo)+' '+u,'kredit bonus '+n(a.kredit))+kotak('Ekuitas',n(a.ekuitas)+' '+u,'berubah '+jam(d.ekuitasBerubahPada))
+var infoTua=d.infoUmurDetik!=null&&d.infoUmurDetik>120;
+A.innerHTML=kotak('Saldo',n(a.saldo)+' '+u,'kredit bonus '+n(a.kredit)+(infoTua?' · bacaan terakhir '+jam(d.infoPada)+' WIB':''))
++kotak('Ekuitas',n(a.ekuitas)+' '+u,infoTua?'bacaan terakhir, umur '+Math.round(d.infoUmurDetik/60)+' menit':'berubah '+jam(d.ekuitasBerubahPada))
 +kotak('Margin',n(a.margin)+' '+u,'bebas '+n(a.marginBebas))+kotak('Posisi hidup',String(d.posisi.length),(d.jalur||'')+' MetaApi · poll ke-'+(d.pollKe||0));
 if(!d.posisi.length){T.innerHTML=(a.margin>0
 ?'<p class="kosong">Margin '+n(a.margin)+' '+u+' hidup, tetapi hitungan riwayat deal kosong. Selisih ini belum bersih — posisi tidak dikarang.</p>'
