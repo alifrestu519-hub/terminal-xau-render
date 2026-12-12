@@ -440,196 +440,207 @@ function jagaMetaApiCadangan() {
 }
 
 
-/* RAK 31 — PANEL AKUN MT5 PEMILIK via streaming MetaApi (12 Des 2026).
-   Uji streaming dari mesin Muse ditolak otorisasi walau token baru
-   semua scope; REST positions kosong 20/20 selama posisi hidup.
-   Jalur produksi sebenarnya adalah server website ini dengan token
-   env langsung. Sambungan KHUSUS baca akun/posisi (terminalState),
-   terpisah dari cadangan harga, TIDAK menyentuh bot kertas/tick/
-   candle/cache/jam pasar, TIDAK trading (kata sandi investor).
-   Satu koneksi, jeda mundur 1/2/5/10/15 menit, satu baris log per
-   percobaan. Data hanya keluar lewat /api/pemilik/akun-mt5 dan
-   panel sisipan di /pemilik — pemilik saja, tamu 404. Bila jembatan
-   tidur/gagal panel menulis apa adanya, angka basi diberi umur. */
+/* RAK 31e — PANEL AKUN MT5 PEMILIK via REST hemat (12 Des 2026).
+   Bukti Bagian 24 perpustakaan kalibrasi: daftar posisi REST/RPC
+   kosong dan streaming tidak mulai sinkronisasi (terminal sedang
+   mengunduh riwayat, REST terminal-state 400), TETAPI history-deals
+   menjawab 200 dan memuat deal BUY BTCUSDT 0,01 @47582,5
+   positionId 85394281 tanpa OUT. Posisi terbuka direkonstruksi
+   lokal IN-OUT per positionId dari riwayat deal broker — label
+   jujur di panel, bukan daftar posisi broker langsung.
+   Poll RPC 3 detik lama = ±120.000 kredit/jam (6,7x kuota
+   18.000/jam) DIHENTIKAN. Kini REST saja, tanpa instance SDK
+   kedua yang berebut sesi dengan cadangan harga: history-deals
+   45 detik, account-information 60 detik, tick simbol terbuka
+   45 detik untuk PnL jalan, spesifikasi kontrak di-cache.
+   Poll hanya jalan bila panel dilihat <10 menit terakhir.
+   400 unduh riwayat / 429 = jeda mundur berlabel, bukan spam
+   sambung ulang. TIDAK menyentuh bot kertas/tick/candle/cache/
+   jam pasar, TIDAK trading (kata sandi investor). Data hanya
+   keluar lewat /api/pemilik/akun-mt5 + panel /pemilik. */
 const akunMt5 = { status: configured ? 'tidur' : 'tidak dikonfigurasi',
   pesan: configured ? 'Jembatan belum menyambung.' : 'Token MetaApi belum terpasang di server.',
   diperbaruiPada: null, akun: null, posisi: [], galatTerakhir: null,
-  /* Diagnostik RAK 31d: hitungan mentah RPC/streaming + kapan
-     ekuitas terakhir benar-benar berubah, supaya panel jujur
-     membedakan "poll jalan tapi potret MetaApi diam" dari mati. */
-  jalur: null, modeSinkron: null, pollKe: 0, posisiMentah: null,
-  orderMentah: null, ekuitasBerubahPada: null };
-let akunApi = null, akunSibuk = false, akunPercobaan = 0, akunTimer = null, akunPoll = null, akunTutup = false;
-function potretAkunMt5(info, posisiMentah) {
-  const posisi = (posisiMentah || []).map((x) => ({
-    id: String(x.id || ''), simbol: x.symbol || '',
-    arah: String(x.type || '').includes('SELL') ? 'SELL' : 'BUY',
-    lot: x.volume, hargaBuka: x.openPrice, hargaKini: x.currentPrice,
-    profit: x.profit, swap: x.swap, tp: x.takeProfit || 0, sl: x.stopLoss || 0,
-    waktu: x.time || null }));
-  akunMt5.akun = info ? { mataUang: info.currency, saldo: info.balance, kredit: info.credit,
-    ekuitas: info.equity, margin: info.margin, marginBebas: info.freeMargin,
-    levelMargin: info.marginLevel, leverage: info.leverage, mode: info.marginMode,
-    bolehTrading: info.tradeAllowed } : null;
-  akunMt5.posisi = posisi;
-  akunMt5.posisiMentah = (posisiMentah || []).length;
-  akunMt5.pollKe += 1;
-  const kini = new Date().toISOString();
-  if (info && akunMt5._ekuitasTerakhir !== info.equity) {
-    akunMt5._ekuitasTerakhir = info.equity;
-    akunMt5.ekuitasBerubahPada = kini;
-  }
-  akunMt5.diperbaruiPada = kini;
+  jalur: 'history-deals REST', modeSinkron: null, pollKe: 0,
+  posisiMentah: null, orderMentah: null, ekuitasBerubahPada: null,
+  infoPada: null, tickPada: null, sumberPosisi: 'hitungan lokal dari riwayat deal broker (IN-OUT per positionId)' };
+let akunTimer = null, akunTutup = false, akunSibuk = false;
+let akunDilihatPada = 0, akunDealsBolehLagi = 0, akunInfoBolehLagi = 0;
+let akunGagalBeruntun = 0;
+const akunSpecCache = {};
+function restMetaApi(pathRest) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(METAAPI_HOST + '/users/current/accounts/'
+      + encodeURIComponent(METAAPI_ACCOUNT_ID) + pathRest);
+    const req = https.request(url, { method: 'GET', timeout: 20000,
+      headers: { 'auth-token': METAAPI_TOKEN, accept: 'application/json' } }, (res) => {
+      let badan = '';
+      res.on('data', (c) => { badan += c; if (badan.length > 5e6) req.destroy(new Error('respons terlalu besar')); });
+      res.on('end', () => {
+        let json = null;
+        try { json = JSON.parse(badan); } catch (_) {}
+        if (res.statusCode >= 200 && res.statusCode < 300) return resolve(json);
+        const pesan = (json && (json.message || json.error)) || badan.slice(0, 160) || 'tanpa pesan';
+        const err = new Error('HTTP ' + res.statusCode + ' ' + pesan);
+        err.status = res.statusCode;
+        reject(err);
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout 20 dtk')));
+    req.on('error', reject);
+    req.end();
+  });
 }
-async function nyalakanAkunMt5() {
-  if (!configured || akunSibuk || akunApi || akunTutup) return;
-  akunSibuk = true; akunPercobaan += 1;
-  akunMt5.status = 'menyambung';
-  akunMt5.pesan = 'Menyambung ke MetaApi (percobaan ke-' + akunPercobaan + ')…';
-  let api = null, tahap = 'mulai';
-  try {
-    const MetaApi = require('metaapi.cloud-sdk').default;
-    api = new MetaApi(METAAPI_TOKEN);
-    tahap = 'getAccount';
-    const account = await api.metatraderAccountApi.getAccount(METAAPI_ACCOUNT_ID);
-    if (account.state !== 'DEPLOYED') throw new Error('akun MetaApi belum deployed (state ' + account.state + ')');
-    tahap = 'waitConnected';
-    await account.waitConnected(120);
-    /* Bukti 12 Des 15.25: streaming waitSynchronized timeout dengan
-       synchronization id undefined = sinkronisasi tidak pernah dimulai
-       (onConnected tidak memicu synchronize). Bacaan provisioning:
-       akun DEPLOYED/CONNECTED, application MetaApi, TANPA field
-       synchronizationMode = mode automatic bawaan. Dokumentasi SDK:
-       streaming terminalState butuh synchronizationMode 'user';
-       mode automatic untuk RPC. Jadi panel memakai koneksi RPC
-       (getAccountInformation + getPositions, poll 5 dtk), yang juga
-       tidak berebut sesi streaming dengan cadangan harga. */
-    /* RAK 31d (12 Des 15.35): panel TERHUBUNG via RPC, saldo/
-       ekuitas/margin benar, TAPI posisi 0 padahal margin 0,95
-       membuktikan posisi BTCUSDT hidup, dan ekuitas persis sama
-       dengan bacaan REST 14.00 (99,51) — potret automatic tidak
-       bergerak cepat dan daftar posisinya kosong, sama seperti
-       REST positions 20/20 kosong. Dokumentasi SDK resmi:
-       automatic = RPC, user = terminalState real-time. RPC
-       seharusnya memberi getPositions, jadi kosongnya anomali
-       akun ini, bukan salah parameter (tanpa parameter).
-       Panel kini bercabang menurut mode akun yang terbaca:
-       mode user -> streaming terminalState (poll lokal 2 dtk,
-       nol kredit RPC); automatic -> RPC poll 5 dtk + diagnostik
-       hitungan mentah. Begitu Restu mengubah mode ke user di
-       dashboard, panel pindah streaming sendiri pada sambungan
-       berikutnya tanpa ubah kode lagi. */
-    akunMt5.modeSinkron = account.synchronizationMode || 'automatic';
-    const modeUser = akunMt5.modeSinkron === 'user';
-    akunMt5.jalur = modeUser ? 'streaming' : 'RPC';
-    let bacaPotret;
-    if (modeUser) {
-      tahap = 'connect streaming';
-      const connection = account.getStreamingConnection();
-      await connection.connect();
-      tahap = 'waitSynchronized streaming';
-      await connection.waitSynchronized({ timeoutInSeconds: 240 });
-      bacaPotret = async () => ({
-        info: connection.terminalState.accountInformation,
-        posisi: connection.terminalState.positions || [],
-        order: connection.terminalState.orders || [] });
-    } else {
-      tahap = 'connect RPC';
-      const connection = account.getRPCConnection();
-      await connection.connect();
-      tahap = 'waitSynchronized RPC';
-      await connection.waitSynchronized(120);
-      let pollHitung = 0;
-      /* Kunci temuan RAK 31d: opsi RPC resmi refreshTerminalState.
-         Tanpa flag ini getAccountInformation/getPositions membaca
-         potret terminal state tersimpan (ekuitas beku 99,51 sejak
-         14.00, posisi kosong padahal margin hidup). Dengan flag
-         ini MetaApi menyegarkan terminal state dulu sebelum
-         menjawab — lebih lambat, poll 5 dtk tetap wajar. */
-      const segar = { refreshTerminalState: true };
-      bacaPotret = async () => {
-        const info = await connection.getAccountInformation(segar);
-        const posisi = await connection.getPositions(segar);
-        /* Order pending hanya dicek sesekali sebagai diagnostik
-           pembanding daftar posisi kosong, hemat kredit RPC. */
-        let order = null;
-        if (pollHitung % 12 === 0) {
-          try { order = await connection.getOrders(segar); } catch (_) { order = null; }
-        }
-        pollHitung += 1;
-        return { info, posisi, order };
-      };
+/* Rekonstruksi posisi terbuka: IN menambah, OUT mengurangi,
+   per positionId. Arah dari tanda volume bersih; harga buka
+   rata-rata tertimbang deal IN. TP/SL/swap tidak ada di deal —
+   ditulis 0/null apa adanya, tidak dikarang. */
+function posisiDariDeals(deals) {
+  const per = {};
+  for (const d of deals || []) {
+    const tipe = String(d.type || '');
+    if (!/DEAL_TYPE_(BUY|SELL)/.test(tipe) || !d.positionId) continue;
+    const masuk = String(d.entryType || '');
+    const tanda = tipe.includes('SELL') ? -1 : 1;
+    const vol = Number(d.volume) || 0;
+    if (!vol) continue;
+    const k = String(d.positionId);
+    if (!per[k]) per[k] = { id: k, simbol: d.symbol || '', bersih: 0,
+      volMasuk: 0, nilaiMasuk: 0, waktu: d.time || null };
+    if (masuk.includes('DEAL_ENTRY_OUT')) per[k].bersih += tanda * vol; /* deal OUT arahnya lawan posisi */
+    else { /* IN dan INOUT sisi masuk */
+      per[k].bersih += tanda * vol;
+      per[k].volMasuk += vol;
+      per[k].nilaiMasuk += vol * (Number(d.price) || 0);
+      if (!per[k].waktu || String(d.time) < String(per[k].waktu)) per[k].waktu = d.time || per[k].waktu;
     }
-    tahap = 'baca akun+posisi ' + akunMt5.jalur;
-    const awal = await bacaPotret();
-    if (awal.order) akunMt5.orderMentah = awal.order.length;
-    akunApi = api; akunPercobaan = 0;
-    akunMt5.status = 'terhubung'; akunMt5.galatTerakhir = null;
-    akunMt5.pesan = 'Jembatan ' + akunMt5.jalur + ' MetaApi terhubung dari server website (mode sinkronisasi akun: '
-      + akunMt5.modeSinkron + ').';
-    potretAkunMt5(awal.info, awal.posisi);
-    console.log('[akun-mt5] ' + akunMt5.jalur + ' terhubung, posisi mentah ' + akunMt5.posisiMentah
-      + ', order mentah ' + akunMt5.orderMentah + ', margin ' + (awal.info && awal.info.margin));
-    pushDiag('akun-mt5 ' + akunMt5.jalur + ' terhubung, posisi ' + akunMt5.posisiMentah);
-    let pollSibuk = false, posisiTerakhirLog = akunMt5.posisiMentah;
-    akunPoll = setInterval(async () => {
-      if (pollSibuk || akunTutup) return;
-      pollSibuk = true;
+  }
+  return Object.values(per).filter((x) => Math.abs(x.bersih) > 1e-9).map((x) => ({
+    id: x.id, simbol: x.simbol, arah: x.bersih < 0 ? 'SELL' : 'BUY',
+    lot: Math.abs(x.bersih),
+    hargaBuka: x.volMasuk ? x.nilaiMasuk / x.volMasuk : null,
+    hargaKini: null, profit: null, swap: null, tp: 0, sl: 0, waktu: x.waktu }));
+}
+async function segarkanAkunMt5() {
+  if (!configured || akunSibuk || akunTutup) return;
+  const kini = Date.now();
+  const dealsDue = kini >= akunDealsBolehLagi;
+  const infoDue = kini >= akunInfoBolehLagi;
+  if (!dealsDue && !infoDue) return;
+  akunSibuk = true;
+  let dealsOk = false, infoOk = false, galat = null;
+  try {
+    if (dealsDue) {
+      const awal = new Date(kini - 90 * 864e5).toISOString();
+      const akhir = new Date(kini + 36e5).toISOString();
+      const deals = await restMetaApi('/history-deals/time/'
+        + encodeURIComponent(awal) + '/' + encodeURIComponent(akhir));
+      const posisi = posisiDariDeals(Array.isArray(deals) ? deals : []);
+      /* PnL jalan dari tick REST hemat per simbol terbuka. */
+      for (const pos of posisi) {
+        try {
+          if (!(pos.simbol in akunSpecCache)) {
+            const spec = await restMetaApi('/symbols/' + encodeURIComponent(pos.simbol) + '/specification');
+            akunSpecCache[pos.simbol] = spec && Number(spec.contractSize) || null;
+          }
+          const tick = await restMetaApi('/symbols/' + encodeURIComponent(pos.simbol) + '/current-tick');
+          const bid = tick && Number(tick.bid), ask = tick && Number(tick.ask);
+          if (bid > 0 && ask > 0 && pos.hargaBuka) {
+            pos.hargaKini = pos.arah === 'BUY' ? bid : ask;
+            const cs = akunSpecCache[pos.simbol];
+            if (cs) pos.profit = (pos.hargaKini - pos.hargaBuka)
+              * (pos.arah === 'BUY' ? 1 : -1) * pos.lot * cs;
+            akunMt5.tickPada = new Date().toISOString();
+          }
+        } catch (_) { /* tick gagal: PnL kosong berlabel, posisi tetap tampil */ }
+      }
+      akunMt5.posisi = posisi;
+      akunMt5.posisiMentah = posisi.length;
+      akunMt5.pollKe += 1;
+      akunMt5.diperbaruiPada = new Date().toISOString();
+      akunDealsBolehLagi = Date.now() + 45000;
+      dealsOk = true;
+    }
+    if (infoDue) {
       try {
-        const hasil = await bacaPotret();
-        if (hasil.order) akunMt5.orderMentah = hasil.order.length;
-        potretAkunMt5(hasil.info, hasil.posisi);
-        if (akunMt5.posisiMentah !== posisiTerakhirLog) {
-          posisiTerakhirLog = akunMt5.posisiMentah;
-          console.log('[akun-mt5] posisi mentah berubah jadi ' + posisiTerakhirLog
-            + ', margin ' + (hasil.info && hasil.info.margin));
+        const info = await restMetaApi('/account-information');
+        if (info) {
+          akunMt5.akun = { mataUang: info.currency, saldo: info.balance, kredit: info.credit,
+            ekuitas: info.equity, margin: info.margin, marginBebas: info.freeMargin,
+            levelMargin: info.marginLevel, leverage: info.leverage, mode: info.marginMode,
+            bolehTrading: info.tradeAllowed };
+          akunMt5.infoPada = new Date().toISOString();
+          if (akunMt5._ekuitasTerakhir !== info.equity) {
+            akunMt5._ekuitasTerakhir = info.equity;
+            akunMt5.ekuitasBerubahPada = akunMt5.infoPada;
+          }
         }
-      } catch (errPoll) {
-        clearInterval(akunPoll); akunPoll = null;
-        try { api.close(); } catch (_) {}
-        if (akunApi === api) akunApi = null;
-        const pesanPoll = ('[poll ' + akunMt5.jalur + '] ' + String(errPoll && errPoll.message || errPoll)).slice(0, 240);
-        const kena429 = /429|too many|rate/i.test(pesanPoll);
-        const jedaPollMenit = kena429 ? 5 : 1;
-        akunMt5.status = 'galat'; akunMt5.galatTerakhir = pesanPoll;
-        akunMt5.pesan = 'Jembatan gagal: ' + pesanPoll + ' — coba lagi ' + jedaPollMenit + ' menit.';
-        console.error('[akun-mt5] poll gagal (' + pesanPoll + '), jeda ' + jedaPollMenit + ' menit');
-        if (!akunTutup) { akunTimer = setTimeout(() => { akunTimer = null; nyalakanAkunMt5().catch(() => {}); }, jedaPollMenit * 60000);
-          if (akunTimer.unref) akunTimer.unref(); }
-      } finally { pollSibuk = false; }
-    }, modeUser ? 2000 : 3000);
-    if (akunPoll.unref) akunPoll.unref();
+        akunInfoBolehLagi = Date.now() + 60000;
+        infoOk = true;
+      } catch (errInfo) {
+        /* 400 = terminal mengunduh riwayat: jeda 5 menit berlabel,
+           posisi dari deals tetap jalan. 429 jeda 15 menit. */
+        const jedaMenit = errInfo.status === 429 ? 15 : 5;
+        akunInfoBolehLagi = Date.now() + jedaMenit * 60000;
+        galat = 'info akun: ' + String(errInfo.message || errInfo).slice(0, 160)
+          + ' — coba lagi ' + jedaMenit + ' menit';
+        if (!akunMt5.akun) throw errInfo;
+      }
+    }
+    akunGagalBeruntun = 0;
+    akunMt5.status = 'terhubung';
+    akunMt5.galatTerakhir = galat;
+    akunMt5.pesan = 'Posisi dari riwayat deal broker (hitungan lokal IN-OUT, poll 45 detik)'
+      + (infoOk || akunMt5.akun ? '; info akun poll 60 detik.' : '.')
+      + (galat ? ' Info akun tertahan: ' + galat + '.' : '');
+    if (dealsOk) console.log('[akun-mt5] history-deals ok, posisi terbuka ' + akunMt5.posisi.length
+      + ', margin ' + (akunMt5.akun && akunMt5.akun.margin));
   } catch (err) {
-    if (api) { try { api.close(); } catch (_) {} }
-    const jedaMenit = [1, 2, 5, 10, 15][Math.min(akunPercobaan - 1, 4)];
-    const pesan = ('[' + tahap + '] ' + String(err && err.message || err)).slice(0, 240);
-    akunMt5.status = 'galat'; akunMt5.galatTerakhir = pesan;
-    akunMt5.pesan = 'Jembatan gagal: ' + pesan + ' — coba lagi ' + jedaMenit + ' menit.';
-    console.error('[akun-mt5] streaming gagal (' + pesan + '), jeda mundur ' + jedaMenit + ' menit');
-    pushDiag('akun-mt5 gagal, jeda ' + jedaMenit + ' mnt: ' + pesan);
-    if (!akunTutup) { akunTimer = setTimeout(() => { akunTimer = null; nyalakanAkunMt5().catch(() => {}); }, jedaMenit * 60000);
-      if (akunTimer.unref) akunTimer.unref(); }
+    akunGagalBeruntun += 1;
+    const jedaMenit = err.status === 429 ? 15
+      : [1, 2, 5, 10, 15][Math.min(akunGagalBeruntun - 1, 4)];
+    akunDealsBolehLagi = Date.now() + jedaMenit * 60000;
+    akunInfoBolehLagi = Math.max(akunInfoBolehLagi, akunDealsBolehLagi);
+    const pesan = String(err.message || err).slice(0, 200);
+    akunMt5.status = akunMt5.diperbaruiPada ? 'terhubung' : 'galat';
+    akunMt5.galatTerakhir = pesan;
+    akunMt5.pesan = 'Jembatan tertahan: ' + pesan + ' — coba lagi ' + jedaMenit + ' menit.'
+      + (akunMt5.diperbaruiPada ? ' Angka terakhir diberi umur, tidak dikarang.' : '');
+    console.error('[akun-mt5] REST gagal (' + pesan + '), jeda mundur ' + jedaMenit + ' menit');
+    pushDiag('akun-mt5 REST gagal, jeda ' + jedaMenit + ' mnt: ' + pesan);
   } finally { akunSibuk = false; }
+}
+function nyalakanAkunMt5() {
+  if (!configured || akunTutup) return Promise.resolve();
+  akunDilihatPada = Date.now();
+  if (!akunTimer) {
+    akunTimer = setInterval(() => {
+      /* Hemat kredit: berhenti poll bila panel tak dilihat 10 menit. */
+      if (Date.now() - akunDilihatPada < 10 * 60000) segarkanAkunMt5().catch(() => {});
+    }, 5000);
+    if (akunTimer.unref) akunTimer.unref();
+  }
+  return segarkanAkunMt5();
 }
 function tutupAkunMt5() {
   akunTutup = true;
-  if (akunTimer) { clearTimeout(akunTimer); akunTimer = null; }
-  if (akunPoll) { clearInterval(akunPoll); akunPoll = null; }
-  if (akunApi) { try { akunApi.close(); } catch (_) {} akunApi = null; }
+  if (akunTimer) { clearInterval(akunTimer); akunTimer = null; }
 }
 function tanganiAkunMt5(req, res, url) {
   if (url.pathname !== '/api/pemilik/akun-mt5') return false;
   req.resume();
   if (sessionRole(req) !== 'pemilik') { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return true; }
   if (req.method !== 'GET' && req.method !== 'HEAD') { sendJson(res, 405, { ok: false, error: 'hanya baca' }); return true; }
-  nyalakanAkunMt5().catch(() => {}); /* panel dibuka = bangunkan jembatan bila tidur */
+  nyalakanAkunMt5().catch(() => {}); /* panel dibuka = bangunkan poll hemat */
   sendJson(res, 200, { ok: true, status: akunMt5.status, pesan: akunMt5.pesan,
     diperbaruiPada: akunMt5.diperbaruiPada,
     umurDetik: akunMt5.diperbaruiPada ? Math.max(0, Math.round((Date.now() - Date.parse(akunMt5.diperbaruiPada)) / 1000)) : null,
     akun: akunMt5.akun, posisi: akunMt5.posisi, galatTerakhir: akunMt5.galatTerakhir,
     jalur: akunMt5.jalur, modeSinkron: akunMt5.modeSinkron, pollKe: akunMt5.pollKe,
     posisiMentah: akunMt5.posisiMentah, orderMentah: akunMt5.orderMentah,
-    ekuitasBerubahPada: akunMt5.ekuitasBerubahPada });
+    ekuitasBerubahPada: akunMt5.ekuitasBerubahPada,
+    infoPada: akunMt5.infoPada, tickPada: akunMt5.tickPada,
+    sumberPosisi: akunMt5.sumberPosisi });
   return true;
 }
 const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:14px 0;width:100%;box-sizing:border-box;grid-column:1/-1;min-width:0">
@@ -637,7 +648,7 @@ const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:1
 <p class="sub" id="akunMt5Pesan" style="margin:0">Membaca jembatan MetaApi…</p>
 <div class="angka" id="akunMt5Angka"></div>
 <div class="gulir" id="akunMt5Posisi"></div>
-<p class="sub" style="font-size:12.5px;margin:8px 0 0">Hanya-baca dari broker lewat MetaApi. Bot kertas tidak menyentuh akun ini.</p>
+<p class="sub" style="font-size:12.5px;margin:8px 0 0">Hanya-baca dari broker lewat MetaApi. Posisi = hitungan lokal dari riwayat deal broker (IN-OUT), PnL jalan dari tick REST. Bot kertas tidak menyentuh akun ini.</p>
 </section>
 <script>
 (function(){var L=document.getElementById('akunMt5Lencana'),P=document.getElementById('akunMt5Pesan'),
@@ -650,12 +661,12 @@ function jam(iso){if(!iso)return'—';var t=new Date(iso);return isNaN(t)?'—':
 function gambar(d){dataTerakhir=d;diambilPada=Date.now();var hidup=d.status==='terhubung';
 L.textContent=hidup?'TERHUBUNG':d.status.toUpperCase();L.className='lencana '+(hidup?'hidup':'mati');
 tulisPesan();
-if(!d.akun){A.innerHTML='';T.innerHTML='<p class="kosong">Belum ada bacaan akun — jembatan '+(d.status==='galat'?'galat':'tidur/menyambung')+', angka tidak dikarang.</p>';return}
-var a=d.akun,u=a.mataUang||'';
+if(!d.akun&&!d.posisi.length){A.innerHTML='';T.innerHTML='<p class="kosong">Belum ada bacaan akun — jembatan '+(d.status==='galat'?'galat':'tidur/menyambung')+', angka tidak dikarang.</p>';return}
+var a=d.akun||{},u=a.mataUang||'';
 A.innerHTML=kotak('Saldo',n(a.saldo)+' '+u,'kredit bonus '+n(a.kredit))+kotak('Ekuitas',n(a.ekuitas)+' '+u,'berubah '+jam(d.ekuitasBerubahPada))
 +kotak('Margin',n(a.margin)+' '+u,'bebas '+n(a.marginBebas))+kotak('Posisi hidup',String(d.posisi.length),(d.jalur||'')+' MetaApi · poll ke-'+(d.pollKe||0));
 if(!d.posisi.length){T.innerHTML=(a.margin>0
-?'<p class="kosong">Margin '+n(a.margin)+' '+u+' hidup, tetapi daftar posisi dari MetaApi kosong (mentah '+(d.posisiMentah==null?'—':d.posisiMentah)+', order '+(d.orderMentah==null?'—':d.orderMentah)+'). Selisih ini belum bersih — posisi tidak dikarang.</p>'
+?'<p class="kosong">Margin '+n(a.margin)+' '+u+' hidup, tetapi hitungan riwayat deal kosong. Selisih ini belum bersih — posisi tidak dikarang.</p>'
 :'<p class="kosong">Tidak ada posisi hidup terbaca dari broker.</p>');return}
 var h='<table><tr><th>Simbol</th><th>Arah</th><th>Lot</th><th>Buka</th><th>Kini</th><th>Profit</th><th>Swap</th><th>TP</th><th>SL</th></tr>';
 d.posisi.forEach(function(x){h+='<tr><td>'+esc(x.simbol)+'</td><td>'+esc(x.arah)+'</td><td>'+n(x.lot,2)+'</td><td>'+n(x.hargaBuka,1)+'</td><td>'+n(x.hargaKini,1)+'</td><td>'+n(x.profit)+'</td><td>'+n(x.swap)+'</td><td>'+(x.tp?n(x.tp,1):'—')+'</td><td>'+(x.sl?n(x.sl,1):'—')+'</td></tr>'});
@@ -663,7 +674,7 @@ T.innerHTML=h+'</table>'}
 function tulisPesan(){var d=dataTerakhir;if(!d)return;
 var umur=d.umurDetik==null?null:d.umurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
 P.textContent=d.pesan+(d.galatTerakhir&&d.status!=='galat'?' Galat terakhir: '+d.galatTerakhir:'')
-+(umur!=null?' Data umur '+umur+' detik, diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri tiap 1 detik.':'')}
++(umur!=null?' Data umur '+umur+' detik, diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri; data broker poll hemat 45-60 detik.':'')}
 var memuat=false;
 function muat(){if(memuat||document.hidden)return;memuat=true;
 fetch('/api/pemilik/akun-mt5',{headers:{accept:'application/json'},cache:'no-store'})
