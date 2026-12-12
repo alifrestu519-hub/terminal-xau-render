@@ -5302,10 +5302,11 @@ function recordAuthFailure(ip, now) {
 // Railway menimpa X-Forwarded-Proto dengan 'https' untuk trafik publik,
 // dan browser memang mengabaikan HSTS yang datang lewat HTTP polos.
 // upgrade-insecure-requests (12 Des 2026, MDN/CSP + Upgrade Insecure
-// Requests, Baseline widely available): SATU-SATUNYA direktif yang
+// Requests, Baseline widely available): direktif PERTAMA yang
 // dikirim sebagai Content-Security-Policy yang MENEGAKKAN — header
-// terpisah yang hanya berisi direktif ini, tanpa satu pun aturan
-// pemblokiran lain, jadi kebijakan report-only di atas tetap utuh.
+// terpisah dari kebijakan report-only di atas, yang tetap utuh.
+// (Sejak 14.12 WIB header menegakkan ini juga memuat subset aman
+// di bawah; kalimat lama "hanya berisi direktif ini" sudah lewat.)
 // Perilaku: browser menulis ulang setiap URL http:// (sub-sumber daya
 // maupun fetch, se-asal maupun lintas-asal) menjadi https:// sebelum
 // mengambilnya. WAJIB di header menegakkan, BUKAN report-only:
@@ -5360,6 +5361,40 @@ function recordAuthFailure(ip, now) {
 // di luar daftar memancing peringatan konsol browser (aturan
 // putaran 2) — document.domain pun sudah no-op lewat
 // Origin-Agent-Cluster di atas.
+// CSP subset menegakkan (12 Des 2026 14.12 WIB, MDN/CSP L3): jalur
+// migrasi report-only yang benar bukan menunggu SELURUH kebijakan
+// sepi lalu menegakkan semuanya sekaligus, melainkan mempromosikan
+// direktif yang terbukti tidak bisa memutus apa pun ke header
+// menegakkan, sementara sisanya tetap report-only untuk diamati.
+// Empat direktif naik kelas hari ini, masing-masing dengan bukti
+// nol pemakaian nyata (grep index.html + server.js + bot-kertas.js):
+// object-src 'none' (nol <object>/<embed>/<applet> — jalur plugin
+// lawas yang juga bisa menjalankan skrip), base-uri 'self' (nol
+// <base>; <base> sisipan tidak bisa lagi membelokkan semua URL
+// relatif ke host penyerang), frame-ancestors 'self' (setara persis
+// X-Frame-Options SAMEORIGIN yang sudah menegakkan; browser modern
+// mengabaikan XFO bila frame-ancestors ada, jadi tidak ada perilaku
+// baru — hanya clickjacking kini dijaga direktif yang benar), dan
+// form-action 'self' (semua form nyata se-asal: /login, /logout,
+// /undangan/daftar, posForm tanpa action; nol formaction dan nol
+// penetapan .action lewat skrip — form sisipan tidak bisa lagi
+// mengirim kata sandi login ke host asing, dan direktif ini TIDAK
+// mewarisi default-src sehingga selama ini hanya report-only yang
+// melapor, belum ada yang memblokir). Direktif yang sama SENGAJA
+// tetap ditulis di kebijakan report-only: pelanggaran atasnya kini
+// diblokir header menegakkan DAN tetap dilaporkan, jadi percobaan
+// serangan tetap terlihat di /api/csp-report. Yang BELUM naik:
+// script-src/style-src/connect-src/dst. — skrip/gaya inline masih
+// ada, migrasi nonce belum; menegakkannya sekarang memutus chart
+// dan streaming. base-uri kelak bisa diperketat ke 'none' (nol
+// <base> sama sekali) sesudah subset ini bersih di produksi.
+const CSP_MENEGAKKAN = [
+  'upgrade-insecure-requests',
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'self'",
+  "form-action 'self'",
+].join('; ');
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "script-src 'self'",
@@ -5391,7 +5426,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
-  res.setHeader('Content-Security-Policy', 'upgrade-insecure-requests');
+  res.setHeader('Content-Security-Policy', CSP_MENEGAKKAN);
   const host = String(req.headers.host || '').trim().toLowerCase();
   if (proto === 'https' && /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$/.test(host)) {
     res.setHeader('Reporting-Endpoints', 'csp="https://' + host + '/api/csp-report"');
