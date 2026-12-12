@@ -5341,6 +5341,25 @@ function recordAuthFailure(ip, now) {
 // mengetuk "izinkan". Browser tanpa dukungan mengabaikan
 // direktif tak dikenal; tidak ada perilaku streaming/tampilan
 // yang berubah.
+// Permissions-Policy putaran 3 (12 Des 2026, MDN): empat direktif
+// tersisa di daftar resmi MDN yang tidak pernah dipakai terminal
+// dimatikan total '=()' — clipboard-read (bawaan 'self': skrip di
+// origin ini boleh membaca isi clipboard pengguna lewat
+// navigator.clipboard.read/readText, padahal clipboard Restu
+// sering berisi alamat dompet/kata sandi; terminal nol pemakaian
+// clipboard), deferred-fetch + deferred-fetch-minimal (kuota
+// fetchLater untuk beacon sesudah halaman ditutup; nol fetchLater),
+// dan on-device-speech-recognition (cek/pasang paket bahasa
+// pengenalan suara di perangkat; nol SpeechRecognition, mikrofon
+// pun sudah mati). Terverifikasi grep index.html + server.js +
+// bot-kertas.js: nol clipboard/fetchLater/SpeechRecognition.
+// SENGAJA tidak disentuh: clipboard-write (tombol salin alamat/
+// level kelak membutuhkannya; menulis tidak membocorkan isi
+// clipboard). sync-xhr + document-domain SENGAJA TIDAK ditulis:
+// keduanya sudah tidak ada di daftar direktif MDN kini, dan nama
+// di luar daftar memancing peringatan konsol browser (aturan
+// putaran 2) — document.domain pun sudah no-op lewat
+// Origin-Agent-Cluster di atas.
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "script-src 'self'",
@@ -5365,7 +5384,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=(), ambient-light-sensor=(), attribution-reporting=(), captured-surface-control=(), ch-ua-high-entropy-values=(), compute-pressure=(), encrypted-media=(), gamepad=(), identity-credentials-get=(), idle-detection=(), local-fonts=(), otp-credentials=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), speaker-selection=(), storage-access=(), window-management=(), xr-spatial-tracking=(), local-network=(), loopback-network=(), local-network-access=()');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=(), ambient-light-sensor=(), attribution-reporting=(), captured-surface-control=(), ch-ua-high-entropy-values=(), compute-pressure=(), encrypted-media=(), gamepad=(), identity-credentials-get=(), idle-detection=(), local-fonts=(), otp-credentials=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), speaker-selection=(), storage-access=(), window-management=(), xr-spatial-tracking=(), local-network=(), loopback-network=(), local-network-access=(), clipboard-read=(), deferred-fetch=(), deferred-fetch-minimal=(), on-device-speech-recognition=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Origin-Agent-Cluster', '?1');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
