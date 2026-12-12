@@ -5150,6 +5150,29 @@ function recordAuthFailure(ip, now) {
 // SENGAJA tidak disentuh: fullscreen, screen-wake-lock, clipboard,
 // autoplay, dan publickey-credentials (passkey) — bisa dibutuhkan fitur
 // terminal/login kelak; mematikannya justru merusak.
+// Perluasan Permissions-Policy putaran 2 (12 Des 2026, MDN): direktif
+// yang tersisa di daftar resmi MDN dan tidak pernah dipakai terminal
+// ikut dimatikan — pelacakan/iklan yang bawaan browsernya justru
+// terbuka untuk semua asal (attribution-reporting, storage-access,
+// private-state-token-issuance/redemption), sidik jari perangkat
+// (ambient-light-sensor, compute-pressure, ch-ua-high-entropy-values,
+// local-fonts), kehadiran/penempatan jendela (idle-detection,
+// window-management), kredensial bukan-passkey (identity-credentials-
+// get/FedCM, otp-credentials/WebOTP — login kita kata sandi + passkey
+// kelak), dan media/perangkat yang tidak ada di terminal
+// (encrypted-media, picture-in-picture, captured-surface-control,
+// speaker-selection, gamepad, xr-spatial-tracking). Terverifikasi grep
+// index.html + server.js + bot-kertas.js: nol pemakaian API-nya
+// (AmbientLightSensor, PressureObserver, queryLocalFonts, IdleDetector,
+// getScreenDetails, getGamepads, requestStorageAccess, dsb.). Nama
+// direktif HANYA yang ada di daftar MDN — nama tak dikenal (mis.
+// join-ad-interest-group, shared-storage, interest-cohort) sengaja
+// TIDAK ditulis karena browser mencatat peringatan konsol untuknya.
+// SENGAJA tetap tidak disentuh putaran ini: web-share (bagikan PnL),
+// web-app-installation (pasang PWA), translator/summarizer/language-
+// model (calon alat berita), aria-notify (aksesibilitas), unload, dan
+// local-network/loopback-network (butuh uji tersendiri: jangan sampai
+// memutus fetch se-asal saat terminal dijalankan lokal/LAN).
 // CSP bertahap (11 Des 2026): kebijakan kandidat dikirim sebagai
 // Content-Security-Policy-Report-Only — browser MELAPORKAN pelanggaran ke
 // /api/csp-report TANPA memblokir apa pun, jadi streaming/chart/menu tidak
@@ -5269,7 +5292,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=(), ambient-light-sensor=(), attribution-reporting=(), captured-surface-control=(), ch-ua-high-entropy-values=(), compute-pressure=(), encrypted-media=(), gamepad=(), identity-credentials-get=(), idle-detection=(), local-fonts=(), otp-credentials=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), speaker-selection=(), storage-access=(), window-management=(), xr-spatial-tracking=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
