@@ -476,9 +476,9 @@ const AKUN_MT5_DIR = process.env.TERMINAL_DATA_DIR
   || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data-lokal');
 const AKUN_MT5_BERKAS = path.join(AKUN_MT5_DIR, 'akun-mt5-terakhir.json');
 let akunSimpanTerakhir = 0;
-function simpanAkunMt5() {
+function simpanAkunMt5(paksa) {
   const kini = Date.now();
-  if (kini - akunSimpanTerakhir < 30000) return;
+  if (!paksa && kini - akunSimpanTerakhir < 30000) return;
   akunSimpanTerakhir = kini;
   try {
     fs.mkdirSync(AKUN_MT5_DIR, { recursive: true });
@@ -499,6 +499,11 @@ try {
     akunMt5.diperbaruiPada = j.diperbaruiPada || null;
     for (const d of j.deals || []) if (d && d.id) akunDealsCache.set(String(d.id), d);
     if (akunDealsCache.size) akunPindaiPenuhPada = Date.now();
+    /* Cache deals awet adalah sumber posisi saat poll gagal:
+       hitung ulang dari deals tersimpan, jangan tampil 0. */
+    if (!akunMt5.posisi.length && akunDealsCache.size) {
+      akunMt5.posisi = posisiDariDeals([...akunDealsCache.values()]);
+    }
   }
 } catch (_) {}
 if (!akunMt5.akun) {
@@ -588,34 +593,48 @@ function posisiDariDeals(deals) {
    posisi lama seolah terbuka, BTC hari ini hilang). Jendela
    lebar juga bisa HTTP 500. Jadi ambil per irisan waktu; irisan
    yang kembali >=1.000 dibelah dua sampai utuh. */
-async function ambilDealsIrisan(awalMs, akhirMs) {
+/* Terbukti 12 Des 16.56: dua jendela 30 menit lama (7 Des
+   22.26-22.56 & 9 Des 20.26-20.56 UTC) persisten HTTP 500
+   Failed to retrieve deals, dan satu irisan gagal menggagalkan
+   seluruh pindai (posisi 0, poll ke-0). Jadi: belah sampai
+   15 menit, irisan terkecil yang tetap gagal DICATAT dan
+   dilewati — hasil irisan lain + cache tetap tampil berlabel
+   belum lengkap. Hanya 429 yang menghentikan semuanya. */
+async function ambilDealsIrisan(awalMs, akhirMs, hasil) {
   let deals;
   try {
     deals = await restMetaApi('/history-deals/time/'
       + encodeURIComponent(new Date(awalMs).toISOString()) + '/'
       + encodeURIComponent(new Date(akhirMs).toISOString()));
   } catch (err) {
-    /* Jendela lebar pernah HTTP 500: belah irisan, jangan menyerah. */
-    if (akhirMs - awalMs > 3600000 && err.status !== 429) {
+    if (err.status === 429) throw err;
+    if (akhirMs - awalMs > 900000) {
       const tengah = Math.floor((awalMs + akhirMs) / 2);
-      await ambilDealsIrisan(awalMs, tengah);
-      await ambilDealsIrisan(tengah, akhirMs);
+      await ambilDealsIrisan(awalMs, tengah, hasil);
+      await ambilDealsIrisan(tengah, akhirMs, hasil);
       return;
     }
-    throw err;
-  }
-  const daftar = Array.isArray(deals) ? deals : [];
-  if (daftar.length >= 1000 && akhirMs - awalMs > 3600000) {
-    const tengah = Math.floor((awalMs + akhirMs) / 2);
-    await ambilDealsIrisan(awalMs, tengah);
-    await ambilDealsIrisan(tengah, akhirMs);
+    hasil.gagal.push({ awal: new Date(awalMs).toISOString(),
+      akhir: new Date(akhirMs).toISOString(),
+      pesan: String(err.message || err).slice(0, 120) });
     return;
   }
+  const daftar = Array.isArray(deals) ? deals : [];
+  if (daftar.length >= 1000 && akhirMs - awalMs > 900000) {
+    const tengah = Math.floor((awalMs + akhirMs) / 2);
+    await ambilDealsIrisan(awalMs, tengah, hasil);
+    await ambilDealsIrisan(tengah, akhirMs, hasil);
+    return;
+  }
+  hasil.berhasil += 1;
   for (const d of daftar) if (d && d.id) akunDealsCache.set(String(d.id), d);
 }
-async function pindaiDeals(dariMs, sampaiMs, irisanMs) {
-  for (let t = dariMs; t < sampaiMs; t += irisanMs) {
-    await ambilDealsIrisan(t, Math.min(t + irisanMs, sampaiMs));
+async function pindaiDeals(dariMs, sampaiMs, irisanMs, hasil) {
+  /* Terbaru dulu: irisan memuat posisi hidup diambil dan
+     ditampilkan lebih dulu, irisan lama yang gagal tidak
+     menahan posisi terbaru. */
+  for (let akhir = sampaiMs; akhir > dariMs; akhir -= irisanMs) {
+    await ambilDealsIrisan(Math.max(dariMs, akhir - irisanMs), akhir, hasil);
   }
   const batas = Date.now() - 35 * 864e5;
   for (const [id, d] of akunDealsCache) {
@@ -632,15 +651,26 @@ async function segarkanAkunMt5() {
   let dealsOk = false, infoOk = false, galat = null;
   try {
     if (dealsDue) {
-      /* Pindai penuh 7 hari per irisan 12 jam pertama kali / tiap
-         6 jam; poll biasa hanya 3 jam terakhir digabung cache.
-         Margin hidup tetapi posisi kosong = pindai dalam 30 hari
-         per irisan 1 hari (maks 1x/jam), posisi tua tetap ketemu. */
+      /* Irisan terbaru 24 jam DULU (memuat posisi hidup, terbukti
+         1 hari bersih): hasilnya langsung tampil walau irisan
+         lama gagal. Pindai penuh 7 hari per irisan 12 jam
+         sesudahnya, pertama kali / tiap 6 jam. Margin hidup
+         tetapi posisi kosong = pindai dalam 30 hari per irisan
+         1 hari (maks 1x/jam), posisi tua tetap ketemu. */
+      const hasil = { berhasil: 0, gagal: [] };
+      await pindaiDeals(kini - 864e5, kini + 36e5, 864e5, hasil);
+      if (hasil.berhasil) {
+        akunMt5.posisi = posisiDariDeals([...akunDealsCache.values()]);
+        akunMt5.pollKe += 1;
+        akunMt5.diperbaruiPada = new Date().toISOString();
+        simpanAkunMt5(true);
+      }
       if (!akunPindaiPenuhPada || kini - akunPindaiPenuhPada > 6 * 3600000) {
-        await pindaiDeals(kini - 7 * 864e5, kini + 36e5, 12 * 3600000);
-        akunPindaiPenuhPada = Date.now();
-      } else {
-        await pindaiDeals(kini - 3 * 3600000, kini + 36e5, 3 * 3600000);
+        await pindaiDeals(kini - 7 * 864e5, kini - 864e5, 12 * 3600000, hasil);
+        /* Irisan gagal: coba pindai penuh lagi 1 jam lagi,
+           bukan menunggu 6 jam. */
+        akunPindaiPenuhPada = hasil.gagal.length
+          ? Date.now() - 5 * 3600000 : Date.now();
       }
       let posisi = posisiDariDeals([...akunDealsCache.values()]);
       const infoSegar = akunMt5.infoPada
@@ -648,8 +678,18 @@ async function segarkanAkunMt5() {
       if (!posisi.length && infoSegar && akunMt5.akun && akunMt5.akun.margin > 0
           && kini - akunPindaiDalamPada > 3600000) {
         akunPindaiDalamPada = Date.now();
-        await pindaiDeals(kini - 30 * 864e5, kini - 7 * 864e5, 864e5);
+        await pindaiDeals(kini - 30 * 864e5, kini - 7 * 864e5, 864e5, hasil);
         posisi = posisiDariDeals([...akunDealsCache.values()]);
+      }
+      if (hasil.gagal.length) {
+        galat = hasil.gagal.length + ' irisan riwayat deal gagal diambil'
+          + ' (HTTP 500 sisi MetaApi, terkecil ' + hasil.gagal[0].awal.slice(0, 16)
+          + ' UTC) — posisi dari irisan yang berhasil + cache awet,'
+          + ' hitungan mungkin belum lengkap';
+      }
+      if (!hasil.berhasil && !akunDealsCache.size) {
+        throw new Error(hasil.gagal.length
+          ? hasil.gagal[0].pesan : 'history-deals kosong tanpa hasil');
       }
       akunMt5.posisiMentah = posisi.length;
       if (infoSegar && akunMt5.akun && !(akunMt5.akun.margin > 0) && posisi.length) {
@@ -682,11 +722,10 @@ async function segarkanAkunMt5() {
         } catch (_) { /* tick gagal: PnL kosong berlabel, posisi tetap tampil */ }
       }
       akunMt5.posisi = posisi;
-      akunMt5.pollKe += 1;
-      akunMt5.diperbaruiPada = new Date().toISOString();
+      if (hasil.berhasil) akunMt5.diperbaruiPada = new Date().toISOString();
       akunDealsBolehLagi = Date.now() + 45000;
-      dealsOk = true;
-      simpanAkunMt5();
+      dealsOk = hasil.berhasil > 0;
+      simpanAkunMt5(true);
     }
     if (infoDue) {
       try {
@@ -711,11 +750,12 @@ async function segarkanAkunMt5() {
            posisi dari deals tetap jalan. 429 jeda 15 menit. */
         const jedaMenit = errInfo.status === 429 ? 15 : 5;
         akunInfoBolehLagi = Date.now() + jedaMenit * 60000;
-        galat = errInfo.status === 400
+        const galatInfo = errInfo.status === 400
           ? 'info akun tertahan, terminal MetaApi mengunduh riwayat (HTTP 400)'
             + ' — angka terakhir tetap tampil berlabel umur, coba lagi ' + jedaMenit + ' menit'
           : 'info akun: ' + String(errInfo.message || errInfo).slice(0, 160)
             + ' — coba lagi ' + jedaMenit + ' menit';
+        galat = galat ? galat + '; ' + galatInfo : galatInfo;
         if (!akunMt5.akun) throw errInfo;
       }
     }
@@ -724,13 +764,15 @@ async function segarkanAkunMt5() {
     akunMt5.galatTerakhir = galat;
     akunMt5.pesan = 'Posisi dari riwayat deal broker (hitungan lokal IN-OUT, poll 45 detik)'
       + (infoOk || akunMt5.akun ? '; info akun poll 60 detik.' : '.')
-      + (galat ? ' Info akun tertahan: ' + galat + '.' : '');
+      + (galat ? ' Catatan: ' + galat + '.' : '');
     if (dealsOk) console.log('[akun-mt5] history-deals ok, posisi terbuka ' + akunMt5.posisi.length
       + ', margin ' + (akunMt5.akun && akunMt5.akun.margin));
   } catch (err) {
     akunGagalBeruntun += 1;
+    /* Jeda pendek berlabel: galat irisan 500 bukan alasan
+       panel diam 10 menit; cache awet tetap tampil. */
     const jedaMenit = err.status === 429 ? 15
-      : [1, 2, 5, 10, 15][Math.min(akunGagalBeruntun - 1, 4)];
+      : [0.5, 1, 2, 5][Math.min(akunGagalBeruntun - 1, 3)];
     akunDealsBolehLagi = Date.now() + jedaMenit * 60000;
     akunInfoBolehLagi = Math.max(akunInfoBolehLagi, akunDealsBolehLagi);
     const pesan = String(err.message || err).slice(0, 200);
@@ -738,6 +780,7 @@ async function segarkanAkunMt5() {
     akunMt5.galatTerakhir = pesan;
     akunMt5.pesan = 'Jembatan tertahan: ' + pesan + ' — coba lagi ' + jedaMenit + ' menit.'
       + (akunMt5.diperbaruiPada ? ' Angka terakhir diberi umur, tidak dikarang.' : '');
+    simpanAkunMt5(true);
     console.error('[akun-mt5] REST gagal (' + pesan + '), jeda mundur ' + jedaMenit + ' menit');
     pushDiag('akun-mt5 REST gagal, jeda ' + jedaMenit + ' mnt: ' + pesan);
   } finally { akunSibuk = false; }
