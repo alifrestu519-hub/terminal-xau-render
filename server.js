@@ -597,7 +597,7 @@ async function nyalakanAkunMt5() {
         if (!akunTutup) { akunTimer = setTimeout(() => { akunTimer = null; nyalakanAkunMt5().catch(() => {}); }, jedaPollMenit * 60000);
           if (akunTimer.unref) akunTimer.unref(); }
       } finally { pollSibuk = false; }
-    }, modeUser ? 2000 : 5000);
+    }, modeUser ? 2000 : 3000);
     if (akunPoll.unref) akunPoll.unref();
   } catch (err) {
     if (api) { try { api.close(); } catch (_) {} }
@@ -663,14 +663,14 @@ T.innerHTML=h+'</table>'}
 function tulisPesan(){var d=dataTerakhir;if(!d)return;
 var umur=d.umurDetik==null?null:d.umurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
 P.textContent=d.pesan+(d.galatTerakhir&&d.status!=='galat'?' Galat terakhir: '+d.galatTerakhir:'')
-+(umur!=null?' Data umur '+umur+' detik, diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri tiap 2 detik.':'')}
++(umur!=null?' Data umur '+umur+' detik, diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri tiap 1 detik.':'')}
 var memuat=false;
 function muat(){if(memuat||document.hidden)return;memuat=true;
 fetch('/api/pemilik/akun-mt5',{headers:{accept:'application/json'},cache:'no-store'})
 .then(function(r){return r.json()}).then(gambar)
 .catch(function(){P.textContent='Panel gagal membaca server, mencoba lagi sendiri…'})
 .then(function(){memuat=false})}
-muat();setInterval(muat,2000);setInterval(tulisPesan,1000)})();
+muat();setInterval(muat,1000);setInterval(tulisPesan,1000)})();
 </script>`;
 /* Sisipkan panel ke halaman /pemilik tanpa mengubah bot-kertas.js:
    bungkus res.end khusus rute itu untuk pemilik, tempel sebelum
