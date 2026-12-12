@@ -57,6 +57,13 @@ unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+
 :root{color-scheme:dark;--bg:#000000;--panel:rgba(28,28,30,.82);--panel2:rgba(255,255,255,.04);--line:rgba(255,255,255,.20);
 --gold:#D6B25E;--gold2:#D6B25E;--text:#FFFFFF;--muted:#AEAEB2;--green:#30D158;--red:#FF453A}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* Kunci inflasi teks otomatis browser HP (12 Des 2026, MDN text-size-adjust):
+   Safari iOS + Chrome Android membesarkan teks kecil sendiri-sendiri per blok
+   saat HP diputar landscape — panel padat 11,5px bisa membesar tak merata
+   dan hierarki ukuran rusak seperti bug. 100% = teks persis ukuran yang
+   dirancang, cubit-zoom pengguna tetap jalan (jangan pakai none: di sebagian
+   browser itu ikut memblokir zoom). Prefiks -webkit- wajib untuk Safari iOS. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;padding:0}
 body{font-family:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--text);background:
 radial-gradient(1000px 520px at 18% -140px,rgba(255,255,255,.16),transparent 60%),
