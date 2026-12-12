@@ -480,6 +480,9 @@ const AKUN_MT5_DIR = process.env.TERMINAL_DATA_DIR
   || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data-lokal');
 const AKUN_MT5_BERKAS = path.join(AKUN_MT5_DIR, 'akun-mt5-terakhir.json');
 let akunSimpanTerakhir = 0;
+let akunGrafikCache = null; /* grafik posisi ikut awet: restart
+   deploy saat penyedia data tumbang tidak menghapus grafik
+   (bug 13 Des 02.10: DATA BASI + grafik hilang total) */
 function simpanAkunMt5(paksa) {
   const kini = Date.now();
   if (!paksa && kini - akunSimpanTerakhir < 30000) return;
@@ -490,6 +493,7 @@ function simpanAkunMt5(paksa) {
     fs.writeFileSync(tmp, JSON.stringify({ akun: akunMt5.akun,
       infoPada: akunMt5.infoPada, infoBenih: akunMt5.infoBenih,
       posisi: akunMt5.posisi, diperbaruiPada: akunMt5.diperbaruiPada,
+      grafik: akunMt5.grafik || akunGrafikCache,
       rekonsiliasi: akunMt5.rekonsiliasi, posisiHantu: akunMt5.posisiHantu,
       deals: [...akunDealsCache.values()] }), { mode: 0o600 });
     fs.renameSync(tmp, AKUN_MT5_BERKAS);
@@ -502,6 +506,9 @@ try {
     akunMt5.infoBenih = Boolean(j.infoBenih);
     akunMt5.posisi = Array.isArray(j.posisi) ? j.posisi : [];
     akunMt5.diperbaruiPada = j.diperbaruiPada || null;
+    if (j.grafik && Array.isArray(j.grafik.candle) && j.grafik.candle.length) {
+      akunGrafikCache = j.grafik;
+    }
     for (const d of j.deals || []) if (d && d.id) akunDealsCache.set(String(d.id), d);
     if (akunDealsCache.size) akunPindaiPenuhPada = Date.now();
     /* Cache deals awet adalah sumber posisi saat poll gagal:
@@ -570,7 +577,7 @@ let TICKWIRE_ACCOUNT_ID = process.env.TICKWIRE_ACCOUNT_ID
 let twAkunDicekPada = 0;
 const tickwireConfigured = Boolean(TICKWIRE_API_KEY);
 akunMt5.sumber = tickwireConfigured ? 'Tickwire' : 'MetaApi cadangan';
-akunMt5.grafik = null; akunMt5.tickwirePada = null;
+akunMt5.grafik = akunGrafikCache; akunMt5.tickwirePada = null;
 akunMt5.tickwireGalat = tickwireConfigured ? null
   : 'kunci Tickwire belum terpasang di server (TICKWIRE_API_KEY)';
 akunMt5.jalurDorong = 'poll';
@@ -716,11 +723,16 @@ async function segarkanCandleTw(simbol) {
   if (daftar.length) {
     akunMt5.grafik = { simbol, timeframe: '1m', candle: daftar,
       diperbaruiPada: new Date().toISOString() };
+    akunGrafikCache = akunMt5.grafik;
     twCandlePada = Date.now(); twCandleSimbol = simbol;
+    simpanAkunMt5();
   }
 }
 async function segarkanTickwire() {
-  await temukanAkunTw();
+  /* Penemuan akun gagal (mis. control plane penyedia 503)
+     tidak boleh memblokir data: ID akun terakhir yang terbukti
+     dipakai langsung, galat data tetap dilaporkan apa adanya. */
+  try { await temukanAkunTw(); } catch (_) { /* pakai ID terakhir */ }
   const [info, posisi] = await Promise.all([
     restTickwire('/account-information'), restTickwire('/positions')]);
   terapkanInfoTw(info); terapkanPosisiTw(posisi);
@@ -849,6 +861,9 @@ function twWsTanganiFrame(f) {
         else akunMt5.grafik.candle.push(baru);
       }
       akunMt5.grafik.candle = akunMt5.grafik.candle.slice(-120);
+      akunMt5.grafik.diperbaruiPada = new Date().toISOString();
+      akunGrafikCache = akunMt5.grafik;
+      simpanAkunMt5(); /* ter-throttle 30 dtk di dalam */
       berubah = true;
     }
   }
@@ -1457,8 +1472,13 @@ var dataTerakhir=null,diambilPada=0,ekuitasSebelum=null,ekuitasArah=0,ekuitasAra
 function jam(iso){if(!iso)return'—';var t=new Date(iso);return isNaN(t)?'—':t.toLocaleTimeString('id-ID',{hour12:false,hour:'2-digit',minute:'2-digit'})}
 
 function gambarGrafik(d){var g=d.grafik,pos=d.posisi&&d.posisi[0];
-if(!g||!g.candle||!g.candle.length||!pos){GW.style.display='none';return}
+if(!pos){GW.style.display='none';return}
 GW.style.display='block';
+if(!g||!g.candle||!g.candle.length){GC.style.display='none';
+GJ.textContent='Grafik '+d.posisi.length+' posisi '+pos.simbol+' · candle belum terbaca';
+GK.textContent='Data langsung sedang pulih — grafik muncul sendiri begitu candle masuk, angka kartu di bawah bacaan terakhir berlabel umur.';
+return}
+GC.style.display='block';
 var totProfit=d.posisi.reduce(function(s2,x){return s2+(x.profit||0)},0);GJ.textContent='Grafik '+d.posisi.length+' posisi '+pos.simbol+' · candle '+g.timeframe+' · profit total '+(totProfit>=0?'+':'')+n(totProfit)+' '+(d.akun?d.akun.mataUang:'');
 var dpr=window.devicePixelRatio||1,W=GC.clientWidth,H=220;
 if(GC.width!==W*dpr){GC.width=W*dpr;GC.height=H*dpr}
@@ -1486,7 +1506,8 @@ x.setLineDash(putus?[5,4]:[]);x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.str
 x.fillText(label+' '+n(v,1)+(luar?(v<lo?' ▼':' ▲'):''),L+4,luar?(v<lo?y-3:y+11):y-3)}
 d.posisi.forEach(function(x,i){garis(x.hargaBuka,'#D6B25E','MASUK '+(i+1),true);garis(x.tp,'#30D158','TP '+(i+1),true);garis(x.sl,'#FF453A','SL '+(i+1),true)});
 garis(pos.hargaKini,'#FFFFFF','KINI',false);
-GK.textContent='Garis sampanye = harga masuk tiap posisi ('+d.posisi.map(function(x){return n(x.hargaBuka,1)}).join(' · ')+') · putih = harga kini '+n(pos.hargaKini,1)+' · profit total bergerak '+(totProfit>=0?'+':'')+n(totProfit)+' '+(d.akun?d.akun.mataUang:'');}
+var gUmur=g.diperbaruiPada?Date.now()-Date.parse(g.diperbaruiPada):0;
+GK.textContent='Garis sampanye = harga masuk tiap posisi ('+d.posisi.map(function(x){return n(x.hargaBuka,1)}).join(' · ')+') · putih = harga kini '+n(pos.hargaKini,1)+' · profit total bergerak '+(totProfit>=0?'+':'')+n(totProfit)+' '+(d.akun?d.akun.mataUang:'')+(gUmur>180000?' · candle terakhir '+jam(g.diperbaruiPada)+' WIB, data langsung sedang pulih':'');}
 var profitSebelum={};
 function umurPosisi(iso){if(!iso)return'—';var t=Date.parse(iso);if(isNaN(t))return'—';var dtk=Math.max(0,Math.floor((Date.now()-t)/1000));if(dtk<60)return'baru saja';var mnt=Math.floor(dtk/60);if(mnt<60)return mnt+' menit';var jam2=Math.floor(mnt/60);if(jam2<24)return jam2+' jam '+(mnt%60)+' mnt';return Math.floor(jam2/24)+' hari '+(jam2%24)+' jam'}
 function kartuPosisi(x,i,u){var arahWarna=x.arah==='SELL'?'#FF453A':'#30D158';var pf=x.profit;var panah=' ';if(pf!=null&&profitSebelum[x.id]!=null&&pf!==profitSebelum[x.id])panah=pf>profitSebelum[x.id]?'▲':'▼';if(pf!=null)profitSebelum[x.id]=pf;var pfWarna=pf==null?'#AEAEB2':(pf>=0?'#30D158':'#FF453A');
