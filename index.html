@@ -106,6 +106,20 @@ button,a,[role="button"]{touch-action:manipulation}
    Di HP scrollbar melayang di atas konten, jadi tanpa efek (aman).
    Baseline sejak Des 2024; browser lama mengabaikannya diam-diam. */
 html{scrollbar-gutter:stable}
+/* Lompat panel tidak tertutup bar atas (13 Des 2026, MDN scroll-padding):
+   bar .rgj-top lengket di top:8px setinggi ±60px (padding 6+6, tombol
+   menu 46, border 2) sehingga tepinya sampai 68px dari atas layar.
+   Tanpa offset, scrollIntoView block:start (laci menu, simulasi,
+   posisi tamu, isi teknikal) menyelaraskan tepi panel ke tepi layar
+   dan judulnya bersembunyi di belakang bar kaca — terlihat seperti
+   lompatan yang salah alamat. scroll-padding-top di html memberi
+   offset yang sama untuk SEMUA target sekaligus (tautan jangkar,
+   scrollIntoView, fokus keyboard) tanpa mengubah tata letak dan
+   tanpa hitung-hitungan JavaScript; 78px = 68 + 10px napas. Panel
+   baru otomatis ikut terlindungi. Baseline luas sejak 2021; browser
+   lama mengabaikannya diam-diam. Bila tinggi bar berubah, angka ini
+   wajib dihitung ulang. */
+html{scroll-padding-top:78px}
 /* Anti-rantai-scroll wadah dalam (12 Des 2026, MDN overscroll-behavior
    + CSSWG: contoh resmi mereka persis sidebar): wadah scroll dalam
    yang mentok di ujung meneruskan sisa geseran ke halaman di
