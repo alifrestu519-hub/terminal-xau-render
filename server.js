@@ -565,8 +565,9 @@ function restMetaApi(pathRest) {
    saldo apa adanya dari broker, berubah bila broker berubah.
    Hanya-baca, bot tidak disentuh. */
 const TICKWIRE_API_KEY = process.env.TICKWIRE_API_KEY || '';
-const TICKWIRE_ACCOUNT_ID = process.env.TICKWIRE_ACCOUNT_ID
-  || '86a08e282a94459cc19f25831eeed4ce';
+let TICKWIRE_ACCOUNT_ID = process.env.TICKWIRE_ACCOUNT_ID
+  || '35743bda7ba84c6d3833f7568a27b11d';
+let twAkunDicekPada = 0;
 const tickwireConfigured = Boolean(TICKWIRE_API_KEY);
 akunMt5.sumber = tickwireConfigured ? 'Tickwire' : 'MetaApi cadangan';
 akunMt5.grafik = null; akunMt5.tickwirePada = null;
@@ -602,6 +603,32 @@ function dorongPanelAkun() {
   if (!twSseClients.size) return;
   const baris = 'data: ' + JSON.stringify(muatanAkunMt5()) + '\n\n';
   for (const res of twSseClients) { try { res.write(baris); } catch (_) {} }
+}
+async function temukanAkunTw() {
+  if (Date.now() - twAkunDicekPada < 60000) return TICKWIRE_ACCOUNT_ID;
+  const daftar = await new Promise((resolve, reject) => {
+    const req = https.request('https://api.tickwire.io/v1/accounts',
+      { method: 'GET', timeout: 15000,
+        headers: { 'X-API-Key': TICKWIRE_API_KEY, accept: 'application/json' } }, (res) => {
+        let badan = '';
+        res.on('data', (c) => { badan += c; });
+        res.on('end', () => {
+          let json = null;
+          try { json = JSON.parse(badan); } catch (_) {}
+          if (res.statusCode >= 200 && res.statusCode < 300) return resolve(json);
+          const err = new Error('HTTP ' + res.statusCode + ' daftar akun Tickwire');
+          err.status = res.statusCode; reject(err);
+        });
+      });
+    req.on('timeout', () => req.destroy(new Error('timeout daftar akun Tickwire')));
+    req.on('error', reject); req.end();
+  });
+  const akun = (Array.isArray(daftar) ? daftar : [])
+    .find((a) => String(a.login) === '1404485' && a.server === 'PXBTTrading-1')
+    || (Array.isArray(daftar) ? daftar[0] : null);
+  if (akun && akun.id) TICKWIRE_ACCOUNT_ID = String(akun.id);
+  twAkunDicekPada = Date.now();
+  return TICKWIRE_ACCOUNT_ID;
 }
 function restTickwire(pathRest) {
   return new Promise((resolve, reject) => {
@@ -680,6 +707,7 @@ async function segarkanCandleTw(simbol) {
   }
 }
 async function segarkanTickwire() {
+  await temukanAkunTw();
   const [info, posisi] = await Promise.all([
     restTickwire('/account-information'), restTickwire('/positions')]);
   terapkanInfoTw(info); terapkanPosisiTw(posisi);
@@ -808,9 +836,11 @@ function twWsTanganiFrame(f) {
     dorongPanelAkun();
   }
 }
-function twWsSambung() {
+async function twWsSambung() {
   if (!tickwireConfigured || twWs || akunTutup) return;
   if (Date.now() - akunDilihatPada >= 10 * 60000) return;
+  try { await temukanAkunTw(); } catch (_) { return; }
+  if (twWs || akunTutup) return;
   const req = https.request({ host: 'api.tickwire.io', method: 'GET',
     path: '/users/current/accounts/' + encodeURIComponent(TICKWIRE_ACCOUNT_ID) + '/ws',
     headers: { Connection: 'Upgrade', Upgrade: 'websocket',
