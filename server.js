@@ -7096,6 +7096,51 @@ transition:opacity .65s ease,transform .65s cubic-bezier(.23,1,.32,1)}
 html.gerak .muncul.terlihat{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){html.gerak .muncul{opacity:1;transform:none;transition:none}
 .menu-panel{transition:none}}
+/* Rasio zoom etalase (Restu 13 Des 03.01, tangkapan layar situs
+   bot sewaan): judul sangat besar tebal, teks isi besar terbaca,
+   kartu statistik angka raksasa pada zoom 100%, tetap tanpa
+   celah kiri-kanan dan tanpa geser menyamping. Semua ukuran
+   clamp berbasis vw supaya membesar mengikuti lebar HP tetapi
+   tidak pernah melewati tepi; prinsip umum saja versi kita,
+   menu halaman sendiri + pop-up 5bc5d8e tidak diubah. */
+.etalase-hero{padding:96px 20px 60px}
+.hero-panel{width:min(640px,100%)}
+.hero-panel .logo-orca-login{width:min(280px,78%);max-width:100%}
+.hero-judul{font-size:clamp(36px,12vw,80px);font-weight:850;letter-spacing:.05em;line-height:1.02}
+.hero-sub{margin-top:14px;font-size:clamp(12px,3.4vw,15px);letter-spacing:.3em}
+.hero-ket{margin-top:22px;max-width:560px;font-size:clamp(18px,5.2vw,23px);line-height:1.6;overflow-wrap:break-word}
+.hero-tombol{gap:14px;margin-top:34px}
+.hero-tombol button{min-height:60px;padding:0 36px;font-size:14px}
+.lock{font-size:10.5px;padding:8px 15px}
+.isyarat-gulir{margin-top:34px;font-size:12px}
+.isyarat-gulir b{font-size:24px}
+.menu-tombol{min-height:46px;padding:0 17px;font-size:13px}
+.menu-merek{font-size:11.5px}
+.menu-panel{width:min(340px,calc(100vw - 20px))}
+.menu-panel a{min-height:60px;font-size:17px}
+.menu-panel a small{font-size:13px;line-height:1.45}
+.menu-ikon{width:46px;height:46px}
+.gelombang{height:76px}
+.etalase-terang{padding:26px 20px calc(64px + env(safe-area-inset-bottom))}
+.etalase-kicker{font-size:12.5px;letter-spacing:.24em;margin-bottom:14px}
+.etalase-terang h2,.etalase-seksi h2{font-size:clamp(34px,10vw,60px);line-height:1.08;letter-spacing:-.015em;font-weight:850}
+.etalase-terang .pengantar{margin-top:18px;max-width:680px;font-size:clamp(18px,5vw,21px);line-height:1.6;overflow-wrap:break-word}
+.stat-grid{gap:14px;margin-top:36px}
+.stat-kartu{padding:28px 20px;border-radius:20px}
+.stat-angka{font-size:clamp(46px,13.5vw,70px);font-weight:850;letter-spacing:-.02em}
+.stat-label{margin-top:12px;font-size:13px}
+.stat-ket{margin-top:7px;font-size:15px;line-height:1.55}
+.fitur-grid{gap:14px;margin-top:36px}
+.fitur-kartu{padding:28px 24px;border-radius:20px}
+.fitur-kartu h3{font-size:22px;margin-bottom:10px}
+.fitur-kartu p{font-size:16.5px;line-height:1.65;overflow-wrap:break-word}
+.etalase-jujur{margin-top:36px;padding:28px 24px;border-radius:20px}
+.etalase-jujur h3{font-size:22px;margin-bottom:10px}
+.etalase-jujur p{font-size:16.5px;line-height:1.65}
+.etalase-titik{margin-top:38px}
+.etalase-titik button{width:12px;height:12px}
+.etalase-titik button.aktif{width:34px}
+.etalase-kaki{margin-top:36px;font-size:14px;line-height:1.75}
 </style>
 </head>
 <body>
