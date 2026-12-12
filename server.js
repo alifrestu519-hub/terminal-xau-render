@@ -595,10 +595,20 @@ function muatanAkunMt5() {
     tickwirePada: akunMt5.tickwirePada, tickwireGalat: akunMt5.tickwireGalat,
     jalurDorong: akunMt5.jalurDorong };
 }
-let twDorongTerakhir = 0;
+let twDorongTerakhir = 0, twDorongTimer = null;
 function dorongPanelAkun() {
+  /* Maks 5x/detik ke HP, tetapi frame TERAKHIR satu ledakan
+     tidak boleh hilang: yang tertahan dijadwalkan trailing
+     (Restu 12 Des 22.52, gerak panel mati/PnL lambat). */
   const kini = Date.now();
-  if (kini - twDorongTerakhir < 200) return; /* maks 5x/detik ke HP */
+  const sisa = 200 - (kini - twDorongTerakhir);
+  if (sisa > 0) {
+    if (!twDorongTimer) {
+      twDorongTimer = setTimeout(() => { twDorongTimer = null; dorongPanelAkun(); }, sisa);
+      if (twDorongTimer.unref) twDorongTimer.unref();
+    }
+    return;
+  }
   twDorongTerakhir = kini;
   if (!twSseClients.size) return;
   const baris = 'data: ' + JSON.stringify(muatanAkunMt5()) + '\n\n';
@@ -659,7 +669,10 @@ function petaPosisiTw(x) {
     profit: x.profit != null ? Number(x.profit) : null,
     swap: x.swap != null ? Number(x.swap) : null,
     tp: Number(x.takeProfit) || 0, sl: Number(x.stopLoss) || 0,
-    waktu: x.time || null, tickPada: new Date().toISOString(), tickUmurDetik: 0 };
+    /* Frame WS: time null, brokerTime terisi (terbukti probe
+       12 Des 22.53) — umur posisi jangan hilang sesudah WS. */
+    waktu: x.time || (x.brokerTime ? String(x.brokerTime).replace(' ', 'T') + 'Z' : null),
+    tickPada: new Date().toISOString(), tickUmurDetik: 0 };
 }
 function terapkanInfoTw(info) {
   if (!info) return;
@@ -729,6 +742,7 @@ async function segarkanTickwire() {
    ikut (WebSocket bawaan Node tidak bisa header khusus). */
 let twWs = null, twWsSimbol = '', twWsCoba = 0, twWsTimer = null;
 let twWsSession = null, twWsSeq = null, twWsTerakhirFrame = 0, twWsPingTimer = null;
+let twWsTerakhirData = 0; /* frame data terakhir, bukan health/pong */
 function twWsKirim(socket, teks) {
   const data = Buffer.from(teks);
   const topeng = crypto.randomBytes(4);
@@ -762,7 +776,12 @@ function twWsTanganiFrame(f) {
   if (f.type === 'error') {
     akunMt5.tickwireGalat = 'WebSocket Tickwire: '
       + String(f.message || f.error || 'error').slice(0, 120)
-      + ' — poll berkala dipakai';
+      + ' — sambung ulang, poll berkala dipakai';
+    /* Socket ber-error tidak boleh hidup selamanya ditopang
+       health/pong tanpa data (gerak mati 12 Des 22.52):
+       putus paksa, putus() menjadwalkan sambung ulang. */
+    akunMt5.jalurDorong = 'poll';
+    if (twWs) { try { twWs.destroy(); } catch (_) {} }
     return;
   }
   if (f.type === 'subscribed' || f.type === 'synchronized'
@@ -787,12 +806,19 @@ function twWsTanganiFrame(f) {
   } else if (f.type === 'prices') {
     /* Frame prices memuat equity/margin/freeMargin broker. */
     if (akunMt5.akun) {
-      if (f.equity != null) akunMt5.akun.ekuitas = Number(f.equity);
+      if (f.equity != null && Number(f.equity) !== akunMt5.akun.ekuitas) {
+        akunMt5.akun.ekuitas = Number(f.equity);
+        akunMt5.ekuitasBerubahPada = new Date().toISOString();
+        akunMt5._ekuitasTerakhir = akunMt5.akun.ekuitas;
+      }
       if (f.margin != null) akunMt5.akun.margin = Number(f.margin);
       if (f.freeMargin != null) akunMt5.akun.marginBebas = Number(f.freeMargin);
       if (f.marginLevel != null) akunMt5.akun.levelMargin = Number(f.marginLevel);
       if (f.balance != null) akunMt5.akun.saldo = Number(f.balance);
-      akunMt5.ekuitasBerubahPada = new Date().toISOString();
+      /* Ekuitas broker di frame prices = bacaan info segar;
+         tanpa ini infoTua>120dtk memalsukan banner DATA BASI
+         dan ekuitas lokal basi walau WS hidup. */
+      if (f.equity != null) { akunMt5.infoPada = new Date().toISOString(); akunMt5.infoTertahan = false; }
     }
     const daftar = Array.isArray(f.prices) ? f.prices
       : (f.price ? [f.price] : (f.symbol ? [f] : []));
@@ -816,7 +842,8 @@ function twWsTanganiFrame(f) {
     const daftar = Array.isArray(f.candles) ? f.candles : (f.candle ? [f.candle] : []);
     if (akunMt5.grafik && daftar.length) {
       for (const c of daftar) {
-        const baru = { waktu: c.time, buka: Number(c.open), tinggi: Number(c.high),
+        const baru = { waktu: c.time || (c.brokerTime ? String(c.brokerTime).replace(' ', 'T') + 'Z' : null),
+          buka: Number(c.open), tinggi: Number(c.high),
           rendah: Number(c.low), tutup: Number(c.close) };
         const i = akunMt5.grafik.candle.findIndex((x) => x.waktu === baru.waktu);
         if (i >= 0) akunMt5.grafik.candle[i] = baru;
@@ -827,6 +854,7 @@ function twWsTanganiFrame(f) {
     }
   }
   if (berubah) {
+    twWsTerakhirData = Date.now();
     akunMt5.sumber = 'Tickwire'; akunMt5.status = 'terhubung';
     akunMt5.jalurDorong = 'websocket';
     akunMt5.tickwirePada = new Date().toISOString();
@@ -849,12 +877,20 @@ async function twWsSambung() {
       'X-API-Key': TICKWIRE_API_KEY, 'auth-token': TICKWIRE_API_KEY } });
   req.on('upgrade', (res, socket) => {
     twWs = socket; twWsCoba = 0; twWsTerakhirFrame = Date.now();
+    twWsTerakhirData = Date.now();
     if (twWsPingTimer) clearInterval(twWsPingTimer);
     twWsPingTimer = setInterval(() => {
       if (twWs !== socket) { clearInterval(twWsPingTimer); return; }
-      if (Date.now() - twWsTerakhirFrame > 60000) { socket.destroy(); return; }
-      try { twWsKirim(socket, JSON.stringify({ type: 'ping' })); } catch (_) {}
-    }, 20000);
+      /* Watchdog DATA, bukan frame apa pun: health/pong yang
+         terus tiba tanpa prices/posisi = jalur dorong mati
+         menyamar hidup (12 Des 22.52). 15 dtk tanpa data =
+         putus paksa + sambung ulang; poll REST menutup celah. */
+      if (Date.now() - twWsTerakhirFrame > 60000
+          || Date.now() - twWsTerakhirData > 15000) { socket.destroy(); return; }
+      if (Date.now() - twWsTerakhirFrame > 10000) {
+        try { twWsKirim(socket, JSON.stringify({ type: 'ping' })); } catch (_) {}
+      }
+    }, 5000);
     if (twWsPingTimer.unref) twWsPingTimer.unref();
     twWsSimbol = akunMt5.posisi.length ? akunMt5.posisi[0].simbol : 'BTCUSDT';
     twWsLangganan(socket, twWsSimbol);
@@ -1162,25 +1198,38 @@ async function segarkanTickAkun() {
   }
 }
 async function segarkanAkunMt5() {
-  if ((!configured && !tickwireConfigured) || akunSibuk || akunTutup) return;
+  if ((!configured && !tickwireConfigured) || akunTutup) return;
   if (tickwireConfigured) {
+    /* WS disambung di luar gerbang akunSibuk: pindai lama yang
+       sibuk tidak boleh menahan sambung ulang dorong. */
     twWsSambung();
-    const wsSegar = akunMt5.jalurDorong === 'websocket' && akunMt5.tickwirePada
-      && Date.now() - Date.parse(akunMt5.tickwirePada) < 20000;
+    if (akunSibuk) return;
+    /* Data WS terbukti tiba tiap ~1-2,5 dtk (probe 12 Des
+       22.53: positionUpdated 21x, prices 8x per 20 dtk).
+       Diam >6 dtk = poll REST menutup celah SEKARANG, bukan
+       menunggu 20 dtk (PnL lambat, ekuitas diam 22.52). */
+    const wsSegar = akunMt5.jalurDorong === 'websocket'
+      && Date.now() - twWsTerakhirData < 6000;
     if (wsSegar) return;
-    if (Date.now() >= twPollBolehLagi) {
-      akunSibuk = true;
-      try { await segarkanTickwire(); twPollBolehLagi = Date.now() + 1500; return; }
-      catch (e) {
-        twPollBolehLagi = Date.now() + (e.status === 429 ? 300000 : 15000);
-        akunMt5.tickwireGalat = 'Tickwire: ' + String(e.message || e).slice(0, 160)
-          + ' — MetaApi cadangan dipakai';
-        akunMt5.sumber = 'MetaApi cadangan';
-        pushDiag('tickwire gagal, cadangan MetaApi: ' + akunMt5.tickwireGalat);
-      } finally { akunSibuk = false; }
-      if (!configured) return;
-    } else if (akunMt5.sumber === 'Tickwire') return;
+    if (Date.now() < twPollBolehLagi) return;
+    akunSibuk = true;
+    try { await segarkanTickwire(); twPollBolehLagi = Date.now() + 1500; }
+    catch (e) {
+      /* Tickwire gagal TIDAK jatuh ke pindai MetaApi: MetaApi
+         dimatikan Restu 18.55 dan pindai deal-nya mengunci
+         akunSibuk bermenit-menit — panel membeku total dan
+         tick MetaApi basi menimpa PnL. Coba Tickwire lagi
+         5 dtk lagi (429: 60 dtk), angka terakhir berlabel. */
+      twPollBolehLagi = Date.now() + (e.status === 429 ? 60000 : 5000);
+      akunMt5.tickwireGalat = 'Tickwire: ' + String(e.message || e).slice(0, 160)
+        + ' — dicoba lagi sendiri';
+      akunMt5.sumber = 'Tickwire';
+      pushDiag('tickwire gagal, coba lagi: ' + akunMt5.tickwireGalat);
+      dorongPanelAkun();
+    } finally { akunSibuk = false; }
+    return;
   }
+  if (akunSibuk) return;
   const kini = Date.now();
   const dealsDue = kini >= akunDealsBolehLagi;
   const infoDue = kini >= akunInfoBolehLagi;
@@ -1336,7 +1385,10 @@ function nyalakanAkunMt5() {
   akunDilihatPada = Date.now();
   if (!akunTimer) {
     akunTimer = setInterval(() => {
-      /* Hemat kredit: berhenti poll bila panel tak dilihat 10 menit. */
+      /* Hemat kredit: berhenti poll bila panel tak dilihat 10
+         menit. SSE yang masih tersambung = panel dilihat,
+         walau poll HP berhenti karena tab disembunyikan. */
+      if (twSseClients.size) akunDilihatPada = Date.now();
       if (Date.now() - akunDilihatPada >= 10 * 60000) return;
       segarkanAkunMt5().catch(() => {});
       /* Tick PnL JALUR SENDIRI tiap 1 detik cek jatuh tempo:
@@ -1449,7 +1501,18 @@ return '<div style="background:#1C1C1E;border:1px solid #3A3A3C;border-left:4px 
 +'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Swap</span><br><b>'+n(x.swap)+'</b></div>'
 +'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">ID posisi</span><br><b>'+esc(x.id)+'</b></div>'
 +'</div></div>'}
-function gambar(d){dataTerakhir=d;diambilPada=Date.now();var hidup=d.status==='terhubung'||d.status==='jeda unduh riwayat';
+var gambarTimer=null,gambarMenunggu=null,grafikTerakhir=0;
+function gambar(d){/* Koalesi: SSE+poll bisa memanggil 6x/dtk;
+   gambar ulang penuh secepat itu membuat HP tersendat dan
+   gerak terasa mati. Maks 5x/dtk, frame terakhir selalu tampil.
+   Pagar urutan: poll yang berangkat lebih dulu tetapi tiba
+   belakangan tidak boleh menimpa frame SSE yang lebih baru
+   (PnL mundur/belum sesuai). */
+var acuan=gambarMenunggu||dataTerakhir;
+if(acuan&&d.diperbaruiPada&&acuan.diperbaruiPada&&d.diperbaruiPada<acuan.diperbaruiPada)return;
+gambarMenunggu=d;if(gambarTimer)return;
+gambarTimer=setTimeout(function(){gambarTimer=null;var x=gambarMenunggu;gambarMenunggu=null;if(x)gambarMentah(x)},200)}
+function gambarMentah(d){dataTerakhir=d;diambilPada=Date.now();var hidup=d.status==='terhubung'||d.status==='jeda unduh riwayat';
 L.textContent=hidup?'TERHUBUNG':d.status.toUpperCase();L.className='lencana '+(hidup?'hidup':'mati');
 tulisPesan();
 if(!d.akun&&!d.posisi.length){GW.style.display='none';A.innerHTML='';T.innerHTML='<p class="kosong">Belum ada bacaan akun — jembatan '+(d.status==='galat'?'galat':'tidur/menyambung')+', angka tidak dikarang.</p>';return}
@@ -1472,7 +1535,10 @@ if(!d.posisi.length){GW.style.display='none';T.innerHTML=(a.margin>0
 :'<p class="kosong">Tidak ada posisi hidup terbaca dari broker.</p>');return}
 var idHidup={};d.posisi.forEach(function(x){idHidup[x.id]=1});Object.keys(profitSebelum).forEach(function(id){if(!idHidup[id])delete profitSebelum[id]});
 var basiAda=infoTua||d.posisi.some(function(x){return x.tickBasi});
-T.innerHTML=(basiAda?'<p style="margin:12px 0 0;padding:10px 12px;border:1px solid #FF9F0A;border-radius:10px;color:#FF9F0A;font-weight:700">⚠ DATA BASI — angka terakhir yang terbaca, jangan entry dari harga ini.</p>':'')+'<p class="sub" style="margin:12px 0 0">Posisi hidup per kartu — muncul saat dibuat, hilang saat ditutup ('+d.posisi.length+')</p>'+d.posisi.map(function(x,i){return kartuPosisi(x,i,u)}).join('');gambarGrafik(d)}
+T.innerHTML=(basiAda?'<p style="margin:12px 0 0;padding:10px 12px;border:1px solid #FF9F0A;border-radius:10px;color:#FF9F0A;font-weight:700">⚠ DATA BASI — angka terakhir yang terbaca, jangan entry dari harga ini.</p>':'')+'<p class="sub" style="margin:12px 0 0">Posisi hidup per kartu — muncul saat dibuat, hilang saat ditutup ('+d.posisi.length+')</p>'+d.posisi.map(function(x,i){return kartuPosisi(x,i,u)}).join('');
+/* Canvas 90 candle maks ~1x/dtk; angka kartu/ekuitas tetap
+   bergerak tiap gambar, grafik tidak menyendat HP. */
+if(Date.now()-grafikTerakhir>=900){grafikTerakhir=Date.now();gambarGrafik(d)}}
 function tulisPesan(){var d=dataTerakhir;if(!d)return;
 var umur=d.umurDetik==null?null:d.umurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
 P.textContent=d.pesan
