@@ -4487,18 +4487,22 @@ function kirim304(res, headers) {
 }
 
 /* ===== Penampung laporan CSP Report-Only (hanya memori, maks 20) =====
-   Browser mengirim POST JSON { "csp-report": {...} } saat kebijakan
-   kandidat dilanggar. Disimpan ringkas (direktif + URI terblokir) agar
-   /healthz bisa menunjukkan hasil triase tanpa membuka log server.
-   Batas isi 8 KB + maks 20 entri: endpoint ini tidak bisa dipakai
-   membanjiri disk/memori. */
+   Dua format diterima (12 Des 2026, MDN Reporting API): lama
+   report-uri POST { "csp-report": {...kebab-case} }, dan baru
+   report-to POST batch application/reports+json
+   [ { type:'csp-violation', body:{...camelCase} } ]. Disimpan
+   ringkas (direktif + URI terblokir) agar /healthz bisa menunjukkan
+   hasil triase tanpa membuka log server. Batas isi 32 KB (batch
+   memuat originalPolicy per laporan) + maks 5 laporan per POST +
+   maks 20 entri: endpoint ini tidak bisa dipakai membanjiri
+   disk/memori/log. */
 const cspReports = [];
 function recordCspReport(rep) {
   const item = {
     at: new Date().toISOString(),
-    directive: String(rep['violated-directive'] || rep['effective-directive'] || '').slice(0, 120),
-    blocked: String(rep['blocked-uri'] || '').slice(0, 200),
-    disposition: String(rep.disposition || 'report'),
+    directive: String(rep['violated-directive'] || rep['effective-directive'] || rep.effectiveDirective || '').slice(0, 120),
+    blocked: String(rep['blocked-uri'] || rep.blockedURL || '').slice(0, 200),
+    disposition: String(rep.disposition || 'report').slice(0, 20),
   };
   cspReports.push(item);
   if (cspReports.length > 20) cspReports.shift();
@@ -5217,6 +5221,19 @@ function recordAuthFailure(ip, now) {
 // atau berkas .mp3/.mp4/.wav/.ogg/.webm), jadi kandidatnya 'none' penuh;
 // selama report-only ia hanya melapor bila ada media yang dicoba, tidak
 // memblokir apa pun.
+// report-to + Reporting-Endpoints (12 Des 2026, MDN Reporting API):
+// report-uri terdeprakasi; jalur yang dianjurkan kini direktif
+// report-to yang menunjuk nama endpoint di header Reporting-Endpoints.
+// Keduanya dikirim bersama selama masa peralihan (anjuran MDN):
+// browser yang paham report-to mengabaikan report-uri (tanpa dobel),
+// browser lama tetap melapor lewat report-uri. Laporan report-to
+// datang sebagai batch application/reports+json berfield camelCase —
+// penampung /api/csp-report sudah memahami kedua format. Endpoint
+// non-aman diabaikan browser, jadi header Reporting-Endpoints hanya
+// dikirim bila edge menyatakan https dan Host lolos pola ketat
+// (nama host + port opsional saja) — Host asing/rusak tidak pernah
+// dipantulkan ke header. Lokal HTTP polos: header absen, report-uri
+// relatif tetap bekerja seperti sebelumnya.
 // manifest-src 'self' (12 Des 2026, MDN/CSP L3): tanpa direktif ini,
 // manifest-src mewarisi default-src 'self' — praktis sudah se-asal,
 // tetapi penegasan eksplisit mengunci manifest ke origin sendiri walau
@@ -5285,6 +5302,7 @@ const CSP_REPORT_ONLY = [
   "frame-ancestors 'self'",
   "form-action 'self'",
   'report-uri /api/csp-report',
+  'report-to csp',
 ].join('; ');
 function setSecurityHeaders(req, res) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
@@ -5298,6 +5316,10 @@ function setSecurityHeaders(req, res) {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
   res.setHeader('Content-Security-Policy', 'upgrade-insecure-requests');
+  const host = String(req.headers.host || '').trim().toLowerCase();
+  if (proto === 'https' && /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$/.test(host)) {
+    res.setHeader('Reporting-Endpoints', 'csp="https://' + host + '/api/csp-report"');
+  }
 }
 
 // Halaman login: satu berkas inline penuh (tanpa aset luar, jadi tidak ada
@@ -6081,9 +6103,15 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
       if (req.method === 'GET' || req.method === 'HEAD') { kirimHalamanUndangan(req, res, 200, daftarPage('')); return; }
       req.resume(); sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); return;
     }
-    if (!authorized(req)) {
+    if (!authorized(req) && !(req.method === 'POST' && url.pathname === '/api/csp-report')) {
       // Semua rute lain terkunci: halaman dialihkan ke login, data dan
       // streaming dibalas 401 agar tidak ada angka yang bocor.
+      // Satu pengecualian: penampung laporan CSP (12 Des 2026) — halaman
+      // login belum punya sesi dan Firefox tidak mengirim cookie pada
+      // report-uri, jadi di balik gerbang ini laporan justru hilang dan
+      // triase report-only buta. Penampungnya hanya menyimpan ringkasan
+      // terbatas (maks 20 entri, 5/POST, 32 KB, rate-limit publik) —
+      // tanpa data pasar, tanpa perubahan keadaan lain.
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
         res.writeHead(303, { Location: '/login', 'Cache-Control': 'no-store' });
         res.end();
@@ -6103,13 +6131,15 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
 
   if (tanganiBotKertasAman(req, res, url)) return; /* RAK 28: pemilik saja, tamu 404; pagar pisah: galat bot tidak menjatuhkan website */
 
-  /* RAK 25: tamu HANYA BACA di server. Satu-satunya POST yang boleh
-     adalah bertanya ke tim agen (hanya membaca data) dan Keluar (sudah
-     ditangani di atas). Laporan CSP, dan rute tulis apa pun kelak,
-     tertutup untuk tamu secara bawaan. Jurnal/zona/gambar/posisi
-     manual tamu tinggal di HP-nya sendiri, tidak lewat server. */
+  /* RAK 25: tamu HANYA BACA di server. POST yang boleh adalah bertanya
+     ke tim agen (hanya membaca data), Keluar (sudah ditangani di atas),
+     dan laporan CSP browser (ringkasan terbatas, lihat gerbang login).
+     Rute tulis lain apa pun kelak tertutup untuk tamu secara bawaan.
+     Jurnal/zona/gambar/posisi manual tamu tinggal di HP-nya sendiri,
+     tidak lewat server. */
   if (sessionRole(req) === 'tamu' && req.method !== 'GET' && req.method !== 'HEAD'
-      && !(req.method === 'POST' && url.pathname === '/api/ask')) {
+      && !(req.method === 'POST' && url.pathname === '/api/ask')
+      && !(req.method === 'POST' && url.pathname === '/api/csp-report')) {
     req.resume();
     sendJson(res, 403, { ok: false, error: 'tamu hanya bisa membaca di terminal ini' });
     return;
@@ -6146,17 +6176,26 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
     let tooBig = false;
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > 65536) { req.destroy(); return; }
-      if (size > 8192) { tooBig = true; return; }
+      if (size > 131072) { req.destroy(); return; }
+      if (size > 32768) { tooBig = true; return; }
       chunks.push(chunk);
     });
     req.on('end', () => {
       if (tooBig) { sendJson(res, 413, { ok: false, error: 'laporan terlalu besar' }); return; }
       let body;
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (_) { sendJson(res, 400, { ok: false, error: 'JSON rusak' }); return; }
-      const rep = body && (body['csp-report'] || body);
-      if (!rep || typeof rep !== 'object') { sendJson(res, 400, { ok: false, error: 'bukan laporan CSP' }); return; }
-      recordCspReport(rep);
+      // Format baru (report-to): batch [ { type:'csp-violation', body } ];
+      // format lama (report-uri): { 'csp-report': {...} } atau objek polos.
+      let reps;
+      if (Array.isArray(body)) {
+        reps = body.filter((r) => r && r.type === 'csp-violation' && r.body && typeof r.body === 'object')
+          .slice(0, 5).map((r) => r.body);
+      } else {
+        const rep = body && (body['csp-report'] || body);
+        reps = rep && typeof rep === 'object' ? [rep] : [];
+      }
+      if (!reps.length) { sendJson(res, 400, { ok: false, error: 'bukan laporan CSP' }); return; }
+      for (const rep of reps) recordCspReport(rep);
       res.writeHead(204);
       res.end();
     });
