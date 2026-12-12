@@ -1401,7 +1401,7 @@ const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:1
 A=document.getElementById('akunMt5Angka'),T=document.getElementById('akunMt5Posisi'),GW=document.getElementById('akunMt5GrafikWrap'),GC=document.getElementById('akunMt5Grafik'),GJ=document.getElementById('akunMt5GrafikJudul'),GK=document.getElementById('akunMt5GrafikKaki');
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n(v,d){return v==null||isNaN(v)?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})}
-function kotak(l,v,s,warna){return '<div><span>'+esc(l)+'</span><b'+(warna?' style="color:'+warna+'"':'')+'>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'}
+function kotak(l,v,s,warna){return '<div><span>'+esc(l)+'</span><b style="font-variant-numeric:tabular-nums lining-nums;font-feature-settings:\'tnum\' 1,\'lnum\' 1;white-space:nowrap'+(warna?';color:'+warna:'')+'">'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'}
 var dataTerakhir=null,diambilPada=0,ekuitasSebelum=null,ekuitasArah=0,ekuitasArahPada=0;
 function jam(iso){if(!iso)return'—';var t=new Date(iso);return isNaN(t)?'—':t.toLocaleTimeString('id-ID',{hour12:false})}
 
@@ -1434,11 +1434,14 @@ garis(pos.hargaKini,'#FFFFFF','KINI',false);
 GK.textContent='Garis sampanye = harga masuk tiap posisi ('+d.posisi.map(function(x){return n(x.hargaBuka,1)}).join(' · ')+') · putih = harga kini '+n(pos.hargaKini,1)+' · profit total bergerak '+(totProfit>=0?'+':'')+n(totProfit)+' '+(d.akun?d.akun.mataUang:'');}
 var profitSebelum={};
 function umurPosisi(iso){if(!iso)return'—';var t=Date.parse(iso);if(isNaN(t))return'—';var dtk=Math.max(0,Math.floor((Date.now()-t)/1000));if(dtk<60)return dtk+' detik';var mnt=Math.floor(dtk/60);if(mnt<60)return mnt+' menit';var jam2=Math.floor(mnt/60);if(jam2<24)return jam2+' jam '+(mnt%60)+' mnt';return Math.floor(jam2/24)+' hari '+(jam2%24)+' jam'}
-function kartuPosisi(x,i,u){var arahWarna=x.arah==='SELL'?'#FF453A':'#30D158';var pf=x.profit;var panah='';if(pf!=null&&profitSebelum[x.id]!=null&&pf!==profitSebelum[x.id])panah=pf>profitSebelum[x.id]?' ▲':' ▼';if(pf!=null)profitSebelum[x.id]=pf;var pfWarna=pf==null?'#AEAEB2':(pf>=0?'#30D158':'#FF453A');
+function kartuPosisi(x,i,u){var arahWarna=x.arah==='SELL'?'#FF453A':'#30D158';var pf=x.profit;var panah=' ';if(pf!=null&&profitSebelum[x.id]!=null&&pf!==profitSebelum[x.id])panah=pf>profitSebelum[x.id]?'▲':'▼';if(pf!=null)profitSebelum[x.id]=pf;var pfWarna=pf==null?'#AEAEB2':(pf>=0?'#30D158':'#FF453A');
+/* Anti-getar (Restu 12 Des 21.59): profit hijau lebar tetap,
+   tabular-nums, rata kanan, slot panah selalu ada — digit
+   berubah tidak menggeser tata letak. */
 return '<div style="background:#1C1C1E;border:1px solid #3A3A3C;border-left:4px solid '+arahWarna+';border-radius:12px;padding:14px 16px;margin:12px 0 0;box-sizing:border-box">'
-+'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:17px">'+esc(x.simbol)+' <span style="color:'+arahWarna+'">'+esc(x.arah)+'</span> '+n(x.lot,2)+' lot</b>'
-+'<b style="font-size:19px;color:'+pfWarna+';font-family:Geist Mono,monospace">'+(x.tickBasi?'— basi':(pf>=0?'+':'')+n(pf)+' '+esc(u)+panah)+'</b></div>'
-+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:12px;font-family:Geist Mono,monospace">'
++'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:nowrap"><b style="font-size:17px;min-width:0;white-space:nowrap">'+esc(x.simbol)+' <span style="color:'+arahWarna+'">'+esc(x.arah)+'</span> '+n(x.lot,2)+' lot</b>'
++'<b style="font-size:19px;color:'+pfWarna+';font-family:Geist Mono,monospace;display:inline-block;flex:0 0 auto;min-width:13.5ch;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:\'tnum\' 1,\'lnum\' 1">'+(x.tickBasi?'— basi':(pf>=0?'+':'')+n(pf)+' '+esc(u)+' <span style="display:inline-block;width:1.2ch;text-align:center">'+panah+'</span>')+'</b></div>'
++'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:12px;font-family:Geist Mono,monospace;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:\'tnum\' 1,\'lnum\' 1">'
 +'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Harga masuk</span><br><b>'+n(x.hargaBuka,1)+'</b></div>'
 +'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Harga kini</span><br><b>'+n(x.hargaKini,1)+(x.tickBasi?' (basi)':'')+'</b></div>'
 +'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">TP / SL</span><br><b>'+(x.tp?n(x.tp,1):'—')+' / '+(x.sl?n(x.sl,1):'—')+'</b></div>'
@@ -1460,7 +1463,7 @@ if(ekKini!=null&&!isNaN(ekKini)){ekKini=Number(ekKini);
 if(ekuitasSebelum!=null&&ekKini!==ekuitasSebelum){ekuitasArah=ekKini>ekuitasSebelum?1:-1;ekuitasArahPada=Date.now()}
 ekuitasSebelum=ekKini}
 var ekWarna=ekuitasArah&&Date.now()-ekuitasArahPada<2500?(ekuitasArah>0?'#0A84FF':'#FF453A'):null;
-var ekPanah=ekWarna?(ekuitasArah>0?' ▲':' ▼'):'';
+var ekPanah=ekWarna?(ekuitasArah>0?' ▲':' ▼'):'  ';
 A.innerHTML=kotak('Saldo',n(a.saldo)+' '+u,'kredit bonus '+n(a.kredit)+(infoTua?' · bacaan terakhir '+jam(d.infoPada)+' WIB':''))
 +kotak('Ekuitas',n(ekKini)+' '+u+ekPanah,ekLokal?'hitungan lokal saldo+kredit+PnL jalan '+n(d.pnlJalan)+' · tick umur '+(tickUmur==null?'—':tickUmur+' detik'):infoTua?'bacaan terakhir, umur '+Math.round(d.infoUmurDetik/60)+' menit':'berubah '+jam(d.ekuitasBerubahPada),ekWarna)
 +kotak('Margin',n(a.margin)+' '+u,'bebas '+n(ekLokal&&a.margin!=null?ekHitung-a.margin:a.marginBebas)+(ekLokal?' (hitungan lokal)':''))+kotak('Posisi hidup',String(d.posisi.length),(d.jalur||'')+' · '+(d.sumber||'')+' · poll ke-'+(d.pollKe||0)+(d.posisiHantu?' · '+d.posisiHantu+' kandidat hantu disembunyikan, hitungan belum lengkap':'')+(tickUmur!=null?' · tick umur '+tickUmur+' detik':''));
