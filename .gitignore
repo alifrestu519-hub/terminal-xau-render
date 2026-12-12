@@ -3,3 +3,11 @@ node_modules/
 *.log
 data-lokal/
 akun-undangan.json*
+PERPUSTAKAAN-KODE.md
+MULAI-DISINI-PERPUSTAKAAN.md
+PELAJARAN-WATCHER.md
+SUMBER-PENGUATAN-SERVER.md
+*.bak-*
+paket-*/
+uji/
+server*.txt
