@@ -1453,7 +1453,7 @@ const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:1
 A=document.getElementById('akunMt5Angka'),T=document.getElementById('akunMt5Posisi'),GW=document.getElementById('akunMt5GrafikWrap'),GC=document.getElementById('akunMt5Grafik'),GJ=document.getElementById('akunMt5GrafikJudul'),GK=document.getElementById('akunMt5GrafikKaki');
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n(v,d){return v==null||isNaN(v)?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})}
-function kotak(l,v,s,warna){return '<div><span>'+esc(l)+'</span><b style="font-variant-numeric:tabular-nums lining-nums;font-feature-settings:\'tnum\' 1,\'lnum\' 1;white-space:nowrap'+(warna?';color:'+warna:'')+'">'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'}
+function kotak(l,v,s,warna){return '<div><span>'+esc(l)+'</span><b style="font-variant-numeric:tabular-nums lining-nums;font-feature-settings:\\'tnum\\' 1,\\'lnum\\' 1;white-space:nowrap'+(warna?';color:'+warna:'')+'">'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'}
 var dataTerakhir=null,diambilPada=0,ekuitasSebelum=null,ekuitasArah=0,ekuitasArahPada=0;
 function jam(iso){if(!iso)return'—';var t=new Date(iso);return isNaN(t)?'—':t.toLocaleTimeString('id-ID',{hour12:false,hour:'2-digit',minute:'2-digit'})}
 
@@ -1492,8 +1492,8 @@ function kartuPosisi(x,i,u){var arahWarna=x.arah==='SELL'?'#FF453A':'#30D158';va
    berubah tidak menggeser tata letak. */
 return '<div style="background:#1C1C1E;border:1px solid #3A3A3C;border-left:4px solid '+arahWarna+';border-radius:12px;padding:14px 16px;margin:12px 0 0;box-sizing:border-box">'
 +'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:nowrap"><b style="font-size:17px;min-width:0;white-space:nowrap">'+esc(x.simbol)+' <span style="color:'+arahWarna+'">'+esc(x.arah)+'</span> '+n(x.lot,2)+' lot</b>'
-+'<b style="font-size:19px;color:'+pfWarna+';font-family:Geist Mono,monospace;display:inline-block;flex:0 0 auto;min-width:13.5ch;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:\'tnum\' 1,\'lnum\' 1">'+(x.tickBasi?'— basi':(pf>=0?'+':'')+n(pf)+' '+esc(u)+' <span style="display:inline-block;width:1.2ch;text-align:center">'+panah+'</span>')+'</b></div>'
-+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:12px;font-family:Geist Mono,monospace;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:\'tnum\' 1,\'lnum\' 1">'
++'<b style="font-size:19px;color:'+pfWarna+';font-family:Geist Mono,monospace;display:inline-block;flex:0 0 auto;min-width:13.5ch;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:\\'tnum\\' 1,\\'lnum\\' 1">'+(x.tickBasi?'— basi':(pf>=0?'+':'')+n(pf)+' '+esc(u)+' <span style="display:inline-block;width:1.2ch;text-align:center">'+panah+'</span>')+'</b></div>'
++'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:12px;font-family:Geist Mono,monospace;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:\\'tnum\\' 1,\\'lnum\\' 1">'
 +'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Harga masuk</span><br><b>'+n(x.hargaBuka,1)+'</b></div>'
 +'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Harga kini</span><br><b>'+n(x.hargaKini,1)+(x.tickBasi?' (basi)':'')+'</b></div>'
 +'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">TP / SL</span><br><b>'+(x.tp?n(x.tp,1):'—')+' / '+(x.sl?n(x.sl,1):'—')+'</b></div>'
@@ -1563,6 +1563,23 @@ muat();setInterval(muat,1000);setInterval(tulisPesan,1000);
 try{var es=new EventSource('/api/pemilik/akun-mt5/hidup');
 es.onmessage=function(ev){try{gambar(JSON.parse(ev.data))}catch(e){}}}catch(e){}})();
 </script>`;
+/* Penjaga sintaks skrip panel (Restu 12 Des 23.15, gerak mati
+   harus refresh + warna ekuitas mati): skrip panel hidup di
+   dalam template literal server — \' di sana runtuh jadi '
+   saat terkirim, dan satu 'tnum' telanjang di dalam string
+   mematikan SELURUH skrip panel diam-diam (server tetap
+   menggambar HTML awal, jadi panel tampil tetapi tidak pernah
+   bergerak). Di dalam template ini kutip tunggal di dalam
+   string JS wajib ditulis \\'. Kompilasi-saja di sini membuat
+   kesalahan kelas ini berteriak di log sejak server naik. */
+try {
+  const awalSkrip = PANEL_AKUN_MT5.indexOf('<script>') + 8;
+  const akhirSkrip = PANEL_AKUN_MT5.indexOf('</script>');
+  new Function(PANEL_AKUN_MT5.slice(awalSkrip, akhirSkrip));
+} catch (e) {
+  console.error('[panel-akun-mt5] SKRIP PANEL RUSAK, gerak akan mati: ' + e.message);
+  pushDiag('skrip panel akun MT5 rusak sintaks: ' + e.message);
+}
 /* Sisipkan panel ke halaman /pemilik tanpa mengubah bot-kertas.js:
    bungkus res.end khusus rute itu untuk pemilik, tempel sebelum
    </main>. Tamu/tanpa sesi tidak pernah sampai sini (404/401 di
