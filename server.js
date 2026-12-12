@@ -5671,6 +5671,26 @@ function recordAuthFailure(ip, now) {
 // script-src/style-src/connect-src/img-src/font-src (skrip/gaya inline +
 // fetch lintas-asal nyata — migrasi nonce), base-uri 'none' sesudah
 // subset ini bersih.
+// CSP subset menegakkan putaran 3 (12 Des 2026 16.12 WIB, MDN/CSP L3):
+// dua direktif berikutnya naik dari report-only + satu diperketat,
+// masing-masing bukti inventaris nyata (index.html + server.js):
+// font-src 'self' (semua @font-face menunjuk /merek/geist.woff2 dan
+// /merek/geist-mono.woff2 se-asal; nol Google Fonts, nol url() lain di
+// kedua berkas — font asing sisipan tidak bisa lagi dimuat, menutup
+// jalur fingerprinting/pelacakan lewat font dan muatan font berbahaya),
+// img-src 'self' data: (semua <img> dan penetapan .src gambar menunjuk
+// /merek/* se-asal; nol src http, nol data:image, nol blob:/
+// createObjectURL — satu-satunya data: adalah favikon canvas
+// toDataURL, makanya data: tetap diizinkan persis seperti report-only;
+// gambar asing sisipan = piksel pelacak/beacon kebocoran kini terblokir),
+// dan base-uri 'self' -> 'none' (nol elemen <base> nyata; kemunculan di
+// server.js hanya komentar — 'self' masih mengizinkan <base> se-asal
+// sisipan membelokkan URL relatif ke jalur lain di origin kita, 'none'
+// menghapus tuasnya sama sekali; MDN/OWASP menganjurkan 'none' untuk
+// situs yang tidak memakai <base>). Nilai yang sama SENGAJA tetap di
+// report-only agar percobaan pelanggaran terblokir DAN terlapor.
+// Yang masih menunggu: script-src/style-src/connect-src/default-src
+// (skrip/gaya inline + fetch lintas-asal nyata — migrasi nonce).
 const CSP_MENEGAKKAN = [
   'upgrade-insecure-requests',
   "object-src 'none'",
@@ -5678,7 +5698,9 @@ const CSP_MENEGAKKAN = [
   "worker-src 'none'",
   "media-src 'none'",
   "manifest-src 'self'",
-  "base-uri 'self'",
+  "font-src 'self'",
+  "img-src 'self' data:",
+  "base-uri 'none'",
   "frame-ancestors 'self'",
   "form-action 'self'",
 ].join('; ');
@@ -5694,7 +5716,7 @@ const CSP_REPORT_ONLY = [
   "worker-src 'none'",
   "media-src 'none'",
   "manifest-src 'self'",
-  "base-uri 'self'",
+  "base-uri 'none'",
   "frame-ancestors 'self'",
   "form-action 'self'",
   'report-uri /api/csp-report',
