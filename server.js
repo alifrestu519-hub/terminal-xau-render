@@ -475,17 +475,25 @@ async function nyalakanAkunMt5() {
   if (!configured || akunSibuk || akunApi || akunTutup) return;
   akunSibuk = true; akunPercobaan += 1;
   akunMt5.status = 'menyambung';
-  akunMt5.pesan = 'Menyambung ke MetaApi (percobaan ke-' + akunPercobaan + ')…';
-  let api = null;
+  akunMt5.pesan = 'Menyambung ke MetaApi (percobaan ke-' + akunPercobaan + ')…'
+    + (akunMt5.galatTerakhir ? ' Galat terakhir: ' + akunMt5.galatTerakhir : '');
+  let api = null, tahap = 'mulai';
   try {
     const MetaApi = require('metaapi.cloud-sdk').default;
     api = new MetaApi(METAAPI_TOKEN);
+    tahap = 'getAccount';
     const account = await api.metatraderAccountApi.getAccount(METAAPI_ACCOUNT_ID);
     if (account.state !== 'DEPLOYED') throw new Error('akun MetaApi belum deployed (state ' + account.state + ')');
+    tahap = 'waitConnected';
+    await account.waitConnected(120);
+    tahap = 'connect streaming';
     const connection = account.getStreamingConnection();
     await connection.connect();
-    await Promise.race([connection.waitSynchronized(),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('waitSynchronized timeout 60 dtk')), 60000))]);
+    tahap = 'waitSynchronized';
+    /* Bawaan SDK menunggu sinkronisasi sampai 5 menit; pagar lama 60 dtk
+       membunuh percobaan sebelum sinkron selesai (akun reliabilitas
+       tinggi). Beri 240 dtk, tetap berbatas supaya tidak menggantung. */
+    await connection.waitSynchronized({ timeoutInSeconds: 240 });
     akunApi = api; akunPercobaan = 0;
     akunMt5.status = 'terhubung'; akunMt5.galatTerakhir = null;
     akunMt5.pesan = 'Streaming MetaApi terhubung + sinkron dari server website.';
@@ -497,7 +505,7 @@ async function nyalakanAkunMt5() {
   } catch (err) {
     if (api) { try { api.close(); } catch (_) {} }
     const jedaMenit = [1, 2, 5, 10, 15][Math.min(akunPercobaan - 1, 4)];
-    const pesan = String(err && err.message || err).slice(0, 200);
+    const pesan = ('[' + tahap + '] ' + String(err && err.message || err)).slice(0, 240);
     akunMt5.status = 'galat'; akunMt5.galatTerakhir = pesan;
     akunMt5.pesan = 'Jembatan gagal: ' + pesan + ' — coba lagi ' + jedaMenit + ' menit.';
     console.error('[akun-mt5] streaming gagal (' + pesan + '), jeda mundur ' + jedaMenit + ' menit');
@@ -524,7 +532,7 @@ function tanganiAkunMt5(req, res, url) {
     akun: akunMt5.akun, posisi: akunMt5.posisi, galatTerakhir: akunMt5.galatTerakhir });
   return true;
 }
-const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:14px 0">
+const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:14px 0;width:100%;box-sizing:border-box;grid-column:1/-1;min-width:0">
 <h2 style="margin:0 0 4px">Akun MT5 Asli <span class="lencana" id="akunMt5Lencana">MEMUAT</span></h2>
 <p class="sub" id="akunMt5Pesan" style="margin:0">Membaca jembatan MetaApi…</p>
 <div class="angka" id="akunMt5Angka"></div>
@@ -539,7 +547,7 @@ function n(v,d){return v==null||isNaN(v)?'—':Number(v).toLocaleString('id-ID',
 function kotak(l,v,s){return '<div><span>'+esc(l)+'</span><b>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'}
 function gambar(d){var hidup=d.status==='terhubung';
 L.textContent=hidup?'TERHUBUNG':d.status.toUpperCase();L.className='lencana '+(hidup?'hidup':'mati');
-P.textContent=d.pesan+(d.umurDetik!=null?' Data umur '+d.umurDetik+' detik.':'');
+P.textContent=d.pesan+(d.galatTerakhir&&d.status!=='galat'?' Galat terakhir: '+d.galatTerakhir:'')+(d.umurDetik!=null?' Data umur '+d.umurDetik+' detik.':'');
 if(!d.akun){A.innerHTML='';T.innerHTML='<p class="kosong">Belum ada bacaan akun — jembatan '+(d.status==='galat'?'galat':'tidur/menyambung')+', angka tidak dikarang.</p>';return}
 var a=d.akun,u=a.mataUang||'';
 A.innerHTML=kotak('Saldo',n(a.saldo)+' '+u,'kredit bonus '+n(a.kredit))+kotak('Ekuitas',n(a.ekuitas)+' '+u,'')
@@ -567,8 +575,11 @@ function sisipPanelAkunMt5(req, res, url) {
     try {
       if (chunk && res.statusCode === 200) {
         let html = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
-        if (html.includes('</main>') && !html.includes('panelAkunMt5')) {
-          html = html.replace('</main>', PANEL_AKUN_MT5 + '</main>');
+        if (!html.includes('panelAkunMt5')) {
+          /* Panel di ATAS (perintah Restu 15.07): di bawah kepala
+             halaman, sebelum grid kartu bot kertas. */
+          if (html.includes('<div id="isi">')) html = html.replace('<div id="isi">', PANEL_AKUN_MT5 + '<div id="isi">');
+          else if (html.includes('</main>')) html = html.replace('</main>', PANEL_AKUN_MT5 + '</main>');
           chunk = Buffer.from(html, 'utf8');
           if (!res.headersSent) res.setHeader('Content-Length', chunk.length);
         }
