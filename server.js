@@ -5276,6 +5276,23 @@ function recordAuthFailure(ip, now) {
 // login + terminal mengambil merek/manifest/API dari origin yang
 // sama), tidak ada aset yang memang untuk ditanam situs lain, dan
 // navigasi tingkat-atas tidak terpengaruh header ini.
+// X-Permitted-Cross-Domain-Policies: none (12 Des 2026, MDN/OWASP
+// WSTG-CONF-12): meta-kebijakan untuk klien lawas Adobe Acrobat/
+// Flash dan Microsoft Silverlight — nilai 'none' melarang SEMUA
+// berkas kebijakan lintas-domain (crossdomain.xml) di server ini,
+// termasuk berkas master di akar. Terminal tidak punya dan tidak
+// butuh crossdomain.xml/clientaccesspolicy.xml (terverifikasi:
+// tidak ada berkas .xml di repo, nol rujukan di index.html +
+// server.js + bot-kertas.js), jadi header ini murni pertahanan
+// berlapis: bila suatu hari berkas kebijakan longgar terselip —
+// tak sengaja atau lewat serangan — klien lawas tetap menolaknya
+// dan data terminal tidak bisa dimuat lintas-domain oleh dokumen
+// PDF/Flash asing. Flash/Silverlight sudah mati di browser modern
+// dan Acrobat masih menghormati kebijakan ini, jadi nilainya
+// kecil tetapi biayanya nol: tidak ada perilaku browser modern,
+// streaming, atau tampilan yang berubah. Nilai wajib token huruf
+// kecil persis 'none' — 'None' atau nilai berkuot tidak dikenali
+// klien dan diam-diam jatuh ke bawaan longgarnya.
 // HSTS bertahap (11 Des 2026, OWASP/MDN): browser yang pernah menerima
 // header ini lewat HTTPS menolak membuka host yang sama lewat HTTP polos
 // selama max-age, menutup serangan penurunan HTTPS->HTTP di jaringan umum.
@@ -5331,6 +5348,7 @@ function setSecurityHeaders(req, res) {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Origin-Agent-Cluster', '?1');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
   res.setHeader('Content-Security-Policy', 'upgrade-insecure-requests');
