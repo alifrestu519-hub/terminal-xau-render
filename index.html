@@ -2,7 +2,11 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- viewport-fit=cover: pasangan wajib env(safe-area-inset-*) di bawah
+     (21 pemakaian) — tanpa cover semua inset bernilai 0 dan nav bawah/
+     gelembung tanya bisa tertindih indikator gestur; dengan cover isi
+     tepi dijaga lapisan safe-area terakhir di <style> (Chrome/MDN). -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <!-- Identitas layar-utama HP + anti tautan-telepon: format-detection
@@ -2817,6 +2821,29 @@ background:rgba(48,209,88,.14);color:#30D158}
 .tek-lencana.sumber{color:#30D158;background:rgba(48,209,88,.14);
 border-color:rgba(48,209,88,.45)}
 .tek-atribusi a{color:#30D158}
+
+/* SAFE-AREA TEPI LAYAR (13 Des 2026 03.12 WIB, Chrome for Developers/MDN):
+   terminal utama tertinggal dari etalase/pemilik — tanpa viewport-fit=cover
+   seluruh env(safe-area-inset-*) lama bernilai 0. Cover dipasang bersama
+   penjaga tepi ini dalam satu perubahan: isi aliran dijauhi takik samping
+   (landscape), bar atas lengket + lompat panel turun sejauh inset atas,
+   elemen tetap tepi (laci, gelembung/panel tanya, grafik diperbesar, nav
+   bawah) tidak masuk daerah takik/indikator. Di layar tanpa takik semua
+   inset 0 sehingga tampilan persis seperti sebelumnya. Bot/jalur harga/
+   server/panel MT5 tidak disentuh. */
+html{scroll-padding-top:calc(78px + env(safe-area-inset-top,0px))}
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.rgj-top{top:calc(8px + env(safe-area-inset-top,0px))}
+.rgj-laci{left:max(10px,env(safe-area-inset-left,0px))}
+.ask-bubble{right:max(14px,env(safe-area-inset-right,0px))}
+.fut-chart.expanded{top:calc(8px + env(safe-area-inset-top,0px));
+bottom:calc(8px + env(safe-area-inset-bottom,0px));
+left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
+.bottom-nav{width:min(640px,calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
+@media(max-width:640px){.ask-panel{left:max(10px,env(safe-area-inset-left,0px));
+right:max(10px,env(safe-area-inset-right,0px))}}
+@media(min-width:641px){.rgj-laci{left:max(14px,env(safe-area-inset-left,0px));
+right:max(14px,env(safe-area-inset-right,0px))}}
 </style>
 
 
