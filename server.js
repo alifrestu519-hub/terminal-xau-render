@@ -1385,15 +1385,15 @@ function tanganiAkunMt5(req, res, url) {
   return true;
 }
 const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:14px 0;width:100%;box-sizing:border-box;grid-column:1/-1;min-width:0">
-<h2 style="margin:0 0 4px">Akun MT5 Asli <span class="lencana" id="akunMt5Lencana">MEMUAT</span></h2>
-<p class="sub" id="akunMt5Pesan" style="margin:0">Membaca jembatan…</p>
+<h2 style="margin:0 0 4px">Akun MT5 Asli <span class="lencana" id="akunMt5Lencana">__LENCANA_AWAL__</span></h2>
+<p class="sub" id="akunMt5Pesan" style="margin:0">__PESAN_AWAL__</p>
 <button id="akunMt5Refresh" type="button" style="margin:10px 0 0;min-height:48px;padding:12px 20px;font-size:16px;font-weight:700;border-radius:12px;border:1px solid #3A3A3C;background:#2C2C2E;color:#FFFFFF;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">↻ Refresh posisi</button>
-<div class="angka" id="akunMt5Angka"></div>
+<div class="angka" id="akunMt5Angka">__ANGKA_AWAL__</div>
 <div id="akunMt5GrafikWrap" style="margin:10px 0 0;display:none">
 <div class="sub" id="akunMt5GrafikJudul" style="margin:0 0 4px"></div>
 <canvas id="akunMt5Grafik" style="width:100%;height:220px;display:block;background:#000;border:1px solid #3A3A3C;border-radius:10px"></canvas>
 <div class="sub" id="akunMt5GrafikKaki" style="font-size:12.5px;margin:4px 0 0"></div></div>
-<div class="gulir" id="akunMt5Posisi"></div>
+<div class="gulir" id="akunMt5Posisi">__POSISI_AWAL__</div>
 <p class="sub" style="font-size:12.5px;margin:8px 0 0">Hanya-baca dari broker. Sumber utama Tickwire (posisi hidup + grafik candle + dorong WebSocket), MetaApi cadangan berlabel bila Tickwire gagal. Bot kertas tidak menyentuh akun ini.</p>
 </section>
 <script>
@@ -1516,11 +1516,52 @@ function sisipPanelAkunMt5(req, res, url) {
         let html = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
         if (!html.includes('panelAkunMt5')) {
           /* Panel di ATAS (perintah Restu 15.07): di bawah kepala
-             halaman, sebelum grid kartu bot kertas. */
-          const panel = PANEL_AKUN_MT5.replace('__DATA_AWAL_AKUN_MT5__',
-            JSON.stringify(muatanAkunMt5()).replace(/</g, '\\u003c'));
-          if (html.includes('<div id="isi">')) html = html.replace('<div id="isi">', panel + '<div id="isi">');
-          else if (html.includes('</main>')) html = html.replace('</main>', panel + '</main>');
+             halaman, sebelum grid kartu bot kertas.
+             Isi awal digambar SERVER (Restu 12 Des 22.37, panel
+             masih kosong di HP sesudah data tertanam): angka dan
+             kartu posisi sudah ada di HTML pertama, jadi panel
+             tidak pernah kosong walau JS/fetch/SSE di HP macet;
+             JS lalu menggambar ulang hidup di atasnya. Semua
+             replace memakai fungsi pengganti agar pola $ di data
+             tidak pernah merusak sisipan. */
+          const d = muatanAkunMt5();
+          const escS = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+          const nS = (v, des) => (v == null || isNaN(v) ? '—'
+            : Number(v).toLocaleString('id-ID', { minimumFractionDigits: des == null ? 2 : des, maximumFractionDigits: des == null ? 2 : des }));
+          const a = d.akun || {}, u = a.mataUang || '';
+          const kotakS = (l, v, s) => '<div><span>' + escS(l) + '</span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">'
+            + escS(v) + '</b>' + (s ? '<small>' + escS(s) + '</small>' : '') + '</div>';
+          const angkaAwal = (d.akun || d.posisi.length)
+            ? kotakS('Saldo', nS(a.saldo) + ' ' + u, 'kredit bonus ' + nS(a.kredit))
+              + kotakS('Ekuitas', nS(a.ekuitas) + ' ' + u, '')
+              + kotakS('Margin', nS(a.margin) + ' ' + u, 'bebas ' + nS(a.marginBebas))
+              + kotakS('Posisi hidup', String(d.posisi.length), (d.jalur || '') + ' · ' + (d.sumber || ''))
+            : '';
+          const posisiAwal = d.posisi.length
+            ? '<p class="sub" style="margin:12px 0 0">Posisi hidup per kartu — muncul saat dibuat, hilang saat ditutup ('
+              + d.posisi.length + ')</p>' + d.posisi.map((x) => {
+                const warna = x.arah === 'SELL' ? '#FF453A' : '#30D158';
+                const pfWarna = x.profit == null ? '#AEAEB2' : (x.profit >= 0 ? '#30D158' : '#FF453A');
+                return '<div style="background:#1C1C1E;border:1px solid #3A3A3C;border-left:4px solid ' + warna
+                  + ';border-radius:12px;padding:14px 16px;margin:12px 0 0;box-sizing:border-box">'
+                  + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:nowrap">'
+                  + '<b style="font-size:17px;white-space:nowrap">' + escS(x.simbol) + ' <span style="color:' + warna + '">'
+                  + escS(x.arah) + '</span> ' + nS(x.lot) + ' lot</b>'
+                  + '<b style="font-size:19px;color:' + pfWarna + ';font-family:Geist Mono,monospace;min-width:13.5ch;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums">'
+                  + (x.profit >= 0 ? '+' : '') + nS(x.profit) + ' ' + escS(u) + '</b></div>'
+                  + '<div style="margin-top:8px;font-family:Geist Mono,monospace;font-variant-numeric:tabular-nums">Masuk '
+                  + nS(x.hargaBuka, 1) + ' · Kini ' + nS(x.hargaKini, 1) + ' · ID ' + escS(x.id) + '</div></div>';
+              }).join('')
+            : '<p class="kosong">Belum ada bacaan posisi dari broker saat halaman dibuka — panel mencoba lagi sendiri.</p>';
+          const panel = PANEL_AKUN_MT5
+            .replace('__LENCANA_AWAL__', () => escS(d.status === 'terhubung' ? 'TERHUBUNG' : String(d.status || 'MEMUAT').toUpperCase()))
+            .replace('__PESAN_AWAL__', () => escS(d.pesan || 'Membaca jembatan…'))
+            .replace('__ANGKA_AWAL__', () => angkaAwal)
+            .replace('__POSISI_AWAL__', () => posisiAwal)
+            .replace('__DATA_AWAL_AKUN_MT5__', () => JSON.stringify(d).replace(/</g, '\\u003c'));
+          if (html.includes('<div id="isi">')) html = html.replace('<div id="isi">', () => panel + '<div id="isi">');
+          else if (html.includes('</main>')) html = html.replace('</main>', () => panel + '</main>');
           chunk = Buffer.from(html, 'utf8');
           if (!res.headersSent) res.setHeader('Content-Length', chunk.length);
         }
