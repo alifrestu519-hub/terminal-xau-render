@@ -1387,6 +1387,7 @@ function tanganiAkunMt5(req, res, url) {
 const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:14px 0;width:100%;box-sizing:border-box;grid-column:1/-1;min-width:0">
 <h2 style="margin:0 0 4px">Akun MT5 Asli <span class="lencana" id="akunMt5Lencana">MEMUAT</span></h2>
 <p class="sub" id="akunMt5Pesan" style="margin:0">Membaca jembatan…</p>
+<button id="akunMt5Refresh" type="button" style="margin:10px 0 0;min-height:48px;padding:12px 20px;font-size:16px;font-weight:700;border-radius:12px;border:1px solid #3A3A3C;background:#2C2C2E;color:#FFFFFF;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">↻ Refresh posisi</button>
 <div class="angka" id="akunMt5Angka"></div>
 <div id="akunMt5GrafikWrap" style="margin:10px 0 0;display:none">
 <div class="sub" id="akunMt5GrafikJudul" style="margin:0 0 4px"></div>
@@ -1407,13 +1408,13 @@ function jam(iso){if(!iso)return'—';var t=new Date(iso);return isNaN(t)?'—':
 function gambarGrafik(d){var g=d.grafik,pos=d.posisi&&d.posisi[0];
 if(!g||!g.candle||!g.candle.length||!pos){GW.style.display='none';return}
 GW.style.display='block';
-GJ.textContent='Grafik posisi '+pos.simbol+' '+pos.arah+' '+n(pos.lot,2)+' lot · candle '+g.timeframe+' Tickwire · profit '+n(pos.profit)+' '+(d.akun?d.akun.mataUang:'');
+var totProfit=d.posisi.reduce(function(s2,x){return s2+(x.profit||0)},0);GJ.textContent='Grafik '+d.posisi.length+' posisi '+pos.simbol+' · candle '+g.timeframe+' Tickwire · profit total '+(totProfit>=0?'+':'')+n(totProfit)+' '+(d.akun?d.akun.mataUang:'');
 var dpr=window.devicePixelRatio||1,W=GC.clientWidth,H=220;
 if(GC.width!==W*dpr){GC.width=W*dpr;GC.height=H*dpr}
 var x=GC.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
 var cs=g.candle.slice(-90),lo=1e18,hi=-1e18;
 cs.forEach(function(c){lo=Math.min(lo,c.rendah);hi=Math.max(hi,c.tinggi)});
-[pos.hargaBuka,pos.hargaKini,pos.tp||null,pos.sl||null].forEach(function(v){if(v){lo=Math.min(lo,v);hi=Math.max(hi,v)}});
+d.posisi.forEach(function(x){[x.hargaBuka,x.hargaKini,x.tp||null,x.sl||null].forEach(function(v){if(v){lo=Math.min(lo,v);hi=Math.max(hi,v)}})});
 var pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;
 var L=6,R=64,Tp=8,B=18,pw=W-L-R,ph=H-Tp-B;
 function Y(v){return Tp+(hi-v)/(hi-lo)*ph}
@@ -1428,12 +1429,23 @@ x.fillRect(cx-lebar/2,y1,lebar,Math.max(1,y2-y1))});
 function garis(v,warna,label,putus){if(!v)return;var y=Y(v);x.strokeStyle=warna;x.fillStyle=warna;
 x.setLineDash(putus?[5,4]:[]);x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.setLineDash([]);
 x.fillText(label+' '+n(v,1),L+4,y-3)}
-garis(pos.hargaBuka,'#D6B25E','MASUK',true);
-garis(pos.tp,'#30D158','TP',true);garis(pos.sl,'#FF453A','SL',true);
+d.posisi.forEach(function(x,i){garis(x.hargaBuka,'#D6B25E','MASUK '+(i+1),true);garis(x.tp,'#30D158','TP '+(i+1),true);garis(x.sl,'#FF453A','SL '+(i+1),true)});
 garis(pos.hargaKini,'#FFFFFF','KINI',false);
-GK.textContent='Garis sampanye putus-putus = harga masuk '+n(pos.hargaBuka,1)+' · putih = harga kini '+n(pos.hargaKini,1)
-+(pos.tp?' · TP '+n(pos.tp,1):' · TP —')+(pos.sl?' · SL '+n(pos.sl,1):' · SL —')
-+' · profit bergerak '+(pos.profit>=0?'+':'')+n(pos.profit)+' '+(d.akun?d.akun.mataUang:'');}
+GK.textContent='Garis sampanye = harga masuk tiap posisi ('+d.posisi.map(function(x){return n(x.hargaBuka,1)}).join(' · ')+') · putih = harga kini '+n(pos.hargaKini,1)+' · profit total bergerak '+(totProfit>=0?'+':'')+n(totProfit)+' '+(d.akun?d.akun.mataUang:'');}
+var profitSebelum={};
+function umurPosisi(iso){if(!iso)return'—';var t=Date.parse(iso);if(isNaN(t))return'—';var dtk=Math.max(0,Math.floor((Date.now()-t)/1000));if(dtk<60)return dtk+' detik';var mnt=Math.floor(dtk/60);if(mnt<60)return mnt+' menit';var jam2=Math.floor(mnt/60);if(jam2<24)return jam2+' jam '+(mnt%60)+' mnt';return Math.floor(jam2/24)+' hari '+(jam2%24)+' jam'}
+function kartuPosisi(x,i,u){var arahWarna=x.arah==='SELL'?'#FF453A':'#30D158';var pf=x.profit;var panah='';if(pf!=null&&profitSebelum[x.id]!=null&&pf!==profitSebelum[x.id])panah=pf>profitSebelum[x.id]?' ▲':' ▼';if(pf!=null)profitSebelum[x.id]=pf;var pfWarna=pf==null?'#AEAEB2':(pf>=0?'#30D158':'#FF453A');
+return '<div style="background:#1C1C1E;border:1px solid #3A3A3C;border-left:4px solid '+arahWarna+';border-radius:12px;padding:12px 14px;margin:10px 0 0;box-sizing:border-box">'
++'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:17px">'+esc(x.simbol)+' <span style="color:'+arahWarna+'">'+esc(x.arah)+'</span> '+n(x.lot,2)+' lot</b>'
++'<b style="font-size:19px;color:'+pfWarna+';font-family:Geist Mono,monospace">'+(x.tickBasi?'— basi':(pf>=0?'+':'')+n(pf)+' '+esc(u)+panah)+'</b></div>'
++'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px;font-family:Geist Mono,monospace">'
++'<div><span style="color:#AEAEB2;font-size:12px">Harga masuk</span><br><b>'+n(x.hargaBuka,1)+'</b></div>'
++'<div><span style="color:#AEAEB2;font-size:12px">Harga kini</span><br><b>'+n(x.hargaKini,1)+(x.tickBasi?' (basi)':'')+'</b></div>'
++'<div><span style="color:#AEAEB2;font-size:12px">TP / SL</span><br><b>'+(x.tp?n(x.tp,1):'—')+' / '+(x.sl?n(x.sl,1):'—')+'</b></div>'
++'<div><span style="color:#AEAEB2;font-size:12px">Umur posisi</span><br><b>'+umurPosisi(x.waktu)+'</b></div>'
++'<div><span style="color:#AEAEB2;font-size:12px">Swap</span><br><b>'+n(x.swap)+'</b></div>'
++'<div><span style="color:#AEAEB2;font-size:12px">ID posisi</span><br><b>'+esc(x.id)+'</b></div>'
++'</div></div>'}
 function gambar(d){dataTerakhir=d;diambilPada=Date.now();var hidup=d.status==='terhubung'||d.status==='jeda unduh riwayat';
 L.textContent=hidup?'TERHUBUNG':d.status.toUpperCase();L.className='lencana '+(hidup?'hidup':'mati');
 tulisPesan();
@@ -1455,19 +1467,19 @@ A.innerHTML=kotak('Saldo',n(a.saldo)+' '+u,'kredit bonus '+n(a.kredit)+(infoTua?
 if(!d.posisi.length){GW.style.display='none';T.innerHTML=(a.margin>0
 ?'<p class="kosong">Margin '+n(a.margin)+' '+u+' hidup, tetapi hitungan riwayat deal kosong. Selisih ini belum bersih — posisi tidak dikarang.</p>'
 :'<p class="kosong">Tidak ada posisi hidup terbaca dari broker.</p>');return}
-var h='<table><tr><th>Simbol</th><th>Arah</th><th>Lot</th><th>Buka</th><th>Kini</th><th>Profit</th><th>Swap</th><th>TP</th><th>SL</th></tr>';
-d.posisi.forEach(function(x){h+='<tr><td>'+esc(x.simbol)+'</td><td>'+esc(x.arah)+'</td><td>'+n(x.lot,2)+'</td><td>'+n(x.hargaBuka,1)+'</td><td>'+n(x.hargaKini,1)+(x.tickBasi?' (tick basi '+x.tickUmurDetik+' dtk)':'')+'</td><td>'+(x.tickBasi?'— basi':n(x.profit))+'</td><td>'+n(x.swap)+'</td><td>'+(x.tp?n(x.tp,1):'—')+'</td><td>'+(x.sl?n(x.sl,1):'—')+'</td></tr>'});
-T.innerHTML=h+'</table>';gambarGrafik(d)}
+var idHidup={};d.posisi.forEach(function(x){idHidup[x.id]=1});Object.keys(profitSebelum).forEach(function(id){if(!idHidup[id])delete profitSebelum[id]});
+T.innerHTML='<p class="sub" style="margin:12px 0 0">Posisi hidup per kartu — muncul saat dibuat, hilang saat ditutup ('+d.posisi.length+')</p>'+d.posisi.map(function(x,i){return kartuPosisi(x,i,u)}).join('');gambarGrafik(d)}
 function tulisPesan(){var d=dataTerakhir;if(!d)return;
 var umur=d.umurDetik==null?null:d.umurDetik+Math.max(0,Math.round((Date.now()-diambilPada)/1000));
 P.textContent=d.pesan
 +(umur!=null?' Data umur '+umur+' detik, diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri; '+(d.jalurDorong==='websocket'?'dorong WebSocket Tickwire':'poll 1,5 detik berlabel')+'.':'')}
 var memuat=false;
-function muat(){if(memuat||document.hidden)return;memuat=true;
+function muat(paksa){if(memuat||(document.hidden&&!paksa))return;memuat=true;var rb=document.getElementById('akunMt5Refresh');if(paksa&&rb){rb.disabled=true;rb.textContent='Memuat…'}
 fetch('/api/pemilik/akun-mt5',{headers:{accept:'application/json'},cache:'no-store'})
 .then(function(r){return r.json()}).then(gambar)
 .catch(function(){P.textContent='Panel gagal membaca server, mencoba lagi sendiri…'})
-.then(function(){memuat=false})}
+.then(function(){memuat=false;var rb=document.getElementById('akunMt5Refresh');if(rb){rb.disabled=false;rb.textContent='↻ Refresh posisi'}})}
+var tombolRefresh=document.getElementById('akunMt5Refresh');if(tombolRefresh)tombolRefresh.onclick=function(){muat(true)};
 muat();setInterval(muat,1000);setInterval(tulisPesan,1000);
 try{var es=new EventSource('/api/pemilik/akun-mt5/hidup');
 es.onmessage=function(ev){try{gambar(JSON.parse(ev.data))}catch(e){}}}catch(e){}})();
