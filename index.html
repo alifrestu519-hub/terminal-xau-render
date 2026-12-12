@@ -120,6 +120,22 @@ html{scrollbar-gutter:stable}
    lama mengabaikannya diam-diam. Bila tinggi bar berubah, angka ini
    wajib dihitung ulang. */
 html{scroll-padding-top:78px}
+/* Muncul halus saat digeser (13 Des 2026, prinsip umum IntersectionObserver
+   + transform/opacity): panel di bawah lipatan layar naik 14px sambil
+   memudar masuk sekali saat pertama terlihat, seperti etalase panjang
+   yang terasa ringan di HP. Pagarnya: keadaan awal HANYA dipasang JS
+   (html.rgj-gerak) bila IntersectionObserver ada dan pengguna tidak
+   meminta gerak dikurangi — tanpa JS / reduced-motion isi tetap terlihat
+   penuh, tidak pernah ada panel hilang karena animasi. Hanya transform
+   dan opacity (jalur kompositor, tanpa layout ulang), kartu grafik
+   dikecualikan agar canvas tidak ikut bergeser, dan sesudah terlihat
+   kelas dilepas pengamatnya (sekali jalan, bukan berdenyut). */
+html.rgj-gerak .rgj-muncul{opacity:0;transform:translateY(14px);
+transition:opacity .55s cubic-bezier(.22,.61,.21,1),transform .55s cubic-bezier(.22,.61,.21,1);
+transition-delay:var(--rgj-tunda,0ms);will-change:opacity,transform}
+html.rgj-gerak .rgj-muncul.rgj-terlihat{opacity:1;transform:none;will-change:auto}
+@media(prefers-reduced-motion:reduce){html.rgj-gerak .rgj-muncul{opacity:1;transform:none;transition:none}}
+@media print{html.rgj-gerak .rgj-muncul{opacity:1;transform:none;transition:none}}
 /* Anti-rantai-scroll wadah dalam (12 Des 2026, MDN overscroll-behavior
    + CSSWG: contoh resmi mereka persis sidebar): wadah scroll dalam
    yang mentok di ujung meneruskan sisa geseran ke halaman di
@@ -10286,6 +10302,41 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }
   gambar(); setInterval(gambar,1000);
   window.__rgjJamPasarUji={keadaan:keadaan,gambar:gambar,nyKeEpoch:nyKeEpoch,libur:LIBUR_CME};
+})();
+</script>
+<script>
+/* Muncul halus saat digeser — pasangan CSS .rgj-muncul di atas.
+   Panel yang sudah di layar saat halaman dibuka TIDAK dianimasikan
+   (tidak ada kedip awal); hanya yang di bawah lipatan yang menunggu
+   giliran terlihat. Kartu yang lahir belakangan (isi dinamis) ikut
+   didaftarkan lewat pemindaian berkala ringan. */
+(function(){
+  try{
+    if(!('IntersectionObserver' in window)) return;
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.documentElement.classList.add('rgj-gerak');
+    var PILIH='.card:not(.chart-card):not(.fut-chart):not(.plan),.jam-pasar';
+    function tampil(el){ el.classList.add('rgj-terlihat'); pengamat.unobserve(el); }
+    var pengamat=new IntersectionObserver(function(daftar){
+      daftar.forEach(function(e){ if(e.isIntersecting) tampil(e.target); });
+    },{rootMargin:'0px 0px -6% 0px',threshold:.04});
+    function daftar(){
+      var els=document.querySelectorAll(PILIH), i, el, r;
+      for(i=0;i<els.length;i++){ el=els[i];
+        if(el.classList.contains('rgj-muncul')) continue;
+        el.classList.add('rgj-muncul');
+        el.style.setProperty('--rgj-tunda',((i%4)*45)+'ms');
+        r=el.getClientRects().length?el.getBoundingClientRect():null;
+        if(r && r.top<window.innerHeight*.94 && r.bottom>0) tampil(el);
+        else pengamat.observe(el);
+      }
+    }
+    daftar();
+    window.addEventListener('hashchange',function(){ setTimeout(daftar,60); });
+    setInterval(daftar,2500);
+  }catch(e){ /* animasi gagal tidak boleh menyembunyikan isi */
+    document.documentElement.classList.remove('rgj-gerak');
+  }
 })();
 </script>
 </body>
