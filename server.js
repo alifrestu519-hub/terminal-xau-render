@@ -1435,16 +1435,16 @@ GK.textContent='Garis sampanye = harga masuk tiap posisi ('+d.posisi.map(functio
 var profitSebelum={};
 function umurPosisi(iso){if(!iso)return'—';var t=Date.parse(iso);if(isNaN(t))return'—';var dtk=Math.max(0,Math.floor((Date.now()-t)/1000));if(dtk<60)return dtk+' detik';var mnt=Math.floor(dtk/60);if(mnt<60)return mnt+' menit';var jam2=Math.floor(mnt/60);if(jam2<24)return jam2+' jam '+(mnt%60)+' mnt';return Math.floor(jam2/24)+' hari '+(jam2%24)+' jam'}
 function kartuPosisi(x,i,u){var arahWarna=x.arah==='SELL'?'#FF453A':'#30D158';var pf=x.profit;var panah='';if(pf!=null&&profitSebelum[x.id]!=null&&pf!==profitSebelum[x.id])panah=pf>profitSebelum[x.id]?' ▲':' ▼';if(pf!=null)profitSebelum[x.id]=pf;var pfWarna=pf==null?'#AEAEB2':(pf>=0?'#30D158':'#FF453A');
-return '<div style="background:#1C1C1E;border:1px solid #3A3A3C;border-left:4px solid '+arahWarna+';border-radius:12px;padding:12px 14px;margin:10px 0 0;box-sizing:border-box">'
+return '<div style="background:#1C1C1E;border:1px solid #3A3A3C;border-left:4px solid '+arahWarna+';border-radius:12px;padding:14px 16px;margin:12px 0 0;box-sizing:border-box">'
 +'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:17px">'+esc(x.simbol)+' <span style="color:'+arahWarna+'">'+esc(x.arah)+'</span> '+n(x.lot,2)+' lot</b>'
 +'<b style="font-size:19px;color:'+pfWarna+';font-family:Geist Mono,monospace">'+(x.tickBasi?'— basi':(pf>=0?'+':'')+n(pf)+' '+esc(u)+panah)+'</b></div>'
-+'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px;font-family:Geist Mono,monospace">'
-+'<div><span style="color:#AEAEB2;font-size:12px">Harga masuk</span><br><b>'+n(x.hargaBuka,1)+'</b></div>'
-+'<div><span style="color:#AEAEB2;font-size:12px">Harga kini</span><br><b>'+n(x.hargaKini,1)+(x.tickBasi?' (basi)':'')+'</b></div>'
-+'<div><span style="color:#AEAEB2;font-size:12px">TP / SL</span><br><b>'+(x.tp?n(x.tp,1):'—')+' / '+(x.sl?n(x.sl,1):'—')+'</b></div>'
-+'<div><span style="color:#AEAEB2;font-size:12px">Umur posisi</span><br><b>'+umurPosisi(x.waktu)+'</b></div>'
-+'<div><span style="color:#AEAEB2;font-size:12px">Swap</span><br><b>'+n(x.swap)+'</b></div>'
-+'<div><span style="color:#AEAEB2;font-size:12px">ID posisi</span><br><b>'+esc(x.id)+'</b></div>'
++'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:12px;font-family:Geist Mono,monospace">'
++'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Harga masuk</span><br><b>'+n(x.hargaBuka,1)+'</b></div>'
++'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Harga kini</span><br><b>'+n(x.hargaKini,1)+(x.tickBasi?' (basi)':'')+'</b></div>'
++'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">TP / SL</span><br><b>'+(x.tp?n(x.tp,1):'—')+' / '+(x.sl?n(x.sl,1):'—')+'</b></div>'
++'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Umur posisi</span><br><b>'+umurPosisi(x.waktu)+'</b></div>'
++'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Swap</span><br><b>'+n(x.swap)+'</b></div>'
++'<div style="min-width:0"><span style="display:block;color:#AEAEB2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">ID posisi</span><br><b>'+esc(x.id)+'</b></div>'
 +'</div></div>'}
 function gambar(d){dataTerakhir=d;diambilPada=Date.now();var hidup=d.status==='terhubung'||d.status==='jeda unduh riwayat';
 L.textContent=hidup?'TERHUBUNG':d.status.toUpperCase();L.className='lencana '+(hidup?'hidup':'mati');
