@@ -8315,15 +8315,17 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
               return (detik > 300 && detik < 1200) ? detik : null;
             }).catch(function () { return null; });
         }
+        var sisa = target - d.tinggi;
+        halving = { tinggi: d.tinggi, target: target, awal: target - 210000, sisa: sisa,
+          persen: (d.tinggi - (target - 210000)) / 210000 * 100,
+          detikPerBlok: 600, lajuNyata: false,
+          targetAt: Date.now() + sisa * 600 * 1000,
+          imbalan: 50 / Math.pow(2, Math.floor(d.tinggi / 210000)),
+          blok: d.blok, sumber: d.sumber, at: Date.now(), btc: halving && halving.btc };
+        renderHalving();
         return janji.then(function (detik) {
-          var sisa = target - d.tinggi;
-          halving = { tinggi: d.tinggi, target: target, awal: target - 210000, sisa: sisa,
-            persen: (d.tinggi - (target - 210000)) / 210000 * 100,
-            detikPerBlok: detik || 600, lajuNyata: !!detik,
-            targetAt: Date.now() + sisa * (detik || 600) * 1000,
-            imbalan: 50 / Math.pow(2, Math.floor(d.tinggi / 210000)),
-            blok: d.blok, sumber: d.sumber, at: Date.now(), btc: halving && halving.btc };
-          renderHalving();
+          if (detik) { halving.detikPerBlok = detik; halving.lajuNyata = true;
+            halving.targetAt = Date.now() + halving.sisa * detik * 1000; renderHalving(); }
           if (!halving.btc) ambil('https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT-SWAP', 12000)
             .then(function (r) { return r.json(); })
             .then(function (j) { var v = j && j.data && Number(j.data[0].last);
