@@ -1465,7 +1465,11 @@ if(GC.width!==W*dpr){GC.width=W*dpr;GC.height=H*dpr}
 var x=GC.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
 var cs=g.candle.slice(-90),lo=1e18,hi=-1e18;
 cs.forEach(function(c){lo=Math.min(lo,c.rendah);hi=Math.max(hi,c.tinggi)});
-d.posisi.forEach(function(x){[x.hargaBuka,x.hargaKini,x.tp||null,x.sl||null].forEach(function(v){if(v){lo=Math.min(lo,v);hi=Math.max(hi,v)}})});
+/* Skala hanya candle + harga masuk + harga kini. TP/SL jauh
+   (mis. TP 39.839 saat harga 47.672) tidak meregangkan skala
+   sampai candle gepeng di tepi (bug 13 Des 02.04); garisnya
+   jadi penanda tepi berlabel di fungsi garis. */
+d.posisi.forEach(function(x){[x.hargaBuka,x.hargaKini].forEach(function(v){if(v){lo=Math.min(lo,v);hi=Math.max(hi,v)}})});
 var pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;
 var L=6,R=64,Tp=8,B=18,pw=W-L-R,ph=H-Tp-B;
 function Y(v){return Tp+(hi-v)/(hi-lo)*ph}
@@ -1477,9 +1481,9 @@ x.strokeStyle=naik?'#30D158':'#FF453A';x.fillStyle=x.strokeStyle;
 x.beginPath();x.moveTo(cx,Y(c.tinggi));x.lineTo(cx,Y(c.rendah));x.stroke();
 var y1=Y(Math.max(c.buka,c.tutup)),y2=Y(Math.min(c.buka,c.tutup));
 x.fillRect(cx-lebar/2,y1,lebar,Math.max(1,y2-y1))});
-function garis(v,warna,label,putus){if(!v)return;var y=Y(v);x.strokeStyle=warna;x.fillStyle=warna;
+function garis(v,warna,label,putus){if(!v)return;var luar=v<lo||v>hi;var y=luar?(v<lo?Tp+ph-2:Tp+2):Y(v);x.strokeStyle=warna;x.fillStyle=warna;
 x.setLineDash(putus?[5,4]:[]);x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.setLineDash([]);
-x.fillText(label+' '+n(v,1),L+4,y-3)}
+x.fillText(label+' '+n(v,1)+(luar?(v<lo?' ▼':' ▲'):''),L+4,luar?(v<lo?y-3:y+11):y-3)}
 d.posisi.forEach(function(x,i){garis(x.hargaBuka,'#D6B25E','MASUK '+(i+1),true);garis(x.tp,'#30D158','TP '+(i+1),true);garis(x.sl,'#FF453A','SL '+(i+1),true)});
 garis(pos.hargaKini,'#FFFFFF','KINI',false);
 GK.textContent='Garis sampanye = harga masuk tiap posisi ('+d.posisi.map(function(x){return n(x.hargaBuka,1)}).join(' · ')+') · putih = harga kini '+n(pos.hargaKini,1)+' · profit total bergerak '+(totProfit>=0?'+':'')+n(totProfit)+' '+(d.akun?d.akun.mataUang:'');}
