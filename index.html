@@ -2844,6 +2844,25 @@ left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-ri
 right:max(10px,env(safe-area-inset-right,0px))}}
 @media(min-width:641px){.rgj-laci{left:max(14px,env(safe-area-inset-left,0px));
 right:max(14px,env(safe-area-inset-right,0px))}}
+
+/* ANTI-ZOOM INPUT iOS (13 Des 2026 04.12 WIB, WebKit WKWebViewIOS):
+   Safari iPhone memperbesar halaman sendiri (16/ukuran font) saat
+   input berfont <16px disentuh, lalu skala itu tinggal sampai
+   pengguna mencubit keluar — tata letak bergeser menyamping dan
+   tombol bisa tertutup papan ketik. Login/undangan sudah 16-17px,
+   terminal tertinggal: zona/risiko/posisi/tanya 14px dan kata kunci
+   feed tanpa ukuran (font bawaan input lebih kecil). Obat resmi
+   bukan maximum-scale/user-scalable=no (mematikan cubit-zoom =
+   cacat aksesibilitas), melainkan font input >=16px di layar sentuh.
+   Hanya selektor kecil yang disebut namanya: input besar simulasi/
+   pemandu (19-32px) tidak boleh ikut mengecil oleh aturan sapu
+   bersih, slider tidak disentuh, desktop padat tetap 14px karena
+   pointer:coarse hanya layar sentuh. Di Android teks ketikan ikut
+   naik 14->16px, lebih terbaca di HP. Bot/jalur harga/server/panel
+   MT5 tidak disentuh. */
+@media(pointer:coarse){
+.zone-form input,.risk-grid input,.pos-form input,.pos-form select,
+.ask-ai-form input,#rgjKataInput{font-size:16px}}
 </style>
 
 
