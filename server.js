@@ -700,6 +700,7 @@ async function segarkanTickwire() {
 /* WebSocket dorong resmi: upgrade manual agar header X-API-Key
    ikut (WebSocket bawaan Node tidak bisa header khusus). */
 let twWs = null, twWsSimbol = '', twWsCoba = 0, twWsTimer = null;
+let twWsSession = null, twWsSeq = null, twWsTerakhirFrame = 0, twWsPingTimer = null;
 function twWsKirim(socket, teks) {
   const data = Buffer.from(teks);
   const topeng = crypto.randomBytes(4);
@@ -712,7 +713,9 @@ function twWsKirim(socket, teks) {
 }
 function twWsLangganan(socket, simbol) {
   twWsKirim(socket, JSON.stringify({ type: 'subscribe',
-    sync: { startingHistoryTime: new Date(Date.now() - 3600000).toISOString() },
+    sync: twWsSession && twWsSeq != null
+      ? { sessionId: twWsSession, lastSeq: twWsSeq }
+      : { startingHistoryTime: new Date(Date.now() - 3600000).toISOString() },
     marketData: simbol ? [{ symbol: simbol, subscriptions: [
       { type: 'quotes', intervalInMilliseconds: 250 },
       { type: 'candles', timeframe: '1m' }] }] : [] }));
@@ -725,6 +728,20 @@ function twWsPastikanSimbol(simbol) {
 }
 function twWsTanganiFrame(f) {
   if (!f || !f.type) return;
+  twWsTerakhirFrame = Date.now();
+  if (f.seq != null) twWsSeq = f.seq;
+  if (f.sessionId) twWsSession = f.sessionId;
+  if (f.type === 'error') {
+    akunMt5.tickwireGalat = 'WebSocket Tickwire: '
+      + String(f.message || f.error || 'error').slice(0, 120)
+      + ' — poll 1,5 detik dipakai';
+    return;
+  }
+  if (f.type === 'subscribed' || f.type === 'synchronized'
+      || f.type === 'resumed' || f.type === 'health' || f.type === 'pong') {
+    akunMt5.jalurDorong = 'websocket'; akunMt5.tickwireGalat = null;
+    return;
+  }
   let berubah = false;
   if (f.type === 'accountInformation' || f.type === 'accountInformationUpdated') {
     terapkanInfoTw(f.accountInformation || f); berubah = true;
@@ -795,13 +812,20 @@ function twWsSambung() {
   if (!tickwireConfigured || twWs || akunTutup) return;
   if (Date.now() - akunDilihatPada >= 10 * 60000) return;
   const req = https.request({ host: 'api.tickwire.io', method: 'GET',
-    path: '/mt5/' + encodeURIComponent(TICKWIRE_ACCOUNT_ID) + '/ws',
+    path: '/users/current/accounts/' + encodeURIComponent(TICKWIRE_ACCOUNT_ID) + '/ws',
     headers: { Connection: 'Upgrade', Upgrade: 'websocket',
       'Sec-WebSocket-Version': '13',
       'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64'),
-      'X-API-Key': TICKWIRE_API_KEY } });
+      'X-API-Key': TICKWIRE_API_KEY, 'auth-token': TICKWIRE_API_KEY } });
   req.on('upgrade', (res, socket) => {
-    twWs = socket; twWsCoba = 0;
+    twWs = socket; twWsCoba = 0; twWsTerakhirFrame = Date.now();
+    if (twWsPingTimer) clearInterval(twWsPingTimer);
+    twWsPingTimer = setInterval(() => {
+      if (twWs !== socket) { clearInterval(twWsPingTimer); return; }
+      if (Date.now() - twWsTerakhirFrame > 60000) { socket.destroy(); return; }
+      try { twWsKirim(socket, JSON.stringify({ type: 'ping' })); } catch (_) {}
+    }, 20000);
+    if (twWsPingTimer.unref) twWsPingTimer.unref();
     twWsSimbol = akunMt5.posisi.length ? akunMt5.posisi[0].simbol : 'BTCUSDT';
     twWsLangganan(socket, twWsSimbol);
     let sisa = Buffer.alloc(0), fragmen = [];
