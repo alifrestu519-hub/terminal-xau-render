@@ -6979,10 +6979,10 @@ font-family:var(--sans);font-size:12px;font-weight:850;letter-spacing:.18em;text
 display:inline-flex;align-items:center;gap:9px}
 .menu-tombol i{display:block;width:16px;height:2px;background:#30D158;border-radius:2px;
 box-shadow:0 -5px 0 #FFFFFF,0 5px 0 #FFFFFF}
-.menu-panel{position:fixed;top:calc(68px + env(safe-area-inset-top));right:10px;z-index:51;
+.menu-panel{position:fixed;top:calc(68px + env(safe-area-inset-top));left:10px;z-index:51;
 width:min(320px,calc(100vw - 20px));padding:10px;border-radius:16px;
 background:rgba(28,28,30,.96);border:1px solid #3A3A3C;backdrop-filter:blur(18px);
-box-shadow:0 30px 70px rgba(0,0,0,.65);opacity:0;transform:translateY(-8px) scale(.98);
+box-shadow:0 30px 70px rgba(0,0,0,.65);opacity:0;transform:translateY(-10px) scale(.97);transform-origin:top left;
 pointer-events:none;transition:opacity .22s ease,transform .22s ease}
 .menu-panel.buka{opacity:1;transform:none;pointer-events:auto}
 .menu-panel a{display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -6991,6 +6991,19 @@ font-size:15px;font-weight:700}
 .menu-panel a small{display:block;font-size:11.5px;font-weight:500;color:#AEAEB2;margin-top:2px}
 .menu-panel a:active,.menu-panel a:focus-visible{background:#2C2C2E;outline:none}
 .menu-panel a span:last-child{color:#30D158;font-size:18px}
+.menu-ikon{flex:0 0 auto;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;
+background:#2C2C2E;border:1px solid #3A3A3C;color:#30D158}
+.menu-ikon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;
+stroke-linecap:round;stroke-linejoin:round}
+.menu-teks{flex:1}
+.menu-panel a{opacity:0;transform:translateX(-10px)}
+.menu-panel.buka a{opacity:1;transform:none;transition:opacity .35s ease,transform .35s cubic-bezier(.23,1,.32,1),background .15s}
+.menu-panel.buka a:nth-child(1){transition-delay:.03s}.menu-panel.buka a:nth-child(2){transition-delay:.08s}
+.menu-panel.buka a:nth-child(3){transition-delay:.13s}.menu-panel.buka a:nth-child(4){transition-delay:.18s}
+.menu-panel.buka a:nth-child(5){transition-delay:.23s}.menu-panel.buka a:nth-child(6){transition-delay:.28s}
+.menu-tombol i{transition:transform .25s ease}
+.menu-tombol[aria-expanded="true"] i{transform:rotate(90deg)}
+@media(prefers-reduced-motion:reduce){.menu-panel a{opacity:1;transform:none}}
 .gelombang{display:block;width:100%;height:64px;margin-bottom:-1px;position:relative;z-index:2;background:transparent}
 .isyarat-gulir{position:relative;z-index:1;margin-top:26px;font-size:11px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:#AEAEB2;text-align:center}
 .isyarat-gulir b{display:block;font-size:20px;color:#30D158;letter-spacing:0;margin-top:4px}
@@ -7030,14 +7043,16 @@ html.gerak .muncul.terlihat{opacity:1;transform:none}
 </head>
 <body>
 <nav class="menu-pojok" aria-label="Menu halaman utama">
-  <span class="menu-merek"><img src="/merek/logo-orca-560.webp" alt="" decoding="async">RGJPROJECT</span>
   <button class="menu-tombol" type="button" id="menuPojokTombol" aria-expanded="false" aria-controls="menuPojokPanel"><i aria-hidden="true"></i>Menu</button>
+  <span class="menu-merek"><img src="/merek/logo-orca-560.webp" alt="" decoding="async">RGJPROJECT</span>
 </nav>
 <div class="menu-panel" id="menuPojokPanel" role="menu">
-  <a href="#masuk"><span>Masuk Terminal<small>Pemilik &amp; tamu undangan</small></span><span aria-hidden="true">›</span></a>
-  <a href="#isiTerminal"><span>Isi Terminal<small>Grafik, berita, zona, jurnal</small></span><span aria-hidden="true">›</span></a>
-  <a href="#keamananFaq"><span>Keamanan &amp; FAQ<small>Batas jujur, tanpa janji profit</small></span><span aria-hidden="true">›</span></a>
-  <a href="/undangan/daftar"><span>Punya Kode Undangan?<small>Buat akun tamu sendiri</small></span><span aria-hidden="true">›</span></a>
+  <a href="#masuk"><span class="menu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg></span><span class="menu-teks">Masuk Terminal<small>Pintu masuk pemilik &amp; tamu undangan</small></span><span aria-hidden="true">›</span></a>
+  <a href="#isiTerminal"><span class="menu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg></span><span class="menu-teks">Isi Terminal<small>Grafik, zona, berita, dan jurnal dalam satu tempat</small></span><span aria-hidden="true">›</span></a>
+  <a href="#faktaTerminal"><span class="menu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg></span><span class="menu-teks">Fakta Terminal<small>Angka nyata isi terminal, bukan janji hasil</small></span><span aria-hidden="true">›</span></a>
+  <a href="#fiturTerminal"><span class="menu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="menu-teks">Fitur Utama<small>Alat baca pasar yang tersedia sesudah masuk</small></span><span aria-hidden="true">›</span></a>
+  <a href="#keamananFaq"><span class="menu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="menu-teks">Keamanan &amp; FAQ<small>Batas jujur terminal dan yang tidak pernah kami minta</small></span><span aria-hidden="true">›</span></a>
+  <a href="/undangan/daftar"><span class="menu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span class="menu-teks">Kode Undangan<small>Punya kode? Buat akun tamu dengan sandimu sendiri</small></span><span aria-hidden="true">›</span></a>
 </div>
 <section class="etalase-hero" id="masuk">
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -7162,13 +7177,13 @@ html.gerak .muncul.terlihat{opacity:1;transform:none}
  <div class="etalase-dalam">
   <h2 class="muncul">Satu terminal untuk membaca pasar, bukan menebaknya.</h2>
   <p class="pengantar muncul">Harga emas dan kripto yang bergerak langsung, grafik dengan zona, berita ekonomi, likuidasi, dan jurnal — data nyata berlabel sumber dan umur, dalam satu guliran dari HP.</p>
-  <div class="stat-grid">
+  <div class="stat-grid" id="faktaTerminal">
     <div class="stat-kartu muncul"><div class="stat-angka" data-angka="7">7</div><div class="stat-label">Simbol hidup</div><p class="stat-ket">XAU/USD plus BTC, ETH, SOL, DOGE, HYPE, EVAA.</p></div>
     <div class="stat-kartu muncul"><div class="stat-angka" data-angka="4">4</div><div class="stat-label">Timeframe grafik</div><p class="stat-ket">M1, M5, M15, dan H1 dengan EMA dan zona.</p></div>
     <div class="stat-kartu muncul"><div class="stat-angka" data-angka="5">5</div><div class="stat-label">Menu utama</div><p class="stat-ket">Beranda, Futures, Analisis, Kalender, Jurnal.</p></div>
     <div class="stat-kartu muncul"><div class="stat-angka" data-angka="30">30</div><div class="stat-label">Hari sesi pemilik</div><p class="stat-ket">Sekali masuk, tidak login berulang tiap hari.</p></div>
   </div>
-  <div class="fitur-grid">
+  <div class="fitur-grid" id="fiturTerminal">
     <article class="fitur-kartu muncul"><h3><i>◆</i>Grafik &amp; zona</h3><p>Candle nyata, EMA9/EMA21, support-resisten, alat gambar, dan analisis dua sisi dengan pemicu serta pembatalnya — bukan label siap beli atau jual.</p></article>
     <article class="fitur-kartu muncul"><h3><i>◆</i>Berita &amp; kalender</h3><p>Rilis ekonomi berdampak besar dengan peringatan waspada, feed berita hidup, dan wawasan pasar yang sumbernya tertulis.</p></article>
     <article class="fitur-kartu muncul"><h3><i>◆</i>Tekanan &amp; likuidasi</h3><p>Open interest, funding, long/short, dan likuidasi antar-bursa — cakupan dan label sumbernya jujur, yang kosong tidak dikarang.</p></article>
