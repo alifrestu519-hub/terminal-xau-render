@@ -6969,22 +6969,22 @@ padding:84px 18px 56px}
 .menu-pojok{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;z-index:50;
 display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
 .menu-pojok>*{pointer-events:auto}
-.menu-merek{display:flex;align-items:center;gap:9px;padding:8px 14px 8px 10px;border-radius:999px;
-background:rgba(28,28,30,.82);border:1px solid #3A3A3C;backdrop-filter:blur(14px);
-font-size:12px;font-weight:850;letter-spacing:.18em;color:#FFFFFF}
-.menu-merek img{width:34px;height:auto;display:block}
-.menu-tombol{min-height:48px;padding:0 18px;border-radius:999px;cursor:pointer;
+.menu-merek{display:flex;align-items:center;gap:7px;padding:5px 11px 5px 8px;border-radius:999px;
+background:rgba(28,28,30,.72);border:1px solid #3A3A3C;backdrop-filter:blur(14px);
+font-size:10.5px;font-weight:850;letter-spacing:.16em;color:#FFFFFF}
+.menu-merek img{width:26px;height:auto;display:block}
+.menu-tombol{min-height:42px;padding:0 15px;border-radius:999px;cursor:pointer;
 background:rgba(28,28,30,.82);border:1px solid #3A3A3C;color:#FFFFFF;backdrop-filter:blur(14px);
 font-family:var(--sans);font-size:12px;font-weight:850;letter-spacing:.18em;text-transform:uppercase;
 display:inline-flex;align-items:center;gap:9px}
 .menu-tombol i{display:block;width:16px;height:2px;background:#30D158;border-radius:2px;
 box-shadow:0 -5px 0 #FFFFFF,0 5px 0 #FFFFFF}
-.menu-panel{position:fixed;top:calc(68px + env(safe-area-inset-top));left:10px;z-index:51;
+.menu-panel{position:fixed;top:calc(62px + env(safe-area-inset-top));left:10px;z-index:51;
 width:min(320px,calc(100vw - 20px));padding:10px;border-radius:16px;
 background:rgba(28,28,30,.96);border:1px solid #3A3A3C;backdrop-filter:blur(18px);
-box-shadow:0 30px 70px rgba(0,0,0,.65);opacity:0;transform:translateY(-10px) scale(.97);transform-origin:top left;
-pointer-events:none;transition:opacity .22s ease,transform .22s ease}
-.menu-panel.buka{opacity:1;transform:none;pointer-events:auto}
+box-shadow:0 30px 70px rgba(0,0,0,.65);opacity:0;visibility:hidden;transform:translateY(-10px) scale(.97);transform-origin:top left;
+pointer-events:none;transition:opacity .22s ease,transform .22s ease,visibility 0s linear .22s}
+.menu-panel.buka{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .22s ease,transform .22s ease}
 .menu-panel a{display:flex;align-items:center;justify-content:space-between;gap:12px;
 min-height:54px;padding:10px 14px;border-radius:11px;color:#FFFFFF;text-decoration:none;
 font-size:15px;font-weight:700}
@@ -7033,6 +7033,63 @@ box-shadow:0 10px 30px rgba(0,0,0,.06)}
 .etalase-jujur p{font-size:14.5px;line-height:1.65;color:#AEAEB2}
 .etalase-jujur b{color:#30D158}
 .etalase-kaki{margin-top:30px;text-align:center;font-size:12.5px;line-height:1.7;color:#6E6E73}
+/* Menu pojok wajib terasa beda tiap butir (keluhan Restu 13 Des
+   02.57: diklik isinya sama saja): tiap tujuan seksi sendiri
+   berjudul kicker, jarak napas, scroll-margin di bawah menu
+   tetap, dan sorotan cincin hijau sesudah gulir tiba. */
+#masuk,#etalaseHalaman{scroll-margin-top:70px}
+.etalase-seksi{margin-top:44px;padding-top:34px;border-top:1px solid #E3E3E8}
+.etalase-kicker{font-size:11px;font-weight:850;letter-spacing:.26em;text-transform:uppercase;color:#0B7A43;margin-bottom:10px}
+.etalase-seksi h2{font-size:clamp(23px,5.4vw,34px)}
+@keyframes sorotTujuan{0%{box-shadow:0 0 0 0 rgba(48,209,88,.0)}18%{box-shadow:0 0 0 3px rgba(48,209,88,.85),0 18px 44px rgba(11,122,67,.18)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
+.disorot{animation:sorotTujuan 1.7s ease;border-radius:16px}
+#masuk.disorot{animation:none}
+#masuk.disorot .card{animation:sorotTujuan 1.7s ease}
+/* Pop-up Masuk/Daftar (Restu 13 Des 02.58): etalase utama bersih,
+   jendela masuk/daftar muncul di atasnya saat tombol diklik.
+   Form/sesi/rem sama persis, hanya wadahnya berpindah. */
+.hero-panel{position:relative;z-index:1;width:min(560px,100%);text-align:center;padding:8px 4px}
+.hero-panel .logo-orca-login{width:min(240px,72%)}
+.hero-judul{font-size:clamp(34px,9vw,54px);font-weight:800;letter-spacing:.14em;line-height:1.05}
+.hero-sub{margin-top:10px;font-size:11px;font-weight:850;letter-spacing:.34em;text-transform:uppercase;color:#30D158}
+.hero-ket{margin:18px auto 0;max-width:460px;font-size:16px;line-height:1.65;color:#AEAEB2}
+.hero-tombol{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.hero-tombol button{min-height:56px;padding:0 30px;border-radius:999px;cursor:pointer;
+font-family:var(--sans);font-size:13px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
+.tombol-masuk{border:0;background:#30D158;color:#04150A;box-shadow:0 16px 38px rgba(48,209,88,.28)}
+.tombol-daftar{border:1px solid #3A3A3C;background:rgba(28,28,30,.82);color:#FFFFFF;backdrop-filter:blur(14px)}
+.hero-tombol button:active{transform:scale(.97)}
+.jendela{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:center;
+padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+background:rgba(0,0,0,.72);backdrop-filter:blur(10px);opacity:0;visibility:hidden;
+transition:opacity .24s ease,visibility 0s linear .24s;overflow-y:auto}
+.jendela.buka{opacity:1;visibility:visible;transition:opacity .24s ease}
+.jendela .card{width:min(424px,100%);max-height:100%;overflow-y:auto;transform:translateY(18px) scale(.97);
+transition:transform .28s cubic-bezier(.23,1,.32,1)}
+.jendela.buka .card{transform:none}
+.jendela-tutup{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;
+border:1px solid #3A3A3C;background:#2C2C2E;color:#FFFFFF;font-size:18px;cursor:pointer;z-index:2}
+.tab-jendela{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:20px 0 18px;padding:5px;
+border:1px solid #3A3A3C;border-radius:999px;background:#000000}
+.tab-jendela button{min-height:46px;border:0;border-radius:999px;background:transparent;color:#AEAEB2;
+font-family:var(--sans);font-size:12px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+.tab-jendela button.aktif{background:#30D158;color:#04150A}
+.panel-daftar{display:none;text-align:left}
+.panel-daftar.aktif{display:block}
+.panel-daftar p{font-size:14.5px;line-height:1.65;color:#AEAEB2}
+.panel-daftar b{color:#FFFFFF}
+@media(prefers-reduced-motion:reduce){.jendela,.jendela .card{transition:none}}
+/* Halaman sendiri-sendiri (Restu 13 Des 02.59): klik menu =
+   halaman bergeser halus, isi beda tiap menu, angka bergerak
+   tiap tiba di Fakta. */
+.etalase-terang{overflow:hidden}
+.etalase-track{display:flex;align-items:flex-start;transition:transform .62s cubic-bezier(.23,1,.32,1);will-change:transform}
+.etalase-halaman{flex:0 0 100%;min-width:0;padding:6px 2px 10px}
+.etalase-halaman.etalase-seksi{margin-top:0;padding-top:6px;border-top:0}
+.etalase-titik{display:flex;gap:8px;justify-content:center;margin-top:30px}
+.etalase-titik button{width:10px;height:10px;border-radius:999px;border:0;padding:0;background:#C7C7CC;cursor:pointer;transition:width .3s ease,background .3s ease}
+.etalase-titik button.aktif{width:30px;background:#0B7A43}
+@media(prefers-reduced-motion:reduce){.etalase-track{transition:none}}
 .muncul{opacity:1}
 html.gerak .muncul{opacity:0;transform:translateY(16px);
 transition:opacity .65s ease,transform .65s cubic-bezier(.23,1,.32,1)}
@@ -7058,30 +7115,54 @@ html.gerak .muncul.terlihat{opacity:1;transform:none}
 <canvas id="stars" aria-hidden="true"></canvas>
 <div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca.webp" alt="" decoding="async"><span>RGJPROJECT</span></div>
 <div class="horizon" aria-hidden="true"></div>
+<div class="hero-panel">
+  <img class="logo-orca-login" src="/merek/logo-orca-560.webp" alt="Logo orca RGJPROJECT" width="240" height="162" decoding="async">
+  <div class="hero-judul">RGJPROJECT</div>
+  <div class="hero-sub">Terminal XAU · Akses Pribadi</div>
+  <p class="hero-ket">Harga emas dan kripto langsung, grafik dan zona, berita ekonomi, likuidasi, dan jurnal — satu terminal profesional dari HP, data nyata berlabel jujur.</p>
+  <div class="hero-tombol">
+    <button class="tombol-masuk" type="button" data-jendela="masuk">Masuk</button>
+    <button class="tombol-daftar" type="button" data-jendela="daftar">Daftar</button>
+  </div>
+  <br><span class="lock"><i></i>Sambungan terenkripsi</span>
+</div>
+<p class="isyarat-gulir">Gulir ke bawah<b aria-hidden="true">⌄</b></p>
+</section>
+<div class="jendela${errorText ? ' buka' : ''}" id="jendelaMasuk" role="dialog" aria-modal="true" aria-label="Masuk atau daftar" aria-hidden="${errorText ? 'false' : 'true'}">
 <main class="card">
+  <button class="jendela-tutup" type="button" id="jendelaTutup" aria-label="Tutup jendela">×</button>
   <div class="crest">
     <img class="logo-orca-login" src="/merek/logo-orca-560.webp" alt="Logo orca RGJPROJECT" width="214" height="144" decoding="async">
     <h1>RGJPROJECT</h1>
     <div class="sub">Terminal XAU · Akses Pribadi</div>
   </div>
-  <div class="rule" aria-hidden="true"><span></span></div>
+  <div class="tab-jendela" role="tablist" aria-label="Masuk atau daftar">
+    <button type="button" id="tabMasuk" class="aktif" role="tab" aria-selected="true">Masuk</button>
+    <button type="button" id="tabDaftar" role="tab" aria-selected="false">Daftar</button>
+  </div>
+  <div id="panelMasuk">
   ${errorHtml}
   <form method="post" action="/login" id="loginForm">
     <label for="username">Nama pengguna</label>
     <div class="field"><input id="username" name="username" type="text" value="restu" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
     <label for="password">Kata sandi</label>
     <div class="field">
-      <input id="password" name="password" type="password" autocomplete="current-password" required autofocus placeholder="Kata sandi terminal">
+      <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Kata sandi terminal">
       <button class="peek" type="button" id="peek" aria-label="Tampilkan kata sandi">Lihat</button>
     </div>
     <p class="hint">Pemilik cukup kata sandinya. Teman undangan: pakai nama dan kata sandi yang kamu buat sendiri.</p>
     <button class="enter" type="submit" id="enter">Masuk Terminal</button>
   </form>
-  <a href="/undangan/daftar" style="display:flex;min-height:54px;align-items:center;justify-content:center;margin-top:12px;border:1px solid #3A3A3C;border-radius:12px;background:#2C2C2E;color:#fff;font-weight:700;text-decoration:none">Punya kode undangan? Buat akun</a>
   <div class="foot">
     Sekali masuk, sesi <b>pemilik 30 hari · tamu 7 hari</b> di perangkat ini.<br>
     Bisa keluar kapan pun dari dalam terminal.
     <br><span class="lock"><i></i>Sambungan terenkripsi</span>
+  </div>
+  </div>
+  <div class="panel-daftar" id="panelDaftar">
+    <p><b>Aksesnya undangan.</b> Punya kode undangan dari pemilik? Buat akun tamu dengan nama dan kata sandimu sendiri — pemilik tidak pernah tahu kata sandimu, dan tidak ada yang meminta kata sandi bursa, OTP, atau kunci dompet.</p>
+    <a href="/undangan/daftar" style="display:flex;min-height:56px;align-items:center;justify-content:center;margin-top:16px;border-radius:999px;background:#30D158;color:#04150A;font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:12px;text-decoration:none">Punya kode? Buat akun</a>
+    <p style="margin-top:14px">Belum punya kode? Minta ke pemilik terminal lewat jalur yang kamu kenal. Tidak ada pendaftaran bebas dan tidak ada pembayaran di website ini.</p>
   </div>
   <details class="login-info" id="loginInfo">
     <summary><span><span class="info-ikon" aria-hidden="true">⛨</span>Baru? <b>Keamanan &amp; FAQ</b></span><span class="info-chev" aria-hidden="true">⌄</span></summary>
@@ -7170,28 +7251,54 @@ html.gerak .muncul.terlihat{opacity:1;transform:none}
   </details>
   <p class="login-disclaimer">Ini bukan saran investasi, harap lakukan riset sendiri.</p>
 </main>
-<p class="isyarat-gulir">Gulir ke bawah<b aria-hidden="true">⌄</b></p>
-</section>
+</div>
 <svg class="gelombang" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0,64 L0,34 C240,64 480,4 720,26 C960,48 1200,10 1440,38 L1440,64 Z" fill="#F5F5F7"/></svg>
-<section class="etalase-terang" id="isiTerminal">
+<section class="etalase-terang" id="etalaseHalaman">
  <div class="etalase-dalam">
+ <div class="etalase-track" id="etalaseTrack">
+  <div class="etalase-halaman" id="isiTerminal">
+  <p class="etalase-kicker muncul">Isi Terminal</p>
   <h2 class="muncul">Satu terminal untuk membaca pasar, bukan menebaknya.</h2>
   <p class="pengantar muncul">Harga emas dan kripto yang bergerak langsung, grafik dengan zona, berita ekonomi, likuidasi, dan jurnal — data nyata berlabel sumber dan umur, dalam satu guliran dari HP.</p>
-  <div class="stat-grid" id="faktaTerminal">
+  <div class="fitur-grid">
+    <article class="fitur-kartu muncul"><h3><i>◆</i>Harga langsung</h3><p>Bid, Ask, spread, dan umur data selalu terlihat. Basi ditandai BASI, bukan dipoles.</p></article>
+    <article class="fitur-kartu muncul"><h3><i>◆</i>Semua alat satu tempat</h3><p>Grafik, berita, kalender, likuidasi, tekanan pasar, halving, utang AS, jurnal, dan simulasi.</p></article>
+  </div>
+  </div>
+  <div class="etalase-halaman etalase-seksi" id="faktaTerminal">
+  <p class="etalase-kicker muncul">Fakta Terminal</p>
+  <h2 class="muncul">Angka nyata isinya, bukan janji hasil.</h2>
+  <div class="stat-grid">
     <div class="stat-kartu muncul"><div class="stat-angka" data-angka="7">7</div><div class="stat-label">Simbol hidup</div><p class="stat-ket">XAU/USD plus BTC, ETH, SOL, DOGE, HYPE, EVAA.</p></div>
     <div class="stat-kartu muncul"><div class="stat-angka" data-angka="4">4</div><div class="stat-label">Timeframe grafik</div><p class="stat-ket">M1, M5, M15, dan H1 dengan EMA dan zona.</p></div>
     <div class="stat-kartu muncul"><div class="stat-angka" data-angka="5">5</div><div class="stat-label">Menu utama</div><p class="stat-ket">Beranda, Futures, Analisis, Kalender, Jurnal.</p></div>
     <div class="stat-kartu muncul"><div class="stat-angka" data-angka="30">30</div><div class="stat-label">Hari sesi pemilik</div><p class="stat-ket">Sekali masuk, tidak login berulang tiap hari.</p></div>
   </div>
-  <div class="fitur-grid" id="fiturTerminal">
+  </div>
+  <div class="etalase-halaman etalase-seksi" id="fiturTerminal">
+  <p class="etalase-kicker muncul">Fitur Utama</p>
+  <h2 class="muncul">Alat baca pasar sesudah masuk.</h2>
+  <div class="fitur-grid">
     <article class="fitur-kartu muncul"><h3><i>◆</i>Grafik &amp; zona</h3><p>Candle nyata, EMA9/EMA21, support-resisten, alat gambar, dan analisis dua sisi dengan pemicu serta pembatalnya — bukan label siap beli atau jual.</p></article>
     <article class="fitur-kartu muncul"><h3><i>◆</i>Berita &amp; kalender</h3><p>Rilis ekonomi berdampak besar dengan peringatan waspada, feed berita hidup, dan wawasan pasar yang sumbernya tertulis.</p></article>
     <article class="fitur-kartu muncul"><h3><i>◆</i>Tekanan &amp; likuidasi</h3><p>Open interest, funding, long/short, dan likuidasi antar-bursa — cakupan dan label sumbernya jujur, yang kosong tidak dikarang.</p></article>
     <article class="fitur-kartu muncul"><h3><i>◆</i>Jurnal &amp; simulasi</h3><p>Catat posisi dan alasanmu, berlatih di simulasi harga nyata uang mainan, dan minta penjelasan bahasa sederhana kapan pun.</p></article>
   </div>
-  <div class="etalase-jujur muncul" id="keamananFaq">
+  </div>
+  <div class="etalase-halaman etalase-seksi" id="keamananFaq">
+  <p class="etalase-kicker muncul">Keamanan &amp; FAQ</p>
+  <h2 class="muncul">Batas jujurnya, sejak halaman pertama.</h2>
+  <div class="etalase-jujur muncul">
     <h3>Jujur sejak halaman pertama</h3>
     <p>Terminal ini <b>bukan bursa</b>, tidak memegang dana, tidak trading otomatis, dan <b>tidak menjanjikan profit</b>. Data basi ditandai BASI, bukan dipoles seolah segar. Rincian keamanan dan FAQ ada di kotak terlipat pada kartu masuk di atas.</p>
+  </div>
+  </div>
+ </div>
+  <div class="etalase-titik" id="etalaseTitik" aria-label="Halaman etalase">
+    <button type="button" class="aktif" data-halaman="isiTerminal" aria-label="Halaman Isi Terminal"></button>
+    <button type="button" data-halaman="faktaTerminal" aria-label="Halaman Fakta Terminal"></button>
+    <button type="button" data-halaman="fiturTerminal" aria-label="Halaman Fitur Utama"></button>
+    <button type="button" data-halaman="keamananFaq" aria-label="Halaman Keamanan dan FAQ"></button>
   </div>
   <p class="etalase-kaki">RGJPROJECT · Terminal XAU<br>Ini bukan saran investasi, harap lakukan riset sendiri.</p>
  </div>
@@ -7241,13 +7348,43 @@ html.gerak .muncul.terlihat{opacity:1;transform:none}
   }
   /* etalase: menu pojok, muncul halus, angka naik (data fakta tetap,
      teks awal = angka akhir; tanpa IO/reduced-motion isi tampil) */
+  var jendela=document.getElementById('jendelaMasuk');
+  var tabM=document.getElementById('tabMasuk'),tabD=document.getElementById('tabDaftar');
+  var panelM=document.getElementById('panelMasuk'),panelD=document.getElementById('panelDaftar');
+  function pilihTab(daftar){
+    tabM.classList.toggle('aktif',!daftar);tabD.classList.toggle('aktif',daftar);
+    tabM.setAttribute('aria-selected',daftar?'false':'true');
+    tabD.setAttribute('aria-selected',daftar?'true':'false');
+    panelM.style.display=daftar?'none':'';panelD.classList.toggle('aktif',daftar);
+  }
+  function bukaJendela(daftar){pilihTab(!!daftar);jendela.classList.add('buka');
+    jendela.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
+  function tutupJendela(){jendela.classList.remove('buka');
+    jendela.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+  document.querySelectorAll('[data-jendela]').forEach(function(b){
+    b.addEventListener('click',function(){bukaJendela(b.getAttribute('data-jendela')==='daftar');});});
+  tabM.addEventListener('click',function(){pilihTab(false);});
+  tabD.addEventListener('click',function(){pilihTab(true);});
+  document.getElementById('jendelaTutup').addEventListener('click',tutupJendela);
+  jendela.addEventListener('click',function(e){if(e.target===jendela)tutupJendela();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')tutupJendela();});
   var mt=document.getElementById('menuPojokTombol'),mp=document.getElementById('menuPojokPanel');
   function tutupMenu(){mp.classList.remove('buka');mt.setAttribute('aria-expanded','false');}
   mt.addEventListener('click',function(e){e.stopPropagation();
     var buka=mp.classList.toggle('buka');mt.setAttribute('aria-expanded',buka?'true':'false');});
   document.addEventListener('click',function(e){if(!mp.contains(e.target))tutupMenu();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')tutupMenu();});
-  mp.addEventListener('click',function(e){if(e.target.closest('a'))tutupMenu();});
+  mp.addEventListener('click',function(e){
+    var a=e.target.closest('a');if(!a)return;tutupMenu();
+    var href=a.getAttribute('href')||'';
+    if(href==='#masuk'){e.preventDefault();bukaJendela(false);return;}
+    if(href==='/undangan/daftar'){e.preventDefault();bukaJendela(true);return;}
+    if(href.charAt(0)!=='#')return;
+    var tujuan=document.getElementById(href.slice(1));if(!tujuan)return;
+    e.preventDefault();
+    if(history.replaceState)history.replaceState(null,'',href);
+    pindahHalaman(href.slice(1),true);
+  });
   var kurangGerak=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function hitungNaik(el){
     var akhir=Number(el.getAttribute('data-angka'));if(!isFinite(akhir))return;
@@ -7258,6 +7395,31 @@ html.gerak .muncul.terlihat{opacity:1;transform:none}
       if(p<1)requestAnimationFrame(langkah);else el.textContent=String(akhir);}
     requestAnimationFrame(langkah);
   }
+  var urutanHalaman=['isiTerminal','faktaTerminal','fiturTerminal','keamananFaq'];
+  var track=document.getElementById('etalaseTrack');
+  function pindahHalaman(id,gulir){
+    var i=urutanHalaman.indexOf(id);if(i<0||!track)return;
+    track.style.transform='translateX(-'+(i*100)+'%)';
+    document.querySelectorAll('#etalaseTitik button').forEach(function(b){
+      b.classList.toggle('aktif',b.getAttribute('data-halaman')===id);});
+    var halaman=document.getElementById(id);
+    halaman.querySelectorAll('.muncul').forEach(function(el){el.classList.add('terlihat');});
+    halaman.querySelectorAll('[data-angka]').forEach(hitungNaik);
+    if(gulir){var kurang=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('etalaseHalaman').scrollIntoView({behavior:kurang?'auto':'smooth',block:'start'});}
+  }
+  document.querySelectorAll('#etalaseTitik button').forEach(function(b){
+    b.addEventListener('click',function(){pindahHalaman(b.getAttribute('data-halaman'),false);});});
+  var sentuhX=null;
+  track.addEventListener('touchstart',function(e){sentuhX=e.touches[0].clientX;},{passive:true});
+  track.addEventListener('touchend',function(e){
+    if(sentuhX===null)return;var dx=e.changedTouches[0].clientX-sentuhX;sentuhX=null;
+    if(Math.abs(dx)<48)return;
+    var kini=urutanHalaman.findIndex(function(id){
+      return document.querySelector('#etalaseTitik button[data-halaman="'+id+'"]').classList.contains('aktif');});
+    var berikut=Math.min(urutanHalaman.length-1,Math.max(0,kini+(dx<0?1:-1)));
+    pindahHalaman(urutanHalaman[berikut],false);
+  },{passive:true});
   if('IntersectionObserver' in window&&!kurangGerak){
     document.documentElement.classList.add('gerak');
     var pengamat=new IntersectionObserver(function(daftar){
