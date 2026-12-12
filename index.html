@@ -85,6 +85,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    (berita, jurnal, angka yang mau disalin) tetap bisa diseleksi —
    user-select:none di body adalah cacat, di tombol adalah benar. */
 button,[role="button"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Ketukan cepat tanpa zoom tak sengaja (13 Des 2026, MDN touch-action):
+   manipulation = geser + cubit-zoom tetap boleh, zoom ketuk-dua-kali
+   dimatikan pada kontrol. Di terminal, jari mengetuk tab/timeframe/
+   tombol berurutan cepat; dua ketukan yang terbaca double-tap bisa
+   meng-zoom halaman dan menggeser tata letak di momen penting.
+   Viewport width=device-width sudah membuang jeda klik 300ms di
+   browser modern, aturan ini pagar kedua untuk kontrol yang memang
+   diketuk berulang. Batas: HANYA kontrol (button/tautan/role=button);
+   grafik tetap touch-action:none miliknya, slider tidak disentuh agar
+   seretan mendatarnya tidak direbut scroll halaman. */
+button,a,[role="button"]{touch-action:manipulation}
 /* Anti-geser tata letak scrollbar (12 Des 2026, MDN scrollbar-gutter):
    scrollbar klasik (Windows/Linux, macOS "always show") memakan lebar
    nyata 15-17px. Saat panel AI dibuka, html.ask-lock mengunci scroll
