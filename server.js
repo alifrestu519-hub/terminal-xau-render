@@ -6953,9 +6953,93 @@ min-height:50px;padding:11px 2px;font-size:14px;font-weight:650;line-height:1.45
 @media(max-width:350px){.info-isi{padding:14px 12px 15px}.login-info>summary{padding:11px 12px;font-size:13px}
 .faq-butir>summary{font-size:13.5px}.info-isi p,.faq-jawab li{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.info-chev{transition:none}}
+
+/* etalase-sebelum-login (13 Des 2026): halaman sebelum login jadi
+   etalase panjang versi kita — hero gelap, gelombang ke bagian
+   terang, aksen hijau hasil, menu pojok atas, muncul halus,
+   angka statistik naik. Prinsip umum saja, bukan salinan situs
+   mana pun. Lebar penuh layar, tanpa celah kiri-kanan, tanpa
+   geser menyamping. Form/sesi/rem tidak disentuh. */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{display:block;padding:0}
+.etalase-hero{position:relative;min-height:100svh;display:flex;flex-direction:column;
+align-items:center;justify-content:center;width:100%;
+padding:84px 18px 56px}
+.etalase-hero .card{width:min(424px,100%)}
+.menu-pojok{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;z-index:50;
+display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+.menu-pojok>*{pointer-events:auto}
+.menu-merek{display:flex;align-items:center;gap:9px;padding:8px 14px 8px 10px;border-radius:999px;
+background:rgba(28,28,30,.82);border:1px solid #3A3A3C;backdrop-filter:blur(14px);
+font-size:12px;font-weight:850;letter-spacing:.18em;color:#FFFFFF}
+.menu-merek img{width:34px;height:auto;display:block}
+.menu-tombol{min-height:48px;padding:0 18px;border-radius:999px;cursor:pointer;
+background:rgba(28,28,30,.82);border:1px solid #3A3A3C;color:#FFFFFF;backdrop-filter:blur(14px);
+font-family:var(--sans);font-size:12px;font-weight:850;letter-spacing:.18em;text-transform:uppercase;
+display:inline-flex;align-items:center;gap:9px}
+.menu-tombol i{display:block;width:16px;height:2px;background:#30D158;border-radius:2px;
+box-shadow:0 -5px 0 #FFFFFF,0 5px 0 #FFFFFF}
+.menu-panel{position:fixed;top:calc(68px + env(safe-area-inset-top));right:10px;z-index:51;
+width:min(320px,calc(100vw - 20px));padding:10px;border-radius:16px;
+background:rgba(28,28,30,.96);border:1px solid #3A3A3C;backdrop-filter:blur(18px);
+box-shadow:0 30px 70px rgba(0,0,0,.65);opacity:0;transform:translateY(-8px) scale(.98);
+pointer-events:none;transition:opacity .22s ease,transform .22s ease}
+.menu-panel.buka{opacity:1;transform:none;pointer-events:auto}
+.menu-panel a{display:flex;align-items:center;justify-content:space-between;gap:12px;
+min-height:54px;padding:10px 14px;border-radius:11px;color:#FFFFFF;text-decoration:none;
+font-size:15px;font-weight:700}
+.menu-panel a small{display:block;font-size:11.5px;font-weight:500;color:#AEAEB2;margin-top:2px}
+.menu-panel a:active,.menu-panel a:focus-visible{background:#2C2C2E;outline:none}
+.menu-panel a span:last-child{color:#30D158;font-size:18px}
+.gelombang{display:block;width:100%;height:64px;margin-bottom:-1px;position:relative;z-index:2;background:transparent}
+.isyarat-gulir{position:relative;z-index:1;margin-top:26px;font-size:11px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:#AEAEB2;text-align:center}
+.isyarat-gulir b{display:block;font-size:20px;color:#30D158;letter-spacing:0;margin-top:4px}
+.etalase-terang{position:relative;z-index:2;width:100%;background:#F5F5F7;color:#1C1C1E;
+padding:18px 18px calc(56px + env(safe-area-inset-bottom))}
+.etalase-dalam{width:min(880px,100%);margin:0 auto}
+.etalase-terang h2{font-size:clamp(26px,6vw,40px);line-height:1.12;letter-spacing:-.01em;text-wrap:balance}
+.etalase-terang .pengantar{margin-top:12px;font-size:16px;line-height:1.65;color:#48484A;max-width:640px}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:28px}
+@media(min-width:640px){.stat-grid{grid-template-columns:repeat(4,1fr)}}
+.stat-kartu{background:#FFFFFF;border:1px solid #E3E3E8;border-radius:16px;padding:20px 16px;
+box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.stat-angka{font-family:var(--mono);font-size:clamp(30px,7vw,42px);font-weight:800;color:#0B7A43;
+font-variant-numeric:tabular-nums;line-height:1}
+.stat-label{margin-top:8px;font-size:12px;font-weight:800;letter-spacing:.12em;
+text-transform:uppercase;color:#6E6E73}
+.stat-ket{margin-top:5px;font-size:13px;line-height:1.55;color:#48484A}
+.fitur-grid{display:grid;gap:12px;margin-top:28px}
+@media(min-width:640px){.fitur-grid{grid-template-columns:repeat(2,1fr)}}
+.fitur-kartu{background:#FFFFFF;border:1px solid #E3E3E8;border-radius:16px;padding:22px 20px;
+box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.fitur-kartu h3{font-size:18px;margin-bottom:8px}
+.fitur-kartu h3 i{font-style:normal;color:#0B7A43;margin-right:8px}
+.fitur-kartu p{font-size:14.5px;line-height:1.65;color:#48484A}
+.etalase-jujur{margin-top:28px;padding:20px;border-radius:16px;background:#1C1C1E;color:#FFFFFF}
+.etalase-jujur h3{font-size:18px;margin-bottom:8px}
+.etalase-jujur p{font-size:14.5px;line-height:1.65;color:#AEAEB2}
+.etalase-jujur b{color:#30D158}
+.etalase-kaki{margin-top:30px;text-align:center;font-size:12.5px;line-height:1.7;color:#6E6E73}
+.muncul{opacity:1}
+html.gerak .muncul{opacity:0;transform:translateY(16px);
+transition:opacity .65s ease,transform .65s cubic-bezier(.23,1,.32,1)}
+html.gerak .muncul.terlihat{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){html.gerak .muncul{opacity:1;transform:none;transition:none}
+.menu-panel{transition:none}}
 </style>
 </head>
 <body>
+<nav class="menu-pojok" aria-label="Menu halaman utama">
+  <span class="menu-merek"><img src="/merek/logo-orca-560.webp" alt="" decoding="async">RGJPROJECT</span>
+  <button class="menu-tombol" type="button" id="menuPojokTombol" aria-expanded="false" aria-controls="menuPojokPanel"><i aria-hidden="true"></i>Menu</button>
+</nav>
+<div class="menu-panel" id="menuPojokPanel" role="menu">
+  <a href="#masuk"><span>Masuk Terminal<small>Pemilik &amp; tamu undangan</small></span><span aria-hidden="true">›</span></a>
+  <a href="#isiTerminal"><span>Isi Terminal<small>Grafik, berita, zona, jurnal</small></span><span aria-hidden="true">›</span></a>
+  <a href="#keamananFaq"><span>Keamanan &amp; FAQ<small>Batas jujur, tanpa janji profit</small></span><span aria-hidden="true">›</span></a>
+  <a href="/undangan/daftar"><span>Punya Kode Undangan?<small>Buat akun tamu sendiri</small></span><span aria-hidden="true">›</span></a>
+</div>
+<section class="etalase-hero" id="masuk">
 <canvas id="stars" aria-hidden="true"></canvas>
 <div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca.webp" alt="" decoding="async"><span>RGJPROJECT</span></div>
 <div class="horizon" aria-hidden="true"></div>
@@ -7071,6 +7155,32 @@ min-height:50px;padding:11px 2px;font-size:14px;font-weight:650;line-height:1.45
   </details>
   <p class="login-disclaimer">Ini bukan saran investasi, harap lakukan riset sendiri.</p>
 </main>
+<p class="isyarat-gulir">Gulir ke bawah<b aria-hidden="true">⌄</b></p>
+</section>
+<svg class="gelombang" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0,64 L0,34 C240,64 480,4 720,26 C960,48 1200,10 1440,38 L1440,64 Z" fill="#F5F5F7"/></svg>
+<section class="etalase-terang" id="isiTerminal">
+ <div class="etalase-dalam">
+  <h2 class="muncul">Satu terminal untuk membaca pasar, bukan menebaknya.</h2>
+  <p class="pengantar muncul">Harga emas dan kripto yang bergerak langsung, grafik dengan zona, berita ekonomi, likuidasi, dan jurnal — data nyata berlabel sumber dan umur, dalam satu guliran dari HP.</p>
+  <div class="stat-grid">
+    <div class="stat-kartu muncul"><div class="stat-angka" data-angka="7">7</div><div class="stat-label">Simbol hidup</div><p class="stat-ket">XAU/USD plus BTC, ETH, SOL, DOGE, HYPE, EVAA.</p></div>
+    <div class="stat-kartu muncul"><div class="stat-angka" data-angka="4">4</div><div class="stat-label">Timeframe grafik</div><p class="stat-ket">M1, M5, M15, dan H1 dengan EMA dan zona.</p></div>
+    <div class="stat-kartu muncul"><div class="stat-angka" data-angka="5">5</div><div class="stat-label">Menu utama</div><p class="stat-ket">Beranda, Futures, Analisis, Kalender, Jurnal.</p></div>
+    <div class="stat-kartu muncul"><div class="stat-angka" data-angka="30">30</div><div class="stat-label">Hari sesi pemilik</div><p class="stat-ket">Sekali masuk, tidak login berulang tiap hari.</p></div>
+  </div>
+  <div class="fitur-grid">
+    <article class="fitur-kartu muncul"><h3><i>◆</i>Grafik &amp; zona</h3><p>Candle nyata, EMA9/EMA21, support-resisten, alat gambar, dan analisis dua sisi dengan pemicu serta pembatalnya — bukan label siap beli atau jual.</p></article>
+    <article class="fitur-kartu muncul"><h3><i>◆</i>Berita &amp; kalender</h3><p>Rilis ekonomi berdampak besar dengan peringatan waspada, feed berita hidup, dan wawasan pasar yang sumbernya tertulis.</p></article>
+    <article class="fitur-kartu muncul"><h3><i>◆</i>Tekanan &amp; likuidasi</h3><p>Open interest, funding, long/short, dan likuidasi antar-bursa — cakupan dan label sumbernya jujur, yang kosong tidak dikarang.</p></article>
+    <article class="fitur-kartu muncul"><h3><i>◆</i>Jurnal &amp; simulasi</h3><p>Catat posisi dan alasanmu, berlatih di simulasi harga nyata uang mainan, dan minta penjelasan bahasa sederhana kapan pun.</p></article>
+  </div>
+  <div class="etalase-jujur muncul" id="keamananFaq">
+    <h3>Jujur sejak halaman pertama</h3>
+    <p>Terminal ini <b>bukan bursa</b>, tidak memegang dana, tidak trading otomatis, dan <b>tidak menjanjikan profit</b>. Data basi ditandai BASI, bukan dipoles seolah segar. Rincian keamanan dan FAQ ada di kotak terlipat pada kartu masuk di atas.</p>
+  </div>
+  <p class="etalase-kaki">RGJPROJECT · Terminal XAU<br>Ini bukan saran investasi, harap lakukan riset sendiri.</p>
+ </div>
+</section>
 <script>
 (function(){
   var pw=document.getElementById('password'),peek=document.getElementById('peek');
@@ -7114,7 +7224,37 @@ min-height:50px;padding:11px 2px;font-size:14px;font-weight:650;line-height:1.45
       if(document.hidden||t-last<50)return;last=t;draw(t);
     })(0);
   }
+  /* etalase: menu pojok, muncul halus, angka naik (data fakta tetap,
+     teks awal = angka akhir; tanpa IO/reduced-motion isi tampil) */
+  var mt=document.getElementById('menuPojokTombol'),mp=document.getElementById('menuPojokPanel');
+  function tutupMenu(){mp.classList.remove('buka');mt.setAttribute('aria-expanded','false');}
+  mt.addEventListener('click',function(e){e.stopPropagation();
+    var buka=mp.classList.toggle('buka');mt.setAttribute('aria-expanded',buka?'true':'false');});
+  document.addEventListener('click',function(e){if(!mp.contains(e.target))tutupMenu();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')tutupMenu();});
+  mp.addEventListener('click',function(e){if(e.target.closest('a'))tutupMenu();});
+  var kurangGerak=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function hitungNaik(el){
+    var akhir=Number(el.getAttribute('data-angka'));if(!isFinite(akhir))return;
+    if(kurangGerak){el.textContent=String(akhir);return;}
+    var mulai=null;
+    function langkah(t){if(!mulai)mulai=t;var p=Math.min(1,(t-mulai)/1100);
+      var e=1-Math.pow(1-p,3);el.textContent=String(Math.round(akhir*e));
+      if(p<1)requestAnimationFrame(langkah);else el.textContent=String(akhir);}
+    requestAnimationFrame(langkah);
+  }
+  if('IntersectionObserver' in window&&!kurangGerak){
+    document.documentElement.classList.add('gerak');
+    var pengamat=new IntersectionObserver(function(daftar){
+      daftar.forEach(function(en){if(en.isIntersecting){en.target.classList.add('terlihat');
+        var angka=en.target.querySelectorAll('[data-angka]');
+        if(en.target.hasAttribute('data-angka'))hitungNaik(en.target);
+        angka.forEach(hitungNaik);pengamat.unobserve(en.target);}});
+    },{threshold:.18});
+    document.querySelectorAll('.muncul').forEach(function(el){pengamat.observe(el);});
+  }
 })();
+
 </script>
 </body>
 </html>`;
