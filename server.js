@@ -1478,12 +1478,21 @@ var umur=d.umurDetik==null?null:d.umurDetik+Math.max(0,Math.round((Date.now()-di
 P.textContent=d.pesan
 +(umur!=null?' Diperbarui '+jam(d.diperbaruiPada)+' WIB. Panel bergerak sendiri; '+(d.jalurDorong==='websocket'?'dorong WebSocket Tickwire':'poll berkala')+'.':'')}
 var memuat=false;
+/* Anti-macet (Restu 12 Des 22.11, panel stuck MEMUAT): fetch lama
+   tanpa timeout — sekali menggantung, memuat terkunci selamanya
+   dan tombol refresh ikut terblokir. Sekarang fetch dibatalkan
+   sesudah 8 dtk dan interval mencoba lagi; data awal tertanam
+   di halaman (diganti server) jadi panel tidak pernah kosong
+   menunggu putaran pertama. */
 function muat(paksa){if(memuat||(document.hidden&&!paksa))return;memuat=true;var rb=document.getElementById('akunMt5Refresh');if(paksa&&rb){rb.disabled=true;rb.textContent='Memuat…'}
-fetch('/api/pemilik/akun-mt5',{headers:{accept:'application/json'},cache:'no-store'})
+var batal=('AbortController' in window)?new AbortController():null;
+var pewaktu=batal?setTimeout(function(){batal.abort()},8000):null;
+fetch('/api/pemilik/akun-mt5',{headers:{accept:'application/json'},cache:'no-store',signal:batal?batal.signal:undefined})
 .then(function(r){return r.json()}).then(gambar)
-.catch(function(){P.textContent='Panel gagal membaca server, mencoba lagi sendiri…'})
-.then(function(){memuat=false;var rb=document.getElementById('akunMt5Refresh');if(rb){rb.disabled=false;rb.textContent='↻ Refresh posisi'}})}
+.catch(function(){if(!dataTerakhir)P.textContent='Panel gagal membaca server, mencoba lagi sendiri…'})
+.then(function(){if(pewaktu)clearTimeout(pewaktu);memuat=false;var rb=document.getElementById('akunMt5Refresh');if(rb){rb.disabled=false;rb.textContent='↻ Refresh posisi'}})}
 var tombolRefresh=document.getElementById('akunMt5Refresh');if(tombolRefresh)tombolRefresh.onclick=function(){muat(true)};
+try{var dataAwal=__DATA_AWAL_AKUN_MT5__;if(dataAwal)gambar(dataAwal)}catch(e){}
 muat();setInterval(muat,1000);setInterval(tulisPesan,1000);
 try{var es=new EventSource('/api/pemilik/akun-mt5/hidup');
 es.onmessage=function(ev){try{gambar(JSON.parse(ev.data))}catch(e){}}}catch(e){}})();
@@ -1494,6 +1503,7 @@ es.onmessage=function(ev){try{gambar(JSON.parse(ev.data))}catch(e){}}}catch(e){}
    gerbang), dan isi panel sendiri hanya dari rute pemilik. */
 function sisipPanelAkunMt5(req, res, url) {
   if (url.pathname !== '/pemilik' || req.method !== 'GET' || sessionRole(req) !== 'pemilik') return;
+  nyalakanAkunMt5().catch(() => {}); /* poll bangun sebelum halaman terkirim */
   const writeHeadAsli = res.writeHead.bind(res);
   res.writeHead = function (status, headers) {
     if (headers) { const h = Object.assign({}, headers); delete h['Content-Length']; delete h['content-length']; return writeHeadAsli(status, h); }
@@ -1507,8 +1517,10 @@ function sisipPanelAkunMt5(req, res, url) {
         if (!html.includes('panelAkunMt5')) {
           /* Panel di ATAS (perintah Restu 15.07): di bawah kepala
              halaman, sebelum grid kartu bot kertas. */
-          if (html.includes('<div id="isi">')) html = html.replace('<div id="isi">', PANEL_AKUN_MT5 + '<div id="isi">');
-          else if (html.includes('</main>')) html = html.replace('</main>', PANEL_AKUN_MT5 + '</main>');
+          const panel = PANEL_AKUN_MT5.replace('__DATA_AWAL_AKUN_MT5__',
+            JSON.stringify(muatanAkunMt5()).replace(/</g, '\\u003c'));
+          if (html.includes('<div id="isi">')) html = html.replace('<div id="isi">', panel + '<div id="isi">');
+          else if (html.includes('</main>')) html = html.replace('</main>', panel + '</main>');
           chunk = Buffer.from(html, 'utf8');
           if (!res.headersSent) res.setHeader('Content-Length', chunk.length);
         }
