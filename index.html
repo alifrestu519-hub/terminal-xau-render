@@ -85,6 +85,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    (berita, jurnal, angka yang mau disalin) tetap bisa diseleksi —
    user-select:none di body adalah cacat, di tombol adalah benar. */
 button,[role="button"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Anti-geser tata letak scrollbar (12 Des 2026, MDN scrollbar-gutter):
+   scrollbar klasik (Windows/Linux, macOS "always show") memakan lebar
+   nyata 15-17px. Saat panel AI dibuka, html.ask-lock mengunci scroll
+   (overflow:hidden) dan scrollbar hilang — lebar konten membesar
+   sesaat dan seluruh terminal bergeser menyamping seperti bergetar;
+   hal sama terjadi saat konten tumbuh melewati satu layar. stable =
+   ruang scrollbar dicadangkan permanen, lebar tak pernah berubah.
+   Di HP scrollbar melayang di atas konten, jadi tanpa efek (aman).
+   Baseline sejak Des 2024; browser lama mengabaikannya diam-diam. */
+html{scrollbar-gutter:stable}
 html,body{margin:0;padding:0}
 body{font-family:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--text);background:
 radial-gradient(1000px 520px at 18% -140px,rgba(255,255,255,.16),transparent 60%),
