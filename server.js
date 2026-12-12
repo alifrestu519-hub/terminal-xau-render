@@ -455,10 +455,8 @@ const akunMt5 = { status: configured ? 'tidur' : 'tidak dikonfigurasi',
   pesan: configured ? 'Jembatan belum menyambung.' : 'Token MetaApi belum terpasang di server.',
   diperbaruiPada: null, akun: null, posisi: [], galatTerakhir: null };
 let akunApi = null, akunSibuk = false, akunPercobaan = 0, akunTimer = null, akunPoll = null, akunTutup = false;
-function potretAkunMt5(connection) {
-  const ts = connection.terminalState;
-  const info = ts.accountInformation || null;
-  const posisi = (ts.positions || []).map((x) => ({
+function potretAkunMt5(info, posisiMentah) {
+  const posisi = (posisiMentah || []).map((x) => ({
     id: String(x.id || ''), simbol: x.symbol || '',
     arah: String(x.type || '').includes('SELL') ? 'SELL' : 'BUY',
     lot: x.volume, hargaBuka: x.openPrice, hargaKini: x.currentPrice,
@@ -475,8 +473,7 @@ async function nyalakanAkunMt5() {
   if (!configured || akunSibuk || akunApi || akunTutup) return;
   akunSibuk = true; akunPercobaan += 1;
   akunMt5.status = 'menyambung';
-  akunMt5.pesan = 'Menyambung ke MetaApi (percobaan ke-' + akunPercobaan + ')…'
-    + (akunMt5.galatTerakhir ? ' Galat terakhir: ' + akunMt5.galatTerakhir : '');
+  akunMt5.pesan = 'Menyambung ke MetaApi (percobaan ke-' + akunPercobaan + ')…';
   let api = null, tahap = 'mulai';
   try {
     const MetaApi = require('metaapi.cloud-sdk').default;
@@ -486,21 +483,50 @@ async function nyalakanAkunMt5() {
     if (account.state !== 'DEPLOYED') throw new Error('akun MetaApi belum deployed (state ' + account.state + ')');
     tahap = 'waitConnected';
     await account.waitConnected(120);
-    tahap = 'connect streaming';
-    const connection = account.getStreamingConnection();
+    /* Bukti 12 Des 15.25: streaming waitSynchronized timeout dengan
+       synchronization id undefined = sinkronisasi tidak pernah dimulai
+       (onConnected tidak memicu synchronize). Bacaan provisioning:
+       akun DEPLOYED/CONNECTED, application MetaApi, TANPA field
+       synchronizationMode = mode automatic bawaan. Dokumentasi SDK:
+       streaming terminalState butuh synchronizationMode 'user';
+       mode automatic untuk RPC. Jadi panel memakai koneksi RPC
+       (getAccountInformation + getPositions, poll 5 dtk), yang juga
+       tidak berebut sesi streaming dengan cadangan harga. */
+    tahap = 'connect RPC';
+    const connection = account.getRPCConnection();
     await connection.connect();
-    tahap = 'waitSynchronized';
-    /* Bawaan SDK menunggu sinkronisasi sampai 5 menit; pagar lama 60 dtk
-       membunuh percobaan sebelum sinkron selesai (akun reliabilitas
-       tinggi). Beri 240 dtk, tetap berbatas supaya tidak menggantung. */
-    await connection.waitSynchronized({ timeoutInSeconds: 240 });
+    tahap = 'waitSynchronized RPC';
+    await connection.waitSynchronized(120);
+    tahap = 'baca akun+posisi RPC';
+    const infoAwal = await connection.getAccountInformation();
+    const posisiAwal = await connection.getPositions();
     akunApi = api; akunPercobaan = 0;
     akunMt5.status = 'terhubung'; akunMt5.galatTerakhir = null;
-    akunMt5.pesan = 'Streaming MetaApi terhubung + sinkron dari server website.';
-    potretAkunMt5(connection);
-    console.log('[akun-mt5] streaming terhubung, posisi terbaca ' + akunMt5.posisi.length);
-    pushDiag('akun-mt5 streaming terhubung, posisi ' + akunMt5.posisi.length);
-    akunPoll = setInterval(() => { try { potretAkunMt5(connection); } catch (_) {} }, 2000);
+    akunMt5.pesan = 'Jembatan RPC MetaApi terhubung dari server website (mode sinkronisasi akun: '
+      + (account.synchronizationMode || 'automatic, field kosong') + ').';
+    potretAkunMt5(infoAwal, posisiAwal);
+    console.log('[akun-mt5] RPC terhubung, posisi terbaca ' + akunMt5.posisi.length);
+    pushDiag('akun-mt5 RPC terhubung, posisi ' + akunMt5.posisi.length);
+    let pollSibuk = false;
+    akunPoll = setInterval(async () => {
+      if (pollSibuk || akunTutup) return;
+      pollSibuk = true;
+      try {
+        const info = await connection.getAccountInformation();
+        const posisi = await connection.getPositions();
+        potretAkunMt5(info, posisi);
+      } catch (errPoll) {
+        clearInterval(akunPoll); akunPoll = null;
+        try { api.close(); } catch (_) {}
+        if (akunApi === api) akunApi = null;
+        const pesanPoll = ('[poll RPC] ' + String(errPoll && errPoll.message || errPoll)).slice(0, 240);
+        akunMt5.status = 'galat'; akunMt5.galatTerakhir = pesanPoll;
+        akunMt5.pesan = 'Jembatan gagal: ' + pesanPoll + ' — coba lagi 1 menit.';
+        console.error('[akun-mt5] poll RPC gagal (' + pesanPoll + '), jeda 1 menit');
+        if (!akunTutup) { akunTimer = setTimeout(() => { akunTimer = null; nyalakanAkunMt5().catch(() => {}); }, 60000);
+          if (akunTimer.unref) akunTimer.unref(); }
+      } finally { pollSibuk = false; }
+    }, 5000);
     if (akunPoll.unref) akunPoll.unref();
   } catch (err) {
     if (api) { try { api.close(); } catch (_) {} }
