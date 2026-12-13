@@ -2989,6 +2989,29 @@ html{-webkit-tap-highlight-color:rgba(48,209,88,.18)}
    hanya ketebalan huruf yang jadi jujur. Bot/jalur harga/
    server/panel MT5 tidak disentuh. */
 html{font-synthesis:none}
+
+/* PEMENGGALAN KATA PROSA (13 Des 2026 11.12 WIB, MDN hyphens):
+   kata Indonesia panjang (mempertahankan, kecenderungan,
+   volatilitas) di kartu sempit HP selama ini melompat utuh ke
+   baris berikut dan meninggalkan celah kosong besar di tepi
+   kanan paragraf, walau text-wrap:pretty sudah merapikan baris
+   terakhir. hyphens:auto memenggal kata di batas suku kata
+   dengan tanda hubung, tepi paragraf jadi rata dan kartu
+   terasa disusun perancang, bukan dibiarkan peramban.
+   Syaratnya bahasa harus dinyatakan: <html lang="id"> sudah
+   ada sejak awal, jadi peramban memilih kamus Indonesia bila
+   perangkat memilikinya (Chrome Android membawa pola AOSP;
+   Safari lama butuh awalan -webkit-). Bila kamus id tidak ada
+   di perangkat, sifat ini berperilaku manual — persis seperti
+   sekarang, tanpa kerusakan. Hanya prosa yang sama dengan
+   text-wrap:pretty (p/.note/.verdict-text/.ask-text): judul,
+   tombol, nama koin, dan angka harga TIDAK dipenggal karena
+   di situ kata utuh adalah identitas. hyphenate-limit-chars
+   6 3 3 melarang penggalan kata pendek dan serpihan di bawah
+   3 huruf agar tidak muncul potongan jelek. Bot/jalur harga/
+   server/panel MT5 tidak disentuh. */
+p,.note,.verdict-text,.ask-text{-webkit-hyphens:auto;hyphens:auto;
+hyphenate-limit-chars:6 3 3}
 </style>
 
 
