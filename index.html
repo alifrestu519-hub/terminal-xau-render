@@ -3098,6 +3098,32 @@ a{color:#111111!important;text-decoration:underline}
 .rgj-latar,.sym-pop,.sym-backdrop,.tur-latar,.tur-kartu,.pandu{
 display:none!important}
 }
+
+/* TEKS TERANG DI ATAS GELAP JANGAN TERLIHAT LEBIH GEMUK DARI
+   RANCANGANNYA (13 Des 2026 15.12 WIB): macOS menggemukkan
+   sedikit setiap huruf saat menggambar (sisa era subpixel),
+   dan pada teks putih di atas panel OLED hitam terminal ini
+   gemuk itu terbaca sebagai bloom — judul terasa setengah
+   tingkat bobot lebih berat dari Geist yang dipilih, tepi
+   huruf kurang tajam. -webkit-font-smoothing:antialiased
+   (Chrome/Safari macOS) + -moz-osx-font-smoothing:grayscale
+   (Firefox macOS) mematikan penggemukan itu: huruf digambar
+   pada bobot aslinya, lebih ramping dan bersih seperti
+   etalase exchange besar. Aman di sini karena bobot teks
+   terminal hampir semua 600-950 (hanya 2 aturan 100), jadi
+   tidak ada teks tipis yang jadi pudar; di Android/iOS/
+   Windows kedua sifat ini diabaikan sistem dan tampilan
+   persis sebelumnya — manfaatnya untuk pembeli desktop Mac
+   nanti. Sekalian judul diberi text-rendering:
+   optimizeLegibility agar pasangan kerning Geist (mis. "Te",
+   "Va", angka-judul) dan ligatur standar benar-benar dipakai
+   di semua peramban; hanya judul, bukan teks isi/angka hidup
+   yang digambar ulang tiap tick, jadi tidak ada biaya
+   tata-letak pada jalur harga. Bot/jalur harga/server/panel
+   MT5 tidak disentuh. */
+html{-webkit-font-smoothing:antialiased;
+-moz-osx-font-smoothing:grayscale}
+h1,h2,h3,.future-title{text-rendering:optimizeLegibility}
 </style>
 
 
