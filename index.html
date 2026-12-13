@@ -3169,6 +3169,21 @@ border:1px solid currentColor;background:transparent}
 .wake-btn.menunggu .wake-dot{animation:none;opacity:.7}
 }
 @media print{.wake-btn{display:none!important}}
+/* Layar penuh grafik utama (13 Des 2026 18.12 WIB): kartu grafik
+   mengisi layar, canvas meregang mengisi sisa ruang (bukan tinggi
+   46svh tetap), toolbar + alat gambar tetap ikut. Dua jalan:
+   :fullscreen asli (Android/desktop) dan .layar-semu sepenuh
+   jendela untuk peramban tanpa fullscreen elemen (Safari iPhone
+   hanya memberi fullscreen ke video). Latar hitam pekat + tepi
+   aman notch; warna pasar tidak disentuh. */
+.chart-card:fullscreen,.chart-card.layar-semu{background:#000000;border:0;border-radius:0;
+max-height:none;height:100%;overflow:hidden;
+padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right))
+calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+.chart-card.layar-semu{position:fixed;inset:0;z-index:200;width:100%;height:100dvh}
+.chart-card:fullscreen #chart,.chart-card.layar-semu #chart{flex:1 1 0;height:auto;min-height:0}
+.chart-card:fullscreen .chart-body,.chart-card.layar-semu .chart-body{flex:1;min-height:0}
+@media print{#toolLayarPenuh{display:none!important}}
 </style>
 
 
@@ -3313,6 +3328,7 @@ border:1px solid currentColor;background:transparent}
           <button type="button" id="toolZoomOut" title="Perkecil grafik">−</button>
           <button type="button" id="toolReset" title="Reset pandangan grafik">⟲</button>
           <button type="button" id="toolSkala" aria-pressed="true" title="Skala harga otomatis — seret angka harga di kanan grafik untuk manual">AUTO</button>
+          <button type="button" id="toolLayarPenuh" aria-pressed="false" aria-label="Layar penuh grafik" title="Layar penuh grafik — ketuk lagi atau Escape untuk keluar">⛶</button>
         </nav>
         <div class="chart-main">
           <canvas id="chart" width="640" height="260"></canvas>
@@ -10928,6 +10944,90 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       });
     });
   }catch(e){ /* label Enter gagal tidak boleh mengganggu terminal */ }
+})();
+</script>
+<script>
+/* Layar penuh grafik utama (13 Des 2026 18.12 WIB, Fullscreen API):
+   grafik kripto sudah punya Perbesar, grafik XAU belum. Jalan asli
+   requestFullscreen pada kartu grafik (butuh ketukan pengguna;
+   keadaan dibaca dari document.fullscreenElement karena keluar
+   bisa dari Escape/gestur sistem, bukan tombol kita). Safari
+   iPhone tidak punya fullscreen elemen sama sekali, jadi di sana
+   dipakai .layar-semu sepenuh jendela + kunci gulir halaman.
+   Di HP sentuh sesudah fullscreen asli, orientasi dikunci miring
+   (screen.orientation.lock, Android) dan dilepas saat keluar;
+   gagal kunci tidak menggagalkan layar penuh. Canvas WAJIB
+   digambar ulang sesudah ukuran berubah: penangan resize lama
+   hanya menggambar bila lebar jendela berubah, padahal masuk
+   layar penuh tegak hanya mengubah tinggi — tanpa gambar ulang
+   candle meregang sampai tick berikutnya (pasar tutup = lama).
+   Bot/jalur harga/server/panel MT5 tidak disentuh. */
+(function(){
+  try{
+    var btn=document.getElementById('toolLayarPenuh');
+    if(!btn) return;
+    var kartu=btn.closest ? btn.closest('.chart-card') : null;
+    if(!kartu) return;
+    var gulirY=0;
+    function asli(){ return document.fullscreenElement===kartu; }
+    function semu(){ return kartu.classList.contains('layar-semu'); }
+    function gambarUlang(){
+      var gambar=function(){ try{ if(typeof drawChart==='function') drawChart(); }catch(e){} };
+      if(window.requestAnimationFrame) window.requestAnimationFrame(gambar);
+      setTimeout(gambar,90);
+    }
+    function sinkron(){
+      var aktif=asli()||semu();
+      btn.classList.toggle('active',aktif);
+      btn.setAttribute('aria-pressed',aktif?'true':'false');
+      btn.setAttribute('aria-label',aktif?'Keluar layar penuh grafik':'Layar penuh grafik');
+      btn.title=aktif?'Keluar layar penuh grafik':'Layar penuh grafik — ketuk lagi atau Escape untuk keluar';
+    }
+    function masukSemu(){
+      gulirY=window.scrollY||0;
+      kartu.classList.add('layar-semu');
+      document.documentElement.style.overflow='hidden';
+      sinkron(); gambarUlang();
+    }
+    function keluarSemu(){
+      kartu.classList.remove('layar-semu');
+      document.documentElement.style.overflow='';
+      sinkron(); gambarUlang();
+      window.scrollTo(0,gulirY);
+    }
+    btn.addEventListener('click',function(){
+      try{
+        if(asli()){ if(document.exitFullscreen) document.exitFullscreen(); return; }
+        if(semu()){ keluarSemu(); return; }
+        if(kartu.requestFullscreen && document.fullscreenEnabled){
+          var janji=kartu.requestFullscreen();
+          if(janji && janji.then){
+            janji.then(function(){
+              try{
+                if(window.matchMedia && matchMedia('(pointer:coarse)').matches &&
+                   screen.orientation && screen.orientation.lock){
+                  var kunci=screen.orientation.lock('landscape');
+                  if(kunci && kunci.catch) kunci.catch(function(){});
+                }
+              }catch(e){}
+            }).catch(function(){ masukSemu(); });
+          }
+        }else{
+          masukSemu();
+        }
+      }catch(e){ try{ masukSemu(); }catch(e2){} }
+    });
+    document.addEventListener('fullscreenchange',function(){
+      if(!asli()){
+        try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+      }
+      sinkron(); gambarUlang();
+    });
+    document.addEventListener('keydown',function(e){
+      if(e.key==='Escape' && semu()) keluarSemu();
+    });
+    sinkron();
+  }catch(e){ /* layar penuh gagal tidak boleh mengganggu terminal */ }
 })();
 </script>
 </body>
