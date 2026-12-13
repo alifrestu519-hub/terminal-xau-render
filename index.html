@@ -3441,7 +3441,7 @@ transition:opacity .22s ease,transform .22s cubic-bezier(.22,.61,.21,1)}
           <button type="button" id="toolLayarPenuh" aria-pressed="false" aria-label="Layar penuh grafik" title="Layar penuh grafik — ketuk lagi atau Escape untuk keluar">⛶</button>
         </nav>
         <div class="chart-main">
-          <canvas id="chart" width="640" height="260"></canvas>
+          <canvas id="chart" width="640" height="260" role="img" aria-label="Grafik candle harga simbol terpilih dengan EMA9 dan EMA21; angka harga terbaru terbaca di panel harga">Grafik candle harga simbol terpilih dengan EMA9 dan EMA21. Angka harga terbaru terbaca di panel harga.</canvas>
           <button type="button" class="sym-btn" id="symBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Ganti simbol grafik" title="Ketuk untuk ganti simbol grafik">
             <span class="logo emas-ikon" id="symLogo" aria-hidden="true">Au</span>
             <span class="sym-text"><b id="symName">XAU/USD</b><small id="symSub">Ganti simbol</small></span>
@@ -3502,7 +3502,7 @@ transition:opacity .22s ease,transform .22s cubic-bezier(.22,.61,.21,1)}
             <div class="note">Panel ini hanya menampilkan data EMA/RSI, tanpa vonis arah atau perintah entry.</div>
           </div>
           <div class="globe-wrap">
-            <canvas id="sessionGlobe" width="224" height="224" aria-label="Bola dunia sesi pasar Asia London New York"></canvas>
+            <canvas id="sessionGlobe" width="224" height="224" role="img" aria-label="Bola dunia sesi pasar Asia London New York"></canvas>
             <div class="globe-label" id="globeSessionLabel" aria-label="Status sesi Asia London New York"><span class="session-chip"><i></i><span class="session-name">Memuat sesi</span><em>—</em><b>—</b></span></div>
           </div>
         </div>
@@ -3722,7 +3722,7 @@ transition:opacity .22s ease,transform .22s cubic-bezier(.22,.61,.21,1)}
       <button type="button" data-bar="15m" data-label="M15" aria-pressed="false">M15</button>
       <button type="button" data-bar="1H" data-label="H1" aria-pressed="false">H1</button>
     </div>
-    <canvas id="futChart" aria-label="Chart candle koin Futures"></canvas>
+    <canvas id="futChart" role="img" aria-label="Chart candle koin Futures">Chart candle koin Futures.</canvas>
     <div class="fut-chart-status" id="futChartStatus">Pilih koin untuk melihat chart.</div>
     <p class="note">BTC–HYPE OKX perpetual · EVAA Gate.io perpetual · data harga saja, bukan saran investasi.</p>
   </div>
