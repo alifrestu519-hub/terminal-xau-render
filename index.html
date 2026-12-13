@@ -3428,9 +3428,9 @@ border:1px solid currentColor;background:transparent}
       <div class="card" data-menu-panel="risiko">
         <h2>Kalkulator Risiko <span class="gold">· XAUUSD</span></h2>
         <div class="risk-grid">
-          <label>Saldo (USD)<input id="riskBalance" inputmode="decimal" placeholder="1000"></label>
-          <label>Risiko (%)<input id="riskPct" inputmode="decimal" placeholder="1"></label>
-          <label>Jarak SL ($ harga)<input id="riskDistance" inputmode="decimal" placeholder="5"></label>
+          <label>Saldo (USD)<input id="riskBalance" inputmode="decimal" placeholder="1000" enterkeyhint="next"></label>
+          <label>Risiko (%)<input id="riskPct" inputmode="decimal" placeholder="1" enterkeyhint="next"></label>
+          <label>Jarak SL ($ harga)<input id="riskDistance" inputmode="decimal" placeholder="5" enterkeyhint="done"></label>
         </div>
         <button type="button" id="riskFromPlan">Isi jarak SL dari rencana</button>
         <div class="row"><span>Risiko uang</span><b id="riskUsd">—</b></div>
@@ -3457,8 +3457,8 @@ border:1px solid currentColor;background:transparent}
       <div class="card" data-menu-panel="jurnal">
         <h2>Zona harga <span class="gold">· tersimpan di HP ini</span></h2>
         <div class="zone-form">
-          <input id="zoneLabel" placeholder="Nama zona, mis. Support">
-          <input id="zonePrice" placeholder="Harga, mis. 3780.50" inputmode="decimal">
+          <input id="zoneLabel" placeholder="Nama zona, mis. Support" enterkeyhint="next">
+          <input id="zonePrice" placeholder="Harga, mis. 3780.50" inputmode="decimal" enterkeyhint="done">
           <button id="zoneAdd">Tambah</button>
         </div>
         <div id="zoneList"></div>
@@ -3516,13 +3516,13 @@ border:1px solid currentColor;background:transparent}
       <div class="pos-form-grid">
         <label>Arah<select id="posInSide"><option value="long">Long</option><option value="short">Short</option></select></label>
         <label>Mode<select id="posInMode"><option value="Cross">Cross</option><option value="Isolated">Isolated</option></select></label>
-        <label>Leverage (x)<input id="posInLev" inputmode="decimal" autocomplete="off"></label>
-        <label>Ukuran (EVAA)<input id="posInSize" inputmode="decimal" autocomplete="off"></label>
-        <label>Margin Gate (USDT)<input id="posInMargin" inputmode="decimal" autocomplete="off"></label>
-        <label>Harga Masuk<input id="posInEntry" inputmode="decimal" autocomplete="off"></label>
-        <label>Est. Likuidasi (kosong = -- di Gate)<input id="posInLiq" inputmode="decimal" autocomplete="off"></label>
-        <label>TP (kosong = tidak ada)<input id="posInTp" inputmode="decimal" autocomplete="off"></label>
-        <label>SL (kosong = tidak ada)<input id="posInSl" inputmode="decimal" autocomplete="off"></label>
+        <label>Leverage (x)<input id="posInLev" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+        <label>Ukuran (EVAA)<input id="posInSize" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+        <label>Margin Gate (USDT)<input id="posInMargin" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+        <label>Harga Masuk<input id="posInEntry" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+        <label>Est. Likuidasi (kosong = -- di Gate)<input id="posInLiq" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+        <label>TP (kosong = tidak ada)<input id="posInTp" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+        <label>SL (kosong = tidak ada)<input id="posInSl" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label>
       </div>
       <div class="pos-actions">
         <button type="submit" id="posSaveBtn">Simpan di HP Ini</button>
@@ -3618,7 +3618,7 @@ border:1px solid currentColor;background:transparent}
           <div class="feed-ambang" id="rgjAmbang">45<small>/100</small></div>
         </div>
         <div class="feed-kata">
-          <input id="rgjKataInput" type="search" maxlength="40" placeholder="Kata kunci sendiri: emas, CPI, BTC…" aria-label="Kata kunci feed khusus" autocomplete="off">
+          <input id="rgjKataInput" type="search" maxlength="40" placeholder="Kata kunci sendiri: emas, CPI, BTC…" aria-label="Kata kunci feed khusus" autocomplete="off" enterkeyhint="search">
           <button type="button" id="rgjKataBtn">+ Feed Ku</button>
         </div>
         <div class="feed-tab" id="rgjTab" role="group" aria-label="Kategori feed">
@@ -3846,7 +3846,7 @@ border:1px solid currentColor;background:transparent}
     <div class="sim-masuk" id="simMasuk">
       <div class="sim-label">3 · Harga Masuk</div>
       <div class="sim-masuk-baris">
-        <input id="simEntryInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Harga Masuk" placeholder="Harga Masuk">
+        <input id="simEntryInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Harga Masuk" placeholder="Harga Masuk" enterkeyhint="done">
         <button type="button" id="simEntrySekarangBtn">Pakai harga sekarang</button>
       </div>
       <div class="sim-masuk-status" id="simEntryStatus">Menunggu harga nyata…</div>
@@ -3855,7 +3855,7 @@ border:1px solid currentColor;background:transparent}
     </div>
 
     <div class="sim-geser-kepala"><span class="sim-label">4 · Modal (margin)</span>
-      <span class="sim-nilai"><input id="simMarginInput" inputmode="decimal" autocomplete="off" aria-label="Margin USDT"> <small>USDT</small></span></div>
+      <span class="sim-nilai"><input id="simMarginInput" inputmode="decimal" autocomplete="off" aria-label="Margin USDT" enterkeyhint="done"> <small>USDT</small></span></div>
     <input type="range" class="sim-slider" id="simMarginSlider" min="0" max="100" step="0.1" aria-label="Geser margin">
     <div class="sim-ujung"><span>0,01 USDT</span><span>slider hanya jalan cepat</span><span>1.000</span></div>
     <p class="note">Ketik sendiri boleh <b>0,01 sampai 100.000.000 USDT</b>, persis 2 desimal — contoh 0,01, 12,35, atau 250.000,50. Slider yang mentok <b>tidak memotong ketikanmu</b>; ia baru mengubah angka kalau benar-benar kau geser.</p>
@@ -3863,7 +3863,7 @@ border:1px solid currentColor;background:transparent}
     <!-- RAK 25e: leverage 1-250x mentok. Slider halus di bawah dan
          cepat di atas, tombol cepat, minus/plus 1x, atau ketik sendiri. -->
     <div class="sim-geser-kepala"><span class="sim-label">5 · Leverage (pengali)</span>
-      <span class="sim-lev-kontrol"><button type="button" id="simLevMinus" aria-label="Kurangi leverage 1 kali">−</button><span class="sim-lev-kotak"><input id="simLevInput" inputmode="numeric" autocomplete="off" aria-label="Ketik leverage 1 sampai 250" value="5"><small>x</small></span><button type="button" id="simLevPlus" aria-label="Tambah leverage 1 kali">+</button></span></div>
+      <span class="sim-lev-kontrol"><button type="button" id="simLevMinus" aria-label="Kurangi leverage 1 kali">−</button><span class="sim-lev-kotak"><input id="simLevInput" inputmode="numeric" autocomplete="off" aria-label="Ketik leverage 1 sampai 250" value="5" enterkeyhint="done"><small>x</small></span><button type="button" id="simLevPlus" aria-label="Tambah leverage 1 kali">+</button></span></div>
     <input type="range" class="sim-slider" id="simLevSlider" min="0" max="2000" step="1" value="583" aria-label="Geser leverage 1 sampai 250 kali">
     <div class="sim-ujung"><span>1x aman</span><span id="simLevKata">pengali untung DAN rugi</span><span>250x mentok</span></div>
     <div class="sim-lev-cepat" id="simLevCepat" role="group" aria-label="Tombol cepat leverage"><button type="button" data-lev-cepat="1">1x</button><button type="button" data-lev-cepat="5">5x</button><button type="button" data-lev-cepat="10">10x</button><button type="button" data-lev-cepat="20">20x</button><button type="button" data-lev-cepat="50">50x</button><button type="button" data-lev-cepat="100" class="liar">100x</button><button type="button" data-lev-cepat="125" class="liar">125x</button><button type="button" data-lev-cepat="250" class="liar">250x</button></div>
@@ -3881,8 +3881,8 @@ border:1px solid currentColor;background:transparent}
 
     <div class="sim-label">6 · Rem dan target (boleh kosong)</div>
     <div class="sim-tpsl">
-      <label>Target untung (TP)<input id="simTp" inputmode="decimal" autocomplete="off" placeholder="kosong = tidak ada"></label>
-      <label>Batas rugi (SL)<input id="simSl" inputmode="decimal" autocomplete="off" placeholder="sangat disarankan"></label>
+      <label>Target untung (TP)<input id="simTp" inputmode="decimal" autocomplete="off" placeholder="kosong = tidak ada" enterkeyhint="done"></label>
+      <label>Batas rugi (SL)<input id="simSl" inputmode="decimal" autocomplete="off" placeholder="sangat disarankan" enterkeyhint="done"></label>
     </div>
     <div class="pandu-awas" id="simTiketAwas" hidden></div>
     <!-- RAK 25c: tombol besar ini TIDAK putih dan tidak diam di Long.
@@ -3904,7 +3904,7 @@ border:1px solid currentColor;background:transparent}
     <!-- RAK 25b: Harga Masuk aktif sama jelasnya dan bisa dikoreksi. -->
     <div class="sim-masuk" id="simAktifMasuk">
       <div class="sim-label">Harga Masuk</div>
-      <input id="simAktifEntryInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Koreksi Harga Masuk posisi aktif">
+      <input id="simAktifEntryInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Koreksi Harga Masuk posisi aktif" enterkeyhint="done">
       <div class="sim-masuk-aksi">
         <button type="button" class="sim-masuk-utama" id="simAktifEntryBtn">Koreksi Harga Masuk</button>
         <button type="button" id="simAktifEntrySekarangBtn">Pakai harga sekarang</button>
@@ -3929,11 +3929,11 @@ border:1px solid currentColor;background:transparent}
     </div>
     <div class="pandu-awas" id="simAktifAwas" hidden></div>
     <div class="sim-geser-kepala"><span class="sim-label">Modal (margin) · geser, langsung berubah</span>
-      <span class="sim-nilai"><input id="simAktifMarginInput" inputmode="decimal" autocomplete="off" aria-label="Margin posisi aktif USDT"> <small>USDT</small></span></div>
+      <span class="sim-nilai"><input id="simAktifMarginInput" inputmode="decimal" autocomplete="off" aria-label="Margin posisi aktif USDT" enterkeyhint="done"> <small>USDT</small></span></div>
     <input type="range" class="sim-slider" id="simAktifMargin" min="0" max="100" step="0.1" aria-label="Geser margin posisi aktif">
     <div class="sim-ujung"><span>0,01 USDT</span><span>ketik sampai 100.000.000</span><span>slider 1.000</span></div>
     <div class="sim-geser-kepala"><span class="sim-label">Leverage · geser, langsung berubah</span>
-      <span class="sim-lev-kontrol"><button type="button" id="simAktifLevMinus" aria-label="Kurangi leverage posisi aktif 1 kali">−</button><span class="sim-lev-kotak"><input id="simAktifLevInput" inputmode="numeric" autocomplete="off" aria-label="Ketik leverage posisi aktif 1 sampai 250"><small>x</small></span><button type="button" id="simAktifLevPlus" aria-label="Tambah leverage posisi aktif 1 kali">+</button></span></div>
+      <span class="sim-lev-kontrol"><button type="button" id="simAktifLevMinus" aria-label="Kurangi leverage posisi aktif 1 kali">−</button><span class="sim-lev-kotak"><input id="simAktifLevInput" inputmode="numeric" autocomplete="off" aria-label="Ketik leverage posisi aktif 1 sampai 250" enterkeyhint="done"><small>x</small></span><button type="button" id="simAktifLevPlus" aria-label="Tambah leverage posisi aktif 1 kali">+</button></span></div>
     <input type="range" class="sim-slider" id="simAktifLev" min="0" max="2000" step="1" aria-label="Geser leverage posisi aktif 1 sampai 250 kali">
     <div class="sim-ujung"><span>1x aman</span><span id="simAktifLevKata">halus di bawah · cepat di atas</span><span>250x mentok</span></div>
     <div class="sim-lev-cepat" id="simAktifLevCepat" role="group" aria-label="Tombol cepat leverage"><button type="button" data-lev-cepat="1">1x</button><button type="button" data-lev-cepat="5">5x</button><button type="button" data-lev-cepat="10">10x</button><button type="button" data-lev-cepat="20">20x</button><button type="button" data-lev-cepat="50">50x</button><button type="button" data-lev-cepat="100" class="liar">100x</button><button type="button" data-lev-cepat="125" class="liar">125x</button><button type="button" data-lev-cepat="250" class="liar">250x</button></div>
@@ -10879,6 +10879,55 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     });
     gambar(); minta();
   }catch(e){ /* wake lock gagal tidak boleh mengganggu terminal */ }
+})();
+</script>
+<script>
+/* Tombol Enter papan ketik HP jujur (13 Des 2026 17.12 WIB,
+   MDN enterkeyhint): label tombol Enter mengikuti aksi
+   nyata tiap kolom — next berpindah kolom, search mencari,
+   done selesai, send mengirim (tanya AI sudah send).
+   enterkeyhint hanya mengganti label/ikon; perpindahan
+   fokusnya dikerjakan skrip kecil ini, kalau tidak label
+   next berbohong. Kolom terakhir form Posisi tidak
+   dicegat: Enter di sana memang menyimpan (onsubmit).
+   Harga Masuk aktif tidak dicegat: Enter menerapkan
+   koreksi. Bot/jalur harga/server/panel MT5 tidak
+   disentuh. */
+(function(){
+  try{
+    var grup=[['riskBalance','riskPct','riskDistance'],
+              ['zoneLabel','zonePrice'],
+              ['posInLev','posInSize','posInMargin','posInEntry','posInLiq','posInTp','posInSl']];
+    grup.forEach(function(ids){
+      ids.forEach(function(id,i){
+        var el=document.getElementById(id);
+        if(!el) return;
+        el.addEventListener('keydown',function(e){
+          if(e.key!=='Enter') return;
+          if(i<ids.length-1){
+            e.preventDefault();
+            var berikut=document.getElementById(ids[i+1]);
+            if(berikut){ berikut.focus(); if(berikut.select) berikut.select(); }
+          }else if(id==='zonePrice'){
+            e.preventDefault();
+            var tambah=document.getElementById('zoneAdd');
+            if(tambah) tambah.click();
+            el.blur();
+          }else if(id==='riskDistance'){
+            e.preventDefault(); el.blur();
+          }
+          /* posInSl: biarkan form menyimpan */
+        });
+      });
+    });
+    ['simEntryInput','simMarginInput','simTp','simSl'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(!el) return;
+      el.addEventListener('keydown',function(e){
+        if(e.key==='Enter'){ e.preventDefault(); el.blur(); }
+      });
+    });
+  }catch(e){ /* label Enter gagal tidak boleh mengganggu terminal */ }
 })();
 </script>
 </body>
