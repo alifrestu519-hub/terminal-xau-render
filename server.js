@@ -7178,10 +7178,10 @@ box-shadow:0 0 0 3px rgba(48,209,88,.22),inset 0 0 0 2px rgba(48,209,88,.55),ins
 </div>
 <section class="etalase-hero" id="masuk">
 <canvas id="stars" aria-hidden="true"></canvas>
-<div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca.webp" alt="" decoding="async"><span>RGJPROJECT</span></div>
+<div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca.webp" alt="" decoding="async" fetchpriority="low"><span>RGJPROJECT</span></div>
 <div class="horizon" aria-hidden="true"></div>
 <div class="hero-panel">
-  <img class="logo-orca-login" src="/merek/logo-orca-560.webp" alt="Logo orca RGJPROJECT" width="240" height="162" decoding="async">
+  <img class="logo-orca-login" src="/merek/logo-orca-560.webp" alt="Logo orca RGJPROJECT" width="240" height="162" decoding="async" fetchpriority="high">
   <div class="hero-judul">RGJPROJECT</div>
   <div class="hero-sub">Terminal XAU · Akses Pribadi</div>
   <p class="hero-ket">Harga emas dan kripto langsung, grafik dan zona, berita ekonomi, likuidasi, dan jurnal — satu terminal profesional dari HP, data nyata berlabel jujur.</p>
