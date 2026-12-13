@@ -2975,6 +2975,20 @@ h1,h2,h3,.future-title{text-box:trim-both cap alphabetic}}
    ketuk di tetikus). Bot/jalur harga/server/panel MT5 tidak
    disentuh. */
 html{-webkit-tap-highlight-color:rgba(48,209,88,.18)}
+
+/* TANPA TEBAL/MIRING PALSU (13 Des 2026 10.12 WIB, MDN
+   font-synthesis): Geist + Geist Mono kita variabel 100–900
+   gaya normal saja, tetapi CSS memakai bobot 950 dan satu
+   italic — di luar jangkauan itu peramban MEMALSUKAN wajah
+   huruf: garis ditebalkan paksa dan huruf tegak dicondongkan,
+   hasilnya kasar dan tidak pernah digambar perancang hurufnya.
+   font-synthesis:none melarang pemalsuan itu; permintaan di
+   luar jangkauan memakai wajah asli terdekat (950 → 900 asli,
+   italic → tegak asli). Satu aturan di html, diwariskan ke
+   semua turunan; angka harga/candle/warna pasar tidak berubah,
+   hanya ketebalan huruf yang jadi jujur. Bot/jalur harga/
+   server/panel MT5 tidak disentuh. */
+html{font-synthesis:none}
 </style>
 
 
