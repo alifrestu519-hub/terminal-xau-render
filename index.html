@@ -3294,6 +3294,37 @@ animation-duration:.22s;animation-timing-function:cubic-bezier(.22,.61,.21,1)}
 transition:opacity .22s ease,transform .22s cubic-bezier(.22,.61,.21,1)}
 @starting-style{
 .offline-bar,.waspada,.pita{opacity:0;transform:translateY(-6px)}}}
+/* STRUKTUR DOKUMEN (14 Des 2026 04.12 WIB, WCAG 1.3.1 + W3C WAI
+   Tables Tutorial): terminal belum punya <h1> sama sekali dan dua
+   tabel datanya (matriks multi-timeframe, musiman emas) berkepala
+   <th> tanpa scope, sel pertama tiap baris masih <td> biasa —
+   pembaca layar tidak tahu judul halaman, dan saat membaca sel
+   angka ia tidak bisa menyebut kepala kolom/barisnya ("Januari,
+   Rata-rata, +4,11%"), hanya deret angka telanjang. Obatnya:
+   satu <h1> tersembunyi-visual (merek orca/RGJPROJECT tetap
+   judul yang terlihat, tampilan tidak berubah) dengan pola
+   clip baku — BUKAN display:none/visibility:hidden yang ikut
+   menghapusnya dari pembaca layar — plus scope="col" di kepala
+   kolom dan <th scope="row"> untuk sel pertama tiap baris.
+   Lapisan ini menyamakan rupa th baris dengan td pertama lama
+   (padding/border/hover/sorot bulan kini) supaya piksel tidak
+   bergeser. Bot/jalur harga/server/panel MT5 tidak disentuh. */
+.visually-hidden{position:absolute!important;width:1px;height:1px;
+margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);
+clip-path:inset(50%);white-space:nowrap;border:0}
+.mtf tbody th[scope="row"]{text-align:left;padding:8px 7px;font-family:inherit;
+border-bottom:1px solid var(--line-soft);color:var(--gold2);
+font-weight:700;font-size:inherit;letter-spacing:normal;
+text-transform:none;background:transparent}
+.mtf tbody tr:nth-child(even) th[scope="row"]{background:rgba(255,255,255,.018)}
+.mtf tbody tr:hover th[scope="row"]{background:rgba(255,255,255,.07)}
+.mtf tbody tr:last-child th[scope="row"]{border-bottom:none}
+.musim-tabel tbody th[scope="row"]{text-align:left;padding:6px 4px;
+border-bottom:1px solid var(--line-soft,rgba(255,255,255,.075));
+font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
+.musim-tabel tr.kini th[scope="row"]{background:rgba(48,209,88,.10);color:var(--green)}
+@media(prefers-contrast:more),(prefers-reduced-transparency:reduce){
+.mtf tbody th[scope="row"]{color:#FFFFFF}}
 </style>
 
 
@@ -3303,6 +3334,7 @@ transition:opacity .22s ease,transform .22s cubic-bezier(.22,.61,.21,1)}
 <canvas id="stars" aria-hidden="true"></canvas>
 <div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca.webp" alt="" loading="lazy" decoding="async"><span>RGJPROJECT</span></div>
 <div class="app">
+ <h1 class="visually-hidden">Terminal XAU RGJPROJECT — harga emas dan kripto live, grafik, berita ekonomi, zona, dan jurnal</h1>
  <div class="rgj-top">
   <button type="button" class="rgj-menu-btn" id="rgjMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="rgjLaci">
     <span class="garis" aria-hidden="true"><i></i><i></i><i></i></span>MENU
@@ -3520,7 +3552,7 @@ transition:opacity .22s ease,transform .22s cubic-bezier(.22,.61,.21,1)}
       <div class="card" data-menu-panel="pasar">
         <h2>Matriks Multi-Timeframe <span class="gold">· khusus XAUUSD</span></h2>
         <div class="mtf-wrap"><table class="mtf" aria-label="Matriks multi timeframe">
-          <thead><tr><th>TF</th><th>Tutup</th><th>%</th><th>EMA9</th><th>EMA21</th><th>RSI</th><th>ATR</th></tr></thead>
+          <thead><tr><th scope="col">TF</th><th scope="col">Tutup</th><th scope="col">%</th><th scope="col">EMA9</th><th scope="col">EMA21</th><th scope="col">RSI</th><th scope="col">ATR</th></tr></thead>
           <tbody id="mtfBody"></tbody>
         </table></div>
         <div class="note" id="mtfUpdated">Memuat data OHLC…</div>
@@ -3772,21 +3804,21 @@ transition:opacity .22s ease,transform .22s cubic-bezier(.22,.61,.21,1)}
       <h2>Musiman Emas <span class="gold">· sejarah 20 tahun</span></h2>
       <p class="note">Berapa kali tiap bulan ditutup naik dari 20 tahun, rata-rata dan median geraknya. Bulan berjalan ditandai hijau. Ini catatan sejarah, bukan ramalan — bulan yang sering naik tetap bisa turun dalam.</p>
       <div style="overflow-x:auto">
-      <table class="musim-tabel">
-        <thead><tr><th>Bulan</th><th>Naik</th><th>Rata-rata</th><th>Median</th><th>Terbaik</th><th>Terburuk</th></tr></thead>
+      <table class="musim-tabel" aria-label="Musiman emas, statistik per bulan sejarah 20 tahun">
+        <thead><tr><th scope="col">Bulan</th><th scope="col">Naik</th><th scope="col">Rata-rata</th><th scope="col">Median</th><th scope="col">Terbaik</th><th scope="col">Terburuk</th></tr></thead>
         <tbody>
-<tr data-bulan="0"><td>Januari</td><td>15/20</td><td class="musim-naik">+4,11%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:100%;background:var(--green)"></i></span></td><td>+3,75%</td><td>+22,49% 2026</td><td>−5,74% 2011</td></tr>
-<tr data-bulan="1"><td>Februari</td><td>13/20</td><td class="musim-naik">+1,95%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:47%;background:var(--green)"></i></span></td><td>+3,23%</td><td>+9,91% 2016</td><td>−5,36% 2023</td></tr>
-<tr data-bulan="2"><td>Maret</td><td>8/20</td><td class="musim-turun">−0,66%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:16%;background:var(--red)"></i></span></td><td>−1,17%</td><td>+8,64% 2023</td><td>−12,22% 2026</td></tr>
-<tr data-bulan="3"><td>April</td><td>13/20</td><td class="musim-naik">+1,24%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:30%;background:var(--green)"></i></span></td><td>+1,15%</td><td>+7,67% 2011</td><td>−8,19% 2013</td></tr>
-<tr data-bulan="4"><td>Mei</td><td>8/20</td><td class="musim-turun">−0,44%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:11%;background:var(--red)"></i></span></td><td>−0,76%</td><td>+7,40% 2021</td><td>−6,30% 2012</td></tr>
-<tr data-bulan="5"><td>Juni</td><td>7/20</td><td class="musim-turun">−0,72%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:18%;background:var(--red)"></i></span></td><td>−1,08%</td><td>+9,49% 2019</td><td>−12,79% 2013</td></tr>
-<tr data-bulan="6"><td>Juli</td><td>13/20</td><td class="musim-naik">+1,25%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:30%;background:var(--green)"></i></span></td><td>+1,46%</td><td>+10,92% 2020</td><td>−7,60% 2015</td></tr>
-<tr data-bulan="7"><td>Agustus</td><td>12/20</td><td class="musim-naik">+2,35%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:57%;background:var(--green)"></i></span></td><td>+2,15%</td><td>+12,27% 2011</td><td>−8,17% 2008</td></tr>
-<tr data-bulan="8"><td>September</td><td>8/20</td><td class="musim-naik">+0,12%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:3%;background:var(--green)"></i></span></td><td>−1,49%</td><td>+12,37% 2025</td><td>−10,38% 2011</td></tr>
-<tr data-bulan="9"><td>Oktober</td><td>12/20</td><td class="musim-naik">+0,74%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:18%;background:var(--green)"></i></span></td><td>+1,36%</td><td>+6,94% 2007</td><td>−14,86% 2008</td></tr>
-<tr data-bulan="10"><td>November</td><td>10/20</td><td class="musim-turun">−0,24%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:6%;background:var(--red)"></i></span></td><td>+0,08%</td><td>+12,52% 2009</td><td>−8,72% 2026</td></tr>
-<tr data-bulan="11"><td>Desember</td><td>13/20</td><td class="musim-naik">+0,54%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:13%;background:var(--green)"></i></span></td><td>+0,67%</td><td>+7,03% 2008</td><td>−9,76% 2011</td></tr>
+<tr data-bulan="0"><th scope="row">Januari</th><td>15/20</td><td class="musim-naik">+4,11%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:100%;background:var(--green)"></i></span></td><td>+3,75%</td><td>+22,49% 2026</td><td>−5,74% 2011</td></tr>
+<tr data-bulan="1"><th scope="row">Februari</th><td>13/20</td><td class="musim-naik">+1,95%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:47%;background:var(--green)"></i></span></td><td>+3,23%</td><td>+9,91% 2016</td><td>−5,36% 2023</td></tr>
+<tr data-bulan="2"><th scope="row">Maret</th><td>8/20</td><td class="musim-turun">−0,66%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:16%;background:var(--red)"></i></span></td><td>−1,17%</td><td>+8,64% 2023</td><td>−12,22% 2026</td></tr>
+<tr data-bulan="3"><th scope="row">April</th><td>13/20</td><td class="musim-naik">+1,24%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:30%;background:var(--green)"></i></span></td><td>+1,15%</td><td>+7,67% 2011</td><td>−8,19% 2013</td></tr>
+<tr data-bulan="4"><th scope="row">Mei</th><td>8/20</td><td class="musim-turun">−0,44%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:11%;background:var(--red)"></i></span></td><td>−0,76%</td><td>+7,40% 2021</td><td>−6,30% 2012</td></tr>
+<tr data-bulan="5"><th scope="row">Juni</th><td>7/20</td><td class="musim-turun">−0,72%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:18%;background:var(--red)"></i></span></td><td>−1,08%</td><td>+9,49% 2019</td><td>−12,79% 2013</td></tr>
+<tr data-bulan="6"><th scope="row">Juli</th><td>13/20</td><td class="musim-naik">+1,25%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:30%;background:var(--green)"></i></span></td><td>+1,46%</td><td>+10,92% 2020</td><td>−7,60% 2015</td></tr>
+<tr data-bulan="7"><th scope="row">Agustus</th><td>12/20</td><td class="musim-naik">+2,35%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:57%;background:var(--green)"></i></span></td><td>+2,15%</td><td>+12,27% 2011</td><td>−8,17% 2008</td></tr>
+<tr data-bulan="8"><th scope="row">September</th><td>8/20</td><td class="musim-naik">+0,12%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:3%;background:var(--green)"></i></span></td><td>−1,49%</td><td>+12,37% 2025</td><td>−10,38% 2011</td></tr>
+<tr data-bulan="9"><th scope="row">Oktober</th><td>12/20</td><td class="musim-naik">+0,74%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:18%;background:var(--green)"></i></span></td><td>+1,36%</td><td>+6,94% 2007</td><td>−14,86% 2008</td></tr>
+<tr data-bulan="10"><th scope="row">November</th><td>10/20</td><td class="musim-turun">−0,24%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:6%;background:var(--red)"></i></span></td><td>+0,08%</td><td>+12,52% 2009</td><td>−8,72% 2026</td></tr>
+<tr data-bulan="11"><th scope="row">Desember</th><td>13/20</td><td class="musim-naik">+0,54%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:13%;background:var(--green)"></i></span></td><td>+0,67%</td><td>+7,03% 2008</td><td>−9,76% 2011</td></tr>
         </tbody>
       </table>
       </div>
@@ -6643,7 +6675,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
           tr.dataset.chg = chg == null ? '' : String(chg);
         }
         cells.forEach(function (val, idx) {
-          var td = document.createElement('td');
+          var td = document.createElement(idx === 0 ? 'th' : 'td');
+          if (idx === 0) td.scope = 'row';
           td.textContent = val;
           if (idx === 2 && tr.dataset.chg) td.className = Number(tr.dataset.chg) >= 0 ? 'pos' : 'neg';
           tr.appendChild(td);
