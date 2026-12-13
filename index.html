@@ -3124,6 +3124,51 @@ display:none!important}
 html{-webkit-font-smoothing:antialiased;
 -moz-osx-font-smoothing:grayscale}
 h1,h2,h3,.future-title{text-rendering:optimizeLegibility}
+
+/* LAYAR TETAP MENYALA SAAT HARGA DIPANTAU (13 Des 2026
+   16.12 WIB, MDN Screen Wake Lock API): HP yang disandarkan
+   di bengkel untuk memantau XAU mati sendiri oleh kunci
+   layar sistem di tengah pemantauan — harga berhenti
+   terlihat justru saat gerakan penting datang. Terminal
+   profesional menahan layar tetap menyala; web melakukannya
+   lewat navigator.wakeLock.request('screen'), dan
+   Permissions-Policy server kita sengaja TIDAK mematikan
+   screen-wake-lock (bawaan 'self'), jadi tidak ada perubahan
+   server. Tombol saklar di topbar sebelah lencana LIVE:
+   mati secara bawaan (hormati baterai, pengguna yang
+   memilih), pilihan diingat di HP ini, kunci diminta ulang
+   otomatis tiap halaman kembali terlihat karena sistem
+   selalu melepasnya saat halaman disembunyikan. Keadaan
+   jujur: titik hijau = kunci benar-benar dipegang, titik
+   berdenyut = diminta tetapi sistem belum memberi (mis.
+   baterai lemah/hemat daya), tombol tersembunyi penuh di
+   peramban tanpa API ini — tidak ada kontrol mati. Aksen
+   hijau etalase #30D158 saat aktif; warna pasar tidak
+   disentuh. Bot/jalur harga/server/panel MT5 tidak disentuh. */
+.wake-btn{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:7px;
+min-height:40px;padding:8px 14px;border-radius:999px;cursor:pointer;
+border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.05);color:#AEAEB2;
+font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;
+touch-action:manipulation;-webkit-user-select:none;user-select:none;
+transition:background-color .16s ease,border-color .16s ease,color .16s ease}
+.wake-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;
+stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wake-btn .wake-dot{width:7px;height:7px;border-radius:50%;flex:none;
+border:1px solid currentColor;background:transparent}
+.wake-btn:hover{border-color:rgba(255,255,255,.55);color:var(--text)}
+.wake-btn.aktif{border-color:rgba(48,209,88,.65);background:rgba(48,209,88,.12);color:#30D158}
+.wake-btn.aktif .wake-dot{background:#30D158;border-color:#30D158}
+.wake-btn.menunggu{border-color:rgba(255,214,10,.55);color:#FFD60A}
+.wake-btn.menunggu .wake-dot{border-color:#FFD60A;animation:rgjWakeDenyut 1.4s ease-in-out infinite}
+@keyframes rgjWakeDenyut{0%,100%{opacity:.25}50%{opacity:1}}
+@media(max-width:760px){
+.topbar .wake-btn{order:5}
+.wake-btn{min-height:38px;padding:7px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+.wake-btn.menunggu .wake-dot{animation:none;opacity:.7}
+}
+@media print{.wake-btn{display:none!important}}
 </style>
 
 
@@ -3200,6 +3245,11 @@ h1,h2,h3,.future-title{text-rendering:optimizeLegibility}
       <div class="spreadline">Spread <b id="spread">—</b></div></div>
     </div>
     <span class="badge">LIVE</span>
+    <button type="button" class="wake-btn" id="wakeBtn" aria-pressed="false" hidden
+      title="Tahan layar HP tetap menyala selama terminal terbuka (matikan untuk hemat baterai)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <span>Layar menyala</span><span class="wake-dot" aria-hidden="true"></span>
+    </button>
     <form class="logout" method="post" action="/logout" onsubmit="return confirm('Keluar dari terminal di HP ini? Nanti masuk lagi pakai kata sandi.')">
       <button type="submit" aria-label="Keluar dari terminal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Keluar</button>
     </form>
@@ -10784,6 +10834,51 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }catch(e){ /* animasi gagal tidak boleh menyembunyikan isi */
     document.documentElement.classList.remove('rgj-gerak');
   }
+})();
+</script>
+<script>
+/* Layar tetap menyala (Screen Wake Lock, 13 Des 2026):
+   saklar pilihan pengguna, diingat di HP ini; kunci diminta
+   ulang tiap halaman kembali terlihat karena sistem selalu
+   melepasnya saat halaman disembunyikan. Keadaan tombol
+   jujur: hijau hanya bila kunci benar-benar dipegang. */
+(function(){
+  try{
+    var btn=document.getElementById('wakeBtn');
+    if(!btn || !('wakeLock' in navigator)) return; /* tanpa API: tombol tetap tersembunyi */
+    var sentinel=null, mau=false;
+    try{ mau=localStorage.getItem('rgj-layar-menyala')==='1'; }catch(e){}
+    function gambar(){
+      btn.hidden=false;
+      btn.setAttribute('aria-pressed', mau?'true':'false');
+      btn.classList.toggle('aktif', !!(mau&&sentinel));
+      btn.classList.toggle('menunggu', !!(mau&&!sentinel));
+      btn.title=!mau
+        ? 'Tahan layar HP tetap menyala selama terminal terbuka (matikan untuk hemat baterai)'
+        : (sentinel
+          ? 'Layar ditahan tetap menyala. Ketuk untuk mematikan dan hemat baterai.'
+          : 'Layar menyala diminta, tetapi sistem belum memberi (baterai lemah/hemat daya?). Akan dicoba lagi saat halaman kembali terlihat.');
+    }
+    function minta(){
+      if(!mau || sentinel || document.visibilityState!=='visible'){ gambar(); return; }
+      navigator.wakeLock.request('screen').then(function(s){
+        sentinel=s;
+        s.addEventListener('release',function(){ if(sentinel===s) sentinel=null; gambar(); });
+        gambar();
+      }).catch(function(){ sentinel=null; gambar(); });
+    }
+    btn.addEventListener('click',function(){
+      mau=!mau;
+      try{ localStorage.setItem('rgj-layar-menyala', mau?'1':'0'); }catch(e){}
+      if(mau){ minta(); }
+      else if(sentinel){ var s=sentinel; sentinel=null; s.release().catch(function(){}); }
+      gambar();
+    });
+    document.addEventListener('visibilitychange',function(){
+      if(document.visibilityState==='visible') minta();
+    });
+    gambar(); minta();
+  }catch(e){ /* wake lock gagal tidak boleh mengganggu terminal */ }
 })();
 </script>
 </body>
