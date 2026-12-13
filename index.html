@@ -3039,7 +3039,28 @@ hyphenate-limit-chars:6 3 3}
 .mtf tbody tr:hover td{background:transparent}
 .mtf tbody tr:nth-child(even):hover td{background:rgba(255,255,255,.018)}
 .ask-bubble:hover{transform:none;box-shadow:0 12px 32px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)}
+
 }
+/* AUTOFILL TIDAK MERUSAK TEMA GELAP (13 Des 2026 13.12 WIB, Chrome
+   for Developers "Customize the styling of autofilled form fields"
+   + MDN :autofill): peramban mengecat input yang diisi otomatis
+   (nama/sandi tersimpan) dengan latar kuning/biru muda dan teks
+   hitam memakai !important di stylesheet bawaannya — background
+   biasa kalah, sehingga kotak terang asing muncul di tengah
+   terminal/login gelap sekelas exchange. Obat resmi: cat ulang
+   dengan box-shadow inset raksasa (100vmax) sewarna permukaan
+   input kita, teks lewat -webkit-text-fill-color, kursor lewat
+   caret-color. Panduan Chrome mewajibkan penanda bukan-warna
+   tetap ada (sorot bawaan hanya warna): cincin inset 2px hijau
+   etalase #30D158 jadi penanda "terisi otomatis" yang terlihat
+   tanpa mengandalkan warna saja. :is(:autofill,:-webkit-autofill)
+   agar peramban lama yang hanya kenal nama berawalan tidak
+   membatalkan seluruh aturan. Aturan ini menggantikan box-shadow
+   fokus berbentuk bayangan, tetapi outline :focus-visible tetap
+   hidup sebagai penanda fokus. Hanya input terisi otomatis yang
+   berubah; ketikan manual, bot, jalur harga, panel MT5 utuh. */
+input:is(:autofill,:-webkit-autofill){box-shadow:inset 0 0 0 2px rgba(48,209,88,.55),inset 0 0 0 100vmax #1C1C1E;
+-webkit-text-fill-color:#FFFFFF;caret-color:#30D158}
 </style>
 
 

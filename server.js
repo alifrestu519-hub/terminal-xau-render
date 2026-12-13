@@ -6062,7 +6062,13 @@ button{min-height:56px;border:0;border-radius:12px;padding:12px 18px;font:700 16
 .lencana.hidup{color:#30D158;border-color:rgba(48,209,88,.5)}.lencana.mati{color:#FF453A;border-color:rgba(255,69,58,.5)}
 a{color:#D6B25E}.kembali{display:inline-flex;min-height:48px;align-items:center;font-weight:700;text-decoration:none}
 textarea.kodebaru{font-family:'Geist Mono',monospace;font-size:23px;letter-spacing:.08em;text-align:center;min-height:64px;resize:none}
-.kosong{color:#AEAEB2;font-size:14.5px;padding:8px 0}`;
+.kosong{color:#AEAEB2;font-size:14.5px;padding:8px 0}
+/* Autofill tema gelap (13 Des 2026, Chrome for Developers + MDN
+   :autofill, sama seperti terminal): latar kuning/biru bawaan
+   peramban pada input terisi otomatis dicat ulang box-shadow
+   inset sewarna input (#000), teks -webkit-text-fill-color
+   putih, cincin inset 2px hijau sebagai penanda bukan-warna. */
+input:is(:autofill,:-webkit-autofill){box-shadow:inset 0 0 0 2px rgba(48,209,88,.55),inset 0 0 0 100vmax #000000;-webkit-text-fill-color:#FFFFFF;caret-color:#30D158}`;
 function halamanUndangan(judul, isi) {
   return '<!doctype html><html lang="id"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
@@ -7141,6 +7147,20 @@ html.gerak .muncul.terlihat{opacity:1;transform:none}
 .etalase-titik button{width:12px;height:12px}
 .etalase-titik button.aktif{width:34px}
 .etalase-kaki{margin-top:36px;font-size:14px;line-height:1.75}
+/* Autofill tema gelap (13 Des 2026 13.12 WIB, Chrome for
+   Developers + MDN :autofill): nama/sandi tersimpan yang diisi
+   otomatis peramban dicat kuning/biru muda !important oleh
+   stylesheet bawaan — kotak terang asing di login gelap.
+   Dicat ulang box-shadow inset 100vmax sewarna input #2C2C2E,
+   teks -webkit-text-fill-color putih, kursor hijau; cincin
+   inset 2px hijau etalase = penanda bukan-warna bahwa kolom
+   terisi otomatis (syarat panduan Chrome). Varian :focus
+   mengulang cincin fokus lama karena aturan ini menggantikan
+   box-shadow. Form/sesi/rem tebakan tidak disentuh. */
+input:is(:autofill,:-webkit-autofill){box-shadow:inset 0 0 0 2px rgba(48,209,88,.55),inset 0 0 0 100vmax #2C2C2E;
+-webkit-text-fill-color:#FFFFFF;caret-color:#30D158}
+input:is(:autofill,:-webkit-autofill):focus{border-color:#30D158;
+box-shadow:0 0 0 3px rgba(48,209,88,.22),inset 0 0 0 2px rgba(48,209,88,.55),inset 0 0 0 100vmax #2C2C2E}
 </style>
 </head>
 <body>
