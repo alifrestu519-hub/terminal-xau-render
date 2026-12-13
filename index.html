@@ -3268,6 +3268,32 @@ animation-duration:.22s;animation-timing-function:cubic-bezier(.22,.61,.21,1)}
 .fib-atas .fib-jarak{color:var(--green)} .fib-bawah .fib-jarak{color:var(--red)}
 .fib-harga-kini{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 2px 2px}
 .fib-harga-kini b{font-family:"Geist Mono",ui-monospace,monospace;font-size:18px}
+
+/* BANNER MASUK HALUS (14 Des 2026 01.12 WIB, @starting-style):
+   banner offline, WASPADA, dan pita berita selama ini muncul
+   seketika dari display:none — isi di bawahnya melompat dan
+   mata tidak sempat menangkap apa yang baru berubah, terasa
+   kasar dibanding popup/panel yang sudah beranimasi. Elemen
+   yang baru keluar dari display:none tidak punya keadaan
+   "sebelum" untuk ditransisikan; @starting-style memasok
+   keadaan awal itu (transparan, 6px lebih atas) lalu
+   transition membawanya ke keadaan normal 220ms. Sengaja
+   HANYA animasi masuk: animasi keluar butuh menahan
+   display:none (allow-discrete) yang membuat banner yang
+   sudah ditutup JS tetap memakan ruang dan bisa menangkap
+   ketukan selama memudar — untuk peringatan, hilang harus
+   seketika dan jujur. Pagar: hanya bila gerak tidak
+   dikurangi; peramban lama mengabaikan @starting-style dan
+   banner muncul seketika seperti sebelumnya. Ketiganya
+   mulai tersembunyi, jadi tidak ada animasi saat muat
+   pertama; pita yang di-render ulang selagi tampil tidak
+   beranimasi lagi karena display-nya tidak berubah.
+   Bot/jalur harga/server/panel MT5 tidak disentuh. */
+@media(prefers-reduced-motion:no-preference){
+.offline-bar,.waspada,.pita{
+transition:opacity .22s ease,transform .22s cubic-bezier(.22,.61,.21,1)}
+@starting-style{
+.offline-bar,.waspada,.pita{opacity:0;transform:translateY(-6px)}}}
 </style>
 
 
