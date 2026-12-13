@@ -3184,6 +3184,30 @@ calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
 .chart-card:fullscreen #chart,.chart-card.layar-semu #chart{flex:1 1 0;height:auto;min-height:0}
 .chart-card:fullscreen .chart-body,.chart-card.layar-semu .chart-body{flex:1;min-height:0}
 @media print{#toolLayarPenuh{display:none!important}}
+
+/* JUDUL BERITA/PERISTIWA DIPANGKAS RAPI (13 Des 2026 19.12 WIB,
+   MDN line-clamp): judul berita dunia dan nama peristiwa kalender
+   adalah teks luar yang panjangnya tidak kita kendalikan; satu
+   judul sangat panjang meregangkan barisnya, mendorong isi di
+   bawahnya, dan membuat daftar terlihat tidak rata dibanding
+   terminal profesional yang memangkas judul dengan elipsis.
+   Obatnya line-clamp: judul berita maks 3 baris, nama peristiwa
+   maks 2 baris, sisanya elipsis jujur bahwa teks terpotong.
+   Teks penuh tetap ada di DOM (pembaca layar membaca utuh) dan
+   judul berita tetap tautan ke sumbernya untuk teks lengkap.
+   Bentuk yang bekerja di semua peramban hari ini adalah pola
+   lama -webkit-line-clamp + display:-webkit-box +
+   -webkit-box-orient:vertical + overflow:hidden (satu saja
+   hilang = tidak memangkas sama sekali); line-clamp standar
+   ditulis di sampingnya untuk masa depan, peramban yang belum
+   mendukung mengabaikannya. Hanya dua selektor teks luar ini;
+   angka harga/tabel/zona/rencana TIDAK dipangkas karena semua
+   digitnya wajib terlihat. Bot/jalur harga/server/panel MT5
+   tidak disentuh. */
+.dunia-judul{display:-webkit-box;-webkit-box-orient:vertical;
+-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.feed-name{display:-webkit-box;-webkit-box-orient:vertical;
+-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 </style>
 
 
