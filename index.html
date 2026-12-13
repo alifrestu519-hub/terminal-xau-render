@@ -3208,6 +3208,34 @@ calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
 -webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .feed-name{display:-webkit-box;-webkit-box-orient:vertical;
 -webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+
+/* PINDAH HALAMAN SEHALUS APLIKASI ASLI (13 Des 2026 20.12 WIB,
+   MDN View Transition API): selama ini ketuk menu bawah/menu
+   atas mengganti halaman seketika — isi lama hilang dan isi
+   baru muncul dalam satu frame, terasa seperti halaman web
+   lama dibanding aplikasi exchange. document.
+   startViewTransition() memotret keadaan lama, menjalankan
+   applyPage() yang sama persis, lalu memudar silang ke
+   keadaan baru 220ms. Bar atas dan menu bawah diberi
+   view-transition-name sendiri agar keduanya tetap diam di
+   tempat (hanya sorot tombol aktif yang berubah), yang
+   berpindah hanya isi halaman. Pagar: peramban tanpa API
+   (Safari <18), setelan gerak dikurangi, atau tab
+   tersembunyi = applyPage langsung seketika seperti
+   sebelumnya; muat pertama tidak bertransisi; ketukan
+   beruntun membatalkan transisi lama dan token urutan
+   memastikan halaman TERAKHIR yang menang, bukan callback
+   lama yang terlambat. Streaming harga tidak berhenti —
+   potret hanya lapisan tampilan 220ms, data di bawahnya
+   tetap hidup. Bot/jalur harga/server/panel MT5 tidak
+   disentuh. */
+.rgj-top{view-transition-name:rgj-bar-atas}
+.bottom-nav{view-transition-name:rgj-menu-bawah}
+::view-transition-old(root),::view-transition-new(root){
+animation-duration:.22s;animation-timing-function:cubic-bezier(.22,.61,.21,1)}
+@media(prefers-reduced-motion:reduce){
+::view-transition-group(*),::view-transition-old(*),
+::view-transition-new(*){animation:none!important}}
 </style>
 
 
@@ -7944,6 +7972,39 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     window.scrollTo(0, 0);
     window.dispatchEvent(new CustomEvent('rgj:halaman', { detail: name }));
   }
+  /* Pindah halaman bertransisi (13 Des 2026 20.12 WIB, MDN View
+     Transition API): applyPage yang sama dibungkus potret
+     lama->baru. Tanpa API / gerak dikurangi / tab tersembunyi =
+     langsung seketika. Token urutan: ketukan beruntun membatalkan
+     transisi lama, callback lama yang belum jalan tidak boleh
+     menimpa halaman terakhir yang dipilih. */
+  var vtToken = 0, vtAktif = null;
+  function terapkanDenganTransisi(name) {
+    var token = ++vtToken;
+    if (vtAktif && vtAktif.skipTransition) {
+      try { vtAktif.skipTransition(); } catch (e) {}
+      vtAktif = null;
+    }
+    var gerakKurang = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || gerakKurang || document.hidden) {
+      applyPage(name); return;
+    }
+    var t;
+    try {
+      t = document.startViewTransition(function () {
+        if (token === vtToken) applyPage(name);
+      });
+    } catch (e) { applyPage(name); return; }
+    vtAktif = t;
+    var selesai = function () { if (vtAktif === t) vtAktif = null; };
+    if (t.ready && t.ready.catch) t.ready.catch(function () {});
+    if (t.updateCallbackDone && t.updateCallbackDone.catch) {
+      t.updateCallbackDone.catch(function () {});
+    }
+    if (t.finished && t.finished.then) t.finished.then(selesai, selesai);
+    else selesai();
+  }
   /* Navigasi + riwayat peramban: #/nama bisa dibagikan, tombol
      kembali HP dan tombol Kembali di halaman sama-sama bekerja. */
   var kedalaman = 0;
@@ -7954,12 +8015,12 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       if (ganti) history.replaceState({ rgj: name }, '', '#/' + name);
       else { history.pushState({ rgj: name }, '', '#/' + name); kedalaman++; }
     } catch (e) { location.hash = '/' + name; }
-    applyPage(name);
+    terapkanDenganTransisi(name);
   }
   window.__bukaHalaman = bukaHalaman;
   function dariRiwayat() {
     var name = dariHash() || 'beranda';
-    if (name !== current) applyPage(name);
+    if (name !== current) terapkanDenganTransisi(name);
   }
   window.addEventListener('popstate', function () { if (kedalaman > 0) kedalaman--; dariRiwayat(); });
   window.addEventListener('hashchange', dariRiwayat);
