@@ -6739,9 +6739,29 @@ function setSecurityHeaders(req, res) {
 // rute publik tambahan selain /login sendiri). Ruang angkasa obsidian-emas
 // sejalan terminal, watermark RGJPROJECT besar transparan di belakang,
 // bintang ringan yang menghormati pengaturan gerak dikurangi di HP.
-function loginPage(errorText) {
+function loginPage(errorText, asal) {
   const errorHtml = errorText
     ? '<div class="error" role="alert">' + errorText + '</div>'
+    : '';
+  /* Kartu pratinjau tautan (Open Graph ogp.me + X Cards): tautan etalase
+     yang sengaja dibagikan Restu ke WhatsApp/Telegram/Facebook/X tampil
+     berjudul, berdeskripsi, dan bergambar, bukan telanjang. og:url dan
+     og:image wajib URL absolut https, jadi hanya ditulis bila asal
+     tervalidasi ketat di sendLogin (host dari header tidak pernah
+     dipercaya mentah — pola regex yang sama dengan Reporting-Endpoints);
+     tanpa asal, meta lain tetap berguna. Gambarnya tangkapan etalase
+     1280x720 yang sudah publik di daftar-putih /merek, jadi crawler
+     pratinjau bisa mengambilnya tanpa sesi. noindex di atas tidak
+     berubah: situs tetap tidak terindeks, kartu hanya mempercantik
+     tautan yang memang dibagikan. twitter:card satu-satunya tag X yang
+     tidak jatuh ke og:; sisanya X baca dari og:. */
+  const ogAbsolut = asal
+    ? '<meta property="og:url" content="' + asal + '/login">\n'
+      + '<meta property="og:image" content="' + asal + '/merek/tangkapan-login-wide-1280.png">\n'
+      + '<meta property="og:image:type" content="image/png">\n'
+      + '<meta property="og:image:width" content="1280">\n'
+      + '<meta property="og:image:height" content="720">\n'
+      + '<meta property="og:image:alt" content="Etalase Terminal XAU RGJPROJECT">\n'
     : '';
   return `<!doctype html>
 <html lang="id">
@@ -6752,6 +6772,12 @@ function loginPage(errorText) {
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Terminal XAU RGJPROJECT — harga emas dan kripto live, grafik, berita ekonomi, zona, dan jurnal dalam satu terminal profesional.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RGJPROJECT">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="RGJPROJECT · Terminal XAU">
+<meta property="og:description" content="Harga emas dan kripto live, grafik, berita ekonomi, zona, dan jurnal dalam satu terminal profesional.">
+${ogAbsolut}<meta name="twitter:card" content="summary_large_image">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7503,7 +7529,15 @@ box-shadow:0 0 0 3px rgba(48,209,88,.22),inset 0 0 0 2px rgba(48,209,88,.55),ins
 }
 
 function sendLogin(req, res, status, errorText, extraHeaders) {
-  const body = Buffer.from(loginPage(errorText), 'utf8');
+  /* Asal untuk og:url/og:image: hanya https + host lolos regex ketat
+     yang sama dengan Reporting-Endpoints, supaya header Host asing
+     tidak bisa menanam URL pratinjau palsu ke kartu tautan. */
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const host = String(req.headers.host || '').trim().toLowerCase();
+  const asal = (proto === 'https'
+    && /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$/.test(host))
+    ? 'https://' + host : '';
+  const body = Buffer.from(loginPage(errorText, asal), 'utf8');
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
