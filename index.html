@@ -3012,6 +3012,34 @@ html{font-synthesis:none}
    server/panel MT5 tidak disentuh. */
 p,.note,.verdict-text,.ask-text{-webkit-hyphens:auto;hyphens:auto;
 hyphenate-limit-chars:6 3 3}
+
+/* HOVER MENEMPEL DI LAYAR SENTUH (13 Des 2026 12.12 WIB, MDN
+   hover media feature): di HP tidak ada penunjuk yang melayang,
+   tetapi peramban sentuh meniru hover demi kompatibilitas —
+   tombol yang diketuk menjadi :hover dan TETAP begitu sampai
+   ketukan berikutnya, karena tidak ada kursor yang pergi.
+   Akibatnya tombol TF/menu bawah yang baru diketuk tampak
+   masih menyala seperti terpilih, padahal pilihan sebenarnya
+   sudah pindah; di terminal trading itu membingungkan mata.
+   Terminal punya 33 aturan :hover dan hanya 2 yang terjaga
+   @media(hover:hover). Lapisan terakhir ini hanya hidup saat
+   masukan utama tidak bisa melayang (hover:none = HP/tablet
+   sentuh): gaya hover tombol navigasi/TF/menu panel/kartu/
+   baris MTF/gelembung AI dikembalikan ke nilai dasarnya,
+   dengan penjaga :not(.active)/:not(.selected) agar sorot
+   pilihan yang sungguhan tidak ikut padam. Di desktop/mouse
+   lapisan ini tidak pernah aktif, tampilan persis sebelumnya.
+   Warna pasar (candle/grafik/logo kripto/PnL) tidak digeser.
+   Bot/jalur harga/server/panel MT5 tidak disentuh. */
+@media(hover:none){
+.toolbar button:not(.active):hover{color:var(--muted);background:transparent}
+#tfBtns button:not(.active):hover,.panel-menu button:not(.active):hover{color:var(--muted);border-color:rgba(255,255,255,.10)}
+.bottom-nav button:not(.active):hover{color:#AEAEB2;background:transparent}
+.future-card:not(.selected):hover{background:transparent}
+.mtf tbody tr:hover td{background:transparent}
+.mtf tbody tr:nth-child(even):hover td{background:rgba(255,255,255,.018)}
+.ask-bubble:hover{transform:none;box-shadow:0 12px 32px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)}
+}
 </style>
 
 
