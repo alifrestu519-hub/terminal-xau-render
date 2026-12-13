@@ -2914,6 +2914,30 @@ button,input,select,textarea{outline:1px solid ButtonText;outline-offset:-1px}
 :focus-visible{outline:2px solid Highlight;outline-offset:2px}
 #stars,.watermark{display:none}
 .coin-logo{forced-color-adjust:none}}
+
+/* AKORDEON HALUS (13 Des 2026 07.12 WIB, MDN interpolate-size +
+   Chrome for Developers "Animate to height: auto"): selama ini
+   <details> (contoh pertanyaan AI) membuka/menutup seketika
+   melompat, terasa kasar dibanding gerakan lain terminal.
+   interpolate-size:allow-keywords mengizinkan transisi tinggi
+   0 -> auto yang dulu mustahil tanpa JavaScript pengukur
+   scrollHeight atau trik max-height yang kecepatannya bohong.
+   ::details-content adalah wadah isi details selain summary;
+   content-visibility ditransisikan allow-discrete agar animasi
+   MENUTUP juga terlihat (tanpa itu peramban menyembunyikan isi
+   seketika). Pagar berlapis: seluruhnya di dalam @supports
+   (Chrome/Edge 129+; Safari/Firefox belum -> membuka seketika
+   persis seperti sekarang, tinggi 0 TIDAK boleh keluar dari
+   @supports) dan hanya saat pengguna tidak meminta gerak
+   dikurangi. Isi .ask-examples-body tetap bergulir sendiri
+   dengan max-height-nya. Bot/jalur harga/server/panel MT5
+   tidak disentuh. */
+@supports(interpolate-size:allow-keywords){
+@media(prefers-reduced-motion:no-preference){
+details{interpolate-size:allow-keywords}
+details::details-content{height:0;overflow:clip;
+transition:height .28s ease,content-visibility .28s ease allow-discrete}
+details[open]::details-content{height:auto}}}
 </style>
 
 
