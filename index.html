@@ -2958,6 +2958,23 @@ details[open]::details-content{height:auto}}}
    Bot/jalur harga/server/panel MT5 tidak disentuh. */
 @supports(text-box:trim-both cap alphabetic){
 h1,h2,h3,.future-title{text-box:trim-both cap alphabetic}}
+
+/* SOROT KETUK HIJAU MEREK (13 Des 2026 09.12 WIB, web.dev
+   "Add touch to your site"): Safari/Chrome HP mengecat kilat
+   abu-abu tembus pandang bawaan di atas tiap elemen yang
+   diketuk — warna yang tidak pernah kita desain, penanda
+   paling keras "ini cuma website" dan bertabrakan dengan
+   corak hijau etalase (L898). Obatnya bukan menghapusnya
+   jadi transparent (umpan balik ketuk hilang, tombol terasa
+   bisu di elemen tanpa :active sendiri), melainkan mengganti
+   warnanya: hijau hasil #30D158 pada 18% — ketukan tetap
+   terkonfirmasi mata, tetapi dalam bahasa warna kita.
+   Satu aturan di html, sifat ini diwariskan ke semua turunan.
+   Fokus keyboard (:focus-visible) dan :active yang sudah ada
+   tidak disentuh; desktop tidak berubah (tidak ada kilat
+   ketuk di tetikus). Bot/jalur harga/server/panel MT5 tidak
+   disentuh. */
+html{-webkit-tap-highlight-color:rgba(48,209,88,.18)}
 </style>
 
 
