@@ -2938,6 +2938,26 @@ details{interpolate-size:allow-keywords}
 details::details-content{height:0;overflow:clip;
 transition:height .28s ease,content-visibility .28s ease allow-discrete}
 details[open]::details-content{height:auto}}}
+
+/* PERATAAN OPTIK JUDUL (13 Des 2026 08.12 WIB, Chrome for
+   Developers "CSS text-box-trim" + MDN text-box-trim): setiap
+   font membawa ruang tak terlihat di atas huruf kapital dan di
+   bawah garis dasar (half-leading), jadi judul yang sejajar ikon
+   atau tepi panel terlihat melorot beberapa piksel walau
+   align-items:center sudah benar secara kotak. text-box
+   trim-both cap alphabetic memangkas ruang itu sampai tepi
+   huruf yang benar-benar terlihat, sehingga perataan flex dan
+   jarak panel mengukur dari hurufnya, bukan kotak font.
+   Hanya judul (h1/h2/h3/.future-title, pasangan selektor
+   text-wrap:balance L894): teks isi panjang dan angka hidup
+   TIDAK dipangkas karena spasi barisnya memang untuk dibaca,
+   tombol tidak disentuh agar tinggi sentuh tidak menyusut.
+   Baseline newly available Agu 2026 (Chrome/Edge 133+,
+   Safari 18.2+, Firefox 154+); di dalam @supports sehingga
+   peramban lama mengabaikan dan tampil persis seperti sekarang.
+   Bot/jalur harga/server/panel MT5 tidak disentuh. */
+@supports(text-box:trim-both cap alphabetic){
+h1,h2,h3,.future-title{text-box:trim-both cap alphabetic}}
 </style>
 
 
