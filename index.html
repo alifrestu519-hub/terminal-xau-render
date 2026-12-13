@@ -3236,6 +3236,33 @@ animation-duration:.22s;animation-timing-function:cubic-bezier(.22,.61,.21,1)}
 @media(prefers-reduced-motion:reduce){
 ::view-transition-group(*),::view-transition-old(*),
 ::view-transition-new(*){animation:none!important}}
+
+/* Panel musiman emas + zona klaster Fibonacci (13 Des 2026, persetujuan
+   Restu 22.03 WIB dari bedah video Astronacci): data jujur saja —
+   statistik bulan sejarah dengan n tahun, dan zona tempat level
+   Fibonacci beberapa ayunan berkumpul. Tanpa astrologi, tanpa label
+   arah. Warna/font ikut aturan tetap: panel gelap, aksen hijau hasil,
+   angka Geist Mono. Bot/jalur harga/server/panel MT5 tidak disentuh;
+   candle dibaca dari endpoint OHLC yang sudah ada (H1/D1). */
+.musim-tabel{width:100%;border-collapse:collapse;font-size:12.5px}
+.musim-tabel th{color:var(--muted);font-weight:600;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.musim-tabel th:first-child,.musim-tabel td:first-child{text-align:left}
+.musim-tabel td{padding:6px 4px;border-bottom:1px solid var(--line-soft,rgba(255,255,255,.075));text-align:right;font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.musim-tabel td:first-child{font-family:inherit;font-weight:600}
+.musim-tabel tr.kini td{background:rgba(48,209,88,.10)}
+.musim-tabel tr.kini td:first-child{color:var(--green)}
+.musim-naik{color:var(--green)} .musim-turun{color:var(--red)}
+.musim-bar{display:inline-block;vertical-align:middle;width:34px;height:5px;border-radius:3px;background:rgba(255,255,255,.10);margin-left:6px;position:relative;overflow:hidden}
+.musim-bar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.fib-baris{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line-soft,rgba(255,255,255,.075));border-radius:12px;margin-top:8px;background:rgba(255,255,255,.03)}
+.fib-zona{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;font-weight:700;font-size:15px}
+.fib-meta{color:var(--muted);font-size:12px;line-height:1.45}
+.fib-jarak{margin-left:auto;text-align:right;font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+.fib-titik{display:flex;gap:3px;margin-top:4px}
+.fib-titik i{width:7px;height:7px;border-radius:50%;background:var(--green);opacity:.9}
+.fib-atas .fib-jarak{color:var(--green)} .fib-bawah .fib-jarak{color:var(--red)}
+.fib-harga-kini{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 2px 2px}
+.fib-harga-kini b{font-family:"Geist Mono",ui-monospace,monospace;font-size:18px}
 </style>
 
 
@@ -3708,6 +3735,37 @@ animation-duration:.22s;animation-timing-function:cubic-bezier(.22,.61,.21,1)}
       <h2>Wawasan Pasar <span class="gold">· data terminal sendiri</span></h2>
       <div id="wawasanPasar"><div class="feed-status">Menyusun wawasan dari data yang tampil…</div></div>
       <div class="feed-status" id="wawasanStatus">Data saja, bukan saran investasi.</div>
+    </section>
+
+    <section class="card" id="musimKartu" aria-label="Musiman emas per bulan dari sejarah 20 tahun">
+      <h2>Musiman Emas <span class="gold">· sejarah 20 tahun</span></h2>
+      <p class="note">Berapa kali tiap bulan ditutup naik dari 20 tahun, rata-rata dan median geraknya. Bulan berjalan ditandai hijau. Ini catatan sejarah, bukan ramalan — bulan yang sering naik tetap bisa turun dalam.</p>
+      <div style="overflow-x:auto">
+      <table class="musim-tabel">
+        <thead><tr><th>Bulan</th><th>Naik</th><th>Rata-rata</th><th>Median</th><th>Terbaik</th><th>Terburuk</th></tr></thead>
+        <tbody>
+<tr data-bulan="0"><td>Januari</td><td>15/20</td><td class="musim-naik">+4,11%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:100%;background:var(--green)"></i></span></td><td>+3,75%</td><td>+22,49% 2026</td><td>−5,74% 2011</td></tr>
+<tr data-bulan="1"><td>Februari</td><td>13/20</td><td class="musim-naik">+1,95%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:47%;background:var(--green)"></i></span></td><td>+3,23%</td><td>+9,91% 2016</td><td>−5,36% 2023</td></tr>
+<tr data-bulan="2"><td>Maret</td><td>8/20</td><td class="musim-turun">−0,66%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:16%;background:var(--red)"></i></span></td><td>−1,17%</td><td>+8,64% 2023</td><td>−12,22% 2026</td></tr>
+<tr data-bulan="3"><td>April</td><td>13/20</td><td class="musim-naik">+1,24%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:30%;background:var(--green)"></i></span></td><td>+1,15%</td><td>+7,67% 2011</td><td>−8,19% 2013</td></tr>
+<tr data-bulan="4"><td>Mei</td><td>8/20</td><td class="musim-turun">−0,44%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:11%;background:var(--red)"></i></span></td><td>−0,76%</td><td>+7,40% 2021</td><td>−6,30% 2012</td></tr>
+<tr data-bulan="5"><td>Juni</td><td>7/20</td><td class="musim-turun">−0,72%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:18%;background:var(--red)"></i></span></td><td>−1,08%</td><td>+9,49% 2019</td><td>−12,79% 2013</td></tr>
+<tr data-bulan="6"><td>Juli</td><td>13/20</td><td class="musim-naik">+1,25%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:30%;background:var(--green)"></i></span></td><td>+1,46%</td><td>+10,92% 2020</td><td>−7,60% 2015</td></tr>
+<tr data-bulan="7"><td>Agustus</td><td>12/20</td><td class="musim-naik">+2,35%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:57%;background:var(--green)"></i></span></td><td>+2,15%</td><td>+12,27% 2011</td><td>−8,17% 2008</td></tr>
+<tr data-bulan="8"><td>September</td><td>8/20</td><td class="musim-naik">+0,12%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:3%;background:var(--green)"></i></span></td><td>−1,49%</td><td>+12,37% 2025</td><td>−10,38% 2011</td></tr>
+<tr data-bulan="9"><td>Oktober</td><td>12/20</td><td class="musim-naik">+0,74%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:18%;background:var(--green)"></i></span></td><td>+1,36%</td><td>+6,94% 2007</td><td>−14,86% 2008</td></tr>
+<tr data-bulan="10"><td>November</td><td>10/20</td><td class="musim-turun">−0,24%<span class="musim-bar" aria-hidden="true"><i style="right:0;width:6%;background:var(--red)"></i></span></td><td>+0,08%</td><td>+12,52% 2009</td><td>−8,72% 2026</td></tr>
+<tr data-bulan="11"><td>Desember</td><td>13/20</td><td class="musim-naik">+0,54%<span class="musim-bar" aria-hidden="true"><i style="left:0;width:13%;background:var(--green)"></i></span></td><td>+0,67%</td><td>+7,03% 2008</td><td>−9,76% 2011</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="feed-status">Sumber: statistik musiman publik dari harga harian emas, Des 2006–Nov 2026 (240 bulan, bulan berjalan belum dihitung). Harga acuan harian, bukan harga isi broker; tanpa spread/komisi. Data saja, bukan saran investasi.</div>
+    </section>
+    <section class="card" id="fibKartu" aria-label="Zona klaster Fibonacci dari ayunan H1 dan harian">
+      <h2>Zona Klaster Fibonacci <span class="gold">· ayunan H1 + harian</span></h2>
+      <p class="note">Level retracement dan extension dari beberapa ayunan harga nyata. Zona di bawah adalah tempat level-level itu berkumpul — makin banyak titik hijau, makin banyak level penopangnya. Data saja, bukan sinyal dan bukan vonis arah.</p>
+      <div id="fibKlaster"><div class="feed-status">Menghitung ayunan dari candle H1 dan harian…</div></div>
+      <div class="feed-status" id="fibStatus">Candle XAUUSD terminal sendiri · diperbarui tiap 5 menit.</div>
     </section>
     <section class="card" aria-label="Berita dunia segar">
       <h2>Berita Dunia <span class="gold">· segar, jam WIB</span></h2>
@@ -11113,6 +11171,121 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     });
     sinkron();
   }catch(e){ /* layar penuh gagal tidak boleh mengganggu terminal */ }
+})();
+
+/* Musiman + klaster Fibonacci (13 Des 2026): tandai bulan berjalan;
+   hitung zona klaster dari candle H1/D1 endpoint yang sudah ada.
+   Zigzag ayunan -> level 0,382/0,5/0,618/0,786 (retracement) dan
+   1,272/1,618 (extension) tiap ayunan -> kelompokkan level yang
+   berdekatan; zona sah bila >=3 level dari >=2 ayunan berbeda.
+   Hanya membaca; tidak menyentuh bot, jalur tick, atau panel MT5. */
+(function(){
+  try{
+    var kini=new Date().getMonth();
+    var baris=document.querySelectorAll('#musimKartu tr[data-bulan]');
+    for(var i=0;i<baris.length;i++) if(+baris[i].getAttribute('data-bulan')===kini) baris[i].classList.add('kini');
+  }catch(e){}
+  var kotak=document.getElementById('fibKlaster');
+  var status=document.getElementById('fibStatus');
+  if(!kotak) return;
+  function fmt(v){ return v==null||!isFinite(v)?'—':v.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function zigzag(bars,ambang){
+    /* Zigzag ambang: puncak disahkan bila harga turun >=ambang dari
+       titik tertinggi sejak lembah terakhir, dan sebaliknya. Hanya
+       15 titik ayunan terakhir yang dipakai agar levelnya segar. */
+    var titik=[],arah=0;
+    var calonTinggi={p:bars[0].h,t:bars[0].t,jenis:'tinggi'};
+    var calonRendah={p:bars[0].l,t:bars[0].t,jenis:'rendah'};
+    for(var i=1;i<bars.length;i++){
+      var b=bars[i];
+      if(arah>=0 && b.h>calonTinggi.p) calonTinggi={p:b.h,t:b.t,jenis:'tinggi'};
+      if(arah<=0 && b.l<calonRendah.p) calonRendah={p:b.l,t:b.t,jenis:'rendah'};
+      if(arah>=0 && calonTinggi.p-b.l>=ambang){
+        titik.push(calonTinggi); arah=-1;
+        calonRendah={p:b.l,t:b.t,jenis:'rendah'};
+        calonTinggi={p:b.h,t:b.t,jenis:'tinggi'};
+      }else if(arah<=0 && b.h-calonRendah.p>=ambang){
+        titik.push(calonRendah); arah=1;
+        calonTinggi={p:b.h,t:b.t,jenis:'tinggi'};
+        calonRendah={p:b.l,t:b.t,jenis:'rendah'};
+      }
+    }
+    return titik.slice(-15);
+  }
+  function levelDari(bars,tf,ambangPersen){
+    if(!bars||bars.length<20) return {level:[],harga:null,ayunan:0};
+    var harga=bars[bars.length-1].c;
+    var titik=zigzag(bars,harga*ambangPersen/100);
+    var rasio=[0.382,0.5,0.618,0.786,1.272,1.618],level=[],ayunan=0;
+    for(var i=1;i<titik.length;i++){
+      var A=titik[i-1].p,B=titik[i].p,R=Math.abs(B-A);
+      if(R<harga*0.002) continue;
+      ayunan++;
+      var dir=B>A?1:-1;
+      for(var j=0;j<rasio.length;j++) level.push({p:A+dir*rasio[j]*R,tf:tf,ayunan:tf+'-'+i});
+    }
+    return {level:level,harga:harga,ayunan:ayunan};
+  }
+  function klaster(level,harga){
+    var tol=Math.max(2,harga*0.0012);
+    var urut=level.filter(function(x){return isFinite(x.p)&&Math.abs(x.p-harga)<harga*0.09;})
+      .sort(function(a,b){return a.p-b.p;});
+    var zona=[],pakai={};
+    for(var i=0;i<urut.length;i++){
+      if(pakai[i]) continue;
+      var grup=[urut[i]],idx=[i];
+      for(var j=i+1;j<urut.length && urut[j].p-urut[i].p<=tol*2;j++){ grup.push(urut[j]); idx.push(j); }
+      var ayunan={},tf={};
+      grup.forEach(function(g){ ayunan[g.ayunan]=1; tf[g.tf]=(tf[g.tf]||0)+1; });
+      if(grup.length>=3 && Object.keys(ayunan).length>=2){
+        idx.forEach(function(k){pakai[k]=1;});
+        var tengah=grup.reduce(function(s,g){return s+g.p;},0)/grup.length;
+        zona.push({lo:grup[0].p,hi:grup[grup.length-1].p,tengah:tengah,n:grup.length,
+          ayunan:Object.keys(ayunan).length,tf:tf});
+      }
+    }
+    return zona;
+  }
+  function gambar(zona,harga,info){
+    if(!zona.length){ kotak.innerHTML='<div class="feed-status">Belum ada zona klaster kuat dari ayunan saat ini (syarat: minimal 3 level dari 2 ayunan). Itu data juga — tidak dipaksakan.</div>'; return; }
+    var atas=zona.filter(function(z){return z.tengah>harga;}).sort(function(a,b){return a.tengah-b.tengah;}).slice(0,4);
+    var bawah=zona.filter(function(z){return z.tengah<=harga;}).sort(function(a,b){return b.tengah-a.tengah;}).slice(0,4);
+    function baris(z,kelas){
+      var jarak=z.tengah-harga, persen=jarak/harga*100;
+      var titik=''; for(var i=0;i<Math.min(z.n,10);i++) titik+='<i></i>';
+      var tfTeks=Object.keys(z.tf).map(function(k){return k+' '+z.tf[k];}).join(' · ');
+      return '<div class="fib-baris '+kelas+'"><div><div class="fib-zona">'+fmt(z.lo)+' – '+fmt(z.hi)+'</div>'
+        +'<div class="fib-meta">'+z.n+' level dari '+z.ayunan+' ayunan ('+tfTeks+')</div>'
+        +'<div class="fib-titik" aria-hidden="true">'+titik+'</div></div>'
+        +'<div class="fib-jarak">'+(jarak>=0?'+':'−')+fmt(Math.abs(jarak))+'<br><small>'+(persen>=0?'+':'−')+Math.abs(persen).toFixed(2).replace('.',',')+'% dari harga kini</small></div></div>';
+    }
+    var html='<div class="fib-harga-kini"><span class="fib-meta">Harga kini (candle terakhir)</span><b>'+fmt(harga)+'</b></div>';
+    html+=atas.slice().reverse().map(function(z){return baris(z,'fib-atas');}).join('');
+    html+=bawah.map(function(z){return baris(z,'fib-bawah');}).join('');
+    kotak.innerHTML=html;
+    if(status) status.textContent='Dihitung dari '+info+' · zona = level berdekatan dalam ±'+fmt(Math.max(2,harga*0.0012))+' · diperbarui tiap 5 menit.';
+  }
+  function ambil(tf){
+    return fetch('/api/xau/candles?tf='+tf,{credentials:'same-origin'})
+      .then(function(r){ if(!r.ok) throw new Error(tf+' '+r.status); return r.json(); })
+      .then(function(d){ return (d&&d.bars)||[]; });
+  }
+  var jalan=false;
+  function muat(){
+    if(jalan||document.hidden) return; jalan=true;
+    Promise.all([ambil('1h').catch(function(){return [];}),ambil('1d').catch(function(){return [];})])
+      .then(function(hasil){
+        var h1=levelDari(hasil[0],'H1',0.45), d1=levelDari(hasil[1],'D1',0.80);
+        var harga=d1.harga||h1.harga;
+        if(!harga) throw new Error('candle kosong');
+        gambar(klaster(h1.level.concat(d1.level),harga),harga,
+          hasil[0].length+' candle H1 ('+h1.ayunan+' ayunan) + '+hasil[1].length+' candle harian ('+d1.ayunan+' ayunan)');
+      })
+      .catch(function(){ kotak.innerHTML='<div class="feed-status">Candle belum terbaca — zona tidak ditampilkan daripada mengarang. Dicoba lagi otomatis.</div>'; })
+      .then(function(){ jalan=false; });
+  }
+  muat();
+  setInterval(muat,300000);
 })();
 </script>
 </body>
