@@ -3061,6 +3061,43 @@ hyphenate-limit-chars:6 3 3}
    berubah; ketikan manual, bot, jalur harga, panel MT5 utuh. */
 input:is(:autofill,:-webkit-autofill){box-shadow:inset 0 0 0 2px rgba(48,209,88,.55),inset 0 0 0 100vmax #1C1C1E;
 -webkit-text-fill-color:#FFFFFF;caret-color:#30D158}
+
+/* CETAK/PDF TIDAK BOLEH PUTIH DI ATAS PUTIH (13 Des 2026 14.12 WIB,
+   MDN @media print + print-color-adjust): terminal ini gelap OLED
+   dengan teks putih (104 aturan color:#fff eksplisit di luar
+   variabel), tetapi peramban secara bawaan MEMBUANG latar saat
+   mencetak demi hemat tinta (print-color-adjust:economy) —
+   hasilnya teks putih di atas kertas putih: jurnal/laporan yang
+   dicetak atau disimpan PDF tampak kosong, atau bila latar
+   dipaksa ikut, selembar penuh tinta hitam. Lapisan terakhir ini
+   hanya hidup di media cetak: semua teks jadi hitam di atas
+   putih, bayangan/kaca dimatikan, kartu diberi garis tipis dan
+   tidak terpotong antarhalaman (break-inside:avoid), dan chrome
+   melayang (bintang, watermark, menu bawah, gelembung AI, laci,
+   pop-up simbol, tur, pemandu) disembunyikan karena elemen fixed
+   tercetak berulang di SETIAP halaman. Bahasa pasar dipertahankan
+   dalam versi kertas yang terbaca: .pos hijau tua #0B7A43 dan
+   .neg merah tua #C81E1E (hijau/merah terang layar terlalu pucat
+   di kertas putih), tanda +/- tetap penanda bukan-warna. Kanvas
+   grafik tercetak apa adanya sebagai gambar. Di layar lapisan
+   ini tidak pernah aktif, tampilan persis sebelumnya. Bot/jalur
+   harga/server/panel MT5 tidak disentuh. */
+@media print{
+@page{margin:12mm}
+html,body{background:#FFFFFF!important}
+*{color:#111111!important;background:transparent!important;
+box-shadow:none!important;text-shadow:none!important;
+backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.pos,.pos *{color:#0B7A43!important}
+.neg,.neg *{color:#C81E1E!important}
+.card{border:1px solid #CCCCCC!important;break-inside:avoid}
+button{border:1px solid #BBBBBB!important}
+canvas,img{max-width:100%}
+a{color:#111111!important;text-decoration:underline}
+#stars,.watermark,.bottom-nav,.ask-bubble,.ask-panel,.rgj-laci,
+.rgj-latar,.sym-pop,.sym-backdrop,.tur-latar,.tur-kartu,.pandu{
+display:none!important}
+}
 </style>
 
 
