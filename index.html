@@ -3583,8 +3583,8 @@ transition:opacity .22s ease,transform .22s cubic-bezier(.22,.61,.21,1)}
       <div class="card" data-menu-panel="jurnal">
         <h2>Zona harga <span class="gold">· tersimpan di HP ini</span></h2>
         <div class="zone-form">
-          <input id="zoneLabel" placeholder="Nama zona, mis. Support" enterkeyhint="next">
-          <input id="zonePrice" placeholder="Harga, mis. 3780.50" inputmode="decimal" enterkeyhint="done">
+          <input id="zoneLabel" aria-label="Nama zona" placeholder="Nama zona, mis. Support" enterkeyhint="next">
+          <input id="zonePrice" aria-label="Harga zona" placeholder="Harga, mis. 3780.50" inputmode="decimal" enterkeyhint="done">
           <button id="zoneAdd">Tambah</button>
         </div>
         <div id="zoneList"></div>
@@ -4272,7 +4272,7 @@ transition:opacity .22s ease,transform .22s cubic-bezier(.22,.61,.21,1)}
   </div>
   <div class="ask-chat" id="askAiChat" aria-live="polite"></div>
   <div class="ask-composer">
-    <div class="ask-ai-form"><input id="askAiInput" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Tanya dengan bahasamu…"><button type="button" id="askAiBtn">Tanya</button></div>
+    <div class="ask-ai-form"><input id="askAiInput" type="text" aria-label="Tanya dengan bahasamu" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Tanya dengan bahasamu…"><button type="button" id="askAiBtn">Tanya</button></div>
     <div class="ask-composer-foot"><span>Data dan hitungan saja · bukan ramalan · bukan perintah entry</span><button type="button" class="ask-clear" id="askAiClear">Bersihkan obrolan</button></div>
   </div>
 </section>
@@ -9877,7 +9877,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       judul('Kau masuk di harga berapa?');
       isi.innerHTML = '<p>Cari tulisan <b>Entry Price</b> (kadang <b>Avg. Entry</b> atau <b>Harga Masuk</b>) di kartu posisimu, salin angkanya ke sini.</p>'
         + (px ? '<p class="kecil">Patokan: harga ' + d.sym + ' sekarang <b>' + fmtPx(px) + '</b>. Harga masukmu biasanya tidak jauh-jauh amat dari itu.</p>' : '')
-        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" placeholder="' + (px ? fmtPx(px) : '0') + '" value="' + (d.entry ? String(d.entry).replace('.', ',') : '') + '">'
+        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" aria-label="Harga masuk" placeholder="' + (px ? fmtPx(px) : '0') + '" value="' + (d.entry ? String(d.entry).replace('.', ',') : '') + '">'
         + '<div class="pandu-satuan">Koma atau titik sama-sama boleh. Jangan pakai Mark Price — itu harga sekarang, bukan harga masukmu.</div>'
         + diagram('entry', d.sym)
         + tidakTahu('<p>Entry Price adalah harga saat posisimu dibuka. Di gambar contoh di atas ia yang menyala. Kalau kartumu hanya menunjukkan sedikit angka, ketuk kartunya di aplikasi bursa — biasanya rincian lengkapnya terbuka, termasuk Entry Price.</p>')
@@ -9896,11 +9896,11 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     } else if (nama === 'jumlah') {
       judul('Berapa banyak ' + d.sym + '-nya?');
       isi.innerHTML = '<p>Cari <b>Size</b> atau <b>Amount</b>. Yang kuminta <b>jumlah koinnya</b> (contoh 0,05 BTC), bukan nilai USDT-nya.</p>'
-        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (d.size ? String(d.size).replace('.', ',') : '') + '">'
+        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" aria-label="Jumlah koin" placeholder="0" value="' + (d.size ? String(d.size).replace('.', ',') : '') + '">'
         + '<div class="pandu-satuan">Satuan: ' + d.sym + (d.sym === 'XAU' ? ' (ons — kalau bursamu memakai lot, 1 lot emas biasanya 100 ons)' : '') + '.</div>'
         + diagram('size', d.sym)
         + tidakTahu('<p>Kalau yang kau tahu hanya <b>nilai posisinya dalam USDT</b> (kadang tertulis Position Value / Notional), tulis di sini — kuhitungkan jumlah koinnya dari harga masukmu.</p>'
-          + '<input class="pandu-input" id="panduUsdt" inputmode="decimal" autocomplete="off" placeholder="mis. 2.341">'
+          + '<input class="pandu-input" id="panduUsdt" inputmode="decimal" autocomplete="off" aria-label="Nilai posisi dalam USDT" placeholder="mis. 2.341">'
           + '<div class="tur-tombol"><button type="button" class="tur-lembut" id="panduHitungUsdt">Hitungkan jumlah koinnya</button></div>'
           + '<p class="kecil" style="margin-top:10px">Hati-hati beda Margin dan nilai posisi: nilai posisi = margin × leverage. Kalau yang ada hanya margin, kalikan dulu dengan leverage-mu.</p>')
         + tombol('Lanjut');
@@ -9928,7 +9928,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         + '<div class="pandu-pilihan rapat">' + LEV_CEPAT.map(function (n) {
             return '<button type="button" data-lev="' + n + '" class="' + (d.lev === n ? 'terpilih' : '') + '">' + n + 'x</button>';
           }).join('') + '</div>'
-        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" placeholder="atau tulis sendiri, mis. 7" value="' + (d.lev && LEV_CEPAT.indexOf(d.lev) < 0 ? d.lev : '') + '">'
+        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" aria-label="Leverage (kali)" placeholder="atau tulis sendiri, mis. 7" value="' + (d.lev && LEV_CEPAT.indexOf(d.lev) < 0 ? d.lev : '') + '">'
         + diagram('lev', d.sym)
         + tidakTahu('<p>Kalau tidak ketemu, hitung dari dua angka di kartumu: <b>nilai posisi ÷ margin</b>. Contoh nilai posisi 2.341 USDT dan margin 234 USDT berarti ±10x. Kalau tetap tidak tahu, pilih 1x dulu — untung-rugi utamanya tetap benar, hanya persen modalnya yang meleset, dan bisa diubah kapan pun.</p>')
         + tombol('Lanjut');
@@ -9955,7 +9955,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
           ? 'TP (Take Profit) adalah harga tempat posisimu ditutup otomatis saat untung. Untuk ' + (naik ? 'LONG ia di ATAS' : 'SHORT ia di BAWAH') + ' harga masukmu ' + fmtPx(d.entry) + '.'
           : 'SL (Stop Loss) adalah rem darurat: harga tempat posisimu ditutup otomatis supaya rugi tidak membesar. Untuk ' + (naik ? 'LONG ia di BAWAH' : 'SHORT ia di ATAS') + ' harga masukmu ' + fmtPx(d.entry) + '. <b>Ini yang paling melindungi pemula.</b>')
         + '</p>'
-        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" placeholder="kosongkan kalau tidak ada" value="' + (d[nama] ? String(d[nama]).replace('.', ',') : '') + '">'
+        + '<input class="pandu-input" id="panduInput" inputmode="decimal" autocomplete="off" aria-label="' + (tp ? 'Target untung (TP)' : 'Batas rugi (SL)') + '" placeholder="kosongkan kalau tidak ada" value="' + (d[nama] ? String(d[nama]).replace('.', ',') : '') + '">'
         + diagram(nama, d.sym)
         + tidakTahu('<p>Di kartu posisi biasanya tertulis <b>TP/SL</b> berpasangan, kadang harus mengetuk kartunya dulu. Kalau tulisannya <b>--</b> atau kosong, berarti memang belum dipasang — ketuk Lewati saja. ' +
           (tp ? 'Tanpa TP tidak apa-apa, kau menutup sendiri nanti.' : 'Tanpa SL, satu gerakan liar bisa menghabiskan modal. Sesudah ini, pertimbangkan memasangnya di bursamu.') + '</p>')
