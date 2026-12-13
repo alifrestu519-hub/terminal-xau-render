@@ -2551,6 +2551,11 @@ padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.09);font-size:13.5px;
 .tek-ringkas-baris b{color:#FFFFFF;font-family:'Geist Mono',ui-monospace,monospace}
 .tek-kilat-naik{animation:tekKilatNaik 1.1s ease-out}
 .tek-kilat-turun{animation:tekKilatTurun 1.1s ease-out}
+/* Kurangi-gerakan perangkat (13 Des 2026 23.12 WIB, MDN prefers-reduced-motion):
+   kilat warna angka dimatikan bila pengguna meminta gerak dikurangi —
+   informasi arah tetap terbaca dari angka/tanda, bukan dari kilatnya.
+   Gulir halus JS di bawah juga jadi lompat langsung pada setelan itu. */
+@media(prefers-reduced-motion:reduce){.tek-kilat-naik,.tek-kilat-turun{animation:none}}
 @keyframes tekKilatNaik{0%{color:#30D158}100%{color:#FFFFFF}}
 @keyframes tekKilatTurun{0%{color:#FF453A}100%{color:#FFFFFF}}
 /* RAK 27b — SEMUA BURSA: gabungan + kartu per bursa. Besar tanpa
@@ -7874,7 +7879,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (chartLastEl) chartLastEl.classList.remove('tick-up', 'tick-down');
     loadFutChart();
     if (current === 'futures' && !futChartTimer) futChartTimer = setInterval(loadFutChart, 15000);
-    if (!restoring) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (!restoring) panel.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'nearest' });
   }
   function closeFutChart() {
     var panel0 = document.getElementById('futChartCard');
@@ -9575,7 +9580,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       margin: tiket.margin, lev: tiket.lev, tp: tp, sl: sl, pada: Date.now() };
     simpan(SIM_KEY, sim);
     gambarSemua();
-    el('simAktif').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el('simAktif').scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
   }
   el('simEnterBtn').onclick = function () { bukaSimulasi(tiket.side); };
   function simSize() { return sim ? sim.margin * sim.lev / sim.entry : null; }
@@ -9632,7 +9637,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     gambarSemua();
     if (pnl != null) awasTiket('Posisi simulasi ' + terakhir.sym + ' ditutup di ' + fmtPx(px) +
       ' — hasilnya ' + fmtTandaUsdt(pnl) + ' USDT sebelum biaya. Uang mainan, pelajarannya sungguhan. Mau coba lagi dengan rem SL?');
-    el('simTiket').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el('simTiket').scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
   };
   el('simAiBtn').onclick = function () {
     if (window.__rgjTanyaAi) window.__rgjTanyaAi('Posisiku bagaimana dan apa risikonya?');
@@ -9798,7 +9803,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     function awas(pesan, salah) {
       var a = el('panduAwas'); a.hidden = !pesan; a.textContent = pesan || '';
       a.className = 'pandu-awas' + (salah ? ' pandu-salah' : '');
-      if (pesan) a.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (pesan) a.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'nearest' });
     }
     function maju() { pandu.i++; gambarPandu(); el('panduKartu').scrollTop = 0; }
     function tidakTahu(html) {
@@ -9963,7 +9968,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         manual = { sym: d.sym, side: d.side, entry: d.entry, size: d.size, lev: d.lev, tp: d.tp || null, sl: d.sl || null };
         simpan(MANUAL_KEY, manual);
         tutupPandu(); gambarSemua();
-        el('posCardTamu').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el('posCardTamu').scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
       });
     }
   }
@@ -10712,7 +10717,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     terpilih = sym;
     try { localStorage.setItem('rgj-tekanan-koin', sym); } catch (e) {}
     gambarHalaman();
-    if (gulir) { var isi = el('tekIsi'); if (isi) isi.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (gulir) { var isi = el('tekIsi'); if (isi) isi.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' }); }
   }
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-tek-koin],[data-tek-ke]') : null;
