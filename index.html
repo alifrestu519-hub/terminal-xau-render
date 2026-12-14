@@ -3606,9 +3606,9 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
       <div class="card" data-menu-panel="risiko">
         <h2>Kalkulator Risiko <span class="gold">· XAUUSD</span></h2>
         <div class="risk-grid">
-          <label>Saldo (USD)<input id="riskBalance" inputmode="decimal" placeholder="1000" enterkeyhint="next"></label>
-          <label>Risiko (%)<input id="riskPct" inputmode="decimal" placeholder="1" enterkeyhint="next"></label>
-          <label>Jarak SL ($ harga)<input id="riskDistance" inputmode="decimal" placeholder="5" enterkeyhint="done"></label>
+          <label>Saldo (USD)<input id="riskBalance" inputmode="decimal" placeholder="1000" enterkeyhint="next" autocomplete="off"></label>
+          <label>Risiko (%)<input id="riskPct" inputmode="decimal" placeholder="1" enterkeyhint="next" autocomplete="off"></label>
+          <label>Jarak SL ($ harga)<input id="riskDistance" inputmode="decimal" placeholder="5" enterkeyhint="done" autocomplete="off"></label>
         </div>
         <button type="button" id="riskFromPlan">Isi jarak SL dari rencana</button>
         <div class="row"><span>Risiko uang</span><b id="riskUsd">—</b></div>
@@ -3635,8 +3635,8 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
       <div class="card" data-menu-panel="jurnal">
         <h2>Zona harga <span class="gold">· tersimpan di HP ini</span></h2>
         <div class="zone-form">
-          <input id="zoneLabel" aria-label="Nama zona" placeholder="Nama zona, mis. Support" enterkeyhint="next">
-          <input id="zonePrice" aria-label="Harga zona" placeholder="Harga, mis. 3780.50" inputmode="decimal" enterkeyhint="done" aria-describedby="zonePriceError">
+          <input id="zoneLabel" aria-label="Nama zona" placeholder="Nama zona, mis. Support" enterkeyhint="next" autocomplete="off">
+          <input id="zonePrice" aria-label="Harga zona" placeholder="Harga, mis. 3780.50" inputmode="decimal" enterkeyhint="done" aria-describedby="zonePriceError" autocomplete="off">
           <button type="button" id="zoneAdd">Tambah</button>
         </div>
         <p class="note zone-error" id="zonePriceError" role="alert" hidden></p>
