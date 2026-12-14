@@ -6362,6 +6362,7 @@ const RUTE_BOT_KERTAS = ['/pemilik', '/api/pemilik/bot', '/api/pemilik/bot/grafi
 let botKertas;
 try {
   botKertas = require('./bot-kertas.js').buatBotKertas({
+    zonaBedah: require('./zona-bedah.js'),
     ambilCandle: (tf) => askXauCandles(tf),
     keadaanCacheCandle: (now) => cacheCandleCepat.potret(now), /* RAK 29b: jeda cache sungguhan untuk Ruang Pemilik */
     tick: () => (state.tick ? { ...state.tick, receivedAt: Date.parse(state.tick.receivedAt) || 0 } : null),
@@ -7970,6 +7971,17 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
   if (url.pathname === '/healthz' && TERMINAL_PASSWORD && !authorized(req)) {
     if (req.method !== 'GET' && req.method !== 'HEAD') { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); req.resume(); return; }
     sendJson(res, 200, { ok: true });
+    return;
+  }
+  /* Zona bedah: satu sumber zona-bedah.js untuk grafik utama + bot.
+     Di belakang sesi login (sesudah gerbang di bawah tidak tercapai),
+     jadi rute ini ditaruh sesudah healthz tetapi memeriksa sesi. */
+  if (url.pathname === '/zona-bedah.js' || url.pathname === '/api/zona-bedah') {
+    if (!authorized(req)) { sendJson(res, 401, { ok: false, error: 'perlu sesi' }); req.resume(); return; }
+    if (url.pathname === '/api/zona-bedah') { sendJson(res, 200, require('./zona-bedah.js')); return; }
+    const isi = fs.readFileSync(path.join(__dirname, 'zona-bedah.js'));
+    res.writeHead(200, { 'Content-Type': 'application/javascript', 'Content-Length': isi.length, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+    res.end(req.method === 'HEAD' ? undefined : isi);
     return;
   }
   if (TERMINAL_PASSWORD) {

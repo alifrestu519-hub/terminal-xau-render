@@ -1236,6 +1236,44 @@ function raporBayanganH1(tertutup, posisi) {
     sampelMin: SAMPEL_MIN,
     catatan: 'Uji bayangan H1 sejak kata Restu 14 Des 2026 17.29 WIB: H1 hanya dicatat, bot mode ketiga tidak diubah sama sekali. Entry hari ini sebelum uji ini dimulai diisi mundur (backfill) dari candle H1 tertutup sebelum jam entry-nya, berlabel sumbernya. Kelompok n<20 = sampel kecil, belum vonis — saringan H1 baru boleh dipasang bila kelompok melawan terbukti lebih buruk pada sampel cukup.' };
 }
+/* Pencatat bayangan ZONA BEDAH (perintah Restu 14 Des 2026 21.04 WIB):
+   bot tidak buta zona penting hasil bedah makro+teknikal, tetapi
+   buktinya belum cukup mengubah entry (simulasi candle hari ini:
+   saring tembok zona lama memperbaiki PnL simulasi -58,16 -> -40,58
+   tetapi tetap negatif, satu hari, pendekatan intra-candle) — jadi
+   HANYA DICATAT: hubungan entry vs zona bedah, tembok searah
+   terdekat, apakah TP menembus tembok. Tidak dibaca gerbang. */
+function nilaiBayanganZona(zb, sisi, entry, tp) {
+  if (!zb || !zb.zona || !isFinite(entry)) return null;
+  const long = sisi === 'long';
+  const diDalam = zb.zona.find((z) => entry >= z.a && entry <= z.b) || null;
+  const tembok = zb.zona.filter((z) => long ? z.a > entry : z.b < entry)
+    .sort((x, y) => long ? x.a - y.a : y.b - x.b)[0] || null;
+  const jarakTembok = tembok ? Math.abs((long ? tembok.a : tembok.b) - entry) : null;
+  const tpMenembus = tembok && isFinite(tp) ? (long ? tp > tembok.a : tp < tembok.b) : false;
+  const hubungan = tpMenembus ? 'tp-menembus-tembok'
+    : (jarakTembok != null && jarakTembok <= 2.5 ? 'dekat-tembok' : 'bebas');
+  const teks = 'Bayangan zona bedah (' + zb.waktu + '): entry ' + (diDalam ? 'di dalam ' + diDalam.nama + ' ' + f2(diDalam.a) + '-' + f2(diDalam.b) : 'di luar zona bedah')
+    + (tembok ? ', tembok searah ' + tembok.nama + ' ' + f2(tembok.a) + '-' + f2(tembok.b) + ' jarak $' + f2(jarakTembok) + (tpMenembus ? ' — TP MENEMBUS tembok itu' : ', TP sebelum tembok') : ', tanpa tembok searah')
+    + ' [' + hubungan + ']. Dicatat saja, entry tidak diubah.';
+  return { hubungan, diDalam: diDalam ? diDalam.nama : null,
+    tembok: tembok ? { nama: tembok.nama, a: tembok.a, b: tembok.b } : null,
+    jarakTembok: jarakTembok == null ? null : bulat(jarakTembok, 2),
+    tpMenembus: !!tpMenembus, waktuBedah: zb.waktu, teks };
+}
+function raporBayanganZona(tertutup, posisi) {
+  const kelompok = {};
+  ['tp-menembus-tembok', 'dekat-tembok', 'bebas', 'tanpa-data'].forEach((kunci) => {
+    const daftar = (tertutup || []).filter((x) => ((x.bayanganZona && x.bayanganZona.hubungan) || 'tanpa-data') === kunci);
+    const r = ringkasPosisi(daftar);
+    kelompok[kunci] = { kunci, n: r.n, menang: r.menang, kalah: r.kalah, impas: r.impas,
+      persenAkurat: r.persenAkurat, pnlBersih: r.pnlBersih, rataR: r.rataR, totalR: r.totalR,
+      sampelKecil: r.n < SAMPEL_MIN,
+      terbuka: (posisi || []).filter((x) => ((x.bayanganZona && x.bayanganZona.hubungan) || 'tanpa-data') === kunci).length };
+  });
+  return { kelompok, sampelMin: SAMPEL_MIN,
+    catatan: 'Bayangan zona bedah sejak 14 Des 2026 21.04 WIB: zona hasil bedah makro+teknikal dicatat hubungannya dengan tiap entry, entry TIDAK diubah karena bukti simulasi satu hari belum cukup (saring tembok -40,58 vs dasar -58,16, tetap negatif). Saringan zona sungguhan hanya bila kelompok tp-menembus-tembok terbukti lebih buruk pada sampel cukup + audit tutup pasar memperbarui zona.' };
+}
 /* Pencatat bayangan sesi + kalender makro (ketukan Restu 14 Des 2026
    18.39 WIB). HANYA DICATAT seperti bayangan H1: tidak menahan,
    tidak meloloskan, tidak mengubah lot/TP/SL/jeda. Gerbang berita
@@ -2311,13 +2349,17 @@ function buatBotKertas(deps) {
       sumber: 'entry langsung' });
     if (posisi.analisisSingkat && posisi.analisisSingkat.indexOf('Bayangan sesi/kalender') < 0)
       posisi.analisisSingkat += ' ' + posisi.bayanganSesiKalender.teks;
+    posisi.bayanganZona = nilaiBayanganZona(deps.zonaBedah, r.sisi, entry, posisi.tp);
+    if (posisi.bayanganZona && posisi.analisisSingkat
+        && posisi.analisisSingkat.indexOf('Bayangan zona bedah') < 0)
+      posisi.analisisSingkat += ' ' + posisi.bayanganZona.teks;
     state.posisi.push(posisi);
     state.terakhirEntryAt = now;
     state.entryTerakhirSisi = r.sisi; /* rem flip: acuan sinyal berikut */
     state.entryTotal[r.tf]++; c.masuk++; c.perJenis[jenisRencanaDari(r)].masuk++;
     akhiriRencana(r, 'masuk', 'masuk kertas 2 lot Mode 5 [' + labelPeranEntry(peranEntry) + '] di ' + f2(entry) + ' (' + (long ? 'ASK' : 'BID') + ' efektif ' + f2(hargaTick)
       + ', spread efektif ' + f2(t.spread) + (t.lantaiDipakai ? ' lantai MT5 (mentah ' + f2(t.spreadMentah) + ')' : ' mentah')
-      + ' + selisih perkiraan $0,05/ons), risiko $' + f2(u.risikoNyata) + ' (' + f2(u.risikoNyata / MODAL_AWAL * 100) + '% saldo $100), RR nyata 1 : ' + f2(rrNyata) + '. ' + (posisi.analisisSingkat || ''), now, { posisiId: posisi.id, peranEntry, bayanganH1: posisi.bayanganH1, bayanganSesiKalender: posisi.bayanganSesiKalender });
+      + ' + selisih perkiraan $0,05/ons), risiko $' + f2(u.risikoNyata) + ' (' + f2(u.risikoNyata / MODAL_AWAL * 100) + '% saldo $100), RR nyata 1 : ' + f2(rrNyata) + '. ' + (posisi.analisisSingkat || ''), now, { posisiId: posisi.id, peranEntry, bayanganH1: posisi.bayanganH1, bayanganSesiKalender: posisi.bayanganSesiKalender, bayanganZona: posisi.bayanganZona });
     simpan(true);
     return posisi;
   }
@@ -3222,6 +3264,8 @@ function buatBotKertas(deps) {
             kemiringan3Candle: b.kemiringan3Candle, candleTertutupTerakhirT: b.candleTertutupTerakhirT } : null; })() : null,
         diambilAt: cacheBayanganH1.at || null, galat: cacheBayanganH1.galat || '',
         definisi: 'Arah H1 dari candle H1 tertutup: harga vs EMA21 H1 + kemiringan EMA21 3 candle. Netral bila harga dalam 0,10×ATR H1 dari EMA21 atau tanda harga/kemiringan berlawanan. Jarak dicatat dalam $ dan ×ATR14 H1.' }),
+      zonaBedah: deps.zonaBedah || null,
+      bayanganZona: raporBayanganZona(state.tertutup, state.posisi),
       bayanganSesiKalender: Object.assign(raporBayanganSesiKalender(state.tertutup, state.posisi), {
         kini: nilaiBayanganSesiKalender({ at: now,
           atr: state.analisis.M1 ? state.analisis.M1.atr : null, atrTf: 'M1',
@@ -4022,6 +4066,26 @@ function gambarGrafik(){
   x.font='600 11px "Geist Mono",monospace';
   zonaDigambar++;
  });
+ /* Pita zona bedah forensik (data.zonaBedah dari zona-bedah.js) */
+ var zonaBedahDigambar=0;
+ if(d.zonaBedah&&d.zonaBedah.zona){
+  var warnaZB={supply:'255,69,58',demand:'48,209,88',pivot:'214,178,94',batal:'255,159,10'};
+  d.zonaBedah.zona.forEach(function(z){
+   var y1=Y(z.b),y2=Y(z.a);
+   if(y2<atas||y1>atas+tinggiPlot)return;
+   var rgb=warnaZB[z.jenis]||'199,146,255';
+   x.fillStyle='rgba('+rgb+',.08)';
+   x.fillRect(kiri,Math.max(atas,y1),lebarPlot,Math.min(atas+tinggiPlot,y2)-Math.max(atas,y1));
+   x.strokeStyle='rgba('+rgb+',.55)'; x.setLineDash([4,3]);
+   x.beginPath(); x.moveTo(kiri,y1); x.lineTo(kiri+lebarPlot,y1); x.stroke();
+   x.beginPath(); x.moveTo(kiri,y2); x.lineTo(kiri+lebarPlot,y2); x.stroke();
+   x.setLineDash([]); x.fillStyle='rgba('+rgb+',.95)'; x.textAlign='left';
+   x.font='800 9.5px Geist,system-ui,sans-serif';
+   x.fillText(z.nama+' '+n(z.a)+'–'+n(z.b),kiri+4,Math.max(atas+10,Math.min(atas+tinggiPlot-3,y1+10)));
+   x.font='600 11px "Geist Mono",monospace';
+   zonaBedahDigambar++;
+  });
+ }
  var langkah=lebarPlot/(bars.length+5), badan=Math.max(2,Math.min(16,langkah*0.66)); /* ruang kanan 5 candle seperti grafik utama */
  grafikGeom={langkah:langkah,tinggiPlot:tinggiPlot,lebarPlot:lebarPlot,jumlah:bars.length,pan:grafikPandangan.pan};
  x.save(); x.beginPath(); x.rect(kiri,atas,lebarPlot,tinggiPlot); x.clip();
@@ -4238,6 +4302,15 @@ function render(){
   +'</p><div class="gulir"><table><tr><th>Entry terhadap H1</th><th>Tertutup</th><th>Menang/Kalah</th><th>Akurat</th><th>PnL</th><th>Rata-rata R</th><th>Terbuka</th></tr>'
   +[['searah','Searah H1'],['melawan','Melawan H1'],['netral','Netral H1'],['tanpa-data','Tanpa data H1']].map(function(p){var g=bh.kelompok[p[0]]||{n:0,menang:0,kalah:0,pnlBersih:0,terbuka:0};return '<tr><td>'+p[1]+(g.sampelKecil?'<br><small class="kecil2">sampel kecil n&lt;20 — belum vonis</small>':'')+'</td><td>'+g.n+'</td><td>'+g.menang+'/'+g.kalah+'</td><td>'+(g.persenAkurat==null?'—':n(g.persenAkurat,1)+'%')+'</td><td class="'+warna(g.pnlBersih)+'">'+u(g.pnlBersih,4)+'</td><td class="'+warna(g.rataR)+'">'+(g.rataR==null?'—':tanda(g.rataR,3))+'</td><td>'+g.terbuka+'</td></tr>';}).join('')
   +'</table></div><p class="kecil2">'+esc(bh.catatan||'')+' Cara membaca: bandingkan baris <b>Melawan H1</b> dengan <b>Searah H1</b> — bila melawan jelas lebih buruk (akurasi dan rata-rata R) sesudah sampel cukup, barulah saringan H1 layak dipasang; bila mirip, H1 tidak menambah akurasi dan bot dibiarkan.</p>');
+ var bz=d.bayanganZona||{kelompok:{}}, zb=d.zonaBedah;
+ var blokZonaBedah=kartuLipat('zona-bedah',zb?zb.waktu+' · '+zb.zona.length+' zona':'belum ada',true)('Zona bedah forensik — patokan bot, dicatat saja',
+  zb?('<p class="kecil2">'+esc(zb.dasar)+'</p>'
+  +zb.zona.map(function(z){return '<div class="baris"><div><b>'+esc(z.nama)+' '+n(z.a)+'–'+n(z.b)+'</b><small>'+esc(z.dasar)+'</small></div></div>';}).join('')
+  +zb.skenario.map(function(sk){return '<p class="kecil2"><b>'+esc(sk.nama)+':</b> '+esc(sk.kemungkinan)+' Pembatal: '+esc(sk.pembatal)+'</p>';}).join('')
+  +'<div class="gulir"><table><tr><th>Entry terhadap zona bedah</th><th>Tertutup</th><th>Menang/Kalah</th><th>PnL</th><th>Rata-rata R</th><th>Terbuka</th></tr>'
+  +[['tp-menembus-tembok','TP menembus tembok'],['dekat-tembok','Dekat tembok (≤$2,50)'],['bebas','Bebas tembok'],['tanpa-data','Tanpa data']].map(function(p){var g=bz.kelompok[p[0]]||{n:0,menang:0,kalah:0,pnlBersih:0,terbuka:0};return '<tr><td>'+p[1]+(g.sampelKecil?'<br><small class="kecil2">sampel kecil n&lt;20 — belum vonis</small>':'')+'</td><td>'+g.n+'</td><td>'+g.menang+'/'+g.kalah+'</td><td class="'+warna(g.pnlBersih)+'">'+u(g.pnlBersih,4)+'</td><td class="'+warna(g.rataR)+'">'+(g.rataR==null?'—':tanda(g.rataR,3))+'</td><td>'+g.terbuka+'</td></tr>';}).join('')
+  +'</table></div><p class="kecil2">'+esc(bz.catatan||'')+'</p>')
+  :'<p class="kosong">Zona bedah belum terbaca.</p>');
  var blokCorong=kartuLipat('corong',d.corong.gabungan.dinilai+' dinilai · '+d.corong.gabungan.masuk+' masuk',false)('Corong sinyal — berapa yang benar-benar layak',
   '<p>Gerbang RR/zona/pemicu/berita/spread tidak dilonggarkan demi banyak entry. Ini corong jujurnya, dinilai per candle tertutup baru:</p>'
   +corongBaris('Gabungan',d.corong.gabungan)+corongBaris('M1',d.corong.M1)+corongBaris('M5',d.corong.M5));
@@ -4359,7 +4432,7 @@ function render(){
   +tabelBayangan('Hasil per sesi',bs.perSesi,[['asia','Asia'],['london','London'],['tumpang-tindih','Tumpang tindih London–New York'],['new-york','New York'],['malam-sepi','Malam sepi'],['tanpa-data','Tanpa data sesi']])
   +tabelBayangan('Hasil per kedekatan berita besar',bs.perBerita,[['dekat-sebelum','Dekat sebelum rilis (31–60 mnt lagi)'],['dekat-sesudah','Dekat sesudah jendela tahan lepas (rilis 16–75 mnt lalu)'],['jauh','Jauh dari berita besar'],['tanpa-data','Tanpa data kalender cukup']])
   +'<p class="kecil2">'+esc(bs.definisiSesi||'')+'</p><p class="kecil2">'+esc(bs.definisiBerita||'')+'</p><p class="kecil2">'+esc(bs.catatan||'')+' Cara membaca: bandingkan akurasi dan rata-rata R antar sesi dan antara dekat berita vs jauh; saringan sesi/berita baru layak dipasang bila satu kelompok jelas lebih buruk sesudah sampel cukup (n≥20).</p>');
- h+=blokGrafik+blokMode+blokMode5+blokBayanganH1+blokBayanganSesi+blokPosisi+blokRencana+blokPasar+blokVolatil+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokSensitivitas+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
+ h+=blokGrafik+blokMode+blokMode5+blokBayanganH1+blokZonaBedah+blokBayanganSesi+blokPosisi+blokRencana+blokPasar+blokVolatil+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokSensitivitas+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
  el.innerHTML=h;
  Array.prototype.forEach.call(el.querySelectorAll('[data-grafik-tf]'),function(t){
   t.addEventListener('click',function(){

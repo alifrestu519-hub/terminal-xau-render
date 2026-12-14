@@ -3696,6 +3696,7 @@ h2.jam-pasar-judul:before{content:none}
           <button type="button" id="zoneAdd">Tambah</button>
         </div>
         <p class="note zone-error" id="zonePriceError" role="alert" hidden></p>
+        <div id="zonaBedahPanel"></div>
         <div id="zoneList"></div>
         <div class="note">Zona digambar sebagai garis di grafik dan jaraknya dari harga tengah ditampilkan. Tersimpan hanya di HP ini.</div>
       </div>
@@ -4397,6 +4398,7 @@ h2.jam-pasar-judul:before{content:none}
     <div class="pandu-isi" id="panduIsi"></div>
   </div>
 </div>
+<script src="/zona-bedah.js"></script>
 <script>
 'use strict';
 var last = null;
@@ -4847,6 +4849,24 @@ function drawChart() {
     ctx.beginPath(); ctx.moveTo(8, Y(z.price)); ctx.lineTo(8 + plotW, Y(z.price)); ctx.stroke();
   });
   ctx.setLineDash([]);
+  /* Zona bedah forensik (zona-bedah.js, diperbarui audit tutup pasar):
+     pita supply merah, demand hijau, pivot emas, batal oranye. */
+  if (chartSym === 'XAU' && window.ZONA_BEDAH) {
+    var warnaZona = { supply: '255,69,58', demand: '48,209,88', pivot: '214,178,94', batal: '255,159,10' };
+    window.ZONA_BEDAH.zona.forEach(function (z) {
+      var y1 = Y(z.b), y2 = Y(z.a);
+      if (y2 < 8 || y1 > 8 + plotH) return;
+      var rgb = warnaZona[z.jenis] || '199,146,255';
+      ctx.fillStyle = 'rgba(' + rgb + ',.10)';
+      ctx.fillRect(8, Math.max(8, y1), plotW, Math.min(8 + plotH, y2) - Math.max(8, y1));
+      ctx.strokeStyle = 'rgba(' + rgb + ',.65)'; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(8, y1); ctx.lineTo(8 + plotW, y1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8, y2); ctx.lineTo(8 + plotW, y2); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = 'rgba(' + rgb + ',.95)';
+      ctx.font = 'bold 9.5px Geist,system-ui'; ctx.textAlign = 'left';
+      ctx.fillText(z.nama + ' ' + fmtSym(z.a) + '–' + fmtSym(z.b), 12, Math.max(18, Math.min(8 + plotH - 4, y1 + 11)));
+    });
+  }
   ctx.restore();
   var srAktif = chartSym === 'XAU' ? lastPlan : chartSR;
   if (window.__showSR !== false && srAktif) {
@@ -5238,6 +5258,19 @@ es.onerror = function () {
   apply();
 })();
 renderZones(); drawChart(); renderJournal();
+(function renderZonaBedah() {
+  var el = document.getElementById('zonaBedahPanel');
+  if (!el || !window.ZONA_BEDAH) return;
+  var zb = window.ZONA_BEDAH;
+  var h = '<h3>Zona bedah forensik · ' + zb.waktu + '</h3><p class="note">' + zb.dasar + '</p>';
+  zb.zona.forEach(function (z) {
+    h += '<div class="zone"><span><b>' + z.nama + '</b> ' + z.a.toFixed(2) + '–' + z.b.toFixed(2) + '<br><small>' + z.dasar + '</small></span></div>';
+  });
+  zb.skenario.forEach(function (sk) {
+    h += '<p class="note"><b>' + sk.nama + ':</b> ' + sk.kemungkinan + ' Pembatal: ' + sk.pembatal + '</p>';
+  });
+  el.innerHTML = h;
+})();
 
 
 
