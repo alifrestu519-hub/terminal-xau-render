@@ -5847,13 +5847,50 @@ const indexVarian = {
   gzip: { isi: indexGzip, etag: etagKuat(indexGzip), enc: 'gzip' },
   br: { isi: indexBrotli, etag: etagKuat(indexBrotli), enc: 'br' },
 };
+/* Brotli/gzip halaman HTML dinamis (login/etalase + undangan, 15 Des 2026):
+   uji dari mesin smol menemukan etalase 61,6 KB hanya ter-gzip di edge
+   dan mentah bila klien meminta br — halaman utama sudah brotli sejak
+   awal, dua halaman ini tertinggal. Varian dikompresi sekali per isi
+   unik lalu disimpan di Map kecil (kunci hash isi; pesan galat/asal
+   berbeda = entri berbeda, dibatasi 8 entri agar tidak membengkak).
+   Brotli kualitas 5: cukup rapat untuk HTML, hitung sekali saja. */
+const htmlVarianCache = new Map();
+function kirimHtml(req, res, status, body, extraHeaders) {
+  const kunci = crypto.createHash('sha256').update(body).digest('base64url');
+  let varian = htmlVarianCache.get(kunci);
+  if (!varian) {
+    varian = { mentah: body, gzip: null, br: null };
+    if (htmlVarianCache.size >= 8) htmlVarianCache.clear();
+    htmlVarianCache.set(kunci, varian);
+  }
+  const headers = {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    Vary: 'Accept-Encoding',
+    ...(extraHeaders || {}),
+  };
+  let isi = varian.mentah;
+  if (body.length >= 1024) {
+    if (acceptsEncoding(req, 'br')) {
+      if (!varian.br) varian.br = zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } });
+      isi = varian.br; headers['Content-Encoding'] = 'br';
+    } else if (acceptsEncoding(req, 'gzip')) {
+      if (!varian.gzip) varian.gzip = zlib.gzipSync(body, { level: 6 });
+      isi = varian.gzip; headers['Content-Encoding'] = 'gzip';
+    }
+  }
+  headers['Content-Length'] = isi.length;
+  res.writeHead(status, headers);
+  res.end(req.method === 'HEAD' ? undefined : isi);
+}
 /* RAK 24: aset merek + manifest dibaca SEKALI saat naik, bukan
    readFileSync per permintaan (itu memblokir event loop, persis yang
    diperingatkan OWASP Node). Daftar-putih persis tetap; berkas yang
    hilang saat naik cukup 404, tidak menjatuhkan server. */
 const MEREK_TIPE = {
   'logo-orca-280.webp': 'image/webp', 'logo-orca-560.webp': 'image/webp',
-  'watermark-orca.webp': 'image/webp', 'favikon-orca-64.png': 'image/png',
+  'watermark-orca.webp': 'image/webp', 'watermark-orca-640.webp': 'image/webp',
+  'favikon-orca-64.png': 'image/png',
   'favikon-orca-32.png': 'image/png', 'ikon-orca-180.png': 'image/png',
   'ikon-orca-192.png': 'image/png', 'ikon-orca-512.png': 'image/png',
   'ikon-orca-maskable-192.png': 'image/png', 'ikon-orca-maskable-512.png': 'image/png',
@@ -6150,9 +6187,7 @@ function halamanUndangan(judul, isi) {
     + '<body><main>' + isi + '</main></body></html>';
 }
 function kirimHalamanUndangan(req, res, status, html) {
-  const body = Buffer.from(html, 'utf8');
-  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': body.length });
-  res.end(req.method === 'HEAD' ? undefined : body);
+  kirimHtml(req, res, status, Buffer.from(html, 'utf8'));
 }
 function daftarPage(galat) {
   return halamanUndangan('Undangan', `
@@ -6625,7 +6660,10 @@ function recordAuthFailure(ip, now) {
 // selama max-age, menutup serangan penurunan HTTPS->HTTP di jaringan umum.
 // Mulai 1 minggu TANPA includeSubDomains/preload (preload nyaris permanen
 // dan domain *.up.railway.app bukan milik kita); naikkan bertahap bila
-// seminggu bersih. Hanya dikirim bila edge menyatakan skema https —
+// seminggu bersih. 15 Des 2026 sesudah uji bobol bersih dari mesin smol:
+// dinaikkan ke 1 tahun + includeSubDomains (subdomain host ini tidak
+// dipakai apa pun, jadi tidak ada yang bisa putus); preload TETAP tidak
+// — domain bukan milik kita. Hanya dikirim bila edge menyatakan https —
 // Railway menimpa X-Forwarded-Proto dengan 'https' untuk trafik publik,
 // dan browser memang mengabaikan HSTS yang datang lewat HTTP polos.
 // upgrade-insecure-requests (12 Des 2026, MDN/CSP + Upgrade Insecure
@@ -6789,7 +6827,7 @@ const CSP_REPORT_ONLY = [
 ].join('; ');
 function setSecurityHeaders(req, res) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
-  if (proto === 'https') res.setHeader('Strict-Transport-Security', 'max-age=604800');
+  if (proto === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -7276,7 +7314,7 @@ box-shadow:0 0 0 3px rgba(48,209,88,.22),inset 0 0 0 2px rgba(48,209,88,.55),ins
 </div>
 <section class="etalase-hero" id="masuk">
 <canvas id="stars" aria-hidden="true"></canvas>
-<div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca.webp" alt="" decoding="async" fetchpriority="low"><span>RGJPROJECT</span></div>
+<div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca-640.webp" alt="" decoding="async" fetchpriority="low"><span>RGJPROJECT</span></div>
 <div class="horizon" aria-hidden="true"></div>
 <div class="hero-panel">
   <img class="logo-orca-login" src="/merek/logo-orca-560.webp" alt="Logo orca RGJPROJECT" width="240" height="162" decoding="async" fetchpriority="high">
@@ -7609,14 +7647,7 @@ function sendLogin(req, res, status, errorText, extraHeaders) {
   const asal = (proto === 'https'
     && /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$/.test(host))
     ? 'https://' + host : '';
-  const body = Buffer.from(loginPage(errorText, asal), 'utf8');
-  res.writeHead(status, {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'no-store',
-    'Content-Length': body.length,
-    ...(extraHeaders || {}),
-  });
-  res.end(req.method === 'HEAD' ? undefined : body);
+  kirimHtml(req, res, status, Buffer.from(loginPage(errorText, asal), 'utf8'), extraHeaders);
 }
 
 function handleLoginPost(req, res) {
@@ -7961,6 +7992,22 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
     if (etagCocok(req, manifestMemori.etag)) { kirim304(res, headers); return; }
     res.writeHead(200, headers);
     res.end(req.method === 'HEAD' ? undefined : manifestMemori.isi);
+    return;
+  }
+  /* /favicon.ico (15 Des 2026, temuan uji smol): browser lama/alat luar
+     tetap meminta jalur bawaan ini walau halaman menunjuk favikon PNG;
+     dulu kena gerbang 401 (kosmetik + log noise). Sajikan favikon orca
+     yang sama, publik seperti /merek, GET/HEAD saja. */
+  if (url.pathname === '/favicon.ico') {
+    const aset = asetMemori.get('favikon-orca-64.png');
+    if (!aset || (req.method !== 'GET' && req.method !== 'HEAD')) {
+      sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); req.resume(); return;
+    }
+    const headers = { 'Content-Type': 'image/png', 'Content-Length': aset.isi.length, ETag: aset.etag,
+      'Cache-Control': 'public, max-age=604800, immutable', 'X-Content-Type-Options': 'nosniff' };
+    if (etagCocok(req, aset.etag)) { kirim304(res, headers); return; }
+    res.writeHead(200, headers);
+    res.end(req.method === 'HEAD' ? undefined : aset.isi);
     return;
   }
 
