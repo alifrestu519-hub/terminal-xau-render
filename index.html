@@ -5188,6 +5188,18 @@ function updateTabTitle(at, batas) {
 document.addEventListener('visibilitychange', function () {
   if (!document.hidden) { _titleAt = 0; tickAge(); }
 });
+/* Pulih dari bfcache (tombol Back/Forward HP): halaman dibekukan utuh,
+   kode awal tidak jalan lagi dan harga di layar adalah harga lama.
+   pageshow persisted=true adalah satu-satunya tanda; paksa label umur
+   jujur saat itu juga + sembuhkan candle, jangan tunggu interval 90 dtk.
+   Muat biasa persisted=false: tidak ada kerja dobel. Jalur SSE/bot
+   tidak disentuh; bila browser menolak bfcache (mis. WebSocket aktif),
+   penangan ini diam saja. */
+window.addEventListener('pageshow', function (ev) {
+  if (!ev.persisted) return;
+  _titleAt = 0; tickAge();
+  if (typeof sembuhkanCandleXau === 'function') sembuhkanCandleXau();
+});
 
 function tickAge() {
   var el = document.getElementById('age');
