@@ -2918,10 +2918,12 @@ main{max-width:1180px}
 .grafik-kepala{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .grafik-kepala h2{margin:0;flex:1;min-width:140px}
 .tf-tombol{min-height:48px;padding:8px 20px;border-radius:10px;border:1px solid #3A3A3C;background:#2C2C2E;color:#AEAEB2;font-size:15px;font-weight:800;cursor:pointer}
-.tf-tombol.aktif{background:#D6B25E;border-color:#D6B25E;color:#000}
+.tf-tombol.aktif{background:#30D158;border-color:#30D158;color:#000}
 .tf-tombol:focus-visible{outline:2px solid #B0A0C0;outline-offset:2px}
-#grafik-bot{display:block;width:100%;height:360px;background:#000;border:1px solid #2C2C2E;border-radius:12px}
-@media(min-width:760px){#grafik-bot{height:440px}}
+#grafik-bot{display:block;width:100%;height:440px;background:#000;border:1px solid #2C2C2E;border-radius:12px}
+@media(min-width:760px){#grafik-bot{height:540px}}
+.tf-baris{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.tf-baris .tf-tombol{flex:1;min-width:56px;min-height:52px;font-size:16px}
 .legenda{display:flex;gap:14px;flex-wrap:wrap;color:#AEAEB2;font-size:12.5px;margin-top:8px}
 .legenda i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 /* RAK 28f: baris hidup secepat tick (angka tabular supaya tidak menari) */
@@ -3238,20 +3240,22 @@ setInterval(function(){
    candle ini hanya dari tick yang diterima halaman SEJAK DIBUKA —
    ekor sebelum halaman dibuka tidak ada, candle resmi menyusul saat
    tertutup. Kedua TF diisi tiap tick supaya ganti TF tidak bolong. */
-var candleJalan={M1:[],M5:[]}, candleTickTerakhirAt=0;
+var GRAFIK_TF=['M1','M5','M15','M30','H1'];
+var GRAFIK_LANGKAH={M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000};
+var candleJalan={M1:[],M5:[],M15:[],M30:[],H1:[]}, candleTickTerakhirAt=0;
 function saringCandleJalan(tf){
  var g=grafikData[tf], bars=(g&&g.bars)||[], akhir=bars[bars.length-1];
  if(!akhir)return;
- var langkah=tf==='M5'?300000:60000;
- candleJalan[tf]=candleJalan[tf].filter(function(c){
+ var langkah=GRAFIK_LANGKAH[tf]||60000;
+ candleJalan[tf]=(candleJalan[tf]||[]).filter(function(c){
   return c.t>akhir.t&&(c.t-akhir.t)%langkah===0;});
 }
 function masukkanTickJalan(t){
  if(!t||!isFinite(t.mid)||!isFinite(t.receivedAt)||t.receivedAt<=0)return;
  if(t.receivedAt<candleTickTerakhirAt)return; /* tick tua: jangan mundurkan candle */
  candleTickTerakhirAt=t.receivedAt;
- ['M1','M5'].forEach(function(tf){
-  var langkah=tf==='M5'?300000:60000;
+ GRAFIK_TF.forEach(function(tf){
+  var langkah=GRAFIK_LANGKAH[tf];
   saringCandleJalan(tf);
   var bars=(grafikData[tf]&&grafikData[tf].bars)||[], resmi=bars[bars.length-1];
   if(resmi&&t.receivedAt<resmi.t+langkah)return; /* ember itu sudah tertutup resmi */
@@ -3315,8 +3319,8 @@ function mulaiHidup(){
    dan harga hidup dari tick SSE RAK 28f, zona+entry/TP/SL rencana dan posisi jalur
    terpilih. Skala menampung level yang wajar; yang jauh jadi penanda
    tepi, bukan memeras candle jadi garis. */
-var grafikTf='M1', grafikData={M1:null,M5:null}, grafikAt={M1:0,M5:0};
-try{grafikTf=localStorage.getItem('rgj-pemilik-grafik-tf')==='M5'?'M5':'M1';}catch(e){}
+var grafikTf='M1', grafikData={M1:null,M5:null,M15:null,M30:null,H1:null}, grafikAt={M1:0,M5:0,M15:0,M30:0,H1:0};
+try{var tfSimpan=localStorage.getItem('rgj-pemilik-grafik-tf');if(GRAFIK_TF.indexOf(tfSimpan)>=0)grafikTf=tfSimpan;}catch(e){}
 function muatGrafik(tfPilihan){
  var tf=tfPilihan||grafikTf;
  fetch('/api/pemilik/bot/grafik?tf='+tf,{headers:{'Accept':'application/json'}})
@@ -3348,8 +3352,10 @@ function gambarGrafik(){
   return;
  }
  var butir=[];
- (d.posisiJalan||[]).filter(function(p){return p.tf===tf;}).forEach(function(p){
-  butir.push({jenis:'POSISI',sisi:p.sisi,zonaA:p.zonaA,zonaB:p.zonaB,entry:p.entry,tp:p.tp,sl:p.sl});});
+ /* 14 Des 16.04 Restu: garis posisi bot tampil di SEMUA timeframe
+    grafik (M1/M5/M15/M30/H1), bukan hanya jalur posisi itu. */
+ (d.posisiJalan||[]).forEach(function(p){
+  butir.push({jenis:'POSISI',tfPosisi:p.tf,sisi:p.sisi,zonaA:p.zonaA,zonaB:p.zonaB,entry:p.entry,tp:p.tp,sl:p.sl,lot:p.lotCent});});
  /* RAK 28g: grafik tidak berantakan — posisi terbuka selalu garis
     penuh; rencana bersenjata maks 3 per jalur yang entry-nya TERDEKAT
     ke harga kini, lebih tipis/redup, label ringkas jenis+sisi. Yang
@@ -3373,9 +3379,10 @@ function gambarGrafik(){
    garis.push({harga:b.sl,warna:'rgba(255,69,58,.55)',teks:'SL '+b.ringkas+' '+n(b.sl),putus:[2,4],tipis:true,tanpaLabel:true});
    return;
   }
-  garis.push({harga:b.entry,warna:'#D6B25E',teks:'ENTRY '+b.jenis+' '+tf+' '+panah+' '+n(b.entry),putus:[]});
-  garis.push({harga:b.tp,warna:'#30D158',teks:'TP '+tf+' '+panah+' '+n(b.tp),putus:[6,4]});
-  garis.push({harga:b.sl,warna:'#FF453A',teks:'SL '+tf+' '+panah+' '+n(b.sl),putus:[6,4]});
+  var asal=(b.tfPosisi||tf)+' '+panah+(b.lot!=null?' '+n(b.lot,2)+' lot':'');
+  garis.push({harga:b.entry,warna:'#D6B25E',teks:'ENTRY '+asal+' '+n(b.entry),putus:[]});
+  garis.push({harga:b.tp,warna:'#30D158',teks:'TP '+asal+' '+n(b.tp),putus:[6,4]});
+  garis.push({harga:b.sl,warna:'#FF453A',teks:'SL '+asal+' '+n(b.sl),putus:[6,4]});
  });
  /* Tampung zona+level sampai satu rentang candle di luar harga;
     selebihnya penanda tepi supaya candle tidak terpotong/terperas. */
@@ -3406,7 +3413,7 @@ function gambarGrafik(){
   x.strokeStyle=hijau?'rgba(48,209,88,.6)':'rgba(255,69,58,.6)'; x.setLineDash([]);
   x.strokeRect(kiri+.5,y1+.5,lebarPlot-1,Math.max(2,y2-y1)-1);
   x.fillStyle=hijau?'#30D158':'#FF453A'; x.textAlign='right'; x.font='800 10.5px Geist,system-ui,sans-serif';
-  if(b.jenis!=='RENCANA')x.fillText((hijau?'ZONA PERMINTAAN ':'ZONA PENAWARAN ')+b.jenis+' '+tf,kiri+lebarPlot-6,Math.min(H-bawah-4,Math.max(atas+11,y1+12)));
+  if(b.jenis!=='RENCANA')x.fillText((hijau?'ZONA PERMINTAAN ':'ZONA PENAWARAN ')+b.jenis+' '+(b.tfPosisi||tf),kiri+lebarPlot-6,Math.min(H-bawah-4,Math.max(atas+11,y1+12)));
   x.font='600 11px "Geist Mono",monospace';
   zonaDigambar++;
  });
@@ -3472,10 +3479,10 @@ function gambarGrafik(){
  if(ket)ket.textContent=(bars.length-jalanTampil.length)+' candle '+tf+' tertutup'+(g.sumber?' · '+g.sumber:'')
   +(jalanTampil.length?' · '+jalanTampil.length+' candle berjalan garis putus dari tick yang diterima halaman sejak dibuka (ekor resmi menyusul saat tertutup, data resmi menang)':'')
   +' · garis putih harga tengah hidup (bid/ask efektif '+(tick?n(tick.bid)+' / '+n(tick.ask):'—')+')'
-  +' · '+zonaDigambar+' zona, '+garis.length+' garis entry/TP/SL jalur ini'
+  +' · '+zonaDigambar+' zona, '+garis.length+' garis entry/TP/SL posisi bot (semua jalur, di semua timeframe)'
   +(tepi.length?' · '+tepi.length+' level jauh jadi penanda tepi':'')
   +(rencanaTidakDigambar?' · '+rencanaTidakDigambar+' rencana lagi tidak digambar (grafik maks 3 terdekat ke harga; semua ada di panel rencana)':'')
-  +'. Jalur lain: ketuk '+(tf==='M1'?'M5':'M1')+'.';
+  +'. Ganti ukuran menit lewat tombol M1/M5/M15/M30/H1 di atas grafik.';
 }
 
 /* RAK 29a: mode volatilitas per jalur, angka server apa adanya. */
@@ -3643,9 +3650,10 @@ function render(){
   +'<li>Pagar: maks '+(d.maksPosisiTerbuka||6)+' posisi jalan total (bukan janji tercapai) · tambahan searah hanya zona baru + pemicu baru (minus tidak dibaca gerbang) · maks 1 lawan-pendek TP maks 1,5×ATR + pembatal · zona searah sama tidak dibuka dua kali · risiko baru + terbuka ≤ sisa jatah rugi harian · margin bebas wajib cukup · stop-out 0% · rugi harian 20% berhenti sisa hari · 4 SL beruntun jeda 2 jam · ekuitas ≤$0,50 modal habis · ≥$20 target tercapai. Putaran lama dibekukan utuh di arsip. Tidak ada klaim profit atau jaminan.</li></ul>'
   +'<p><b>'+esc(d.disclaimer)+'</b></p>');
  var blokHarian=kartuLipat('harian',(d.laporanHarian||[]).length+' hari',false)('Laporan harian (WIB)', tabelHarian(d));
- var blokGrafik='<section class="kartu sebaris"><div class="grafik-kepala"><h2>Grafik XAU · zona, TP &amp; SL bot</h2>'
-  +['M1','M5'].map(function(tf){return '<button type="button" class="tf-tombol'+(grafikTf===tf?' aktif':'')+'" data-grafik-tf="'+tf+'" aria-pressed="'+(grafikTf===tf)+'">'+tf+'</button>';}).join('')
-  +'</div><canvas id="grafik-bot" aria-label="Grafik candle XAU dengan zona dan garis entry TP SL bot"></canvas>'
+ var blokGrafik='<section class="kartu sebaris"><div class="grafik-kepala"><h2>Grafik utama XAU · naik-turun real, posisi, entry, SL &amp; TP bot</h2>'
+  +'<div class="tf-baris" role="group" aria-label="Ukuran menit grafik">'
+  +GRAFIK_TF.map(function(tf){return '<button type="button" class="tf-tombol'+(grafikTf===tf?' aktif':'')+'" data-grafik-tf="'+tf+'" aria-pressed="'+(grafikTf===tf)+'">'+tf+'</button>';}).join('')
+  +'</div></div><canvas id="grafik-bot" aria-label="Grafik candle XAU besar dengan garis entry SL TP posisi bot yang sedang jalan"></canvas>'
   +'<div class="legenda"><span><i style="background:rgba(48,209,88,.35)"></i>zona permintaan / long</span><span><i style="background:rgba(255,69,58,.35)"></i>zona penawaran / short</span><span style="color:#D6B25E">— entry</span><span style="color:#30D158">- - TP</span><span style="color:#FF453A">- - SL</span><span>┄ harga hidup</span><span>▭ candle berjalan (putus-putus)</span></div>'
   +'<p class="kecil2" id="grafik-ket" style="margin:6px 0 0">Memuat candle dari cache bot…</p></section>';
  /* Urutan Restu: penting di atas, rincian dilipat di bawahnya. */
@@ -3725,7 +3733,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
       if (hasil && Array.isArray(hasil.bars) && hasil.bars.length)
         c = cacheCandle[tf] = { bars: hasil.bars, at: now, source: hasil.source || '' };
     }
-    const langkah = JALUR[tf].langkah;
+    const langkah = { M1: 60000, M5: 300000, M15: 900000, M30: 1800000, H1: 3600000 }[tf] || 60000;
     const bars = ((c && c.bars) || [])
       .filter((x) => x && [x.t, x.o, x.h, x.l, x.c].every(Number.isFinite) && x.t + langkah <= now && !x.open)
       .sort((a, b) => a.t - b.t).slice(-160)
@@ -3748,7 +3756,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
        persis sama: tamu 404, tanpa sesi tidak pernah sampai sini. */
     if (p === '/api/pemilik/bot/hidup' && req.method === 'GET') return tanganiHidup(req, res);
     if (p === '/api/pemilik/bot/grafik' && req.method === 'GET') {
-      const tf = url.searchParams.get('tf') === 'M5' ? 'M5' : 'M1';
+      const tfMinta = url.searchParams.get('tf');
+      const tf = ['M1', 'M5', 'M15', 'M30', 'H1'].includes(tfMinta) ? tfMinta : 'M1';
       dataGrafik(tf, Date.now())
         .then((j) => deps.sendJson(res, 200, j))
         .catch((e) => deps.sendJson(res, 200, { ok: false, tf, bars: [], galat: String(e && e.message || e).slice(0, 160) }));
