@@ -254,7 +254,7 @@ border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:10px 14px;font
 /* Galat formulir (WCAG 3.3.1/3.3.3): pesan teks terikat aria-describedby
    + aria-invalid pada kolomnya; warna merah hanya pelengkap, bukan
    satu-satunya penanda. */
-.zone-form input[aria-invalid="true"]{border-color:rgba(255,69,58,.75)}
+.zone-form input[aria-invalid="true"],.pos-form input[aria-invalid="true"]{border-color:rgba(255,69,58,.75)}
 .zone-error{color:#FFD7D3}
 button{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#000000;border:none;
 border-radius:999px;padding:10px 17px;font-size:14px;font-weight:800;cursor:pointer}
@@ -3684,14 +3684,15 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
       <div class="pos-form-grid">
         <label>Arah<select id="posInSide"><option value="long">Long</option><option value="short">Short</option></select></label>
         <label>Mode<select id="posInMode"><option value="Cross">Cross</option><option value="Isolated">Isolated</option></select></label>
-        <label>Leverage (x)<input id="posInLev" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
-        <label>Ukuran (EVAA)<input id="posInSize" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
-        <label>Margin Gate (USDT)<input id="posInMargin" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
-        <label>Harga Masuk<input id="posInEntry" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
-        <label>Est. Likuidasi (kosong = -- di Gate)<input id="posInLiq" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
-        <label>TP (kosong = tidak ada)<input id="posInTp" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
-        <label>SL (kosong = tidak ada)<input id="posInSl" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label>
+        <label>Leverage (x)<input id="posInLev" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Ukuran (EVAA)<input id="posInSize" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Margin Gate (USDT)<input id="posInMargin" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Harga Masuk<input id="posInEntry" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Est. Likuidasi (kosong = -- di Gate)<input id="posInLiq" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>TP (kosong = tidak ada)<input id="posInTp" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>SL (kosong = tidak ada)<input id="posInSl" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="done"></label>
       </div>
+      <p class="note zone-error" id="posFormError" role="alert" hidden></p>
       <div class="pos-actions">
         <button type="submit" id="posSaveBtn">Simpan di HP Ini</button>
         <button type="button" class="pos-ghost" id="posResetBtn">Kosongkan Posisi di HP Ini</button>
@@ -7448,17 +7449,56 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     put('posInLev', pos.lev); put('posInSize', pos.size); put('posInMargin', pos.margin);
     put('posInEntry', pos.entry); put('posInLiq', pos.liq); put('posInTp', pos.tp); put('posInSl', pos.sl);
   }
+  /* Galat isian posisi dijelaskan, bukan diganti diam-diam nilai lama
+     (WCAG 3.3.1/3.3.3): kolom terisi tapi tak valid ditandai
+     aria-invalid, pesan terikat aria-describedby menyebut kolomnya,
+     simpan dibatalkan sampai diperbaiki/dikosongkan. Kosong tetap
+     sah (fallback lama / tidak ada) seperti sebelumnya. */
+  var posNumFields = [['posInLev','Leverage'],['posInSize','Ukuran'],['posInMargin','Margin Gate'],
+    ['posInEntry','Harga Masuk'],['posInLiq','Est. Likuidasi'],['posInTp','TP'],['posInSl','SL']];
+  function posFormGalatBersih() {
+    posNumFields.forEach(function (f) { var el = document.getElementById(f[0]); if (el) el.removeAttribute('aria-invalid'); });
+    var err = document.getElementById('posFormError');
+    if (err) { err.textContent = ''; err.hidden = true; }
+  }
+  posNumFields.forEach(function (f) {
+    var el = document.getElementById(f[0]);
+    if (el) el.addEventListener('input', function () {
+      el.removeAttribute('aria-invalid');
+      var sisa = posNumFields.some(function (g) { var e2 = document.getElementById(g[0]); return e2 && e2.getAttribute('aria-invalid') === 'true'; });
+      if (!sisa) { var err = document.getElementById('posFormError'); if (err) { err.textContent = ''; err.hidden = true; } }
+    });
+  });
   var posFormEl = document.getElementById('posForm');
   var posEditBtn = document.getElementById('posEditBtn');
   if (posEditBtn && posFormEl) posEditBtn.onclick = function () {
     var open = posFormEl.hidden;
-    if (open) posFillForm();
+    if (open) { posFillForm(); posFormGalatBersih(); }
     posFormEl.hidden = !open;
     posEditBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     posEditBtn.textContent = open ? 'Tutup Sesuaikan' : 'Sesuaikan Posisi';
   };
   if (posFormEl) posFormEl.onsubmit = function (ev) {
     ev.preventDefault();
+    var galat = [];
+    posNumFields.forEach(function (f) {
+      var el = document.getElementById(f[0]);
+      var terisi = el && String(el.value || '').trim() !== '';
+      if (terisi && posParseInput(f[0]) == null) { el.setAttribute('aria-invalid', 'true'); galat.push(f); }
+      else if (el) el.removeAttribute('aria-invalid');
+    });
+    if (galat.length) {
+      var err = document.getElementById('posFormError');
+      if (err) {
+        err.textContent = 'Belum tersimpan — kolom ' + galat.map(function (f) { return f[1]; }).join(', ') +
+          ' belum valid: isi angka lebih dari 0 (koma atau titik sama-sama bisa), atau kosongkan bila memang tidak ada, lalu simpan lagi.';
+        err.hidden = false;
+      }
+      var pertama = document.getElementById(galat[0][0]);
+      if (pertama) pertama.focus();
+      return;
+    }
+    posFormGalatBersih();
     var next = {
       v: posDataVersion,
       side: document.getElementById('posInSide').value === 'short' ? 'short' : 'long',
@@ -7483,6 +7523,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     Object.keys(posDefault).forEach(function (k) { pos[k] = posDefault[k]; });
     try { localStorage.removeItem(posKey); } catch (e) {}
     posFillForm();
+    posFormGalatBersih();
     renderPosition();
   };
   var posChartBtn = document.getElementById('posChartBtn');
