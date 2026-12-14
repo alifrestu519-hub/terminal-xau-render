@@ -1436,13 +1436,31 @@ function nilaiBayanganSesiKalender(o) {
   else kelompokBerita = 'tanpa-data';
   const labelKelompok = { 'dekat-sebelum': 'DEKAT SEBELUM rilis besar', 'dekat-sesudah': 'DEKAT SESUDAH jendela tahan lepas',
     jauh: 'JAUH dari berita besar', 'tanpa-data': 'kelompok berita TANPA DATA cukup' }[kelompokBerita];
+  /* Faktor mau tutup pasar (kata Restu 15 Des 2026 03.29 WIB: mau
+     tutup biasanya kenceng). HANYA DICATAT: menit ke tutup/jeda
+     berikut dari jadwal pasar emas yang sama (17.00 New York,
+     sadar DST), kelompok <=60/61-120/121-180/>180 menit. Simulasi
+     rapat zona 15 Des 03.33 WIB: segmen <=120 menit ke tutup
+     n12 jurnal -$22,42 dan 120-180 n16 -$25,03, tetapi satu malam
+     saja dan SL rapat 2/1 justru memburuk di semua sel M1+M5 —
+     belum bukti gerbang jam tutup; dicatat agar audit tutup pasar
+     memvonis dari banyak malam, entry tidak diubah. */
+  const jadwalTutup = jadwalPasarEmas(at);
+  const menitKeTutup = jadwalTutup.buka && jadwalTutup.berubahAt != null
+    ? bulat((jadwalTutup.berubahAt - at) / 60000, 1) : null;
+  const kelompokTutup = menitKeTutup == null ? 'pasar-tutup'
+    : menitKeTutup <= 60 ? 'tutup-<=60'
+    : menitKeTutup <= 120 ? 'tutup-61-120'
+    : menitKeTutup <= 180 ? 'tutup-121-180' : 'tutup->180';
   const teks = 'Bayangan sesi/kalender (dicatat saja, tidak menahan entry): sesi ' + sesi.label
     + ' jam ' + sesi.jamWibTeks + ', ATR ' + (o.atrTf || 'M1') + ' ' + (Number.isFinite(o.atr) ? f2(o.atr) : '—')
     + ', spread efektif ' + (Number.isFinite(o.spread) ? f2(o.spread) : '—')
     + (o.lantaiDipakai ? ' (lantai $0,35)' : '') + '; kalender USD berdampak tinggi: '
     + (berikut ? 'berikutnya "' + berikut.nama + '" ' + berikut.jamWib + ' (' + f2(berikut.menitLagi) + ' menit lagi)' : 'berikutnya tidak terbaca di kalender yang ada')
     + (terakhir ? ', terakhir lewat "' + terakhir.nama + '" ' + terakhir.jamWib + ' (' + f2(terakhir.menitLalu) + ' menit lalu)' : ', tidak ada yang baru lewat dalam 2 jam yang terbaca')
-    + ' — ' + labelKelompok + '.';
+    + ' — ' + labelKelompok + '; mau tutup pasar: '
+    + (menitKeTutup != null ? f2(menitKeTutup) + ' menit lagi (' + jadwalTutup.berubahWib + ') [' + kelompokTutup + ']' : 'pasar sedang tutup/jeda')
+    + ', dicatat saja.';
   return { sesi: sesi.kunci, labelSesi: sesi.label, jamWibTeks: sesi.jamWibTeks, menitWib: sesi.menitWib,
     londonHidup: sesi.londonHidup, newYorkHidup: sesi.newYorkHidup,
     atr: Number.isFinite(o.atr) ? bulat(o.atr, 3) : null, atrTf: o.atrTf || 'M1',
@@ -1450,6 +1468,7 @@ function nilaiBayanganSesiKalender(o) {
     spreadMentah: Number.isFinite(o.spreadMentah) ? bulat(o.spreadMentah, 3) : null,
     lantaiDipakai: !!o.lantaiDipakai,
     kalender: { berikut, terakhir, kelompokBerita, ingatanCukup: !!ingatanCukup },
+    tutupPasar: { menitKeTutup, kelompokTutup, tutupWib: jadwalTutup.berubahWib },
     sumber: o.sumber || 'entry langsung', dicatatAt: at, teks };
 }
 function raporBayanganSesiKalender(tertutup, posisi) {
@@ -1470,13 +1489,25 @@ function raporBayanganSesiKalender(tertutup, posisi) {
   const perBerita = buat(['dekat-sebelum', 'dekat-sesudah', 'jauh', 'tanpa-data'],
     (x) => (x.bayanganSesiKalender && x.bayanganSesiKalender.kalender
       && x.bayanganSesiKalender.kalender.kelompokBerita) || 'tanpa-data');
+  const perTutup = buat(['tutup-<=60', 'tutup-61-120', 'tutup-121-180', 'tutup->180', 'pasar-tutup', 'tanpa-data'],
+    (x) => {
+      const tersimpan = x.bayanganSesiKalender && x.bayanganSesiKalender.tutupPasar
+        && x.bayanganSesiKalender.tutupPasar.kelompokTutup;
+      if (tersimpan) return tersimpan;
+      if (!Number.isFinite(x.bukaAt)) return 'tanpa-data';
+      const j = jadwalPasarEmas(x.bukaAt);
+      if (!j.buka || j.berubahAt == null) return 'pasar-tutup';
+      const m = (j.berubahAt - x.bukaAt) / 60000;
+      return m <= 60 ? 'tutup-<=60' : m <= 120 ? 'tutup-61-120' : m <= 180 ? 'tutup-121-180' : 'tutup->180';
+    });
   const tercatat = (tertutup || []).filter((x) => x.bayanganSesiKalender).length;
-  return { perSesi, perBerita, tertutupTercatat: tercatat,
+  return { perSesi, perBerita, perTutup, tertutupTercatat: tercatat,
     tertutupTanpaData: (tertutup || []).length - tercatat,
     terbukaTercatat: (posisi || []).filter((x) => x.bayanganSesiKalender).length,
     sampelMin: SAMPEL_MIN,
     definisiSesi: 'Sesi sadar DST dari jam kota: London 08.00–17.00 Europe/London, New York 08.00–17.00 America/New_York, Asia 06.00–15.00 WIB sebelum London hidup, sisanya malam sepi. Musim dingin WIB: Asia 06–15, London 15–20, tumpang tindih 20–24, New York 00–05, malam sepi 05–06. Musim panas WIB: Asia 06–14, London 14–19, tumpang tindih 19–23, New York 23–04, malam sepi 04–06.',
     definisiBerita: 'Dekat sebelum = rilis USD berdampak tinggi 31–60 menit lagi (di luar jendela tahan 30 menit). Dekat sesudah = rilis 16–75 menit lalu (≤60 menit sesudah jendela tahan lepas di menit ke-15). Jauh = berikutnya >60 menit lagi dan tidak ada rilis ≤75 menit lalu yang terbaca. Tanpa data = kalender/ingatan belum cukup membuktikan (kalender sumber hanya berisi peristiwa mendatang; bot mengingat peristiwa yang pernah terlihat sejak pencatat ini hidup).',
+    definisiTutup: 'Mau tutup pasar (kata Restu 15 Des 2026 03.29 WIB, mau tutup biasanya kenceng): menit ke tutup/jeda berikut 17.00 New York sadar DST, kelompok <=60/61-120/121-180/>180 menit. Hanya dicatat; gerbang jam tutup hanya bila kelompok dekat tutup terbukti lebih buruk pada banyak malam, bukan satu malam.',
     catatan: 'Pencatat bayangan sesi+kalender sejak kata Restu 14 Des 2026 18.39 WIB: hanya dicatat, tidak menahan entry; gerbang berita lama tetap persis. Entry hari ini sebelum pencatat dimulai diisi mundur (backfill) sesinya dari jam entry dan kalender berikutnya dari daftar mendatang yang masih terbaca, berlabel sumbernya; peristiwa yang sudah lewat sebelum pencatat hidup tidak bisa dibuktikan, jadi kelompok beritanya bisa tanpa-data — jujur, tidak dikarang. Kelompok n<20 = sampel kecil, belum vonis.' };
 }
 function potongan(tertutup) {
