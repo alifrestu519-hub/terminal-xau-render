@@ -11,14 +11,15 @@
    + skenario kemungkinan dengan pemicu/pembatal. */
 (function (akar) {
   var ZONA_BEDAH = {
-    waktu: '14 Des 2026 23.33 WIB (zona lama 21.04 WIB tetap riwayat)',
-    hargaAcuan: 3667.84,
-    dasar: 'Bedah luas 14 Des 21.04 WIB: FOMC hawkish (naik 25bp, dot 2027 4,6%) menekan emas dari puncak 3.854,38 (9 Des) ke lantai 3.641,42 (11 Des); hari ini 3.747,74 ditolak turun ke 3.675,47 lalu pantul ke kisaran 3.703. DXY 105,5 + yield 10Y 4,90% jadi angin lawan; PPI besok + Retail Sales Rabu + ECB/BoE/BoJ pekan ini penentu arah berikut. Zona dari ayunan H1/M30, klaster Fibonacci, EMA21 H1/M30, dan sentuhan berulang. TAMBAHAN 23.33 WIB: harga 3.667,84 sudah menembus DEMAND BAWAH/BATAL lama 3.675,47-3.680 (zona lama TIDAK dihapus, jadi riwayat + supply retest); zona baru di bawah dari klaster Fib 0,886 dua ayunan, lembah nyata 3.664,98, dan lantai 11 Des 3.641,42. Makro sama: FOMC hawkish, DXY/yield angin lawan, PPI 15 Des 20.30 WIB penentu; bot hanya mencatat bayangan zona, entry tidak diubah.',
+    waktu: '15 Des 2026 05.07 WIB audit tutup pasar (zona lama tetap riwayat)',
+    hargaAcuan: 3666.65,
+    dasar: 'Bedah luas 14 Des 21.04 WIB: FOMC hawkish (naik 25bp, dot 2027 4,6%) menekan emas dari puncak 3.854,38 (9 Des) ke lantai 3.641,42 (11 Des); DXY +-105,5-105,9 + yield 10Y +-4,88-4,90% angin lawan; PPI 15 Des 20.30 WIB (fc headline -0,2% s.d. -0,1%, core +0,2%, sebelumnya +0,3%/+0,3%) + Retail Sales 16 Des + ECB/BoE 17 Des + BoJ 18 Des penentu berikut. TAMBAHAN 23.33 WIB: DEMAND BAWAH/BATAL lama 3.675,47-3.680 tembus, jadi riwayat + supply retest. AUDIT TUTUP PASAR 15 Des 05.07 WIB: sesi New York tutup di 3.666,65; DEMAND BARU 3.663,12-3.665,70 ditembus sumbu ke 3.658,09 (04.27 WIB, menyentuh tepi atas LANTAI BERIKUT 3.653,54-3.658) lalu direbut kembali dan tutup jam 04 di 3.665,30, EMA21 M5 3.663,75 — demand baru bertahan sebagai reaksi, belum batal; H1 tetap turun (harga jauh di bawah EMA21 H1 3.686,78). Zona segar: PIVOT EMA21 M5 + SUPPLY REAKSI 3.667,11-3.669,90 dari puncak sapuan malam ini. Bot hanya mencatat bayangan zona + gerbang TP-tembus-tembok; tanpa label buy/sell/wait.',
     skenario: [
       { nama: 'PPI lebih panas dari forecast (core di atas +0,2%)', kemungkinan: 'dolar/yield naik, emas tertekan menguji demand 3.694-3.700 lalu lantai klaster 3.682-3.688; tutup H1 di bawah 3.675 membuka 3.641-3.654.', pembatal: 'harga merebut kembali pivot 3.703-3.706 dan bertahan di atasnya.' },
       { nama: 'PPI lebih dingin (headline/core di bawah forecast)', kemungkinan: 'dolar/yield turun, pantulan menguji supply 3.714-3.718 lalu 3.723-3.728; tutup H1 di atas 3.728 membuka 3.737-3.748.', pembatal: 'penolakan berulang di 3.714-3.718 dan kembali di bawah pivot.' },
       { nama: 'Lanjutan turun sesudah batal lama tembus (23.33 WIB)', kemungkinan: 'uji demand baru 3.663-3.666, tutup M5/H1 di bawahnya membuka lantai berikut 3.654-3.658 lalu demand dalam 3.641-3.648; pantulan retest supply lama 3.675-3.680.', pembatal: 'rebut kembali 3.680 dan bertahan di atasnya.' },
-      { nama: 'PPI sesuai forecast', kemungkinan: 'range 3.682-3.728 berlanjut, sapuan dua tepi mungkin; penentu bergeser ke Retail Sales Rabu dan ECB/BoE Kamis.', pembatal: 'tutup H1 keluar range di salah satu sisi.' }
+      { nama: 'PPI sesuai forecast', kemungkinan: 'range 3.682-3.728 berlanjut, sapuan dua tepi mungkin; penentu bergeser ke Retail Sales Rabu dan ECB/BoE Kamis.', pembatal: 'tutup H1 keluar range di salah satu sisi.' },
+      { nama: 'Sesudah tutup 15 Des 05.07 WIB, sebelum PPI 20.30 WIB', kemungkinan: 'demand baru 3.663-3.666 bertahan sebagai reaksi sapuan 3.658,09; di atasnya supply reaksi 3.667-3.670 lalu supply retest lama 3.675-3.680; PPI panas membuka lagi lantai berikut 3.654-3.658 lalu demand dalam 3.641-3.648, PPI dingin membuka retest 3.675-3.680 lalu lantai klaster 3.682-3.688.', pembatal: 'tutup H1 di bawah 3.658 (reaksi demand gagal) atau tutup H1 di atas 3.680 (retest lama direbut).' }
     ],
     zona: [
       { nama: 'SUPPLY DEKAT', jenis: 'supply', a: 3714.15, b: 3718.41, dasar: 'Fib 0,618 ayunan 3.831,81-3.641,42 + puncak 19.45 hari ini 3.718,41 + sentuhan 3.714-3.716 siang' },
@@ -30,7 +31,9 @@
       { nama: 'DEMAND BARU 23.33', jenis: 'demand', a: 3663.12, b: 3665.7, dasar: 'Fib 0,886 ayunan 3.854,38-3.641,42 = 3.665,70 + Fib 0,886 ayunan 3.831,81-3.641,42 = 3.663,12 + lembah nyata malam ini 3.664,98' },
       { nama: 'LANTAI BERIKUT 23.33', jenis: 'demand', a: 3653.54, b: 3658.0, dasar: 'Fib 0,886 ayunan hari ini 3.747,74-3.641,42 = 3.653,54 + skenario bedah lama 3.641-3.654 tepi atas' },
       { nama: 'DEMAND DALAM / BATAL BARU 23.33', jenis: 'batal', a: 3641.42, b: 3648.0, dasar: 'lantai 11 Des 3.641,42; tutup H1 di bawahnya membatalkan demand dalam, berikut ekstensi Fib 1,272 = 3.583,49' },
-      { nama: 'TEMBOK ATAS', jenis: 'supply', a: 3736.61, b: 3747.74, dasar: 'Fib 0,5 ayunan 3.831,81-3.641,42 + EMA21 harian 3.737,52 + puncak hari ini 3.747,74' }
+      { nama: 'TEMBOK ATAS', jenis: 'supply', a: 3736.61, b: 3747.74, dasar: 'Fib 0,5 ayunan 3.831,81-3.641,42 + EMA21 harian 3.737,52 + puncak hari ini 3.747,74' },
+      { nama: 'PIVOT EMA21 M5 05.07', jenis: 'pivot', a: 3663.46, b: 3663.75, dasar: 'EMA21 M5 3.663,75 saat tutup pasar 15 Des 05.00 WIB + nilai EMA21 M5 3.663,46 pada entry 04.47-04.50 WIB; tutup jam 04 di 3.665,30 di atasnya' },
+      { nama: 'SUPPLY REAKSI 05.07', jenis: 'supply', a: 3667.11, b: 3669.9, dasar: 'puncak sapuan 04.55 WIB 3.667,11 + puncak M5 01.55 WIB 3.669,90; dua long bot jalan 3.666,34/3.666,95 di tepi bawahnya saat pasar tutup' }
     ]
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ZONA_BEDAH;
