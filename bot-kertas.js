@@ -1773,9 +1773,47 @@ function pastikanCorong(c) {
   JENIS_RENCANA.forEach((j) => { c.perJenis[j] = Object.assign(corongJenisKosong(), c.perJenis[j] || {}); });
   return c;
 }
+/* ISI ULANG OTOMATIS + ARSIP PEMBANDING (kata Restu 15 Des 2026
+   03.38 WIB: "Setiap saldo yang habis kamu langsung isi ulang dan
+   selalu simpan arsip nya model yang sudah untuk pembanding").
+   Potret parameter model dibekukan di tiap putaran sejak lahir dan
+   ikut masuk arsip, supaya putaran yang sudah jalan bisa
+   dibandingkan modelnya walau parameter berubah sesudahnya. */
+function potretParameterModel() {
+  return { logika: LOGIKA_PUTARAN, modelAkun: MODEL_AKUN,
+    modalAwal: MODAL_AWAL, target: TARGET, lantaiHabis: LANTAI_HABIS,
+    lotDasar: LOT_DASAR, onsPerLotCent: ONS_PER_LOT_CENT,
+    slMin: BRUTAL_SL_MIN, slMaks: BRUTAL_SL_MAKS, slMaksAtr: BRUTAL_SL_MAKS_ATR,
+    tpMin: BRUTAL_TP_MIN, tpMaksAtr: BRUTAL_TP_MAKS_ATR, rrTanpaTembok: BRUTAL_RR_TANPA_TEMBOK,
+    trailingAktifJarak: TRAILING_AKTIF_JARAK, trailingJarak: TRAILING_JARAK,
+    trailingLantaiProfit: TRAILING_LANTAI_PROFIT,
+    tpGeserSisa: TP_GESER_SISA, tpGeserDepan: TP_GESER_DEPAN, tpGeserCap: TP_GESER_CAP,
+    maksPosisiTerbuka: MAKS_POSISI_TERBUKA, maksSearahTerbuka: MAKS_SEARAH_TERBUKA,
+    jedaAntarEntryMenit: JEDA_ANTAR_ENTRY_MS / 60000,
+    momentumBadanMin: MOMENTUM_BADAN_MIN, momentumBadanAtr: MOMENTUM_BADAN_ATR,
+    momentumBadanRange: MOMENTUM_BADAN_RANGE, momentumUjungMaksAtr: MOMENTUM_UJUNG_MAKS_ATR,
+    momentumSpreadMaks: MOMENTUM_SPREAD_MAKS,
+    lantaiSpread: LANTAI_SPREAD, selisihPerOns: SELISIH_PER_ONS, komisiPersen: KOMISI_PERSEN,
+    batasPosisiMenit: { M1: JALUR.M1.batasPosisi / 60000, M5: JALUR.M5.batasPosisi / 60000 },
+    gerbang: 'momentum melawan EMA21 M5 ditahan; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa',
+    isiUlangOtomatis: 'saldo habis (ekuitas <= lantai $' + LANTAI_HABIS + ') atau target $' + TARGET + ' tercapai: posisi jalan diselesaikan dulu, putaran diarsip utuh, putaran baru $' + MODAL_AWAL + ' mulai sendiri tanpa ketukan (saklar berhenti Restu tetap menang)' };
+}
+function labelModelDari(logika, parameter) {
+  if (logika === LOGIKA_PUTARAN || (typeof logika === 'string' && logika.indexOf('mode5-brutal-lebar') === 0))
+    return 'Mode 5 · BRUTAL LEBAR saldo $100 · lot 2 · TP lantai 4,00 · SL lantai 2,50 · trailing $1/$0,50';
+  if (logika === 'mode-rem-flip-range-20261214')
+    return 'Mode 4 · rem flip 15 mnt + saringan range · lot 0,50 · TP lantai 1,60 · SL 1,00';
+  if (logika === 'mode-ketiga-lot05-20261214')
+    return 'Mode 3 · lot 0,50 · TP lantai 1,60 · SL 1,00 · analisis singkat';
+  if (logika === 'minim-kalah-v2-20261214')
+    return 'Mode 2 · minim-kalah cepat + frekuensi dikurangi · lot 0,10 · TP lantai 1,30 · SL 1,00';
+  if (parameter && parameter.logika) return labelModelDari(parameter.logika, null);
+  return 'Mode 1 · brutal awal (termasuk sebelum brutal) · lot 0,10 · TP lantai 0,65→1,30';
+}
 function keadaanAwal(now) {
   return { versi: 1, hidup: true, urutan: 0,
-    putaran: { nomor: 1, mulaiAt: now, modalAwal: MODAL_AWAL, target: TARGET, selesai: null, model: MODEL_AKUN, logika: LOGIKA_PUTARAN, lotDasar: LOT_DASAR, tpMin: BRUTAL_TP_MIN, slMin: BRUTAL_SL_MIN },
+    putaran: { nomor: 1, mulaiAt: now, modalAwal: MODAL_AWAL, target: TARGET, selesai: null, model: MODEL_AKUN, logika: LOGIKA_PUTARAN, lotDasar: LOT_DASAR, tpMin: BRUTAL_TP_MIN, slMin: BRUTAL_SL_MIN,
+      parameterModel: potretParameterModel(), isiUlangOtomatis: true },
     arsip: [], ekuitas: MODAL_AWAL, puncakEkuitas: MODAL_AWAL, drawdownTerbesar: 0,
     hari: { tanggal: tanggalWib(now), modalAwal: MODAL_AWAL },
     jedaSampai: null, jedaSebab: '', slBeruntun: 0,
@@ -1810,6 +1848,12 @@ function buatBotKertas(deps) {
      tidak diubah sehuruf pun. Posisi terbuka lama selesai dengan
      aturannya sendiri (jenisnya ikut dilabeli retest untuk rapor,
      itu memang asalnya). Corong per jenis mulai kosong. */
+  if (state.putaran && !state.putaran.parameterModel) {
+    state.putaran.parameterModel = potretParameterModel();
+    state.putaran.parameterModelDicatatAt = Date.now();
+    state.putaran.parameterModelCatatan = 'Potret parameter dicatat 15 Des 2026 saat isi ulang otomatis dipasang di tengah putaran ini; gerbang/parameter bisa berubah selama putaran berjalan, bukti per entry tetap di riwayat posisi.';
+    state.putaran.isiUlangOtomatis = true;
+  }
   Object.values(state.corong || {}).forEach(pastikanCorong);
   (state.rencana || []).concat(state.posisi || []).forEach((r) => {
     if (!r.jenisRencana) { r.jenisRencana = 'retest'; r.labelJenis = labelJenisRencana('retest', r.sisi); r.warisan = true; }
@@ -2019,20 +2063,61 @@ function buatBotKertas(deps) {
     segarkanHari(now);
     const p = [];
     if (!state.hidup) p.push({ nama: 'saklar berhenti', sebab: 'Restu menghentikan bot: tidak ada sinyal/entry baru; posisi yang sudah jalan tetap dipantau sampai TP/SL/waktu supaya rapornya utuh.' });
-    if (state.putaran.selesai) p.push({ nama: state.putaran.selesai.jenis, sebab: state.putaran.selesai.sebab });
+    if (state.putaran.selesai) p.push({ nama: state.putaran.selesai.jenis, sebab: state.putaran.selesai.sebab
+      + ((state.putaran.selesai.jenis === 'modal habis' || state.putaran.selesai.jenis === 'target tercapai')
+        ? (state.posisi.length
+          ? ' Isi ulang otomatis menunggu ' + state.posisi.length + ' posisi jalan selesai dengan TP/SL-nya, lalu putaran ini diarsip utuh sebagai pembanding dan putaran baru $' + MODAL_AWAL + ' mulai sendiri.'
+          : ' Isi ulang otomatis: putaran ini diarsip utuh sebagai pembanding dan putaran baru $' + MODAL_AWAL + ' mulai sendiri.')
+        : '') });
     if (state.migrasiMinimKalahMenunggu) p.push({ nama: 'menunggu isi ulang Mode 5 brutal lebar $100', sebab: 'Posisi putaran lama masih terbuka dan diselesaikan dengan aturannya; entry baru ditahan sampai selesai, lalu putaran lama diarsip utuh dan putaran baru $100 Mode 5 brutal lebar (lot 2, SL lantai 2,50 maks $5, TP lantai 4,00, maks 2 posisi) mulai (kata Restu 14 Des 23.25 WIB).' });
     if (state.migrasiCentMenunggu) p.push({ nama: 'menunggu ganti model cent', sebab: 'Posisi model lama masih terbuka dan diselesaikan dengan model lamanya; entry baru ditahan sampai selesai, lalu putaran lama diarsip utuh dan putaran cent bukti MT5 + 0,1 lot mulai.' });
     if (rugiHarianKena()) p.push({ nama: 'pagar rugi harian', sebab: 'Rugi hari ini (WIB) sudah mencapai 20% modal awal hari ($' + f2(state.hari.modalAwal) + ' → $' + f2(state.ekuitas) + '); entry berhenti sisa hari ini.' });
     if (state.jedaSampai && now < state.jedaSampai) p.push({ nama: 'jeda 4 SL beruntun', sebab: state.jedaSebab + ' Jeda sampai ' + jamWib(state.jedaSampai) + '.' });
     return p;
   }
+  /* ISI ULANG OTOMATIS (kata Restu 15 Des 2026 03.38 WIB): saldo
+     habis (modal habis) atau target tercapai -> entry berhenti,
+     posisi yang jalan diselesaikan dulu dengan TP/SL-nya (tidak
+     dipotong), begitu kosong putaran lama diarsip UTUH (riwayat +
+     potret parameter model, untuk pembanding) dan putaran baru
+     $100 mulai sendiri tanpa ketukan. Saklar berhenti Restu tetap
+     menang: selama berhenti, isi ulang menunggu saklar dinyalakan.
+     Putaran yang selesai karena migrasi/pembekuan manual TIDAK
+     diisi ulang jalur ini (jalurnya sendiri). */
+  function isiUlangOtomatisBilaSiap(now) {
+    const selesai = state.putaran.selesai;
+    if (!selesai || (selesai.jenis !== 'modal habis' && selesai.jenis !== 'target tercapai')) return false;
+    if (!state.hidup) return false; /* saklar berhenti Restu menang */
+    if (state.posisi.length) return false; /* posisi jalan diselesaikan dulu */
+    const nomorLama = state.putaran.nomor;
+    const ekuitasAkhir = bulat(state.ekuitas, 4);
+    selesai.isiUlangOtomatis = { at: now, jamWib: jamWib(now),
+      sebab: 'Isi ulang otomatis kata Restu 15 Des 2026 03.38 WIB: putaran ' + nomorLama
+        + ' (' + selesai.jenis + ', ekuitas akhir $' + f2(ekuitasAkhir) + ') diarsip utuh '
+        + 'beserta potret parameter modelnya untuk pembanding; putaran baru $' + MODAL_AWAL
+        + ' target $' + TARGET + ' mulai sendiri. Kertas saja.' };
+    selesai.sebab += ' ' + selesai.isiUlangOtomatis.sebab;
+    mulaiPutaranBaru(now);
+    state.isiUlangTotal = (state.isiUlangTotal || 0) + 1;
+    state.isiUlangTerakhir = { at: now, jamWib: jamWib(now), dariPutaran: nomorLama,
+      kePutaran: state.putaran.nomor, jenisSelesai: selesai.jenis, ekuitasAkhir,
+      modalBaru: MODAL_AWAL, targetBaru: TARGET };
+    catatSinyal({ at: now, jamWib: jamWib(now), tf: 'M1', sisi: 'long',
+      jenisZona: 'isi ulang otomatis', jenisRencana: 'momentum', labelJenis: 'isi ulang otomatis',
+      hasil: 'isi ulang otomatis',
+      sebab: state.isiUlangTerakhir.jamWib + ' putaran ' + nomorLama + ' selesai (' + selesai.jenis
+        + ', ekuitas akhir $' + f2(ekuitasAkhir) + ') diarsip utuh untuk pembanding; putaran '
+        + state.putaran.nomor + ' mulai $' + MODAL_AWAL + ' target $' + TARGET + ' sendiri tanpa ketukan.' });
+    simpan(true);
+    return true;
+  }
   /* Akhir putaran dicatat sekali, lengkap; entry berhenti, posisi jalan
-     tetap dipantau. Bot tidak hidup sendiri sesudahnya. */
+     tetap dipantau, lalu isi ulang otomatis begitu kosong. */
   function periksaAkhir(now) {
-    if (state.putaran.selesai) return state.putaran.selesai;
+    if (state.putaran.selesai) { isiUlangOtomatisBilaSiap(now); return state.putaran.selesai; }
     let jenis = null, sebab = '';
-    if (state.ekuitas >= TARGET) { jenis = 'target tercapai'; sebab = 'Ekuitas kertas $' + f2(state.ekuitas) + ' mencapai target $' + TARGET + '. Entry berhenti; posisi yang jalan tetap dipantau sampai selesai.'; }
-    else if (state.ekuitas <= LANTAI_HABIS) { jenis = 'modal habis'; sebab = 'Ekuitas kertas $' + f2(state.ekuitas) + ' turun ke ≤$' + f2(LANTAI_HABIS) + '. Bot berhenti total; posisi yang jalan tetap dipantau sampai selesai.'; }
+    if (state.ekuitas >= TARGET) { jenis = 'target tercapai'; sebab = 'Ekuitas kertas $' + f2(state.ekuitas) + ' mencapai target $' + TARGET + '. Entry berhenti; posisi yang jalan tetap dipantau sampai selesai, lalu arsip + isi ulang otomatis $' + MODAL_AWAL + '.'; }
+    else if (state.ekuitas <= LANTAI_HABIS) { jenis = 'modal habis'; sebab = 'Ekuitas kertas $' + f2(state.ekuitas) + ' turun ke ≤$' + f2(LANTAI_HABIS) + ' (saldo habis). Entry berhenti; posisi yang jalan tetap dipantau sampai selesai, lalu arsip + isi ulang otomatis $' + MODAL_AWAL + '.'; }
     if (!jenis) return null;
     state.putaran.selesai = { jenis, sebab, at: now, jamWib: jamWib(now),
       ekuitasSaatItu: bulat(state.ekuitas, 4),
@@ -2042,6 +2127,7 @@ function buatBotKertas(deps) {
     state.rencana.forEach((r) => catatSinyal({ at: now, tf: r.tf, sisi: r.sisi, hasil: 'dibatalkan', sebab: jenis, rencanaId: r.id }));
     state.rencana = [];
     simpan(true);
+    isiUlangOtomatisBilaSiap(now); /* kosong = langsung arsip + putaran baru */
     return state.putaran.selesai;
   }
   function ringkasanPutaran() {
@@ -2063,6 +2149,17 @@ function buatBotKertas(deps) {
       jarakTpRata: state.tertutup.length ? bulat(state.tertutup.reduce((a, x) => a + (x.jarakTp || 0), 0) / state.tertutup.length, 2) : null,
       jarakSlRata: state.tertutup.length ? bulat(state.tertutup.reduce((a, x) => a + (x.jarakSl || 0), 0) / state.tertutup.length, 2) : null,
       model: state.putaran.model || 'ons-desimal-lama',
+      /* Arsip pembanding (kata Restu 15 Des 03.38 WIB): label model,
+         potret parameter persis putaran ini, puncak, rata menang/kalah */
+      labelModel: labelModelDari(state.putaran.logika, state.putaran.parameterModel),
+      parameterModel: state.putaran.parameterModel || potretParameterModel(),
+      parameterModelDicatatAt: state.putaran.parameterModelDicatatAt || null,
+      parameterModelCatatan: state.putaran.parameterModelCatatan || null,
+      puncakEkuitas: bulat(state.puncakEkuitas, 4),
+      profitFactor: s.profitFactor,
+      rataMenang: s.menang ? bulat(state.tertutup.filter((x) => x.pnl > 0.005).reduce((a, x) => a + x.pnl, 0) / s.menang, 4) : null,
+      rataKalah: s.kalah ? bulat(Math.abs(state.tertutup.filter((x) => x.pnl < -0.005).reduce((a, x) => a + x.pnl, 0)) / s.kalah, 4) : null,
+      lamaMs: (state.putaran.selesai ? state.putaran.selesai.at : Date.now()) - state.putaran.mulaiAt,
       /* Riwayat utuh ikut dibekukan, tidak pernah dihapus ganti putaran */
       riwayatTertutup: state.tertutup, riwayatSinyal: state.sinyal };
   }
@@ -2072,7 +2169,9 @@ function buatBotKertas(deps) {
     const analisis = state.analisis, terakhirCandle = state.terakhirCandle;
     const modeBrutal = state.modeBrutal;
     const kalenderIngatan = state.kalenderIngatan, kalenderIngatanMulaiAt = state.kalenderIngatanMulaiAt;
+    const isiUlangTotal = state.isiUlangTotal || 0, isiUlangTerakhir = state.isiUlangTerakhir || null;
     state = keadaanAwal(now);
+    state.isiUlangTotal = isiUlangTotal; state.isiUlangTerakhir = isiUlangTerakhir;
     state.putaran.nomor = nomor; state.arsip = arsip; state.urutan = urutan;
     if (modeBrutal) state.modeBrutal = modeBrutal; /* label brutal + statistik sebelum/sesudah tidak hilang ganti putaran */
     state.analisis = analisis; state.terakhirCandle = terakhirCandle; state.hidup = true;
@@ -2889,7 +2988,7 @@ function buatBotKertas(deps) {
       if (mengambang <= 0) {
         pastikanReentryCepat().antre = []; /* stop-out: tidak ada re-entry */
         state.posisi.slice().forEach((p) => tutupPosisi(p, p.sisi === 'long' ? t.bid : t.ask, t, 'stop-out 0%', now));
-        migrasiBilaSiap(now); migrasiMinimKalahBilaSiap(now);
+        migrasiBilaSiap(now); migrasiMinimKalahBilaSiap(now); isiUlangOtomatisBilaSiap(now);
         return { tick: true, bid: t.bid, ask: t.ask, spread: t.spread, stopOut: true };
       }
     }
@@ -2928,7 +3027,7 @@ function buatBotKertas(deps) {
       try { berjalan = cobaMomentumBerjalan(now, t); }
       catch (e) { console.log('[bot-kertas] momentum berjalan:', e.message); }
     }
-    migrasiBilaSiap(now); migrasiMinimKalahBilaSiap(now);
+    migrasiBilaSiap(now); migrasiMinimKalahBilaSiap(now); isiUlangOtomatisBilaSiap(now);
     return { tick: true, bid: t.bid, ask: t.ask, spread: t.spread, reentry, berjalan };
   }
 
@@ -2958,7 +3057,7 @@ function buatBotKertas(deps) {
     if (evaluasiJalan) return { dilewati: 'evaluasi sebelumnya masih jalan (single-flight)' };
     evaluasiJalan = true;
     try {
-      segarkanHari(now); migrasiBilaSiap(now); migrasiMinimKalahBilaSiap(now); periksaAkhir(now);
+      segarkanHari(now); migrasiBilaSiap(now); migrasiMinimKalahBilaSiap(now); periksaAkhir(now); isiUlangOtomatisBilaSiap(now);
       segarkanBayanganH1(now); /* latar saja: H1 dicatat, tidak menahan apa pun */
       /* RAK 29c: rencana warisan yang sudah bersenjata tapi ATR bekunya
          mustahil lolos gerbang spread digugurkan BERLABEL di sini
@@ -3454,18 +3553,10 @@ function buatBotKertas(deps) {
     }).reverse();
     /* Perbandingan singkat antar-mode (kata Restu 16.57: analisis
        singkat disandingkan dengan mode sebelumnya). */
-    const labelMode = (logika, nomor) => logika === 'mode5-brutal-lebar-20261214'
-      ? 'Mode 5 · BRUTAL LEBAR saldo $100 · lot 2 · TP lantai 4,00 · SL lantai 2,50'
-      : logika === 'mode-rem-flip-range-20261214'
-      ? 'Mode 4 · rem flip 15 mnt + saringan range · lot 0,50 · TP lantai 1,60 · SL 1,00'
-      : logika === 'mode-ketiga-lot05-20261214'
-      ? 'Mode 3 · lot 0,50 · TP lantai 1,60 · SL 1,00 · analisis singkat'
-      : logika === 'minim-kalah-v2-20261214'
-      ? 'Mode 2 · minim-kalah cepat + frekuensi dikurangi · lot 0,10 · TP lantai 1,30 · SL 1,00'
-      : 'Mode 1 · brutal awal (termasuk sebelum brutal) · lot 0,10 · TP lantai 0,65→1,30';
-    const barisMode = (nomor, logika, tertutup, entryTotal, lot, tpMin, slMin) => {
+    const labelMode = (logika, nomor, parameter) => labelModelDari(logika, parameter);
+    const barisMode = (nomor, logika, tertutup, entryTotal, lot, tpMin, slMin, ekstra) => {
       const r = ringkasPosisi(tertutup || []);
-      return { nomor, label: labelMode(logika, nomor), logika: logika || null,
+      return Object.assign({ nomor, label: (ekstra && ekstra.labelModel) || labelMode(logika, nomor, ekstra && ekstra.parameterModel), logika: logika || null,
         entry: entryTotal != null ? entryTotal : r.n, tertutup: r.n,
         menang: r.menang, kalah: r.kalah, impas: r.impas, persenAkurat: r.persenAkurat,
         pnlBersih: r.pnlBersih, rataR: r.rataR,
@@ -3473,14 +3564,29 @@ function buatBotKertas(deps) {
         lot: lot != null ? lot : ((tertutup || []).length ? tertutup[tertutup.length - 1].lotCent : null),
         tpMin: tpMin != null ? tpMin : null, slMin: slMin != null ? slMin : null,
         jarakTpRata: (tertutup || []).length ? bulat(tertutup.reduce((a, x) => a + (x.jarakTp || 0), 0) / tertutup.length, 2) : null,
-        jarakSlRata: (tertutup || []).length ? bulat(tertutup.reduce((a, x) => a + (x.jarakSl || 0), 0) / tertutup.length, 2) : null };
+        jarakSlRata: (tertutup || []).length ? bulat(tertutup.reduce((a, x) => a + (x.jarakSl || 0), 0) / tertutup.length, 2) : null },
+        ekstra || {});
     };
     const perbandinganMode = state.arsip.map((a) => barisMode(a.nomor, a.logika,
-        Array.isArray(a.riwayatTertutup) ? a.riwayatTertutup : [], a.entryTotal, a.lotDasar, a.tpMin, a.slMin))
+        Array.isArray(a.riwayatTertutup) ? a.riwayatTertutup : [], a.entryTotal, a.lotDasar, a.tpMin, a.slMin,
+        { labelModel: a.labelModel || null, parameterModel: a.parameterModel || null,
+          modalAwal: a.modalAwal, target: a.target, ekuitasAkhir: a.ekuitasAkhir,
+          puncakEkuitas: a.puncakEkuitas != null ? a.puncakEkuitas : null,
+          rataMenang: a.rataMenang != null ? a.rataMenang : null,
+          rataKalah: a.rataKalah != null ? a.rataKalah : null,
+          profitFactor: a.profitFactor != null ? a.profitFactor : null,
+          selesaiJenis: a.selesai ? a.selesai.jenis : null,
+          mulaiWib: a.mulaiWib, selesaiWib: a.selesai ? a.selesai.jamWib : null, arsip: true }))
       .concat([barisMode(state.putaran.nomor, state.putaran.logika, state.tertutup,
-        state.entryTotal.M1 + state.entryTotal.M5, LOT_DASAR, BRUTAL_TP_MIN, BRUTAL_SL_MIN)]);
+        state.entryTotal.M1 + state.entryTotal.M5, LOT_DASAR, BRUTAL_TP_MIN, BRUTAL_SL_MIN,
+        { parameterModel: state.putaran.parameterModel || potretParameterModel(),
+          modalAwal: MODAL_AWAL, target: TARGET, ekuitasAkhir: bulat(state.ekuitas, 4),
+          puncakEkuitas: bulat(state.puncakEkuitas, 4), arsip: false, berjalan: true })]);
     return {
       ok: true, hidup: state.hidup, awet: !!deps.awet, berkasPeringatan,
+      isiUlangOtomatis: { aktif: true, lantaiHabis: LANTAI_HABIS, modalBaru: MODAL_AWAL, targetBaru: TARGET,
+        total: state.isiUlangTotal || 0, terakhir: state.isiUlangTerakhir || null,
+        catatan: 'Saldo habis (ekuitas <= $' + LANTAI_HABIS + ') atau target $' + TARGET + ' tercapai: posisi jalan diselesaikan dulu, putaran diarsip utuh beserta potret parameter modelnya untuk pembanding, putaran baru $' + MODAL_AWAL + ' mulai sendiri tanpa ketukan. Saklar berhenti tetap menang.' },
       perbandinganMode,
       mode5: { saldoAwal: MODAL_AWAL, target: TARGET, lantaiHabis: LANTAI_HABIS, lot: LOT_DASAR,
         ons: onsDariLotCent(LOT_DASAR), slMin: BRUTAL_SL_MIN, slAtr: BRUTAL_SL_MAKS_ATR,
@@ -4811,7 +4917,7 @@ function render(){
  if(d.kalenderGalat)h+='<div class="awas">Kalender berita tidak terbaca ('+esc(d.kalenderGalat)+') — entry baru ditahan sampai kalender kembali, karena tidak tahu bukan berarti aman.</div>';
  var selesai=d.putaran.selesai;
  var tombol;
- if(selesai)tombol='<button class="saklar nyala" id="saklar" '+(d.posisiJalan.length?'disabled':'')+'>'+(d.posisiJalan.length?'Tunggu posisi jalan selesai dulu':'Mulai putaran baru $10')+'</button><p class="kecil2">Putaran lama dibekukan di arsip, tidak dihapus. Bot tidak pernah hidup sendiri sesudah target/habis — hanya ketukanmu ini.</p>';
+ if(selesai)tombol='<button class="saklar nyala" id="saklar" '+(d.posisiJalan.length?'disabled':'')+'>'+(d.posisiJalan.length?'Tunggu posisi jalan selesai dulu':'Mulai putaran baru $100')+'</button><p class="kecil2">Putaran lama dibekukan di arsip, tidak dihapus. <b>Isi ulang otomatis aktif:</b> saldo habis/target tercapai, posisi jalan diselesaikan dulu lalu putaran diarsip utuh untuk pembanding dan putaran baru $100 mulai sendiri — tombol ini hanya cadangan manual.</p>';
  else if(d.hidup)tombol='<button class="saklar berhenti" id="saklar">■ Berhenti — jangan entry baru</button><p class="kecil2">Berhenti = tidak ada sinyal/entry baru. Posisi kertas yang sudah jalan <b>tetap dipantau</b> sampai TP/SL/batas waktu supaya rapornya utuh.</p>';
  else tombol='<button class="saklar nyala" id="saklar">▶ Jalankan lagi bot kertas</button><p class="kecil2">Posisi yang masih jalan tetap dipantau selama berhenti.</p>';
  var hi=d.hariIni;
@@ -4839,7 +4945,7 @@ function render(){
  var blokMode=kartuLipat('perbandingan-mode',(d.perbandinganMode||[]).length+' mode · analisis singkat',true)('Perbandingan singkat antar-mode',
   '<div class="gulir"><table><tr><th>Mode</th><th>Entry</th><th>Menang/Kalah</th><th>PnL</th><th>Biaya</th><th>Lot</th><th>TP/SL lantai</th></tr>'
   +(d.perbandinganMode||[]).map(function(m){return '<tr><td>'+esc(m.label)+'<br><small class="kecil2">putaran '+m.nomor+' · '+m.tertutup+' tertutup'+(m.persenAkurat==null?'':' · '+n(m.persenAkurat,1)+'% akurat')+'</small></td><td>'+m.entry+'</td><td>'+m.menang+'/'+m.kalah+'</td><td class="'+warna(m.pnlBersih)+'">'+u(m.pnlBersih,4)+'</td><td>'+u(m.biayaTotal,4)+'</td><td>'+(m.lot==null?'—':n(m.lot,2))+'</td><td>'+(m.tpMin==null?'—':n(m.tpMin))+'/'+(m.slMin==null?'—':n(m.slMin))+(m.jarakTpRata==null?'':'<br><small class="kecil2">rata-rata '+n(m.jarakTpRata)+'/'+n(m.jarakSlRata)+'</small>')+'</td></tr>';}).join('')
-  +'</table></div><p class="kecil2">'+esc(d.risikoModeKetiga?d.risikoModeKetiga.catatan:'')+' Metode analisis singkat: arah besar EMA21 M5 + momentum candle + zona ringkas; alasan singkat tiap entry tercatat di posisi jalan dan sinyal terakhir.</p>');
+  +'</table></div><p class="kecil2"><b>Isi ulang otomatis + arsip pembanding:</b> tiap saldo habis (ekuitas ≤$5) atau target $200 tercapai, posisi jalan diselesaikan dulu, putaran itu diarsip utuh beserta potret parameter modelnya (lot, SL/TP, trailing, maks posisi, jeda, gerbang) untuk dibandingkan dengan putaran berikutnya, lalu putaran baru $100 mulai sendiri tanpa ketukan. Saklar berhenti tetap menang. '+(d.isiUlangOtomatis&&d.isiUlangOtomatis.terakhir?'Isi ulang otomatis terakhir: putaran '+d.isiUlangOtomatis.terakhir.dariPutaran+' → '+d.isiUlangOtomatis.terakhir.kePutaran+' ('+esc(d.isiUlangOtomatis.terakhir.jenisSelesai)+', ekuitas akhir '+u(d.isiUlangOtomatis.terakhir.ekuitasAkhir,4)+') pada '+esc(d.isiUlangOtomatis.terakhir.jamWib)+'. ':'Belum pernah isi ulang otomatis sejak fitur ini dipasang. ')+esc(d.risikoModeKetiga?d.risikoModeKetiga.catatan:'')+' Metode analisis singkat: arah besar EMA21 M5 + momentum candle + zona ringkas; alasan singkat tiap entry tercatat di posisi jalan dan sinyal terakhir.</p>');
  var bh=d.bayanganH1||{kelompok:{}};
  var blokBayanganH1=kartuLipat('bayangan-h1','searah '+(bh.kelompok.searah?bh.kelompok.searah.n:0)+' · melawan '+(bh.kelompok.melawan?bh.kelompok.melawan.n:0)+' · netral '+(bh.kelompok.netral?bh.kelompok.netral.n:0)+' tertutup',true)('Uji bayangan H1 — dicatat saja, bot tidak diubah',
   '<p class="kecil2">Sejak 14 Des 17.29 WIB tiap entry dicatat keadaan <b>H1</b>-nya: arah dari harga vs EMA21 H1 + kemiringan EMA21, jarak ke EMA21 dalam $ dan ×ATR H1. <b>H1 tidak menahan entry apa pun</b> — ini uji bayangan untuk melihat apakah entry melawan H1 memang lebih banyak kalah, sebelum saringan H1 dipasang sungguhan.'
@@ -4921,7 +5027,7 @@ function render(){
   +'</div><p class="kecil2">'+esc(d.biayaTotal.catatan)+'</p>'
   +potret('Posisi terbaik',d.terbaik)+potret('Posisi terburuk',d.terburuk);
  if(d.arsip.length)perjalanan+='<p><b>Putaran lama (dibekukan):</b></p>'+d.arsip.map(function(a){
-   return '<div class="baris"><div><b>Putaran '+a.nomor+' — '+esc(a.selesai?a.selesai.jenis:'selesai')+'</b><small>'+esc(a.mulaiWib)+' → '+esc(a.selesai?a.selesai.jamWib:'—')+' · '+a.entryTotal+' entry · '+a.menang+'/'+a.kalah+'/'+a.impas+' · '+(a.persenAkurat==null?'—':n(a.persenAkurat,1)+'% akurat')+' · total '+tanda(a.totalR,3)+'R · ekuitas akhir '+u(a.ekuitasAkhir,4)+(a.selesai?'<br>'+esc(a.selesai.sebab):'')+'</small></div></div>';}).join('');
+   return '<div class="baris"><div><b>Putaran '+a.nomor+' — '+esc(a.selesai?a.selesai.jenis:'selesai')+'</b><small>'+esc(a.labelModel||'')+'<br>'+esc(a.mulaiWib)+' → '+esc(a.selesai?a.selesai.jamWib:'—')+' · '+a.entryTotal+' entry · '+a.menang+'/'+a.kalah+'/'+a.impas+' · '+(a.persenAkurat==null?'—':n(a.persenAkurat,1)+'% akurat')+' · total '+tanda(a.totalR,3)+'R · ekuitas akhir '+u(a.ekuitasAkhir,4)+(a.puncakEkuitas!=null?' · puncak '+u(a.puncakEkuitas,4):'')+(a.rataMenang!=null?' · rata menang '+u(a.rataMenang,4)+' vs rata kalah '+u(a.rataKalah,4):'')+(a.parameterModel?'<br>Model: lot '+n(a.parameterModel.lotDasar,2)+' · SL '+n(a.parameterModel.slMin)+'-'+n(a.parameterModel.slMaks)+' · TP lantai '+n(a.parameterModel.tpMin)+' · trailing $'+n(a.parameterModel.trailingAktifJarak)+'/'+n(a.parameterModel.trailingJarak)+' · maks '+a.parameterModel.maksPosisiTerbuka+' posisi · jeda '+n(a.parameterModel.jedaAntarEntryMenit,0)+' mnt':'')+(a.selesai?'<br>'+esc(a.selesai.sebab):'')+'</small></div></div>';}).join('');
  var blokPerjalanan=kartuLipat('perjalanan','putaran '+d.putaran.nomor+' · '+d.arsip.length+' arsip',false)('Laporan perjalanan & arsip',perjalanan);
  var blokTabel=kartuLipat('tabel-posisi',(d.riwayatPosisi||[]).length+' posisi · semua kolom',false)('Tabel semua posisi tertutup', tabelPosisi(d.riwayatPosisi||[])
   +(d.riwayatPosisi&&d.riwayatPosisi.length?'<p><b>Bukti pemicu posisi terakhir</b></p>'+buktiPemicu(d.riwayatPosisi[0]):''));
@@ -5148,7 +5254,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
     _uji: {
       hitungAnalisis, statistik: ringkasPosisi, potongan, diagnostik, kesimpulanFloating, sensitivitasL461, pelajaran,
       sesiWib, ukuranPosisi, beritaMenghadang, derauSumbu, rencanaDari, laporan,
-      evaluasi, pantauTick, periksaAkhir, pagarAktif, mulaiPutaranBaru,
+      evaluasi, pantauTick, periksaAkhir, pagarAktif, mulaiPutaranBaru, isiUlangOtomatisBilaSiap,
       keadaan: () => state,
       aturKeadaan: (patch) => { Object.assign(state, patch || {}); return state; },
       suntikRencana: (r) => {
