@@ -1103,6 +1103,16 @@ background:linear-gradient(160deg,rgba(28,28,30,.94),rgba(0,0,0,.94));box-shadow
 .ask-table th{color:var(--gold2);text-align:right;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.35);letter-spacing:.06em;font-size:10px;text-transform:uppercase;white-space:nowrap}
 .ask-table td{text-align:right;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.05);white-space:nowrap}
 .ask-table th:first-child,.ask-table td:first-child{text-align:left;white-space:normal}
+/* Kepala baris tabel jawaban AI (14 Des 2026 20.12 WIB, WCAG 1.3.1 +
+   W3C WAI Tables Tutorial): tabel yang digambar askRenderBlock
+   berkepala <th> tanpa scope dan sel pertama tiap baris <td> biasa,
+   jadi pembaca layar membaca deret angka tanpa kepala kolom/barisnya
+   ("M5, RSI, 54" tidak terucap). Kini th scope="col" dan sel pertama
+   th scope="row"; aturan ini menyamakan rupa kepala baris dengan td
+   pertama lama (bukan emas/kapital kepala kolom) agar piksel tidak
+   bergeser. Bot/jalur harga/server tidak disentuh. */
+.ask-table tbody th[scope="row"]{text-align:left;white-space:normal;color:inherit;font-size:inherit;font-weight:600;letter-spacing:normal;text-transform:none;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.05)}
+.ask-panel .ask-table tbody th[scope="row"]{padding:8px 9px}
 .ask-link{display:block;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);color:var(--text);text-decoration:none}
 .ask-link:last-child{border-bottom:0}
 .ask-link b{display:block;font-size:12.5px;line-height:1.55;font-weight:700}
@@ -7679,13 +7689,14 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     } else if (b.type === 'table' && Array.isArray(b.head) && Array.isArray(b.rows)) {
       var tw = askEl('div', 'ask-table-wrap'), table = askEl('table', 'ask-table');
       var thead = askEl('thead'), htr = askEl('tr');
-      b.head.forEach(function (h) { htr.appendChild(askEl('th', '', String(h))); });
+      b.head.forEach(function (h) { var th = askEl('th', '', String(h)); th.scope = 'col'; htr.appendChild(th); });
       thead.appendChild(htr); table.appendChild(thead);
       var tbody = askEl('tbody');
       b.rows.forEach(function (r) {
         var tr = askEl('tr');
-        (Array.isArray(r) ? r : []).forEach(function (c) {
-          var td = askEl('td', '', String(c == null ? '—' : c));
+        (Array.isArray(r) ? r : []).forEach(function (c, ci) {
+          var td = askEl(ci === 0 ? 'th' : 'td', '', String(c == null ? '—' : c));
+          if (ci === 0) td.scope = 'row';
           if (/^\+/.test(String(c))) td.className = 'pos';
           if (/^[−-]/.test(String(c))) td.className = 'neg';
           tr.appendChild(td);
