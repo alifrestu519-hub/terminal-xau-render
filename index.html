@@ -4319,7 +4319,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
     <div class="pandu-atas"><span class="pandu-langkah" id="panduLangkah">Posisi Saya</span>
       <button type="button" class="pandu-tutup" id="panduTutup" aria-label="Tutup pemandu">✕</button></div>
     <div class="pandu-bar"><i id="panduBarIsi" style="width:0%"></i></div>
-    <h3 id="panduJudul"></h3>
+    <h3 id="panduJudul" tabindex="-1"></h3>
     <div class="pandu-isi" id="panduIsi"></div>
   </div>
 </div>
@@ -11357,6 +11357,72 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }
   muat();
   setInterval(muat,300000);
+})();
+</script>
+<script>
+/* Dialog modal (APG): aria-modal=true wajib berperilaku modal sungguhan —
+   fokus masuk saat buka, Tab berputar di dalam, Escape menutup, fokus
+   kembali ke pemanggil saat tutup. Tanpa ini pembaca layar menganggap
+   halaman belakang inert padahal keyboard masih bisa jalan ke sana. */
+(function () {
+  var pemanggil = {};
+  function dialogTerbuka() {
+    var pandu = document.getElementById('panduPosisi');
+    if (pandu && !pandu.hidden) return pandu; /* z 150, di atas panel AI 120 */
+    var ask = document.getElementById('askAiPanel');
+    if (ask && !ask.hidden) return ask;
+    return null;
+  }
+  function bisaFokus(d) {
+    return Array.prototype.filter.call(
+      d.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],summary,[tabindex="0"]'),
+      function (el) { return el.getClientRects().length > 0 || el === document.activeElement; });
+  }
+  ['panduPosisi', 'askAiPanel'].forEach(function (id) {
+    var d = document.getElementById(id);
+    if (!d || !window.MutationObserver) return;
+    new MutationObserver(function () {
+      if (!d.hidden) {
+        var aktif = document.activeElement;
+        if (aktif && aktif !== document.body && !d.contains(aktif)) pemanggil[id] = aktif;
+        if (!d.contains(document.activeElement)) {
+          var tujuan = id === 'panduPosisi' ? document.getElementById('panduJudul') : bisaFokus(d)[0];
+          if (tujuan) { try { tujuan.focus({ preventScroll: true }); } catch (e) { tujuan.focus(); } }
+        }
+      } else {
+        /* Balon AI disembunyikan sesudah panel dibuka, jadi fokusnya
+           sudah jatuh ke body sebelum observer jalan; balon itu sendiri
+           pemanggil logisnya untuk fokus kembali. */
+        var kembali = pemanggil[id] || (id === 'askAiPanel' ? document.getElementById('askAiBubble') : null);
+        delete pemanggil[id];
+        if (kembali && kembali.isConnected && kembali.getClientRects().length > 0 &&
+            (!document.activeElement || document.activeElement === document.body || d.contains(document.activeElement))) {
+          try { kembali.focus({ preventScroll: true }); } catch (e) { kembali.focus(); }
+        }
+      }
+    }).observe(d, { attributes: true, attributeFilter: ['hidden'] });
+  });
+  document.addEventListener('keydown', function (ev) {
+    var d = dialogTerbuka();
+    if (!d) return;
+    if (ev.key === 'Escape' && d.id === 'panduPosisi') {
+      ev.preventDefault();
+      var tutup = document.getElementById('panduTutup');
+      if (tutup) tutup.click();
+      return;
+    }
+    if (ev.key !== 'Tab') return;
+    var daftar = bisaFokus(d);
+    if (!daftar.length) { ev.preventDefault(); return; }
+    var pertama = daftar[0], terakhir = daftar[daftar.length - 1];
+    if (daftar.indexOf(document.activeElement) === -1) {
+      ev.preventDefault(); (ev.shiftKey ? terakhir : pertama).focus();
+    } else if (ev.shiftKey && document.activeElement === pertama) {
+      ev.preventDefault(); terakhir.focus();
+    } else if (!ev.shiftKey && document.activeElement === terakhir) {
+      ev.preventDefault(); pertama.focus();
+    }
+  });
 })();
 </script>
 </body>
