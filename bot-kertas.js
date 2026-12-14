@@ -134,6 +134,7 @@ const MODE_BRUTAL = true;
    19 SL lantai beruntun tanpa TP menghabiskan saldo ke lantai. */
 const BRUTAL_SL_MAKS_ATR = 1.2; /* Mode 5: SL momentum = maks(2,50, 1,2xATR) */
 const BRUTAL_SL_MIN = 2.50; /* Mode 5 lebar: dulu 1,00 */
+const BRUTAL_SL_MAKS = 5.00; /* Pagar keras 14 Des 22.03 WIB temuan Restu SL menembus $10: ATR M5 s.d. 9,67 -> 1,2xATR=11,60, risiko lot 2 $23,30=23% saldo. SL dipotong maks $5,00 (risiko maks $10,10=10,1%); simulasi candle sama M1 cap5 vs tanpa cap sama, M5 cap5 lebih baik dari cap4/6/7,5. */
 const BRUTAL_TP_MAKS_ATR = 1.92; /* Mode 5: 1,6 x 1,2xATR, TP momentum = maks(4,00, min(1,6xSL, 1,92xATR)) = 1,6xSL */
 const BRUTAL_TP_MIN = 4.00; /* Mode 5 lebar: dulu 1,60; biaya 0,45/ons tinggal 11% jarak TP */
 const BRUTAL_RR_TANPA_TEMBOK = 1.60;
@@ -984,7 +985,7 @@ function hitungAnalisis(bars, tf, now, spread) {
     /* Brutal: SL dibatasi MAKS 0,55xATR (dulu lantai min 0,9xATR),
        lantai jarak 0,60 di atas spread+selisih. */
     const jarakSlStruktur = Math.abs(entry - slStruktur);
-    const jarakSlBrutal = Math.max(BRUTAL_SL_MIN, Math.min(jarakSlStruktur, BRUTAL_SL_MAKS_ATR * atr));
+    const jarakSlBrutal = Math.max(BRUTAL_SL_MIN, Math.min(jarakSlStruktur, BRUTAL_SL_MAKS_ATR * atr, BRUTAL_SL_MAKS));
     const lantaiMenang = jarakSlBrutal < jarakSlStruktur;
     const sl = long ? entry - jarakSlBrutal : entry + jarakSlBrutal;
     const dasarSL = 'di luar zona ' + (jenisRencana === 'jebol-retest' ? (long ? 'penawaran jebol (berbalik permintaan)' : 'permintaan jebol (berbalik penawaran)') : (long ? 'permintaan' : 'penawaran')) + ' ' + f2(zona.zona.a) + '–' + f2(zona.zona.b)
@@ -2230,7 +2231,7 @@ function buatBotKertas(deps) {
     const long = sisi === 'long';
     const t = tickSegar(now);
     const entryAcuan = t ? (long ? t.ask + SELISIH_PER_ONS : t.bid - SELISIH_PER_ONS) : candle.c;
-    const jarakSl = Math.max(BRUTAL_SL_MIN, BRUTAL_SL_MAKS_ATR * a.atr);
+    const jarakSl = Math.min(BRUTAL_SL_MAKS, Math.max(BRUTAL_SL_MIN, BRUTAL_SL_MAKS_ATR * a.atr));
     const jarakTp = Math.max(BRUTAL_TP_MIN, Math.min(BRUTAL_RR_TANPA_TEMBOK * jarakSl, BRUTAL_TP_MAKS_ATR * a.atr));
     const sl = long ? entryAcuan - jarakSl : entryAcuan + jarakSl;
     const tp = long ? entryAcuan + jarakTp : entryAcuan - jarakTp;
@@ -2338,6 +2339,13 @@ function buatBotKertas(deps) {
     const jarakSl = long ? entry - r.sl : r.sl - entry;
     const jarakTp = long ? tpEfektif - entry : entry - tpEfektif;
     if (!(jarakSl > 0)) return lewati('harga sudah melewati SL rencana — entry nyata ' + f2(entry) + ' di luar SL ' + f2(r.sl));
+    /* Pagar anti-melebar 14 Des 22.03 WIB: jarak SL nyata tidak boleh
+       lebih lebar dari rencana (entry bergeser menjauh) dan tidak
+       boleh menembus pagar keras $5,00. Rencana lama sebelum pagar
+       ini ikut tertahan di sini. */
+    const jarakSlRencana = Math.abs(r.entry - r.sl);
+    if (jarakSl > BRUTAL_SL_MAKS + 0.01) return lewati('SL terlalu lebar — jarak SL nyata $' + f2(jarakSl) + ' menembus pagar keras $' + f2(BRUTAL_SL_MAKS) + ' (risiko lot 2 $' + f2((jarakSl + SELISIH_PER_ONS) * 2) + '); entry dilewati, SL tidak dilebarkan');
+    if (jarakSl > jarakSlRencana + 0.01) return lewati('SL melebar dari rencana — jarak rencana $' + f2(jarakSlRencana) + ' menjadi $' + f2(jarakSl) + ' karena entry nyata bergeser; entry dilewati, risiko tidak ditambah diam-diam');
     const rrNyata = jarakTp / jarakSl;
     if (!(rrNyata >= 1.0)) return lewati('RR nyata menyusut — sesudah harga entry sungguhan ' + f2(entry) + ' (spread+selisih'
       + (lawanPendek && tpEfektif !== r.tp ? ', TP lawan-pendek dipotong ke 1,5×ATR = ' + f2(tpEfektif) + ' dari TP rencana ' + f2(r.tp) : '')
@@ -2434,6 +2442,14 @@ function buatBotKertas(deps) {
 
   /* Kunci profit trailing: SL hanya bergerak searah mengunci profit,
      tidak pernah mundur. harga = sisi keluar nyata (long bid, short ask). */
+  /* Penjaga invariant: SL posisi terbuka tidak pernah lebih lebar
+     dari SL awal; satu-satunya geser sah trailing mengunci. */
+  function jagaSlTidakMelebar(p) {
+    if (p.slAwal == null) { p.slAwal = p.sl; return false; }
+    if (p.sisi === 'long' && p.sl < p.slAwal - 0.001) { p.sl = p.slAwal; return true; }
+    if (p.sisi !== 'long' && p.sl > p.slAwal + 0.001) { p.sl = p.slAwal; return true; }
+    return false;
+  }
   function geserTrailing(p, harga, now) {
     const long = p.sisi === 'long';
     const profitJarak = long ? harga - p.entry : p.entry - harga;
@@ -2741,6 +2757,7 @@ function buatBotKertas(deps) {
       if (-gerak > p.maeJarak) { p.maeJarak = -gerak; p.hargaTerburuk = harga; p.maeAt = now; berubah = true; }
       if (long ? harga >= p.tp : harga <= p.tp) tutupPosisi(p, harga, t, 'TP', now);
       else {
+        if (jagaSlTidakMelebar(p)) berubah = true;
         if (geserTrailing(p, harga, now)) berubah = true;
         if (long ? harga <= p.sl : harga >= p.sl) tutupPosisi(p, harga, t, 'SL', now);
         else if (now >= p.batasWaktuAt) tutupPosisi(p, harga, t, 'waktu habis', now);
@@ -4931,8 +4948,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
       lupakanKalender: () => { kalenderCache = { at: 0, events: null, galat: '' }; },
       spreadEfektif, pnlHarga, ukurVolatilitas, modeVolatilitasDari, modeVolatilitas, jadwalPasarEmas, gerbangSegarEntry, umurTeks, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan, mustahilMasukSpread, sebabMustahilSpread,
       keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
-      cobaReentryCepat, cobaMomentumBerjalan, rencanaMomentum, geserTrailing, nilaiBayanganH1, raporBayanganH1, backfillBayanganH1, segarkanBayanganH1, sesiBayanganDari, nilaiBayanganSesiKalender, raporBayanganSesiKalender, backfillBayanganSesiKalender, ingatKalender, ambilKalender, cacheBayanganH1: () => cacheBayanganH1, emberM1: () => emberM1, perbaruiEmberM1,
-      tetapan: { MODAL_AWAL, TARGET, LANTAI_HABIS, BRUTAL_SL_MIN, BRUTAL_TP_MIN, BRUTAL_SL_MAKS_ATR, BRUTAL_TP_MAKS_ATR, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_SEARAH_TERBUKA, JEDA_ANTAR_ENTRY_MS, JEDA_SL_SEARAH_MS, REM_FLIP_JEDA_MS, RANGE_EFISIENSI_MIN, TRAILING_AKTIF_JARAK, TRAILING_JARAK, TRAILING_LANTAI_PROFIT, RANGE_CANDLE_M5, LOGIKA_PUTARAN, REENTRY_JEDA_SESUDAH_TUTUP_MS, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
+      cobaReentryCepat, cobaMomentumBerjalan, rencanaMomentum, geserTrailing, jagaSlTidakMelebar, nilaiBayanganH1, raporBayanganH1, backfillBayanganH1, segarkanBayanganH1, sesiBayanganDari, nilaiBayanganSesiKalender, raporBayanganSesiKalender, backfillBayanganSesiKalender, ingatKalender, ambilKalender, cacheBayanganH1: () => cacheBayanganH1, emberM1: () => emberM1, perbaruiEmberM1,
+      tetapan: { MODAL_AWAL, TARGET, LANTAI_HABIS, BRUTAL_SL_MIN, BRUTAL_TP_MIN, BRUTAL_SL_MAKS_ATR, BRUTAL_TP_MAKS_ATR, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_SEARAH_TERBUKA, JEDA_ANTAR_ENTRY_MS, JEDA_SL_SEARAH_MS, REM_FLIP_JEDA_MS, RANGE_EFISIENSI_MIN, TRAILING_AKTIF_JARAK, TRAILING_JARAK, TRAILING_LANTAI_PROFIT, BRUTAL_SL_MAKS, RANGE_CANDLE_M5, LOGIKA_PUTARAN, REENTRY_JEDA_SESUDAH_TUTUP_MS, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
     },
   };
 }
