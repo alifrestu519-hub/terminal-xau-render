@@ -3848,34 +3848,105 @@ function marketNews() {
   });
 }
 
-function economicCalendar() {
-  return futProxy('calendar:upcoming', 3 * 60 * 1000, async () => {
-    const [highText, mediumText] = await Promise.all([
-      httpsGetText('biquote.io', '/api/calendar/upcoming?limit=30&importance=high', 'biquote'),
-      httpsGetText('biquote.io', '/api/calendar/upcoming?limit=40&importance=medium', 'biquote'),
+/* Kalender mingguan sumber kedua (kata Restu 14 Des 2026 18.43 WIB
+   "Ambil juga ya"): ekspor mingguan resmi yang ditautkan halaman
+   kalendernya — jadwal, dampak, forecast, previous, tanpa actual,
+   tanpa API resmi. Cache 30 menit (jadwal mingguan tidak berubah
+   per menit; jangan hammer). Label layar tetap netral. */
+function angkaKalender(v) {
+  if (v == null || v === '') return null;
+  const m = String(v).replace(',', '.').match(/-?\d+(?:\.\d+)?/);
+  if (!m) return null;
+  let n = Number(m[0]);
+  if (/[kK]\s*$/.test(String(v))) n *= 1000;
+  else if (/[mM]\s*$/.test(String(v))) n *= 1000000;
+  else if (/[bB]\s*$/.test(String(v))) n *= 1000000000;
+  return Number.isFinite(n) ? n : null;
+}
+function kalenderMingguan() {
+  return futProxy('calendar:mingguan', 30 * 60 * 1000, async () => {
+    const teks = await Promise.all([
+      httpsGetText('nfs.faireconomy.media', '/ff_calendar_thisweek.json', 'kalender mingguan'),
+      httpsGetText('nfs.faireconomy.media', '/ff_calendar_nextweek.json', 'kalender mingguan berikut')
+        .catch(() => '[]'), /* minggu berikut bonus; minggu ini yang wajib */
     ]);
     let rows = [];
-    for (const text of [highText, mediumText]) {
-      try { const j = JSON.parse(text); if (Array.isArray(j)) rows = rows.concat(j); } catch (_) { /* satu jalur rusak tidak menjatuhkan yang lain */ }
+    for (const t of teks) {
+      try { const j = JSON.parse(t); if (Array.isArray(j)) rows = rows.concat(j); } catch (_) { /* satu berkas rusak tidak menjatuhkan yang lain */ }
     }
-    const seen = new Set();
     const events = rows
-      .filter((e) => e && Number.isFinite(Date.parse(e.time)) && e.name)
-      .filter((e) => { const k = e.id || e.time + e.name; if (seen.has(k)) return false; seen.add(k); return true; })
-      .sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
+      .filter((e) => e && Number.isFinite(Date.parse(e.date)) && e.title)
       .map((e) => ({
-        id: e.id || null, time: e.time, currency: e.currency || '', countryCode: e.countryCode || '',
-        name: String(e.name).slice(0, 160), importance: e.importance || '', type: e.type || '',
-        unit: e.unit || '', digits: Number.isFinite(Number(e.digits)) ? Number(e.digits) : 2,
-        actual: e.actual == null ? null : Number(e.actual),
-        forecast: e.forecast == null ? null : Number(e.forecast),
-        previous: e.previous == null ? null : Number(e.previous),
+        id: null, time: new Date(Date.parse(e.date)).toISOString(),
+        currency: String(e.country || ''), countryCode: '',
+        name: String(e.title).slice(0, 160),
+        importance: String(e.impact || '').toLowerCase(), type: '',
+        unit: /%\s*$/.test(String(e.forecast || e.previous || '')) ? '%' : '', digits: 2,
+        actual: null, forecast: angkaKalender(e.forecast), previous: angkaKalender(e.previous),
+        forecastTeks: e.forecast || '', previousTeks: e.previous || '',
+        sumber: 'kalender-mingguan',
       }));
-    if (!events.length) throw new Error('kalender kosong');
-    return { ok: true, source: 'Kalender ekonomi', fetchedAt: new Date().toISOString(), events };
+    if (!events.length) throw new Error('kalender mingguan kosong');
+    return { events, cakupanDari: Math.min(...events.map((e) => Date.parse(e.time))),
+      jumlah: events.length, fetchedAt: new Date().toISOString() };
   });
 }
-
+function economicCalendar() {
+  return futProxy('calendar:upcoming', 3 * 60 * 1000, async () => {
+    const [lamaHasil, mingguanHasil] = await Promise.allSettled([
+      (async () => {
+        const [highText, mediumText] = await Promise.all([
+          httpsGetText('biquote.io', '/api/calendar/upcoming?limit=30&importance=high', 'biquote'),
+          httpsGetText('biquote.io', '/api/calendar/upcoming?limit=40&importance=medium', 'biquote'),
+        ]);
+        let rows = [];
+        for (const text of [highText, mediumText]) {
+          try { const j = JSON.parse(text); if (Array.isArray(j)) rows = rows.concat(j); } catch (_) { /* satu jalur rusak tidak menjatuhkan yang lain */ }
+        }
+        return rows
+          .filter((e) => e && Number.isFinite(Date.parse(e.time)) && e.name)
+          .map((e) => ({
+            id: e.id || null, time: e.time, currency: e.currency || '', countryCode: e.countryCode || '',
+            name: String(e.name).slice(0, 160), importance: e.importance || '', type: e.type || '',
+            unit: e.unit || '', digits: Number.isFinite(Number(e.digits)) ? Number(e.digits) : 2,
+            actual: e.actual == null ? null : Number(e.actual),
+            forecast: e.forecast == null ? null : Number(e.forecast),
+            previous: e.previous == null ? null : Number(e.previous),
+            sumber: 'kalender-mendatang',
+          }));
+      })(),
+      kalenderMingguan(),
+    ]);
+    const lama = lamaHasil.status === 'fulfilled' ? lamaHasil.value : [];
+    const mingguan = mingguanHasil.status === 'fulfilled' ? mingguanHasil.value : null;
+    if (!lama.length && !(mingguan && mingguan.events.length))
+      throw new Error('kalender kosong dari dua sumber');
+    /* Silang dua sumber: gabungan (union) supaya gerbang berita
+       tidak buta bila satu sumber melewatkan peristiwa; duplikat
+       persis waktu+ mata uang+nama ternormalisasi dibuang sekali. */
+    const seen = new Set();
+    const events = lama.concat(mingguan ? mingguan.events : [])
+      .filter((e) => {
+        const k = Date.parse(e.time) + '|' + String(e.currency).toUpperCase() + '|'
+          + String(e.name).toLowerCase().replace(/[^a-z0-9]+/g, '');
+        if (seen.has(k)) return false; seen.add(k); return true;
+      })
+      .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+    const sumberKalender = {
+      label: mingguan && lama.length ? 'Kalender ekonomi mingguan + kalender mendatang (disilang)'
+        : mingguan ? 'Kalender ekonomi mingguan saja'
+        : 'Kalender ekonomi mendatang saja',
+      catatan: mingguan && lama.length
+        ? 'dua sumber digabung; peristiwa yang sama persis dihitung sekali'
+        : mingguan ? 'sumber mendatang gagal diambil, memakai kalender mingguan saja'
+        : 'sumber mingguan gagal diambil, memakai kalender mendatang saja',
+      mingguanOk: !!mingguan, mingguanJumlah: mingguan ? mingguan.jumlah : 0,
+      mendatangOk: lama.length > 0, mendatangJumlah: lama.length,
+    };
+    return { ok: true, source: 'Kalender ekonomi', fetchedAt: new Date().toISOString(), events,
+      cakupanDari: mingguan ? mingguan.cakupanDari : null, sumberKalender };
+  });
+}
 function xauDaily() {
   return futProxy('xau:daily', 5 * 60 * 1000, async () => {
     const text = await httpsGetText('biquote.io', '/api/XAUUSD/ohlc?interval=1d&limit=3', 'biquote');
