@@ -368,7 +368,7 @@ const JEDA_SL_SEARAH_MS = 0; /* Mode 5: jeda kalah dicabut */ /* frekuensi 16.46
    jeda 2 menit sesudah tutup, jeda SL searah 5 menit. TP/SL cepat
    dan jarak minim-kalah TIDAK berubah, lot 0,10, saldo lanjut. */
 const JEDA_ANTAR_ENTRY_MS = 2 * 60000; /* Mode 5: jeda sangat pendek; simulasi jeda 30-60 dtk habis lebih cepat, 2 mnt paling lama bertahan */
-const LOGIKA_PUTARAN = 'mode5-brutal-lebar-isi-ulang-20261214-2325'; /* ISI ULANG kata Restu 14 Des 23.25 WIB: putaran lama 116 posisi sisa $6,71 diarsip utuh, putaran baru $100 target $200 lot 2, parameter berjalan tetap (maks 2, sinyal ujung kedaluwarsa, momentum lawan EMA21 M5 ditahan, SL maks $5, trailing, gerbang berita/spread) */
+const LOGIKA_PUTARAN = 'mode5-brutal-lebar-isi-ulang-20261215-0356'; /* ISI ULANG kata Restu 15 Des 03.56 WIB: putaran 7 (87 tertutup 44 menang/43 kalah, ekuitas $5,27 dari $100, puncak $133,91) diarsip utuh pembanding, putaran baru $100 target $200 lot 2, parameter berjalan tetap (maks 2, sinyal ujung kedaluwarsa, momentum lawan EMA21 M5 ditahan, rem tarikan balik jauh EMA, TP tembus tembok zona ditahan, SL maks $5, trailing $1/$0,50 + TP geser, gerbang berita/spread, isi ulang otomatis) */
 /* REM FLIP + SARINGAN RANGE (ketukan Restu 14 Des 2026 17.51 WIB,
    sesudah bedah bingung-arah 17.47: 63% sinyal berbalik dari sinyal
    sebelumnya, kelompok flip menang 17,2% paling rugi; pasar siang
@@ -2211,7 +2211,7 @@ function buatBotKertas(deps) {
     state.migrasiMinimKalahMenunggu = false;
     if (!state.putaran.selesai) {
       state.putaran.selesai = { jenis: 'dibekukan untuk isi ulang Mode 5 brutal lebar $100',
-        sebab: 'Restu 14 Des 2026 23.25 WIB: perintah isi ulang, hajar brutal lagi sampai terbukti. Putaran lama dibekukan utuh di arsip (116 posisi, sisa $6,71 dari $100, puncak $138,49); putaran baru $100 target $200, lot 2 tetap, parameter berjalan tetap: maks 2 posisi/2 searah, jeda antar-entry 2 menit, SL maks(2,50, 1,2xATR) dipotong maks $5, TP maks(4,00, 1,6xSL), kunci profit trailing, sinyal momentum badan >0,8xATR dari buka kedaluwarsa, momentum melawan EMA21 M5 ditahan. Gerbang berita USD tinggi + spread panik tetap. Kertas saja.',
+        sebab: 'Restu 15 Des 2026 03.56 WIB: perintah isi ulang saldo sekarang. Putaran lama dibekukan utuh di arsip pembanding (87 tertutup 44 menang/43 kalah, ekuitas $5,27 dari $100, puncak $133,91, PnL -$94,73); putaran baru $100 target $200, lot 2 tetap, parameter berjalan tetap: maks 2 posisi/2 searah, jeda antar-entry 2 menit, SL maks(2,50, 1,2xATR) dipotong maks $5, TP maks(4,00, 1,6xSL), trailing $1/$0,50 + TP geser, sinyal momentum badan >0,8xATR dari buka kedaluwarsa, momentum melawan EMA21 M5 ditahan, rem tarikan balik jauh EMA, TP menembus tembok zona ditahan, isi ulang otomatis. Gerbang berita USD tinggi + spread panik tetap. Kertas saja.',
         at: now, jamWib: jamWib(now), ekuitasSaatItu: bulat(state.ekuitas, 4),
         entryTotal: state.entryTotal.M1 + state.entryTotal.M5,
         entryPerJalur: Object.assign({}, state.entryTotal), lamaMs: now - state.putaran.mulaiAt };
