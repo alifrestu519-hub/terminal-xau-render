@@ -3341,6 +3341,28 @@ function saringCandleJalan(tf){
  candleJalan[tf]=(candleJalan[tf]||[]).filter(function(c){
   return c.t>akhir.t&&(c.t-akhir.t)%langkah===0;});
 }
+/* Semai candle berjalan dari OHLC resmi sumber (payload jalan
+   server): buka/ekor menit ini utuh walau halaman baru dibuka atau
+   di-refresh di tengah jatuhnya harga. Tick SSE sesudahnya hanya
+   memperluas h/l dan menggerakkan c, tidak pernah mengecilkan ekor
+   resmi. Tanpa semai ini candle berjalan mungil terpisah di dasar
+   grafik (bug 14 Des 17.18 WIB, harga jatuh ±$2 dalam semenit). */
+function semaiCandleJalanResmi(tf){
+ var g=grafikData[tf], r=g&&g.jalan;
+ if(!r||!isFinite(r.t)||!isFinite(r.o))return;
+ saringCandleJalan(tf);
+ var daftar=candleJalan[tf], ada=null;
+ for(var i=0;i<daftar.length;i++)if(daftar[i].t===r.t)ada=daftar[i];
+ if(ada){
+  ada.o=r.o; ada.h=Math.max(ada.h,r.h); ada.l=Math.min(ada.l,r.l);
+  if(!isFinite(ada.c))ada.c=r.c;
+  ada.resmi=true;
+ }else{
+  daftar.push({t:r.t,o:r.o,h:r.h,l:r.l,c:r.c,jalan:true,resmi:true});
+  daftar.sort(function(a,b){return a.t-b.t;});
+  if(daftar.length>160)candleJalan[tf]=daftar.slice(-160);
+ }
+}
 function masukkanTickJalan(t){
  if(!t||!isFinite(t.mid)||!isFinite(t.receivedAt)||t.receivedAt<=0)return;
  if(t.receivedAt<candleTickTerakhirAt)return; /* tick tua: jangan mundurkan candle */
@@ -3416,7 +3438,7 @@ function muatGrafik(tfPilihan){
  var tf=tfPilihan||grafikTf;
  fetch('/api/pemilik/bot/grafik?tf='+tf,{headers:{'Accept':'application/json'}})
   .then(function(r){return r.json();})
-  .then(function(j){if(j&&j.bars){grafikData[tf]=j;grafikAt[tf]=Date.now();saringCandleJalan(tf);gambarGrafik();}})
+  .then(function(j){if(j&&j.bars){grafikData[tf]=j;grafikAt[tf]=Date.now();semaiCandleJalanResmi(tf);gambarGrafik();}})
   .catch(function(){});
 }
 /* 14 Des 16.10 Restu: grafik panel bot bisa digeser+zoom seperti
@@ -3681,7 +3703,7 @@ function gambarGrafik(){
  x.restore();
  var jalanTampil=bars.filter(function(c){return c.jalan;});
  window.__rgjGrafik={tf:tf,candle:bars.length,tertutup:bars.length-jalanTampil.length,
-  candleJalan:jalanTampil.map(function(c){return {t:c.t,o:c.o,h:c.h,l:c.l,c:c.c};}),
+  candleJalan:jalanTampil.map(function(c){return {t:c.t,o:c.o,h:c.h,l:c.l,c:c.c,resmi:!!c.resmi};}),
   tickMid:tick?tick.mid:null,bidAsk:bidAsk,zona:zonaDigambar,
   garis:garis.map(function(l){return l.teks;}),tepi:tepi.length,lo:lo,hi:hi,
   posisi:butir.filter(function(b){return b.jenis==='POSISI';}).length,
@@ -3689,7 +3711,7 @@ function gambarGrafik(){
   rencanaTotal:rencanaTf.length,rencanaTidakDigambar:rencanaTidakDigambar,
   pandangan:{jumlah:bars.length,pan:grafikPandangan.pan,geserHarga:grafikPandangan.geserHarga,langkah:langkah},labelY:label.map(function(l){return Math.round(l.y);}),kanan:kanan};
  if(ket)ket.textContent=(bars.length-jalanTampil.length)+' candle '+tf+' tertutup'+(g.sumber?' · '+g.sumber:'')
-  +(jalanTampil.length?' · '+jalanTampil.length+' candle berjalan garis putus dari tick yang diterima halaman sejak dibuka (ekor resmi menyusul saat tertutup, data resmi menang)':'')
+  +(jalanTampil.length?' · '+jalanTampil.length+' candle berjalan garis putus disemai OHLC resmi sumber lalu digerakkan tick halaman (data resmi menang saat tertutup)':'')
   +' · garis putih harga tengah hidup, garis biru BID dan merah ASK efektif '+(tick?n(tick.bid)+' / '+n(tick.ask)+' (spread '+n(tick.spread,3)+(tick.lantaiDipakai?', lantai MT5 $0,35 dipakai, mentah '+n(tick.spreadMentah,3):'')+')':'—')
   +' · '+zonaDigambar+' zona, '+garis.length+' garis entry/TP/SL posisi bot (semua jalur, di semua timeframe)'
   +(tepi.length?' · '+tepi.length+' level jauh jadi penanda tepi':'')
@@ -3952,8 +3974,14 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
 
   /* Candle grafik pemilik: cache evaluasi bot dulu (<20 dtk), baru
      ambilCandle server (yang sendirinya ber-cache) bila kosong/basi.
-     Hanya candle TERTUTUP resmi; candle berjalan dibangun halaman
-     dari tick SSE RAK 28f dan dibuang begitu ember ini tertutup. */
+     Candle TERTUTUP resmi + candle BERJALAN resmi sumber (isOpen)
+     dikirim terpisah sebagai `jalan`: halaman menyemai candle
+     berjalannya dari OHLC resmi itu lalu memperbaruinya dari tick
+     SSE. Bug 14 Des 17.18 WIB: jalan resmi dulu DIBUANG di sini,
+     halaman hanya punya tick sejak dibuka/refreshed — sesudah harga
+     jatuh $2 dalam semenit, refresh menyisakan candle berjalan
+     mungil terpisah jauh di dasar grafik, refresh tidak menyembuhkan
+     karena ekor menit itu memang tidak pernah dikirim. */
   async function dataGrafik(tf, now) {
     let c = cacheCandle[tf];
     if (!c || now - c.at > 20000) {
@@ -3962,11 +3990,20 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
         c = cacheCandle[tf] = { bars: hasil.bars, at: now, source: hasil.source || '' };
     }
     const langkah = { M1: 60000, M5: 300000, M15: 900000, M30: 1800000, H1: 3600000 }[tf] || 60000;
+    const sah = (x) => x && [x.t, x.o, x.h, x.l, x.c].every(Number.isFinite);
     const bars = ((c && c.bars) || [])
-      .filter((x) => x && [x.t, x.o, x.h, x.l, x.c].every(Number.isFinite) && x.t + langkah <= now && !x.open)
+      .filter((x) => sah(x) && x.t + langkah <= now && !x.open)
       .sort((a, b) => a.t - b.t).slice(-160)
       .map((x) => ({ t: x.t, o: bulat(x.o, 3), h: bulat(x.h, 3), l: bulat(x.l, 3), c: bulat(x.c, 3) }));
-    return { ok: true, tf, bars, sumber: (c && c.source) || '', diambilAt: c ? c.at : null, sekarang: now };
+    const akhirTertutup = bars.length ? bars[bars.length - 1].t : null;
+    const jalanMentah = ((c && c.bars) || [])
+      .filter((x) => sah(x) && x.t <= now && x.t + langkah > now && (akhirTertutup == null || x.t > akhirTertutup))
+      .sort((a, b) => b.t - a.t)[0] || null;
+    const jalan = jalanMentah
+      ? { t: jalanMentah.t, o: bulat(jalanMentah.o, 3), h: bulat(jalanMentah.h, 3),
+          l: bulat(jalanMentah.l, 3), c: bulat(jalanMentah.c, 3), jalan: true, resmi: true }
+      : null;
+    return { ok: true, tf, bars, jalan, sumber: (c && c.source) || '', diambilAt: c ? c.at : null, sekarang: now };
   }
 
   function tangani(req, res, url) {
