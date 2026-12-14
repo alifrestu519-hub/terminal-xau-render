@@ -342,8 +342,8 @@ const MAKS_RENCANA_JALUR = 6;
    sempit atau untung hari itu sudah menambah jatah. Berlawanan arah
    tetap ditahan, jadi posisi yang menumpuk selalu SEARAH: risikonya
    menumpuk satu arah, bukan tersebar. Gap bisa melewati SL. */
-const MAKS_POSISI_TERBUKA = 6; /* Mode 5: 6 x risiko SL lantai $5,10 = $30,60 satu gelombang, tidak langsung habis */ /* frekuensi 16.46: bedah video 54 entry 7/44; maks 6->3, posisi bergerombol berkorelasi dipotong */
-const MAKS_SEARAH_TERBUKA = 4; /* Mode 5: 4 searah = $20,40 risiko lantai satu arah */ /* frekuensi 16.46: maks searah 3->2 */
+const MAKS_POSISI_TERBUKA = 2; /* AUDIT STREAMING 14 Des 22.41 WIB: saldo Mode 5 $100->puncak $138,49->$17,62, 107 tertutup 52/55 akurat 48,6% tetapi rata menang $5,62 < rata kalah $6,81 (trailing memotong menang, SL lebar penuh). Simulasi candle nyata sama snapshot pantau (M1+M5 160 bar, dua jalur intra-candle, biaya sama): maks6 M1 +$24,57 M5 -$23,85; maks2 M1 +$30,57 M5 +$11,02 — satu-satunya kandidat membaik di dua timeframe; lawan-arah ditahan M1 memburuk, trailing longgar/SL cap memburuk di M5. Maks 2 memotong gelombang berkorelasi/lawan berdekatan, risiko gelombang SL lantai $10,20 (maks $20,20), saldo TIDAK direset. */ /* frekuensi 16.46: bedah video 54 entry 7/44; maks 6->3, posisi bergerombol berkorelasi dipotong */
+const MAKS_SEARAH_TERBUKA = 2; /* audit streaming 22.41: searah mengikuti maks total 2 */ /* frekuensi 16.46: maks searah 3->2 */
 const JEDA_SL_SEARAH_MS = 0; /* Mode 5: jeda kalah dicabut */ /* frekuensi 16.46: 2 SL searah jeda 3->5 mnt */
 /* KURANGI FREKUENSI (ketukan Restu 14 Des 16.46 WIB sesudah bedah
    video MT5: 54 entry hari ini 7 menang/44 kalah, 12 entry dalam
@@ -2173,7 +2173,7 @@ function buatBotKertas(deps) {
       return 'ditahan maks ' + MAKS_SEARAH_TERBUKA + ' posisi searah Mode 5 — sudah ' + searahJalan + ' posisi ' + r.sisi
         + ' jalan, risiko satu arah dibatasi supaya satu gelombang tidak menghabiskan saldo $100';
     if (state.posisi.length >= MAKS_POSISI_TERBUKA)
-      return 'ditahan ' + MAKS_POSISI_TERBUKA + ' posisi terbuka Mode 5 — batas total ' + MAKS_POSISI_TERBUKA + ' tercapai (risiko terbuka maks ±$30,60 di SL lantai); rencana tetap bersenjata menunggu satu posisi selesai';
+      return 'ditahan ' + MAKS_POSISI_TERBUKA + ' posisi terbuka Mode 5 — batas total ' + MAKS_POSISI_TERBUKA + ' tercapai (risiko terbuka maks ±$10,20 di SL lantai); rencana tetap bersenjata menunggu satu posisi selesai';
     const peran = peranEntryDari(r);
     const lawanJalan = state.posisi.filter((x) => x.peranEntry === 'lawan-pendek');
     if (peran === 'lawan-pendek' && lawanJalan.length >= MAKS_LAWAN_PENDEK)
@@ -3341,7 +3341,7 @@ function buatBotKertas(deps) {
         risikoSlLantai: bulat((BRUTAL_SL_MIN + SELISIH_PER_ONS) * onsDariLotCent(LOT_DASAR), 2),
         risikoGelombangPenuh: bulat((BRUTAL_SL_MIN + SELISIH_PER_ONS) * onsDariLotCent(LOT_DASAR) * MAKS_POSISI_TERBUKA, 2),
         biayaPerEntry: bulat((LANTAI_SPREAD + 2 * SELISIH_PER_ONS) * onsDariLotCent(LOT_DASAR), 2),
-        catatan: 'MODE 5 BRUTAL LEBAR (kata Restu 14 Des 18.40 WIB): saldo $100 target $200, lot 2 tetap ($1 gerak = $2), SL maks(2,50, 1,2xATR), TP maks(4,00, 1,6xSL), jeda antar-entry 2 menit, re-entry langsung sesudah TP/SL, maks 6 posisi/4 searah, rem flip + saringan range + jeda kalah dicabut, mengikuti candle naik/turun + balik arah cepat. Kunci profit trailing (19.17 WIB): sesudah profit jarak $2,50 SL digeser tiap tick $1,00 di belakang harga sisi keluar, lantai entry+/-$0,10, tidak pernah mundur. Gerbang berita USD tinggi + spread panik tetap. Risiko SL lantai $5,10 = 5,1% saldo per posisi; 6 terbuka bersamaan $30,60 satu gelombang; 19 SL lantai beruntun tanpa TP menghabiskan saldo. Simulasi candle hari ini jujur: menang hanya 28-35% (impas RR1,6 butuh 38,5%), saldo simulasi habis ±2 jam — lebar TP/SL membuat biaya kecil (11% jarak TP) tetapi tidak membuat arah akurat. Kertas saja, tanpa martingale/grid.' },
+        catatan: 'MODE 5 BRUTAL LEBAR (kata Restu 14 Des 18.40 WIB): saldo $100 target $200, lot 2 tetap ($1 gerak = $2), SL maks(2,50, 1,2xATR), TP maks(4,00, 1,6xSL), jeda antar-entry 2 menit, re-entry langsung sesudah TP/SL, maks 2 posisi/2 searah (audit streaming 22.41, dulu 6/4), rem flip + saringan range + jeda kalah dicabut, mengikuti candle naik/turun + balik arah cepat. Kunci profit trailing (19.17 WIB): sesudah profit jarak $2,50 SL digeser tiap tick $1,00 di belakang harga sisi keluar, lantai entry+/-$0,10, tidak pernah mundur. Gerbang berita USD tinggi + spread panik tetap. Risiko SL lantai $5,10 = 5,1% saldo per posisi; 2 terbuka bersamaan $10,20 satu gelombang di SL lantai (maks $20,20 di SL cap $5). Simulasi candle hari ini jujur: menang hanya 28-35% (impas RR1,6 butuh 38,5%), saldo simulasi habis ±2 jam — lebar TP/SL membuat biaya kecil (11% jarak TP) tetapi tidak membuat arah akurat. Kertas saja, tanpa martingale/grid.' },
       bayanganH1: Object.assign(raporBayanganH1(state.tertutup, state.posisi), {
         kini: cacheBayanganH1.bars && t ? (() => { const b = nilaiBayanganH1(cacheBayanganH1.bars, 'long', t.mid, now, 'keadaan kini');
           return b ? { arah: b.arah, sebabArah: b.sebabArah, harga: b.harga, ema21: b.ema21,
