@@ -1795,7 +1795,7 @@ function potretParameterModel() {
     momentumSpreadMaks: MOMENTUM_SPREAD_MAKS,
     lantaiSpread: LANTAI_SPREAD, selisihPerOns: SELISIH_PER_ONS, komisiPersen: KOMISI_PERSEN,
     batasPosisiMenit: { M1: JALUR.M1.batasPosisi / 60000, M5: JALUR.M5.batasPosisi / 60000 },
-    gerbang: 'momentum melawan EMA21 M5 ditahan; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa',
+    gerbang: 'momentum melawan EMA21 M5 ditahan; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa',
     isiUlangOtomatis: 'saldo habis (ekuitas <= lantai $' + LANTAI_HABIS + ') atau target $' + TARGET + ' tercapai: posisi jalan diselesaikan dulu, putaran diarsip utuh, putaran baru $' + MODAL_AWAL + ' mulai sendiri tanpa ketukan (saklar berhenti Restu tetap menang)' };
 }
 function labelModelDari(logika, parameter) {
@@ -2391,6 +2391,32 @@ function buatBotKertas(deps) {
         return 'ditahan TP menembus tembok zona — TP rencana ' + f2(r.tp)
           + ' di seberang tembok ' + bz.tembok.nama + ' ' + f2(bz.tembok.a) + '-' + f2(bz.tembok.b)
           + ' (jarak $' + f2(bz.jarakTembok) + ' dari entry ' + f2(r.entry) + '); audit 15 Des: kelompok ini n22 PnL -$50,00, pantulan tembok tidak dikejar';
+    }
+    /* TUTUP CELAH TETAP BRUTAL (kata Restu 15 Des 03.57-03.58 WIB:
+       tutup celah tapi tetap mode brutal, hajar pasar mau tutup).
+       Audit kekalahan putaran 7 utuh 87 tertutup 44/43 PnL -$94,73:
+       entry SEARAH sesudah posisi terakhir kalah n33 menang 10 PnL
+       -$90,67 (dua paruh jurnal sama-sama buruk -$33,22/-$57,45),
+       sedangkan sesudah menang PnL -$0,35 dan flip sesudah kalah
+       hanya -$3,71. Di dalam kelompok searah-sesudah-kalah, badan
+       candle pemicu < $0,80 (kedipan, bukan dorongan) n28 menang 9
+       PnL -$78,35 (paruh -$44,27/-$34,08); menahannya menyisakan
+       jurnal n59 PnL -$16,37 menang 35. SATU gerbang sempit: entry
+       momentum searah dengan posisi terakhir yang kalah DAN badan
+       pemicu < $0,80 ditahan berlabel. Tetap brutal: lot 2, maks 2,
+       jeda 2 menit, flip/balik arah bebas, badan kuat >= $0,80
+       searah tetap hajar, sesudah menang bebas, menjelang tutup
+       pasar tidak dimatikan. Bukti jurnal nyata satu putaran, bukan
+       simulasi candle penuh — dinilai dari sinyal tertahan berlabel
+       audit mau tutup 04.30 + forensik 05.07 WIB. Kertas saja. */
+    if (jenisRencanaDari(r) === 'momentum' && state.tertutup && state.tertutup.length
+        && Number.isFinite(r.momentumBadan) && Math.abs(r.momentumBadan) < 0.8) {
+      const terakhir = state.tertutup[state.tertutup.length - 1];
+      if (terakhir && terakhir.pnl < 0 && terakhir.sisi === r.sisi)
+        return 'ditahan re-entry searah kedipan sesudah kalah — posisi terakhir ' + r.sisi
+          + ' kalah $' + f2(Math.abs(terakhir.pnl)) + ', badan candle pemicu hanya $'
+          + f2(Math.abs(r.momentumBadan)) + ' (< $0,80); audit putaran 7: kelompok ini n28 PnL -$78,35, '
+          + 'tunggu badan kuat >= $0,80 atau balik arah, tetap brutal lot 2';
     }
     if (state.terakhirEntryAt != null && Date.now() - state.terakhirEntryAt < JEDA_ANTAR_ENTRY_MS)
       return 'ditahan jeda antar-entry Mode 5 — entry terakhir ' + jamWib(state.terakhirEntryAt)
