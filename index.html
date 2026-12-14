@@ -3325,12 +3325,16 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
 .musim-tabel tr.kini th[scope="row"]{background:rgba(48,209,88,.10);color:var(--green)}
 @media(prefers-contrast:more),(prefers-reduced-transparency:reduce){
 .mtf tbody th[scope="row"]{color:#FFFFFF}}
+.lewati-konten{position:absolute;left:12px;top:-60px;z-index:9999;background:#0B1F17;color:#E9F5EE;border:1px solid #30D158;border-radius:10px;padding:10px 16px;font-weight:700;text-decoration:none;transition:top .15s ease}
+.lewati-konten:focus{top:12px;outline:2px solid #30D158;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.lewati-konten{transition:none}}
 </style>
 
 
 
 </head>
 <body>
+<a class="lewati-konten" href="#kontenUtama">Lewati ke konten utama</a>
 <canvas id="stars" aria-hidden="true"></canvas>
 <div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca.webp" alt="" loading="lazy" decoding="async"><span>RGJPROJECT</span></div>
 <div class="app">
@@ -3352,7 +3356,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
     <div class="rgj-top-merek"><b>RGJPROJECT</b><small>Semua alat, satu tempat</small></div>
     <button type="button" class="rgj-laci-tutup" id="rgjLaciTutup" aria-label="Tutup menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
-  <nav class="rgj-laci-isi" id="rgjLaciIsi">
+  <nav class="rgj-laci-isi" id="rgjLaciIsi" aria-label="Menu laci">
     <div class="rgj-grup">PASAR</div>
     <button type="button" class="rgj-isi-menu" data-tujuan="beranda"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5V20h16.5"/><path d="m7.5 15.5 4-4.5 3 2.5 5-6"/></svg></span><span class="rgj-menu-teks"><b>Beranda · Grafik</b><small>Emas &amp; koin live, Analisis AI</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
     <button type="button" class="rgj-isi-menu" data-tujuan="futures"><span class="ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V6M4 9l3-3 3 3M17 4v14M14 15l3 3 3-3"/></svg></span><span class="rgj-menu-teks"><b>Futures</b><small>BTC–HYPE, EVAA, Posisi Saya</small></span><span class="panah" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span></button>
@@ -3448,7 +3452,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
     <button type="button" data-menu="jurnal">Jurnal/Zona</button>
   </nav>
 
-  <main class="layout">
+  <main class="layout" id="kontenUtama" tabindex="-1">
     <section class="card chart-card">
       <div class="chart-head">
         <h2 id="chartTitle">Grafik candle <span class="gold">· EMA9 / EMA21</span></h2>
