@@ -3425,6 +3425,16 @@ main{max-width:1180px}
 .tf-tombol.aktif{background:#30D158;border-color:#30D158;color:#000}
 .tf-tombol:focus-visible{outline:2px solid #B0A0C0;outline-offset:2px}
 #grafik-bot{display:block;width:100%;height:440px;background:#000;border:1px solid #2C2C2E;border-radius:12px;touch-action:none;cursor:grab}
+/* 14 Des 19.45 Restu: hitung mundur tutup candle di pojok grafik.
+   Kapsul kecil pojok kanan atas AREA PLOT (right 106 = talang sumbu
+   98 + 8, label ASK/SPREAD/BID tidak tertutup), pointer-events none
+   supaya seret/cubit grafik tetap utuh. */
+.grafik-bungkus{position:relative}
+.hitung-mundur-candle{position:absolute;top:8px;right:106px;z-index:3;pointer-events:none;display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.72);white-space:nowrap}
+.hitung-mundur-candle .hm-tf{color:#30D158;font-size:9.5px;font-weight:900;letter-spacing:.12em}
+.hitung-mundur-candle b{font-family:'Geist Mono',monospace;font-size:13px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;min-width:42px;text-align:center}
+.hitung-mundur-candle.hm-akhir{border-color:rgba(214,178,94,.95)}
+.hitung-mundur-candle.hm-akhir b{color:#D6B25E}
 .grafik-alat{display:flex;gap:8px;flex-wrap:wrap;width:100%}.grafik-alat button{flex:1;min-width:56px;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid #3A3A3C;background:#2C2C2E;color:#fff;font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation}.grafik-alat button.aktif{background:#30D158;border-color:#30D158;color:#000}
 @media(min-width:760px){#grafik-bot{height:540px}}
 .tf-baris{display:flex;gap:8px;flex-wrap:wrap;width:100%}
@@ -3823,9 +3833,47 @@ function muatGrafik(tfPilihan){
  var tf=tfPilihan||grafikTf;
  fetch('/api/pemilik/bot/grafik?tf='+tf,{headers:{'Accept':'application/json'}})
   .then(function(r){return r.json();})
-  .then(function(j){if(j&&j.bars){grafikData[tf]=j;grafikAt[tf]=Date.now();semaiCandleJalanResmi(tf);gambarGrafik();}})
+  .then(function(j){if(j&&j.bars){grafikData[tf]=j;grafikAt[tf]=Date.now();semaiCandleJalanResmi(tf);gambarGrafik();perbaruiHitungMundur();}})
   .catch(function(){});
 }
+/* 14 Des 19.45 Restu: hitung mundur tutup candle di pojok grafik,
+   mengikuti timeframe aktif. Batas HANYA dari candle BERJALAN RESMI
+   sumber (payload jalan server: t buka + lama timeframe) — bukan
+   tebakan jam bulat. Jalan tidak ada / batas sudah lewat (pasar
+   tutup, data basi, menunggu muatan baru) = "—", tidak dikarang;
+   lewat batas memicu muatGrafik segar berpagar 2 detik supaya
+   candle berjalan berikutnya cepat tampil. Format MM:SS. */
+var hmMuatTerakhirAt=0;
+function sisaTutupCandle(tf,now){
+ var langkah=GRAFIK_LANGKAH[tf]||60000;
+ var g=grafikData[tf], jalan=g&&g.jalan;
+ if(!jalan||!isFinite(jalan.t))return null;
+ var batas=jalan.t+langkah;
+ if(now<jalan.t||now>=batas)return null;
+ return batas-now;
+}
+function fmtHitungMundur(ms){
+ if(ms==null||!isFinite(ms)||ms<0)return '—';
+ var sec=Math.ceil(ms/1000);
+ function pad(n){return String(n).padStart(2,'0');}
+ return pad(Math.floor(sec/60))+':'+pad(sec%60);
+}
+function perbaruiHitungMundur(){
+ var el=document.getElementById('hitung-mundur-candle');
+ var tf=grafikTf, now=Date.now(), sisa=sisaTutupCandle(tf,now);
+ var teks=fmtHitungMundur(sisa);
+ window.__hitungMundur={tf:tf,teks:teks,sisaMs:sisa};
+ if(!el)return;
+ var tfEl=el.querySelector('.hm-tf'), valEl=el.querySelector('b');
+ if(tfEl&&tfEl.textContent!==tf)tfEl.textContent=tf;
+ if(valEl&&valEl.textContent!==teks)valEl.textContent=teks;
+ el.classList.toggle('hm-akhir',sisa!=null&&sisa<=10000);
+ el.setAttribute('aria-label','Candle '+tf+' tutup dalam '+teks);
+ if(sisa==null&&grafikData[tf]&&now-hmMuatTerakhirAt>2000&&now-grafikAt[tf]>2000){
+  hmMuatTerakhirAt=now; muatGrafik();
+ }
+}
+setInterval(perbaruiHitungMundur,250);
 /* 14 Des 16.10 Restu: grafik panel bot bisa digeser+zoom seperti
    grafik utama/TradingView (pola RAK 04/04b): seret satu jari =
    waktu+harga, cubit dua jari = zoom candle sebanding jari, tombol
@@ -4287,7 +4335,8 @@ function render(){
   +'<button type="button" data-grafik-zoom="masuk" aria-label="Perbesar candle">＋ Zoom</button>'
   +'<button type="button" data-grafik-zoom="keluar" aria-label="Perkecil candle">− Zoom</button>'
   +'<button type="button" data-grafik-zoom="kini" aria-label="Kembali ke harga kini">⟲ Kini</button>'
-  +'</div></div><canvas id="grafik-bot" aria-label="Grafik candle XAU besar dengan garis bid ask spread dan entry SL TP posisi bot yang sedang jalan"></canvas>'
+  +'</div></div><div class="grafik-bungkus"><canvas id="grafik-bot" aria-label="Grafik candle XAU besar dengan garis bid ask spread dan entry SL TP posisi bot yang sedang jalan"></canvas>'
+  +'<div class="hitung-mundur-candle" id="hitung-mundur-candle" title="Sisa waktu candle timeframe aktif sebelum tutup" aria-label="Hitung mundur penutupan candle"><span class="hm-tf">'+grafikTf+'</span><b>—</b></div></div>'
   +'<div class="legenda"><span><i style="background:rgba(48,209,88,.35)"></i>zona permintaan / long</span><span><i style="background:rgba(255,69,58,.35)"></i>zona penawaran / short</span><span style="color:#D6B25E">- - entry</span><span style="color:#30D158">- - TP</span><span style="color:#FF453A">- - SL</span><span style="color:#0A84FF"><b>━ BID tegas</b></span><span style="color:#FF453A"><b>━ ASK tegas</b></span><span>▭ pita spread</span><span>┄ harga tengah hidup</span><span>▭ candle berjalan (putus-putus)</span></div>'
   +'<p class="kecil2" id="grafik-ket" style="margin:6px 0 0">Memuat candle dari cache bot…</p></section>';
  /* Urutan Restu: penting di atas, rincian dilipat di bawahnya. */
@@ -4332,6 +4381,7 @@ function render(){
     lebih tua. */
  terapkanHidup();
  gambarGrafik();
+ perbaruiHitungMundur();
  if(Date.now()-grafikAt[grafikTf]>15000)muatGrafik();
  Array.prototype.forEach.call(el.querySelectorAll('[data-lipat-tombol]'),function(t){
   t.addEventListener('click',function(){

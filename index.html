@@ -1309,6 +1309,15 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.12);white-space:nowrap}
 .candle-timer small{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .candle-timer.ct-akhir{border-color:rgba(214,178,94,.9)}
 .candle-timer.ct-akhir b{color:#D6B25E}
+/* 14 Des 19.45 Restu: hitung mundur candle juga di pojok grafik
+   utama (pojok kanan atas area plot, right 72 = talang sumbu 64 + 8
+   supaya angka harga tidak tertutup), kecil dan tidak menghalangi
+   sentuhan grafik. Kapsul samping timeframe tetap. */
+.chart-main .candle-corner{position:absolute;top:8px;right:72px;z-index:14;pointer-events:none;display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.72);white-space:nowrap}
+.chart-main .candle-corner .ct-tf{color:#30D158;font-size:9.5px;font-weight:900;letter-spacing:.12em}
+.chart-main .candle-corner b{font-family:var(--mono,monospace);font-size:13px;font-weight:800;color:#FFFFFF;font-variant-numeric:tabular-nums;min-width:42px;text-align:center}
+.chart-main .candle-corner.ct-akhir{border-color:rgba(214,178,94,.95)}
+.chart-main .candle-corner.ct-akhir b{color:#D6B25E}
 @media(max-width:640px){.chart-tf-wrap{justify-content:flex-start}.candle-timer{padding:6px 10px}.candle-timer b{font-size:14px}}
 
 /* RAK 11c — ANTI-TERPOTONG HP + KEMEWAHAN RINGAN (11 Des 2026 sore)
@@ -3530,6 +3539,7 @@ h2.jam-pasar-judul:before{content:none}
         </nav>
         <div class="chart-main">
           <canvas id="chart" width="640" height="260" role="img" aria-label="Grafik candle harga simbol terpilih dengan EMA9 dan EMA21; angka harga terbaru terbaca di panel harga">Grafik candle harga simbol terpilih dengan EMA9 dan EMA21. Angka harga terbaru terbaca di panel harga.</canvas>
+          <div class="candle-corner" id="candleCorner" title="Sisa waktu candle timeframe aktif sebelum tutup" aria-label="Hitung mundur penutupan candle"><span class="ct-tf" id="candleCornerTf">M1</span><b id="candleCornerVal">—</b></div>
           <button type="button" class="sym-btn" id="symBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="symPop" aria-label="Ganti simbol grafik" title="Ketuk untuk ganti simbol grafik">
             <span class="logo emas-ikon" id="symLogo" aria-hidden="true">Au</span>
             <span class="sym-text"><b id="symName">XAU/USD</b><small id="symSub">Ganti simbol</small></span>
@@ -5274,6 +5284,10 @@ function updateCandleTimer() {
   setText('candleCountdown', sisa == null ? '—' : (TF_NAMA[tf] || tf) + ' ' + fmtCandleTimer(sisa));
   var el = document.getElementById('candleTimer');
   if (el) el.classList.toggle('ct-akhir', sisa != null && sisa <= 10000);
+  setText('candleCornerTf', TF_NAMA[tf] || tf.toUpperCase());
+  setText('candleCornerVal', fmtCandleTimer(sisa));
+  var pojok = document.getElementById('candleCorner');
+  if (pojok) pojok.classList.toggle('ct-akhir', sisa != null && sisa <= 10000);
 }
 setInterval(updateCandleTimer, 250);
 function loadTF(tf){TF=tf;updateCandleTimer();window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){var on=b.dataset.tf===tf;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});if(chartSym!=='XAU'){loadSymbolCandles();return;}bqFetchJson('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(d=>{if(chartSym!=='XAU'||TF!==tf)return;candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));window.__candlesKey='XAU|'+tf;updateCandleTimer();drawChart();renderPlan(true);}).catch(()=>{/* jalur langsung gagal (jaringan HP/proxy): cadangan server kita, candle yang sama */
