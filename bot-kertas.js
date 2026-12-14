@@ -181,6 +181,15 @@ const MOMENTUM_BADAN_MIN = 0.20; /* Mode 5 brutal lagi: ambang brutal pertama */
 const MOMENTUM_BADAN_ATR = 0.15; /* cepat 15.52: dulu 0,35 selektif, brutal lama 0,15 */
 const MOMENTUM_BADAN_RANGE = 0.40; /* cepat 15.52: dulu 0,55, brutal lama 0,40 */
 const MOMENTUM_SPREAD_MAKS = 0.70; /* 2x lantai spread bukti MT5 */
+/* BATAS UJUNG (perbaikan langsung Restu 14 Des 22.57 WIB, audit pisau
+   jatuh/entry telat 22.55 + audit penuh 22.48): sinyal momentum yang
+   badannya sudah >0,8xATR dari buka = entry di ujung gerakan, sumber
+   rugi utama (M1 -20,73 / M5 -23,26 vs entry awal -2,67 / -5,03).
+   Sinyal begitu KEDALUWARSA berlabel, tunggu candle segar/retest —
+   bukan saringan arah, bukan anti-pisau. Simulasi candle sama dua
+   model terpisah: membaik M1+M5; sensitivitas tajam dicatat jujur,
+   dipantau audit streaming, saldo tidak direset. */
+const MOMENTUM_UJUNG_MAKS_ATR = 0.8;
 /* MOMENTUM BERJALAN CEPAT (kata Restu 14 Des 15.52 WIB: "Masih kurang
    cepat kawan ya"). Bedah 15 candle M1 15.37-15.51 WIB sesudah
    minim-kalah hidup: badan selektif lolos 7/15, EMA21 M5 ketat
@@ -2227,6 +2236,8 @@ function buatBotKertas(deps) {
     const rasioRange = opsi.rasioRange != null ? opsi.rasioRange : MOMENTUM_BADAN_RANGE;
     const jelas = Math.abs(badan) >= ambangBadan && rentang > 0 && Math.abs(badan) >= rasioRange * rentang;
     if (!jelas) return { jelas: false, badan, rentang, ambangBadan };
+    if (Math.abs(badan) > MOMENTUM_UJUNG_MAKS_ATR * a.atr)
+      return { jelas: false, ujung: true, badan, rentang, ambangBadan };
     const sisi = badan > 0 ? 'long' : 'short';
     const long = sisi === 'long';
     const t = tickSegar(now);
@@ -2966,7 +2977,10 @@ function buatBotKertas(deps) {
                   catatSinyal({ at: now, jamWib: jamWib(now), tf, sisi: mom.badan >= 0 ? 'long' : 'short',
                     jenisZona: 'momentum candle', jenisRencana: 'momentum', labelJenis: 'momentum candle',
                     hasil: 'momentum dilewati — candle tidak jelas',
-                    sebab: 'badan candle M1 ' + f2(Math.abs(mom.badan)) + ' belum jelas (ambang maks($0,25, 0,25×ATR) = '
+                    sebab: mom.ujung
+                      ? 'sinyal kedaluwarsa di ujung — badan candle M1 ' + f2(Math.abs(mom.badan))
+                        + ' sudah >0,8×ATR dari buka, entry di sini mengejar ujung lalu dibanting (audit 22.55: entry ujung rugi utama); tunggu candle segar atau retest'
+                      : 'badan candle M1 ' + f2(Math.abs(mom.badan)) + ' belum jelas (ambang maks($0,25, 0,25×ATR) = '
                       + f2(mom.ambangBadan) + ' dan badan wajib ≥48% rentang ' + f2(mom.rentang) + ') — doji/badan kecil tidak di-entry buta, candle berikut dinilai segar',
                     candlePemicuT: candle.t,
                     candlePemicu: { t: candle.t, o: bulat(candle.o, 2), h: bulat(candle.h, 2), l: bulat(candle.l, 2), c: bulat(candle.c, 2) } });
@@ -3492,11 +3506,37 @@ function buatBotKertas(deps) {
       pnlJalan: p.pnlJalan != null ? bulat(p.pnlJalan, 4) : (p.pnl != null ? bulat(p.pnl, 4) : null),
       bukaWib: p.bukaWib || null, jenisZona: p.jenisZona || null,
       analisisSingkat: p.analisisSingkat || null });
-    const tertutupTerakhir = state.tertutup.slice(-8).reverse().map((p) => ({
-      tf: p.tf, sisi: p.sisi, lot: p.lotCent, entry: bulat(p.entry, 2),
-      hargaKeluar: bulat(p.hargaKeluar, 2), sebabTutup: p.sebabTutup, pnl: bulat(p.pnl, 4),
-      r: p.r != null ? bulat(p.r, 3) : null, tutupWib: p.tutupWib || null,
-      analisisSingkat: p.analisisSingkat || null }));
+    /* AUDIT PENUH 14 Des 22.48 WIB (teguran Restu: data dari awal
+       $100 wajib bisa ditarik): jurnal tertutup UTUH ikut pantau,
+       bukan 8 terakhir saja. Hanya-baca, token tetap pintunya. */
+    const ringkasTertutup = (p) => ({
+      id: p.id, tf: p.tf, sisi: p.sisi, lot: p.lotCent, entry: bulat(p.entry, 2),
+      sl: bulat(p.sl, 2), slAwal: bulat(p.slAwal != null ? p.slAwal : p.sl, 2),
+      tp: bulat(p.tp, 2), jarakSl: p.jarakSl != null ? bulat(p.jarakSl, 3) : null,
+      jarakTp: p.jarakTp != null ? bulat(p.jarakTp, 3) : null,
+      hargaKeluar: bulat(p.hargaKeluar, 2), sebabTutup: p.sebabTutup,
+      sebabTutupRinci: p.sebabTutupRinci || null, pnl: bulat(p.pnl, 4),
+      pnlKotorHarga: p.pnlKotorHarga != null ? bulat(p.pnlKotorHarga, 4) : null,
+      r: p.r != null ? bulat(p.r, 3) : null, risikoDolar: p.risikoDolar != null ? bulat(p.risikoDolar, 4) : null,
+      bukaAt: p.bukaAt || null, tutupAt: p.tutupAt || null,
+      bukaWib: p.bukaWib || null, tutupWib: p.tutupWib || null, lamaMs: p.lamaMs != null ? p.lamaMs : null,
+      ekuitasSaatBuka: p.ekuitasSaatBuka != null ? bulat(p.ekuitasSaatBuka, 4) : null,
+      trailingAktif: !!p.trailingAktif, trailingGeser: p.trailingGeser || 0,
+      profitTerkunci: p.profitTerkunci != null ? bulat(p.profitTerkunci, 4) : null,
+      mfeJarak: p.mfeJarak != null ? bulat(p.mfeJarak, 3) : null,
+      maeJarak: p.maeJarak != null ? bulat(p.maeJarak, 3) : null,
+      biayaSpread: p.biayaSpread != null ? bulat(p.biayaSpread, 4) : null,
+      biayaSelisih: p.biayaSelisih != null ? bulat(p.biayaSelisih, 4) : null,
+      biayaKomisi: p.biayaKomisi != null ? bulat(p.biayaKomisi, 4) : null,
+      spreadEntry: p.spreadEntry != null ? bulat(p.spreadEntry, 3) : null,
+      spreadKeluar: p.spreadKeluar != null ? bulat(p.spreadKeluar, 3) : null,
+      peranEntry: p.peranEntry || null, jenisZona: p.jenisZona || null,
+      bayanganH1: p.bayanganH1 || null, bayanganSesiKalender: p.bayanganSesiKalender || null,
+      bayanganZona: p.bayanganZona || null, bayanganCandle: p.bayanganCandle || null,
+      tutupTerakhirSebelumBuka: p.tutupTerakhirSebelumBuka || null,
+      analisisSingkat: p.analisisSingkat || null });
+    const tertutupSemua = state.tertutup.map(ringkasTertutup);
+    const tertutupTerakhir = tertutupSemua.slice(-8).reverse();
     const analisisTerakhir = (L.posisiJalan.length && L.posisiJalan[L.posisiJalan.length - 1].analisisSingkat)
       || (tertutupTerakhir.length && tertutupTerakhir[0].analisisSingkat) || null;
     return { ok: true, sekarang: now, kertas: true,
@@ -3509,7 +3549,7 @@ function buatBotKertas(deps) {
       statistik: L.statistik.gabungan, hariIni: L.hariIni, entryTotal: L.entryTotal,
       posisiJalan: L.posisiJalan.map(ringkasPosisiJalan),
       rencanaBersenjata: L.rencanaBersenjata.length,
-      tertutupTerakhir, analisisTerakhir,
+      tertutupTerakhir, tertutupSemua, analisisTerakhir,
       zonaBedah: L.zonaBedah, mode5: { lot: L.mode5.lot, slMin: L.mode5.slMin, tpMin: L.mode5.tpMin },
       pagarAktif: L.pagarAktif };
   }
