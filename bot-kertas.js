@@ -3791,6 +3791,17 @@ function buatBotKertas(deps) {
       rencanaBersenjata: L.rencanaBersenjata.length,
       tertutupTerakhir, tertutupSemua, analisisTerakhir,
       zonaBedah: L.zonaBedah, mode5: { lot: L.mode5.lot, slMin: L.mode5.slMin, tpMin: L.mode5.tpMin },
+      /* Isi ulang otomatis + arsip pembanding ikut pantau audit streaming */
+      isiUlangOtomatis: L.isiUlangOtomatis,
+      putaran: L.putaran,
+      perbandinganMode: L.perbandinganMode,
+      arsipRingkas: (state.arsip || []).map((a) => ({ nomor: a.nomor, labelModel: a.labelModel || null,
+        logika: a.logika, parameterModel: a.parameterModel || null, modalAwal: a.modalAwal,
+        target: a.target, ekuitasAkhir: a.ekuitasAkhir, puncakEkuitas: a.puncakEkuitas != null ? a.puncakEkuitas : null,
+        entryTotal: a.entryTotal, tertutup: a.tertutup, menang: a.menang, kalah: a.kalah,
+        persenAkurat: a.persenAkurat, pnlBersih: a.pnlBersih, biayaTotal: a.biayaTotal,
+        rataMenang: a.rataMenang != null ? a.rataMenang : null, rataKalah: a.rataKalah != null ? a.rataKalah : null,
+        selesai: a.selesai, mulaiWib: a.mulaiWib })),
       pagarAktif: L.pagarAktif };
   }
 
