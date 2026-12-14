@@ -8472,7 +8472,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }
   function tingkatTeks(e) { return e.importance === 'high' ? 'TINGGI' : 'Menengah'; }
 
-  var calEvents = [], calAt = 0, calBusy = false;
+  var calEvents = [], calAt = 0, calBusy = false, getarTerakhir = '';
   function beritaBesar() {
     var now = Date.now();
     return calEvents.filter(function (e) { return e.importance === 'high' && Date.parse(e.time) > now - 30 * 60000; })[0] || null;
@@ -8482,6 +8482,22 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var now = Date.now();
     var ms = big ? Date.parse(big.time) - now : null;
     var show = !!(big && ms < 60 * 60000 && ms > -30 * 60000);
+    /* Getar peringatan sekali per peristiwa berdampak tinggi (14 Des
+       2026, MDN Vibration API): di bengkel banner visual mudah terlewat,
+       jadi HP bergetar dua kali pendek saat WASPADA pertama muncul.
+       navigator.vibrate hanya diterima sesudah pengguna pernah menyentuh
+       halaman (sticky activation) dan saat halaman terlihat; di luar itu
+       ia mengembalikan false, jadi kunci hanya dicatat bila getar benar
+       diterima — render tiap detik berikutnya mencoba lagi sesudah
+       sentuhan pertama, tanpa spam konsol sebelum itu. Perangkat tanpa
+       API ini (iOS/desktop) diam saja, banner tetap jalan. */
+    if (show && big) {
+      var kunciGetar = big.time + '|' + big.name;
+      if (kunciGetar !== getarTerakhir && navigator.vibrate && !document.hidden &&
+          (!navigator.userActivation || navigator.userActivation.hasBeenActive)) {
+        if (navigator.vibrate([120, 80, 120])) getarTerakhir = kunciGetar;
+      }
+    }
     ['waspadaBanner', 'waspadaBannerKalender'].forEach(function (id) {
       var b = el(id); if (!b) return;
       b.hidden = !show;
