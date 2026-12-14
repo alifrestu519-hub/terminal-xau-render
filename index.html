@@ -3478,7 +3478,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
         </nav>
         <div class="chart-main">
           <canvas id="chart" width="640" height="260" role="img" aria-label="Grafik candle harga simbol terpilih dengan EMA9 dan EMA21; angka harga terbaru terbaca di panel harga">Grafik candle harga simbol terpilih dengan EMA9 dan EMA21. Angka harga terbaru terbaca di panel harga.</canvas>
-          <button type="button" class="sym-btn" id="symBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Ganti simbol grafik" title="Ketuk untuk ganti simbol grafik">
+          <button type="button" class="sym-btn" id="symBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="symPop" aria-label="Ganti simbol grafik" title="Ketuk untuk ganti simbol grafik">
             <span class="logo emas-ikon" id="symLogo" aria-hidden="true">Au</span>
             <span class="sym-text"><b id="symName">XAU/USD</b><small id="symSub">Ganti simbol</small></span>
             <span class="sym-chev" aria-hidden="true">▾</span>
@@ -3486,7 +3486,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
           <div id="chartTip" aria-hidden="true"></div>
           <div class="draw-bar" id="drawBar">
             <div class="draw-row">
-              <button type="button" id="drawToggle" class="draw-toggle" aria-expanded="false" aria-pressed="false"><span class="draw-glyph">✎</span> Gambar</button>
+              <button type="button" id="drawToggle" class="draw-toggle" aria-expanded="false" aria-controls="drawTools" aria-pressed="false"><span class="draw-glyph">✎</span> Gambar</button>
               <button type="button" id="aiChartBtn" class="ai-btn" aria-pressed="false" title="Gambar zona, breakout, TP dan SL otomatis dari candle nyata"><span class="draw-glyph">✦</span> Analisis AI</button>
               <span class="draw-count" id="drawCount"></span>
               <span class="draw-hint" id="drawHint">Tren, Fibonacci, kotak, panah, ray — semua bisa digeser, tersimpan di HP ini.</span>
@@ -3672,7 +3672,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
     <p class="note">Pemeriksa saja — tidak bisa membuka, menutup, atau mengubah posisi sungguhan. Angka resmi tetap di aplikasi Gate; PnL di sini dari mark price Gate, belum fee dan funding.</p>
     <div class="pos-actions">
       <button type="button" id="posChartBtn">Chart EVAA</button>
-      <button type="button" class="pos-ghost" id="posEditBtn" aria-expanded="false">Sesuaikan Posisi</button>
+      <button type="button" class="pos-ghost" id="posEditBtn" aria-expanded="false" aria-controls="posForm">Sesuaikan Posisi</button>
     </div>
     <form class="pos-form" id="posForm" hidden>
       <div class="pos-form-grid">
@@ -4226,7 +4226,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
      halaman, jadi bisa dibuka dari Beranda/Futures/Analisis/Kalender/Jurnal.
      ID tim agen yang sama seperti panel lama — mesin, data, dan keamanan
      /api/ask tidak berubah, hanya rumahnya yang pindah. -->
-<button type="button" class="ask-bubble" id="askAiBubble" aria-label="Buka Tanya AI tim agen" aria-haspopup="dialog" aria-expanded="false" title="Tanya AI · tim agen">
+<button type="button" class="ask-bubble" id="askAiBubble" aria-label="Buka Tanya AI tim agen" aria-haspopup="dialog" aria-expanded="false" aria-controls="askAiPanel" title="Tanya AI · tim agen">
   <img class="logo-orca-balon" src="/merek/logo-orca-280.webp" alt="" width="45" height="30" decoding="async">
   <span class="ask-bubble-ai" aria-hidden="true">AI</span>
   <span class="ask-bubble-dot" id="askAiDot" hidden aria-hidden="true"></span>
@@ -9130,6 +9130,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (!kartu || kartu.classList.contains('bisa-lipat')) return;
     kartu.classList.add('bisa-lipat');
     kartu.dataset.lipat = kunci;
+    if (!kartu.id) kartu.id = 'lipat-' + kunci; /* L909: tujuan aria-controls tombol lipat */
 
     var bar = document.createElement('div');
     bar.className = 'lipat-bar';
@@ -9140,6 +9141,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var tombol = document.createElement('button');
     tombol.type = 'button';
     tombol.className = 'lipat-tombol';
+    tombol.setAttribute('aria-controls', kartu.id); /* L909 pola disclosure APG */
     var kata = document.createElement('span');
     var panah = document.createElement('span');
     panah.className = 'lipat-panah'; panah.textContent = '▴'; panah.setAttribute('aria-hidden', 'true');
