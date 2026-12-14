@@ -2545,7 +2545,10 @@ padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.09);font-size:13.5px;
 .tek-daftar-baris:last-child{border-bottom:0}
 .tek-daftar-baris b{font-family:'Geist Mono',ui-monospace,monospace;font-size:16.5px;color:#FFFFFF}
 .tek-daftar-baris .tek-usd{font-family:'Geist Mono',ui-monospace,monospace;font-size:15px;font-weight:700}
-.tek-judul-kecil{font-size:16.5px;font-weight:800;margin-top:20px;line-height:1.45}
+/* Subjudul tekanan = h3 sungguhan (14 Des 2026 18.12 WIB, WAI Headings):
+   di bawah h2 halaman/kartu, margin bawah UA + trim text-box global
+   h1-h3 ditahan agar rupa sama persis dengan div sebelumnya. */
+h3.tek-judul-kecil{font-size:16.5px;font-weight:800;margin:20px 0 0;line-height:1.45;text-box:normal}
 .tek-judul-kecil:first-child{margin-top:6px}
 .tek-belum{font-size:15px;line-height:1.7;color:#FF9F0A;margin-top:10px}
 .tek-sesak{font-size:16.5px;line-height:1.78;margin-top:10px}
@@ -2570,7 +2573,7 @@ padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.09);font-size:13.5px;
 .tek-bursa-kartu{border:1px solid rgba(255,255,255,.13);border-radius:15px;background:#2C2C2E;padding:14px;min-width:0}
 .tek-bursa-kartu.mati{opacity:.62;border-style:dashed}
 .tek-bursa-kepala{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
-.tek-bursa-kepala h3{font-size:20px;margin:0;line-height:1.3;overflow-wrap:anywhere}
+.tek-bursa-kepala h4{font-size:20px;margin:0;line-height:1.3;overflow-wrap:anywhere;text-wrap:balance;text-box:trim-both cap alphabetic}
 .tek-lencana{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:900;
 letter-spacing:.08em;line-height:1.5;white-space:nowrap}
 .tek-lencana.hidup{color:#06280F;background:#30D158}
@@ -4012,7 +4015,7 @@ h2.jam-pasar-judul:before{content:none}
   <section class="card" aria-label="Pilih koin tekanan pasar">
     <div class="tek-koin" id="tekKoin" role="group" aria-label="Pilih koin"></div>
     <div class="tek-status" id="tekStatus">Mengambil dari bursa lewat server kita…</div>
-    <div class="tek-judul-kecil">Semua koin sekilas <span class="tek-redup">· ketuk untuk rinciannya</span></div>
+    <h3 class="tek-judul-kecil">Semua koin sekilas <span class="tek-redup">· ketuk untuk rinciannya</span></h3>
     <div class="tek-semua" id="tekSemua"></div>
   </section>
   <div id="tekIsi"></div>
@@ -10391,15 +10394,15 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (!x) return '<section class="card">' + kepala('Long / Short ' + esc(k.sumber || '') + ' <span class="gold">· kerumunan vs pedagang besar</span>', null) + belum(k, 'longShort', 'Long/short') + '</section>';
     var b = x.pedagangBesar;
     var besar = b
-      ? '<div class="tek-judul-kecil">Pedagang besar <span class="tek-redup">· populasi lain, batang sendiri</span></div>' +
+      ? '<h3 class="tek-judul-kecil">Pedagang besar <span class="tek-redup">· populasi lain, batang sendiri</span></h3>' +
         batangLs(b.pctLong, b.pctShort) +
         '<div class="tek-status">' + esc(b.catatan || (k.sumber === 'OKX Perp'
           ? '5% nilai posisi teratas di OKX — dihitung dari besar posisinya, bukan jumlah orangnya.'
           : 'Definisi pedagang besar menurut bursa ini, dihitung dari besar posisi.')) +
         (ada(b.waktuData) ? '<br>Data ' + jamWib(b.waktuData) : '') + '</div>'
-      : '<div class="tek-judul-kecil">Pedagang besar</div><div class="tek-belum">Bursa belum memberi potongan pedagang besar untuk koin ini — tidak dikarang dari angka akun.</div>';
+      : '<h3 class="tek-judul-kecil">Pedagang besar</h3><div class="tek-belum">Bursa belum memberi potongan pedagang besar untuk koin ini — tidak dikarang dari angka akun.</div>';
     return '<section class="card">' + kepala('Long / Short ' + esc(k.sumber || '') + ' <span class="gold">· kerumunan vs pedagang besar</span>', x, 'longShort') +
-      '<div class="tek-judul-kecil">Semua akun <span class="tek-redup">· dihitung per orang</span></div>' +
+      '<h3 class="tek-judul-kecil">Semua akun <span class="tek-redup">· dihitung per orang</span></h3>' +
       batangLs(x.pctLong, x.pctShort) +
       '<div class="tek-status">' + esc(x.cakupan || '') +
       (ada(x.akunLong) && ada(x.akunShort) ? '<br><b class="tek-mono">' + fmt(x.akunLong, 0) + '</b> akun long melawan <b class="tek-mono">' + fmt(x.akunShort, 0) + '</b> akun short' : '') +
@@ -10448,14 +10451,14 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       ((d.pitaTerpotongBid || d.pitaTerpotongAsk)
         ? '<br>Tanda <b>≥</b> berarti level yang diambil habis sebelum tepi pita — total sisi itu batas bawah, aslinya bisa lebih besar.' : '') +
       (ada(t.rasioBidAskUsd) ? '<br>Rasio bid : ask ' + fmt(t.rasioBidAskUsd, 2) + ' : 1' : '') + '</div>' +
-      '<div class="tek-judul-kecil">Gugus terberat <span class="tek-redup">· potongan ' + fmt(d.lebarGugusPct, 1) + '% harga, 5 tiap sisi</span></div>' +
+      '<h3 class="tek-judul-kecil">Gugus terberat <span class="tek-redup">· potongan ' + fmt(d.lebarGugusPct, 1) + '% harga, 5 tiap sisi</span></h3>' +
       '<div class="tek-gugus">' +
       ask.map(function (g) { return barisGugus(g, 'ask', maks, k.sym); }).join('') +
       '<div class="tek-tengah"><span>tengah buku sekarang</span><b>' + harga(t.acuanTengahBuku, k.sym) + '</b></div>' +
       bid.map(function (g) { return barisGugus(g, 'bid', maks, k.sym); }).join('') + '</div>' +
       '<div class="tek-status">Merah di atas = antrean jual, hijau di bawah = antrean beli. Ini 5 gugus terberat tiap sisi, bukan semua level — celah di gambar bukan berarti kosong.</div>' +
-      '<div class="tek-judul-kecil tek-naik">Tembok bid · harga persis</div>' + daftarTembok(t.tembokBid, 'bid', k.sym) +
-      '<div class="tek-judul-kecil tek-turun">Tembok ask · harga persis</div>' + daftarTembok(t.tembokAsk, 'ask', k.sym) +
+      '<h3 class="tek-judul-kecil tek-naik">Tembok bid · harga persis</h3>' + daftarTembok(t.tembokBid, 'bid', k.sym) +
+      '<h3 class="tek-judul-kecil tek-turun">Tembok ask · harga persis</h3>' + daftarTembok(t.tembokAsk, 'ask', k.sym) +
       '<div class="tek-grid">' +
       '<span>Bid terbaik<b>' + harga(t.bidTerbaik, k.sym) + '</b></span>' +
       '<span>Ask terbaik<b>' + harga(t.askTerbaik, k.sym) + '</b></span>' +
@@ -10502,7 +10505,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (!b || typeof b !== 'object') return '';
     var oi = b.openInterest, jeda = oi && ada(oi.jedaJam) && Number(oi.jedaJam) > 0;
     var via = b.sumber === 'Coinalyze', ambang = via ? AMBANG_COINALYZE : null;
-    var kepalaB = '<div class="tek-bursa-kepala"><h3>' + esc(b.nama || b.id || 'Bursa') + '</h3>' +
+    var kepalaB = '<div class="tek-bursa-kepala"><h4>' + esc(b.nama || b.id || 'Bursa') + '</h4>' +
       lencanaStatus(b.status) +
       (via ? '<span class="tek-lencana sumber">VIA SUMBER CADANGAN</span>' : '') +
       (jeda ? '<span class="tek-lencana jeda">OI JEDA ' + fmt(oi.jedaJam, 0) + ' JAM</span>' : '') + '</div>' +
@@ -10605,7 +10608,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
           ' — yang di bawah ini angka terakhir yang berhasil, dengan umur aslinya, bukan angka baru.</div>' : '');
     if (g) {
       var mati = Array.isArray(g.bursaMati) ? g.bursaMati : [];
-      h += '<div class="tek-judul-kecil">Gabungan bursa yang hidup</div>' +
+      h += '<h3 class="tek-judul-kecil">Gabungan bursa yang hidup</h3>' +
         (ada(g.dibuatPada) ? '<div class="tek-status">digabung ' + umurTeks(g.dibuatPada) + ' · ' + namaDaftar(g.bursaHidup) + '</div>' : '') +
         (mati.length
           ? '<div class="tek-peringatan">Belum termasuk <b>' +
@@ -10658,7 +10661,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         : 'Gabungannya belum bisa dihitung jujur dari yang terambil sekarang; kartu tiap bursa di bawah tetap angka aslinya.') + '</div>';
     }
     var adaCoinalyze = k.bursa.some(function (b) { return b && b.sumber === 'Coinalyze'; });
-    h += '<div class="tek-judul-kecil">Satu-satu per bursa</div>' +
+    h += '<h3 class="tek-judul-kecil">Satu-satu per bursa</h3>' +
       '<div class="tek-bursa">' + k.bursa.map(function (b) { return kartuBursa(k, b, g); }).join('') + '</div>' +
       (adaCoinalyze
         ? '<div class="tek-atribusi">Data Binance/Bybit berlabel VIA SUMBER CADANGAN di atas bersumber dari <a href="https://coinalyze.net" target="_blank" rel="noopener">Coinalyze</a> (coinalyze.net), agregator data derivatif kripto — terima kasih, datanya dipakai apa adanya beserta umurnya.</div>'
