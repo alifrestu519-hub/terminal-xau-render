@@ -3664,6 +3664,12 @@ function teksEkuitasHidup(realisasi,pnlTotal,ekuitasHidup,jumlahPosisi){
  return 'Ekuitas hidup <b class="'+warna(pnlTotal)+'">'+u(ekuitasHidup,4)+'</b> = '+n(ekuitasHidup*100,2)+' USC'
   +'<small>realisasi '+u(realisasi,4)+' '+(pnlTotal<0?'−':'+')+' PnL jalan <b class="'+warna(pnlTotal)+'">'+u(Math.abs(pnlTotal),4)+'</b> · '+jumlahPosisi+' posisi terbuka · secepat tick, belum terkunci sampai posisi tutup</small>';
 }
+/* Deklarasi keadaan hidup SSE — JANGAN hilang: gambarGrafik,
+   terapkanHidup, dan onmessage membaca ketiganya; tanpa baris ini
+   halaman melempar ReferenceError, chart hitam kosong dan ket
+   macet di "Memuat candle" (bug 14 Des 19.29 WIB, tangkapan
+   layar Restu; deklarasi terhapus edit mode hari itu). */
+var hidupTerakhir=null, hidupDiterimaAt=0, hidupSambungan=null; /* null=menyambung */
 function segarkanLabelSambungan(){
  var e=document.getElementById('hidup-sambungan'); if(!e)return;
  e.className=hidupSambungan===false?'hidup-putus':'';
@@ -4158,10 +4164,10 @@ function render(){
     hasil total, hasil hari ini, saklar. Paragraf panjangnya pindah ke
     panel asumsi di bawah, angkanya tidak berubah. */
  if(d.modeBrutal)h+='<div class="awas"><b>MODE 5 BRUTAL LEBAR saldo $100 (kata Restu 14 Des 18.40 WIB).</b> Lot <b>2 tetap</b> ($1 gerak = $2), SL maks(2,50, 1,2×ATR), TP maks(4,00, 1,6×SL), jeda antar-entry 2 menit, re-entry langsung sesudah TP/SL, maks 6 posisi/4 searah, mengikuti candle naik/turun + balik arah cepat. Rem flip, saringan range, dan jeda kalah dicabut; gerbang berita USD berdampak tinggi + spread panik tetap. Risiko SL lantai $5,10 = 5,1% saldo per posisi, 6 terbuka $30,60 satu gelombang, 19 SL lantai beruntun menghabiskan saldo. <b>Simulasi candle hari ini jujur: menang 28-35%, impas butuh 38,5%, saldo simulasi habis ±2 jam</b> — lebar TP/SL membuat biaya kecil (11% jarak TP), bukan membuat arah akurat. Uji bayangan H1 + pencatat sesi/kalender hanya dicatat. Putaran lama beku di arsip. Kertas saja, tanpa martingale.</div>';
- h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor+' · MODE KETIGA · LOT 0,50 · ANALISIS SINGKAT',
+ h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor+' · MODE 5 BRUTAL LEBAR · LOT 2 · KUNCI PROFIT TRAILING',
   '<p><span class="lencana '+(d.hidup&&!selesai?'hidup':'mati')+'">'+esc(d.status.toUpperCase())+'</span> '
   +'<span id="hidup-tick">'+teksTick(d.tick,!!(d.tick&&d.tick.segar))+'</span><span id="hidup-sambungan"></span></p>'
-  +'<div class="ekuitas-besar">'+u(d.ekuitas)+' <small>realisasi = '+n(d.akun?d.akun.ekuitasCent:d.ekuitas*100,0)+' USC · dari 1.000 · target 2.000 USC · cent 1:2000</small></div>'
+  +'<div class="ekuitas-besar">'+u(d.ekuitas)+' <small>realisasi = '+n(d.akun?d.akun.ekuitasCent:d.ekuitas*100,0)+' USC · dari 10.000 · target 20.000 USC · cent 1:2000</small></div>'
   +'<div class="hidup-ekuitas" id="hidup-ekuitas">'+teksEkuitasHidup(d.ekuitas,pnlJalanAwal,pnlJalanAwal==null?null:Math.round((d.ekuitas+pnlJalanAwal)*10000)/10000,d.posisiJalan.length)+'</div>'
   +'<div class="bilah" role="progressbar" aria-valuenow="'+d.kemajuanPersen+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+Math.max(0,Math.min(100,d.kemajuanPersen))+'%"></i></div>'
   +'<p class="kecil2">Kemajuan '+n(d.kemajuanPersen,1)+'% · sisa '+u(d.sisaKeTarget)+' ke target · puncak '+u(d.puncakEkuitas)+'. Ukuran dasar <b>2 lot cent = 2 ons tetap</b> Mode 5 (keputusan Restu 18.40; leverage 1:2000 hanya mengecilkan margin), jadi risiko ikut jarak SL: $1 jarak = $2. Target butuh $50 gerak harga bersih kumulatif di 2 ons — bot mengikuti momentum candle M1, dan satu posisi tidak boleh melewati sisa jatah brutal sampai modal habis ('+n((d.akun?d.akun.sisaJatahRugiHarian:0)*100,0)+' USC sekarang). Margin terpakai '+u(d.akun?d.akun.marginTerpakai:0,4)+' · bebas '+u(d.akun?d.akun.marginBebas:d.ekuitas,4)+' · stop-out 0%.</p>'
