@@ -2920,7 +2920,8 @@ main{max-width:1180px}
 .tf-tombol{min-height:48px;padding:8px 20px;border-radius:10px;border:1px solid #3A3A3C;background:#2C2C2E;color:#AEAEB2;font-size:15px;font-weight:800;cursor:pointer}
 .tf-tombol.aktif{background:#30D158;border-color:#30D158;color:#000}
 .tf-tombol:focus-visible{outline:2px solid #B0A0C0;outline-offset:2px}
-#grafik-bot{display:block;width:100%;height:440px;background:#000;border:1px solid #2C2C2E;border-radius:12px}
+#grafik-bot{display:block;width:100%;height:440px;background:#000;border:1px solid #2C2C2E;border-radius:12px;touch-action:none;cursor:grab}
+.grafik-alat{display:flex;gap:8px;flex-wrap:wrap;width:100%}.grafik-alat button{flex:1;min-width:56px;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid #3A3A3C;background:#2C2C2E;color:#fff;font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation}.grafik-alat button.aktif{background:#30D158;border-color:#30D158;color:#000}
 @media(min-width:760px){#grafik-bot{height:540px}}
 .tf-baris{display:flex;gap:8px;flex-wrap:wrap;width:100%}
 .tf-baris .tf-tombol{flex:1;min-width:56px;min-height:52px;font-size:16px}
@@ -3328,6 +3329,51 @@ function muatGrafik(tfPilihan){
   .then(function(j){if(j&&j.bars){grafikData[tf]=j;grafikAt[tf]=Date.now();saringCandleJalan(tf);gambarGrafik();}})
   .catch(function(){});
 }
+/* 14 Des 16.10 Restu: grafik panel bot bisa digeser+zoom seperti
+   grafik utama/TradingView (pola RAK 04/04b): seret satu jari =
+   waktu+harga, cubit dua jari = zoom candle sebanding jari, tombol
+   +/- dan Kini. Pandangan masa lalu tidak direbut data baru. */
+var grafikPandangan={jumlah:null,pan:0,geserHarga:0,skalaHarga:1};
+var grafikGeom=null, grafikJumlahSemua={};
+function resetPandanganGrafik(){grafikPandangan={jumlah:null,pan:0,geserHarga:0,skalaHarga:1};gambarGrafik();}
+function zoomGrafik(faktor){
+ var dasar=grafikPandangan.jumlah||(grafikGeom?grafikGeom.jumlah:80);
+ grafikPandangan.jumlah=Math.max(12,Math.min(300,Math.round(dasar*faktor)));
+ gambarGrafik();
+}
+function pasangSentuhGrafik(cv){
+ if(!cv||cv.__sentuhBot)return; cv.__sentuhBot=true;
+ var titik={}, seret=null, cubit=null;
+ function jarak(){var a=Object.values(titik);return a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
+ cv.addEventListener('pointerdown',function(e){
+  try{cv.setPointerCapture(e.pointerId);}catch(err){}
+  titik[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(Object.keys(titik).length===2){cubit={jarak:jarak(),jumlah:grafikPandangan.jumlah||(grafikGeom?grafikGeom.jumlah:80)};seret=null;}
+  else seret={x:e.clientX,y:e.clientY,pan:grafikPandangan.pan,geser:grafikPandangan.geserHarga};
+  e.preventDefault();
+ });
+ cv.addEventListener('pointermove',function(e){
+  if(!titik[e.pointerId])return;
+  titik[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(cubit&&Object.keys(titik).length>=2){
+   var d=jarak();
+   if(d>8&&cubit.jarak>8){
+    grafikPandangan.jumlah=Math.max(12,Math.min(300,Math.round(cubit.jumlah*cubit.jarak/d)));
+    gambarGrafik();
+   }
+  }else if(seret&&grafikGeom){
+   grafikPandangan.pan=Math.max(0,seret.pan+(e.clientX-seret.x)/grafikGeom.langkah);
+   grafikPandangan.geserHarga=Math.max(-2,Math.min(2,seret.geser+(e.clientY-seret.y)/grafikGeom.tinggiPlot));
+   gambarGrafik();
+  }
+  e.preventDefault();
+ });
+ function lepas(e){delete titik[e.pointerId];if(Object.keys(titik).length<2)cubit=null;if(!Object.keys(titik).length)seret=null;}
+ cv.addEventListener('pointerup',lepas);
+ cv.addEventListener('pointercancel',lepas);
+ cv.addEventListener('wheel',function(e){e.preventDefault();zoomGrafik(e.deltaY<0?0.85:1.18);},{passive:false});
+ cv.addEventListener('dblclick',function(){resetPandanganGrafik();});
+}
 function gambarGrafik(){
  var cv=document.getElementById('grafik-bot'); if(!cv||!data)return;
  var d=data, tf=grafikTf, g=grafikData[tf];
@@ -3342,8 +3388,14 @@ function gambarGrafik(){
  var resmi=(g&&g.bars)||[];
  var semua=resmi.concat(candleJalan[tf]);
  var kanan=64,bawah=24,atas=10,kiri=6, lebarPlot=W-kiri-kanan, tinggiPlot=H-atas-bawah;
- var muat=Math.max(36,Math.min(150,Math.floor(lebarPlot/7)));
- var bars=semua.slice(-muat);
+ var muatBawaan=Math.max(36,Math.min(150,Math.floor(lebarPlot/7)));
+ if(grafikJumlahSemua[tf]!=null&&semua.length>grafikJumlahSemua[tf]&&grafikPandangan.pan>0)
+  grafikPandangan.pan+=semua.length-grafikJumlahSemua[tf]; /* pandangan masa lalu tidak terseret data baru */
+ grafikJumlahSemua[tf]=semua.length;
+ var jumlah=Math.max(12,Math.min(300,grafikPandangan.jumlah||muatBawaan));
+ grafikPandangan.pan=Math.max(0,Math.min(Math.max(0,semua.length-12),grafikPandangan.pan));
+ var akhirIdx=semua.length-Math.round(grafikPandangan.pan);
+ var bars=semua.slice(Math.max(0,akhirIdx-jumlah),akhirIdx);
  if(bars.length<2){
   x.fillStyle='#AEAEB2'; x.font='600 14px Geist,system-ui,sans-serif'; x.textAlign='center';
   x.fillText(g?'Candle tertutup '+tf+' belum cukup dari sumber bot.':'Memuat candle '+tf+' dari cache bot…',W/2,H/2);
@@ -3369,7 +3421,7 @@ function gambarGrafik(){
    ringkas:(r.jenisRencana==='jebol-retest'?'jebol-retest':'retest')+' '+(r.sisi==='long'?'▲':'▼')+(r.ditahanSebab?' ditahan':'')});});
  var lo=Math.min.apply(null,bars.map(function(c){return c.l;}));
  var hi=Math.max.apply(null,bars.map(function(c){return c.h;}));
- if(tick){lo=Math.min(lo,tick.mid);hi=Math.max(hi,tick.mid);}
+ if(tick&&grafikPandangan.pan<0.5){lo=Math.min(lo,tick.mid);hi=Math.max(hi,tick.mid);}
  var rentangCandle=Math.max(hi-lo,0.01), garis=[];
  butir.forEach(function(b){
   var panah=b.sisi==='long'?'▲ long':'▼ short';
@@ -3395,6 +3447,11 @@ function gambarGrafik(){
  butir.forEach(function(b){b.zonaTampil=tampung(b.zonaA)|tampung(b.zonaB);});
  garis.forEach(function(l){l.tampil=tampung(l.harga); if(!l.tampil)tepi.push(l);});
  var pad=(hi-lo)*0.07+0.01; lo-=pad; hi+=pad;
+ if(grafikPandangan.geserHarga||grafikPandangan.skalaHarga!==1){
+  var tengah=(lo+hi)/2+grafikPandangan.geserHarga*(hi-lo);
+  var rentangManual=(hi-lo)/grafikPandangan.skalaHarga;
+  lo=tengah-rentangManual/2; hi=tengah+rentangManual/2;
+ }
  var Y=function(harga){return atas+(hi-harga)/(hi-lo)*tinggiPlot;};
  x.font='600 11px "Geist Mono",monospace';
  for(var i=0;i<=5;i++){
@@ -3417,7 +3474,9 @@ function gambarGrafik(){
   x.font='600 11px "Geist Mono",monospace';
   zonaDigambar++;
  });
- var langkah=lebarPlot/bars.length, badan=Math.max(2,Math.min(11,langkah*0.66));
+ var langkah=lebarPlot/(bars.length+5), badan=Math.max(2,Math.min(16,langkah*0.66)); /* ruang kanan 5 candle seperti grafik utama */
+ grafikGeom={langkah:langkah,tinggiPlot:tinggiPlot,lebarPlot:lebarPlot,jumlah:bars.length,pan:grafikPandangan.pan};
+ x.save(); x.beginPath(); x.rect(kiri,atas,lebarPlot,tinggiPlot); x.clip();
  bars.forEach(function(c,i){
   var cx=kiri+langkah*(i+0.5), naik=c.c>=c.o;
   /* Candle berjalan RAK 28f: lebih terang + sumbu dan tepi badan
@@ -3468,6 +3527,7 @@ function gambarGrafik(){
   x.fillStyle='#000'; x.font='800 11px "Geist Mono",monospace';
   x.fillText(n(tick.mid),kiri+lebarPlot+6,ym+4);
  }
+ x.restore();
  var jalanTampil=bars.filter(function(c){return c.jalan;});
  window.__rgjGrafik={tf:tf,candle:bars.length,tertutup:bars.length-jalanTampil.length,
   candleJalan:jalanTampil.map(function(c){return {t:c.t,o:c.o,h:c.h,l:c.l,c:c.c};}),
@@ -3475,14 +3535,15 @@ function gambarGrafik(){
   garis:garis.map(function(l){return l.teks;}),tepi:tepi.length,lo:lo,hi:hi,
   posisi:butir.filter(function(b){return b.jenis==='POSISI';}).length,
   rencana:butir.filter(function(b){return b.jenis==='RENCANA';}).length,
-  rencanaTotal:rencanaTf.length,rencanaTidakDigambar:rencanaTidakDigambar};
+  rencanaTotal:rencanaTf.length,rencanaTidakDigambar:rencanaTidakDigambar,
+  pandangan:{jumlah:bars.length,pan:grafikPandangan.pan,geserHarga:grafikPandangan.geserHarga,langkah:langkah}};
  if(ket)ket.textContent=(bars.length-jalanTampil.length)+' candle '+tf+' tertutup'+(g.sumber?' · '+g.sumber:'')
   +(jalanTampil.length?' · '+jalanTampil.length+' candle berjalan garis putus dari tick yang diterima halaman sejak dibuka (ekor resmi menyusul saat tertutup, data resmi menang)':'')
   +' · garis putih harga tengah hidup (bid/ask efektif '+(tick?n(tick.bid)+' / '+n(tick.ask):'—')+')'
   +' · '+zonaDigambar+' zona, '+garis.length+' garis entry/TP/SL posisi bot (semua jalur, di semua timeframe)'
   +(tepi.length?' · '+tepi.length+' level jauh jadi penanda tepi':'')
   +(rencanaTidakDigambar?' · '+rencanaTidakDigambar+' rencana lagi tidak digambar (grafik maks 3 terdekat ke harga; semua ada di panel rencana)':'')
-  +'. Ganti ukuran menit lewat tombol M1/M5/M15/M30/H1 di atas grafik.';
+  +'. Seret grafik untuk geser waktu/harga, cubit dua jari atau tombol +/− untuk zoom, tombol Kini kembali ke harga terbaru.';
 }
 
 /* RAK 29a: mode volatilitas per jalur, angka server apa adanya. */
@@ -3653,6 +3714,10 @@ function render(){
  var blokGrafik='<section class="kartu sebaris"><div class="grafik-kepala"><h2>Grafik utama XAU · naik-turun real, posisi, entry, SL &amp; TP bot</h2>'
   +'<div class="tf-baris" role="group" aria-label="Ukuran menit grafik">'
   +GRAFIK_TF.map(function(tf){return '<button type="button" class="tf-tombol'+(grafikTf===tf?' aktif':'')+'" data-grafik-tf="'+tf+'" aria-pressed="'+(grafikTf===tf)+'">'+tf+'</button>';}).join('')
+  +'</div><div class="grafik-alat" role="group" aria-label="Zoom grafik">'
+  +'<button type="button" data-grafik-zoom="masuk" aria-label="Perbesar candle">＋ Zoom</button>'
+  +'<button type="button" data-grafik-zoom="keluar" aria-label="Perkecil candle">− Zoom</button>'
+  +'<button type="button" data-grafik-zoom="kini" aria-label="Kembali ke harga kini">⟲ Kini</button>'
   +'</div></div><canvas id="grafik-bot" aria-label="Grafik candle XAU besar dengan garis entry SL TP posisi bot yang sedang jalan"></canvas>'
   +'<div class="legenda"><span><i style="background:rgba(48,209,88,.35)"></i>zona permintaan / long</span><span><i style="background:rgba(255,69,58,.35)"></i>zona penawaran / short</span><span style="color:#D6B25E">— entry</span><span style="color:#30D158">- - TP</span><span style="color:#FF453A">- - SL</span><span>┄ harga hidup</span><span>▭ candle berjalan (putus-putus)</span></div>'
   +'<p class="kecil2" id="grafik-ket" style="margin:6px 0 0">Memuat candle dari cache bot…</p></section>';
@@ -3666,10 +3731,18 @@ function render(){
  Array.prototype.forEach.call(el.querySelectorAll('[data-grafik-tf]'),function(t){
   t.addEventListener('click',function(){
    grafikTf=t.getAttribute('data-grafik-tf');
+   grafikPandangan={jumlah:null,pan:0,geserHarga:0,skalaHarga:1};
    try{localStorage.setItem('rgj-pemilik-grafik-tf',grafikTf);}catch(e){}
    render(); if(Date.now()-grafikAt[grafikTf]>15000)muatGrafik();
   });
  });
+ Array.prototype.forEach.call(el.querySelectorAll('[data-grafik-zoom]'),function(t){
+  t.addEventListener('click',function(){
+   var a=t.getAttribute('data-grafik-zoom');
+   if(a==='masuk')zoomGrafik(0.7); else if(a==='keluar')zoomGrafik(1.45); else resetPandanganGrafik();
+  });
+ });
+ pasangSentuhGrafik(document.getElementById('grafik-bot'));
  /* RAK 28f: angka hidup terakhir langsung diterapkan lagi sesudah
     render penuh, supaya layar tidak mundur ke tick laporan yang
     lebih tua. */
