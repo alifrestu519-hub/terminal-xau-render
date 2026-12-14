@@ -7984,6 +7984,37 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
     res.end(req.method === 'HEAD' ? undefined : isi);
     return;
   }
+  /* Ruang Pantau Muse (14 Des 22.14 WIB, kata Restu): jalur
+     HANYA-BACA untuk Muse menonton/meneliti bot dari web ini tanpa
+     tangkapan layar. Pagar: token rahasia env TERMINAL_PANTAU_TOKEN
+     (min 32 aksara; kosong/pendek = rute mati 404), GET saja,
+     Bearer dibandingkan hash timing-safe, rem laju per IP, jawaban
+     salah = 404 sama seperti rute tidak ada. Token tidak pernah
+     tampil di layar/chat/repo; Restu mengisi env Railway + brankas
+     Muse. Tidak ada POST/saklar/evaluasi di jalur ini. */
+  if (url.pathname === '/api/pantau') {
+    const tokenPantau = process.env.TERMINAL_PANTAU_TOKEN || '';
+    const auth = String(req.headers.authorization || '');
+    const cocok = tokenPantau.length >= 32 && req.method === 'GET'
+      && auth.startsWith('Bearer ') && passwordMatches(auth.slice(7), tokenPantau);
+    if (!cocok) { sendJson(res, 404, { ok: false, error: 'tidak ditemukan' }); req.resume(); return; }
+    const ipPantau = clientIp(req);
+    const kiniPantau = Date.now();
+    globalThis.__pantauLaju = globalThis.__pantauLaju || new Map();
+    const laju = (globalThis.__pantauLaju.get(ipPantau) || []).filter((t) => kiniPantau - t < 60000);
+    if (laju.length >= 60) { res.setHeader('Retry-After', '30'); sendJson(res, 429, { ok: false, error: 'terlalu sering' }); return; }
+    laju.push(kiniPantau); globalThis.__pantauLaju.set(ipPantau, laju);
+    if (globalThis.__pantauLaju.size > 500) globalThis.__pantauLaju.clear();
+    (async () => {
+      const bot = botKertas && botKertas.laporanPantau ? botKertas.laporanPantau(Date.now()) : null;
+      let grafikM1 = null, grafikM5 = null, kalender = null;
+      try { grafikM1 = botKertas.dataGrafik ? await botKertas.dataGrafik('M1', Date.now()) : null; } catch (_) {}
+      try { grafikM5 = botKertas.dataGrafik ? await botKertas.dataGrafik('M5', Date.now()) : null; } catch (_) {}
+      try { const k = await economicCalendar(); kalender = { events: (k.events || []).slice(0, 12), sumber: k.sumber || null }; } catch (_) {}
+      sendJson(res, 200, { ok: true, sekarang: Date.now(), live: snapshot(), bot, grafikM1, grafikM5, kalender });
+    })().catch(() => sendJson(res, 500, { ok: false, error: 'pantau galat' }));
+    return;
+  }
   if (TERMINAL_PASSWORD) {
     if (url.pathname === '/login') {
       if (req.method === 'POST') { handleLoginPost(req, res); return; }

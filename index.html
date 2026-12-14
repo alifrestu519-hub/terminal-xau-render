@@ -4288,23 +4288,23 @@ h2.jam-pasar-judul:before{content:none}
       <div class="sym-pop-foot">XAU data langsung · BTC–HYPE perpetual · EVAA perpetual. Perpetual bukan spot. Gambar tiap simbol tersimpan terpisah di HP ini.</div>
     </div>
 <nav class="bottom-nav" id="bottomNav" aria-label="Menu halaman">
-  <button type="button" data-page="beranda" class="active" aria-pressed="true">
+  <button type="button" data-page="beranda" class="active" aria-current="page">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/></svg>
     Beranda
   </button>
-  <button type="button" data-page="futures" aria-pressed="false">
+  <button type="button" data-page="futures">
     <span class="nav-coin" aria-hidden="true">₿</span>
     Futures
   </button>
-  <button type="button" data-page="analisis" aria-pressed="false">
+  <button type="button" data-page="analisis">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></svg>
     Analisis
   </button>
-  <button type="button" data-page="kalender" aria-pressed="false">
+  <button type="button" data-page="kalender">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17"/><path d="M8 3v4M16 3v4"/></svg>
     Kalender
   </button>
-  <button type="button" data-page="jurnal" aria-pressed="false">
+  <button type="button" data-page="jurnal">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7Z"/><path d="M5 19.5A1.5 1.5 0 0 1 6.5 18H19v3H6.5A1.5 1.5 0 0 1 5 19.5Z"/></svg>
     Jurnal
   </button>
@@ -8293,7 +8293,11 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     document.querySelectorAll('#bottomNav button').forEach(function (b) {
       var on = b.dataset.page === (INDUK[name] || name); /* halaman khusus menyalakan induknya */
       b.classList.toggle('active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      /* Menu bawah = navigasi halaman, bukan tombol toggle: halaman
+         aktif ditandai aria-current="page" (MDN aria-current), yang
+         lain atributnya dicabut — tepat satu penanda per menu. */
+      if (on) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
     });
     placePageCards(name);
     if (name === 'futures') startFutures();

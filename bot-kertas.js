@@ -3477,6 +3477,43 @@ function buatBotKertas(deps) {
     };
   }
 
+  /* Ruang Pantau Muse (14 Des 22.14 WIB, kata Restu): ringkasan
+     HANYA-BACA untuk ditarik Muse dari web ini, supaya Muse bisa
+     menonton/meneliti bot sendiri tanpa tangkapan layar Restu.
+     Bukan laporan penuh: arsip/riwayat utuh tidak ikut. Pintunya
+     di server.js (/api/pantau, token env, GET saja). */
+  function laporanPantau(now) {
+    now = now || Date.now();
+    const L = laporan(now);
+    const ringkasPosisiJalan = (p) => ({ id: p.id, tf: p.tf, sisi: p.sisi, lot: p.lotCent,
+      entry: bulat(p.entry, 2), sl: bulat(p.sl, 2), slAwal: bulat(p.slAwal != null ? p.slAwal : p.sl, 2),
+      tp: bulat(p.tp, 2), trailingAktif: !!p.trailingAktif, trailingGeser: p.trailingGeser || 0,
+      profitTerkunci: p.profitTerkunci != null ? bulat(p.profitTerkunci, 4) : null,
+      pnlJalan: p.pnlJalan != null ? bulat(p.pnlJalan, 4) : (p.pnl != null ? bulat(p.pnl, 4) : null),
+      bukaWib: p.bukaWib || null, jenisZona: p.jenisZona || null,
+      analisisSingkat: p.analisisSingkat || null });
+    const tertutupTerakhir = state.tertutup.slice(-8).reverse().map((p) => ({
+      tf: p.tf, sisi: p.sisi, lot: p.lotCent, entry: bulat(p.entry, 2),
+      hargaKeluar: bulat(p.hargaKeluar, 2), sebabTutup: p.sebabTutup, pnl: bulat(p.pnl, 4),
+      r: p.r != null ? bulat(p.r, 3) : null, tutupWib: p.tutupWib || null,
+      analisisSingkat: p.analisisSingkat || null }));
+    const analisisTerakhir = (L.posisiJalan.length && L.posisiJalan[L.posisiJalan.length - 1].analisisSingkat)
+      || (tertutupTerakhir.length && tertutupTerakhir[0].analisisSingkat) || null;
+    return { ok: true, sekarang: now, kertas: true,
+      tick: L.tick, hidup: L.hidup, status: L.status,
+      pasar: { status: L.pasarDanKesegaran.status, umurTickMs: L.pasarDanKesegaran.umurTickMs,
+        tickSegarBukti: L.pasarDanKesegaran.tickSegarBukti },
+      saldo: { modalAwal: L.modalAwal, target: L.target, ekuitas: L.ekuitas,
+        puncakEkuitas: L.puncakEkuitas, drawdownTerbesar: L.drawdownTerbesar,
+        kemajuanPersen: L.kemajuanPersen },
+      statistik: L.statistik.gabungan, hariIni: L.hariIni, entryTotal: L.entryTotal,
+      posisiJalan: L.posisiJalan.map(ringkasPosisiJalan),
+      rencanaBersenjata: L.rencanaBersenjata.length,
+      tertutupTerakhir, analisisTerakhir,
+      zonaBedah: L.zonaBedah, mode5: { lot: L.mode5.lot, slMin: L.mode5.slMin, tpMin: L.mode5.tpMin },
+      pagarAktif: L.pagarAktif };
+  }
+
   /* ---------- halaman /pemilik (HP dulu; data dari API, semua di-escape) ---------- */
   function halamanPemilik() {
     const isi = `
@@ -4933,6 +4970,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
        250 ms tidak hilang. Interval 250 ms tetap jaring pengaman
        batas waktu/restart; pantauTick idempoten untuk tick sama. */
     tickBaru: (now) => pantauTick(now),
+    laporanPantau, dataGrafik,
     _uji: {
       hitungAnalisis, statistik: ringkasPosisi, potongan, diagnostik, kesimpulanFloating, sensitivitasL461, pelajaran,
       sesiWib, ukuranPosisi, beritaMenghadang, derauSumbu, rencanaDari, laporan,
