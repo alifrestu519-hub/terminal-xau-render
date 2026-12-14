@@ -4086,6 +4086,39 @@ function gambarGrafik(){
    zonaBedahDigambar++;
   });
  }
+ /* S/R otomatis klaster ayunan (turnamen metode 14 Des 21.13, gambar saja) */
+ var srOtomatisDigambar=0;
+ if(bars.length>30){
+  var lvSR=[];
+  for(var iSR=3;iSR<bars.length-3;iSR++){
+   var hiSR=true,loSR=true;
+   for(var jSR=iSR-3;jSR<=iSR+3;jSR++){
+    if(bars[jSR].h>bars[iSR].h)hiSR=false;
+    if(bars[jSR].l<bars[iSR].l)loSR=false;
+   }
+   if(hiSR)lvSR.push(bars[iSR].h);
+   if(loSR)lvSR.push(bars[iSR].l);
+  }
+  var hargaSR=bars[bars.length-1].c, tolSR=Math.max(1.5,hargaSR*0.0006), klSR=[];
+  lvSR.sort(function(a,b){return a-b;}).forEach(function(v){
+   var k=klSR[klSR.length-1];
+   if(k&&v-k.harga<=tolSR){k.harga=(k.harga*k.n+v)/(k.n+1);k.n++;}
+   else klSR.push({harga:v,n:1});
+  });
+  klSR.filter(function(k){return k.n>=2;})
+   .sort(function(a,b){return Math.abs(a.harga-hargaSR)-Math.abs(b.harga-hargaSR);})
+   .slice(0,6).forEach(function(k){
+    var ySR=Y(k.harga);
+    if(ySR<atas||ySR>atas+tinggiPlot)return;
+    x.strokeStyle='rgba(174,174,178,.5)'; x.setLineDash([2,4]);
+    x.beginPath(); x.moveTo(kiri,ySR); x.lineTo(kiri+lebarPlot,ySR); x.stroke();
+    x.setLineDash([]); x.fillStyle='rgba(174,174,178,.95)'; x.textAlign='right';
+    x.font='600 9px Geist,system-ui,sans-serif';
+    x.fillText('S/R otomatis \u00d7'+k.n+' '+n(k.harga),kiri+lebarPlot-4,ySR-3);
+    x.font='600 11px "Geist Mono",monospace';
+    srOtomatisDigambar++;
+   });
+ }
  var langkah=lebarPlot/(bars.length+5), badan=Math.max(2,Math.min(16,langkah*0.66)); /* ruang kanan 5 candle seperti grafik utama */
  grafikGeom={langkah:langkah,tinggiPlot:tinggiPlot,lebarPlot:lebarPlot,jumlah:bars.length,pan:grafikPandangan.pan};
  x.save(); x.beginPath(); x.rect(kiri,atas,lebarPlot,tinggiPlot); x.clip();

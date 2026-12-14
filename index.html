@@ -3574,17 +3574,17 @@ h2.jam-pasar-judul:before{content:none}
                 <button type="button" data-draw-tool="bebas" aria-pressed="false"><span class="draw-glyph">∿</span> Bebas</button>
                 <button type="button" data-draw-tool="pilih" aria-pressed="false"><span class="draw-glyph">✥</span> Pilih/Geser</button>
                 <span class="draw-colors" role="group" aria-label="Warna gambar">
-                  <button type="button" class="draw-color active" data-draw-color="#c9a96a" style="--c:#c9a96a" aria-label="Warna emas" title="Emas"><i></i></button>
-                  <button type="button" class="draw-color" data-draw-color="#2fd68f" style="--c:#2fd68f" aria-label="Warna hijau" title="Hijau"><i></i></button>
-                  <button type="button" class="draw-color" data-draw-color="#ff6b6b" style="--c:#ff6b6b" aria-label="Warna merah" title="Merah"><i></i></button>
-                  <button type="button" class="draw-color" data-draw-color="#5b8cff" style="--c:#5b8cff" aria-label="Warna biru" title="Biru"><i></i></button>
+                  <button type="button" class="draw-color active" data-draw-color="#c9a96a" style="--c:#c9a96a" aria-pressed="true" aria-label="Warna emas" title="Emas"><i></i></button>
+                  <button type="button" class="draw-color" data-draw-color="#2fd68f" style="--c:#2fd68f" aria-pressed="false" aria-label="Warna hijau" title="Hijau"><i></i></button>
+                  <button type="button" class="draw-color" data-draw-color="#ff6b6b" style="--c:#ff6b6b" aria-pressed="false" aria-label="Warna merah" title="Merah"><i></i></button>
+                  <button type="button" class="draw-color" data-draw-color="#5b8cff" style="--c:#5b8cff" aria-pressed="false" aria-label="Warna biru" title="Biru"><i></i></button>
                 </span>
               </div>
               <div class="draw-row">
                 <span class="draw-widths" role="group" aria-label="Ketebalan garis">
-                  <button type="button" data-draw-width="1" aria-label="Garis tipis" title="Tipis"><i style="height:1px"></i></button>
-                  <button type="button" data-draw-width="2" aria-label="Garis sedang" title="Sedang"><i style="height:2.5px"></i></button>
-                  <button type="button" data-draw-width="3.5" aria-label="Garis tebal" title="Tebal"><i style="height:4.5px"></i></button>
+                  <button type="button" data-draw-width="1" aria-pressed="false" aria-label="Garis tipis" title="Tipis"><i style="height:1px"></i></button>
+                  <button type="button" class="active" data-draw-width="2" aria-pressed="true" aria-label="Garis sedang" title="Sedang"><i style="height:2.5px"></i></button>
+                  <button type="button" data-draw-width="3.5" aria-pressed="false" aria-label="Garis tebal" title="Tebal"><i style="height:4.5px"></i></button>
                 </span>
                 <button type="button" id="drawCopy" disabled>⧉ Salin</button>
                 <button type="button" id="drawLock" disabled>🔒 Kunci</button>
@@ -4318,12 +4318,12 @@ h2.jam-pasar-judul:before{content:none}
   </div>
   <div class="ask-controls">
     <div class="ask-team" id="askAiTeam" role="group" aria-label="Pilih agen">
-      <button type="button" data-agent="semua" class="active">Semua Agen</button>
-      <button type="button" data-agent="emas">Au · Emas</button>
-      <button type="button" data-agent="berita">▦ · Berita</button>
-      <button type="button" data-agent="kripto">₿ · Kripto</button>
-      <button type="button" data-agent="risiko">⚖ · Risiko</button>
-      <button type="button" data-agent="penjaga">⛨ · Penjaga</button>
+      <button type="button" data-agent="semua" class="active" aria-pressed="true">Semua Agen</button>
+      <button type="button" data-agent="emas" aria-pressed="false">Au · Emas</button>
+      <button type="button" data-agent="berita" aria-pressed="false">▦ · Berita</button>
+      <button type="button" data-agent="kripto" aria-pressed="false">₿ · Kripto</button>
+      <button type="button" data-agent="risiko" aria-pressed="false">⚖ · Risiko</button>
+      <button type="button" data-agent="penjaga" aria-pressed="false">⛨ · Penjaga</button>
     </div>
     <div class="ask-quick" id="askAiQuick">
       <button type="button" data-q="Analisis mendalam emas semua timeframe">Emas mendalam</button>
@@ -4865,6 +4865,41 @@ function drawChart() {
       ctx.setLineDash([]); ctx.fillStyle = 'rgba(' + rgb + ',.95)';
       ctx.font = 'bold 9.5px Geist,system-ui'; ctx.textAlign = 'left';
       ctx.fillText(z.nama + ' ' + fmtSym(z.a) + '–' + fmtSym(z.b), 12, Math.max(18, Math.min(8 + plotH - 4, y1 + 11)));
+    });
+  }
+  /* S/R otomatis klaster ayunan (pemenang turnamen metode 14 Des 21.13:
+     satu-satunya konsisten tidak negatif M5+M1; pencatat/gambar saja,
+     entry bot tidak diubah). Garis tipis titik-titik + jumlah sentuhan. */
+  if (chartSym === 'XAU' && candles && candles.length > 30) {
+    var lvSR = [];
+    for (var iSR = 3; iSR < candles.length - 3; iSR++) {
+      var cSR = candles[iSR], hiSR = true, loSR = true;
+      for (var jSR = iSR - 3; jSR <= iSR + 3; jSR++) {
+        if (candles[jSR].h > cSR.h) hiSR = false;
+        if (candles[jSR].l < cSR.l) loSR = false;
+      }
+      if (hiSR) lvSR.push(cSR.h);
+      if (loSR) lvSR.push(cSR.l);
+    }
+    var hargaSR = view.length ? view[view.length - 1].c : 0;
+    var tolSR = Math.max(1.5, hargaSR * 0.0006), klasterSR = [];
+    lvSR.sort(function (a, b) { return a - b; }).forEach(function (v) {
+      var k = klasterSR[klasterSR.length - 1];
+      if (k && v - k.harga <= tolSR) { k.harga = (k.harga * k.n + v) / (k.n + 1); k.n++; }
+      else klasterSR.push({ harga: v, n: 1 });
+    });
+    var pilihSR = klasterSR.filter(function (k) { return k.n >= 2; })
+      .sort(function (a, b) { return Math.abs(a.harga - hargaSR) - Math.abs(b.harga - hargaSR); })
+      .slice(0, 6);
+    window.__srOtomatis = pilihSR;
+    pilihSR.forEach(function (k) {
+      var ySR = Y(k.harga);
+      if (ySR < 8 || ySR > 8 + plotH) return;
+      ctx.strokeStyle = 'rgba(174,174,178,.55)'; ctx.setLineDash([2, 4]);
+      ctx.beginPath(); ctx.moveTo(8, ySR); ctx.lineTo(8 + plotW, ySR); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = 'rgba(174,174,178,.95)';
+      ctx.font = '600 9px Geist,system-ui'; ctx.textAlign = 'right';
+      ctx.fillText('S/R otomatis ×' + k.n + ' ' + fmtSym(k.harga), 8 + plotW - 4, ySR - 3);
     });
   }
   ctx.restore();
@@ -5566,10 +5601,14 @@ document.addEventListener('pointerdown',e=>{
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     bar.querySelectorAll('[data-draw-color]').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.drawColor === color);
+      var onWarna = b.dataset.drawColor === color;
+      b.classList.toggle('active', onWarna);
+      b.setAttribute('aria-pressed', onWarna ? 'true' : 'false');
     });
     bar.querySelectorAll('[data-draw-width]').forEach(function (b) {
-      b.classList.toggle('active', +b.dataset.drawWidth === lineW);
+      var onTebal = +b.dataset.drawWidth === lineW;
+      b.classList.toggle('active', onTebal);
+      b.setAttribute('aria-pressed', onTebal ? 'true' : 'false');
     });
     hint.innerHTML = !mode ? 'Tren, Fibonacci, kotak, panah, ray — semua bisa digeser, tersimpan di HP ini.'
       : hiddenAll ? '<b>Gambar disembunyikan.</b> Ketuk Tampilkan untuk memunculkan lagi.'
@@ -7843,7 +7882,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   document.querySelectorAll('#askAiTeam button').forEach(function (b) {
     b.onclick = function () {
       askAgentPilihan = b.dataset.agent || 'semua';
-      document.querySelectorAll('#askAiTeam button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      document.querySelectorAll('#askAiTeam button').forEach(function (x) { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
     };
   });
   var askAiBtn = document.getElementById('askAiBtn');
