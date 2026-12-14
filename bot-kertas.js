@@ -147,10 +147,33 @@ const BRUTAL_ENTRY_PER_CANDLE = 2; /* dulu 1 per candle per jalur */
    berikut boleh masuk sebagai lawan-pendek maks 1 (RAK 28j);
    searah berikutnya = tambahan. Satu momentum per candle M1,
    candle yang sama tidak pernah dobel (state.momentumCandleTerakhir). */
-const MOMENTUM_BADAN_MIN = 0.30; /* minim-kalah selektif: dulu 0,20 */
-const MOMENTUM_BADAN_ATR = 0.35; /* minim-kalah selektif: dulu 0,15 */
-const MOMENTUM_BADAN_RANGE = 0.55; /* minim-kalah selektif: dulu 0,40 */
+const MOMENTUM_BADAN_MIN = 0.25; /* cepat 15.52: minim-kalah 0,30 terlalu jarang; brutal lama 0,20 */
+const MOMENTUM_BADAN_ATR = 0.25; /* cepat 15.52: dulu 0,35 selektif, brutal lama 0,15 */
+const MOMENTUM_BADAN_RANGE = 0.48; /* cepat 15.52: dulu 0,55, brutal lama 0,40 */
 const MOMENTUM_SPREAD_MAKS = 0.70; /* 2x lantai spread bukti MT5 */
+/* MOMENTUM BERJALAN CEPAT (kata Restu 14 Des 15.52 WIB: "Masih kurang
+   cepat kawan ya"). Bedah 15 candle M1 15.37-15.51 WIB sesudah
+   minim-kalah hidup: badan selektif lolos 7/15, EMA21 M5 ketat
+   menahan 4 long, tinggal 3 short; ketiganya SL dan sesudah SL
+   ke-2 jeda searah 10 mnt menutup short sementara EMA menutup
+   long — dua arah terkunci, bot kosong lama. Entry di tutup candle
+   juga = entry di ekstrem (simulasi menang 0-17%). Obatnya bukan
+   TP/SL rapat lagi (jarak minim-kalah TETAP), tapi entry LEBIH AWAL:
+   candle M1 BERJALAN dinilai tiap tick, badan berjalan >=
+   maks($0,25, 0,22xATR) dan >=45% rentang berjalan + umur candle
+   >=8 dtk + tick terakhir searah = entry saat itu juga, harga
+   lebih baik dari tutup ekstrem (simulasi pendekatan monoton
+   jendela sama: 10 entry, menang 44% dari yang tertutup).
+   Sekali masuk per candle; candle yang sama tidak di-entry lagi
+   saat tutup. EMA M5 dilunakkan: hanya lawan arus KUAT yang
+   ditahan (harga >0,20xATR M5 di sisi lawan EMA21) dan badan
+   sangat kuat >=0,45xATR M1 tetap boleh melawan (balik kuat). */
+const MOMENTUM_BERJALAN_BADAN_MIN = 0.25;
+const MOMENTUM_BERJALAN_BADAN_ATR = 0.22;
+const MOMENTUM_BERJALAN_BADAN_RANGE = 0.45;
+const MOMENTUM_BERJALAN_UMUR_MIN_MS = 8000;
+const EMA_LAWAN_KUAT_ATR_M5 = 0.20; /* lawan arus hanya ditahan bila sejauh ini dari EMA21 M5 */
+const EMA_BALIK_KUAT_ATR_M1 = 0.45; /* badan sekuat ini boleh melawan arus (balik arah sungguhan) */
 /* RE-ENTRY CEPAT BRUTAL (kata Restu 14 Des 2026 14.49-14.50 WIB:
    "Entry setelah terkena SL lambat kawan bisa lebih cepat" +
    "Begitu juga dengan TP, atur secepat mungkin apabila terjadi TP
@@ -173,9 +196,9 @@ const MOMENTUM_SPREAD_MAKS = 0.70; /* 2x lantai spread bukti MT5 */
    cepat anti-loop; maks 10 posisi, lot 0,10, gerbang berita/
    spread panik 0,70/data basi/volatilitas ledakan tetap di
    cobaEntry + jalur ini. Tidak entry buta tiap tick. */
-const REENTRY_CEPAT_BADAN_MIN = 0.30; /* minim-kalah: re-entry hanya arah kuat, dulu 0,15 */
-const REENTRY_CEPAT_BADAN_ATR = 0.35; /* minim-kalah: dulu 0,10 */
-const REENTRY_CEPAT_BADAN_RANGE = 0.55; /* minim-kalah: dulu 0,35 */
+const REENTRY_CEPAT_BADAN_MIN = 0.25; /* cepat 15.52: samakan momentum berjalan, minim-kalah 0,30 */
+const REENTRY_CEPAT_BADAN_ATR = 0.22; /* cepat 15.52: minim-kalah 0,35 */
+const REENTRY_CEPAT_BADAN_RANGE = 0.45; /* cepat 15.52: minim-kalah 0,55 */
 const REENTRY_CEPAT_JEDA_MS = 1000;
 const REENTRY_CEPAT_ANTRE_MAKS_MS = 2 * 60000;
 /* Balik arah cepat (kata Restu 14.51 WIB: "turun cepat lalu balik
@@ -187,8 +210,8 @@ const REENTRY_CEPAT_ANTRE_MAKS_MS = 2 * 60000;
    candle keseluruhan masih turun; cerminnya untuk SHORT. Ambang
    balik lebih besar dari ambang badan supaya pantulan derau di
    dalam spread 0,35 tidak dibaca sebagai balikan. */
-const REENTRY_BALIK_MIN = 0.45; /* minim-kalah: balik harus benar-benar kuat, dulu 0,25 */
-const REENTRY_BALIK_ATR = 0.35; /* minim-kalah: dulu 0,20 */
+const REENTRY_BALIK_MIN = 0.35; /* cepat 15.52: minim-kalah 0,45 */
+const REENTRY_BALIK_ATR = 0.28; /* cepat 15.52: minim-kalah 0,35 */
 const REENTRY_BALIK_UMUR_MAKS_MS = 15000;
 /* Tiga bukti MT5 Restu, satu sumber untuk komentar/API/halaman/uji.
    Riwayat dalam USC persis tangkapan; baris sell anomali apa adanya. */
@@ -276,9 +299,9 @@ const MAKS_RENCANA_JALUR = 6;
    sempit atau untung hari itu sudah menambah jatah. Berlawanan arah
    tetap ditahan, jadi posisi yang menumpuk selalu SEARAH: risikonya
    menumpuk satu arah, bukan tersebar. Gap bisa melewati SL. */
-const MAKS_POSISI_TERBUKA = 4; /* minim-kalah 14 Des 15.33: dulu 10 brutal — posisi searah menumpuk risiko yang sama */
-const MAKS_SEARAH_TERBUKA = 2; /* minim-kalah: maks 2 posisi searah bersamaan */
-const JEDA_SL_SEARAH_MS = 10 * 60000; /* minim-kalah: 2 SL beruntun searah = jeda arah itu 10 menit */
+const MAKS_POSISI_TERBUKA = 6; /* cepat 15.52: minim-kalah 4 terlalu sempit, brutal lama 10 */
+const MAKS_SEARAH_TERBUKA = 3; /* cepat 15.52: minim-kalah maks 2 searah */
+const JEDA_SL_SEARAH_MS = 3 * 60000; /* cepat 15.52: jeda 10 mnt + EMA ketat mengunci dua arah; 2 SL searah jeda 3 mnt saja */
 const LOGIKA_PUTARAN = 'minim-kalah-v2-20261214'; /* penanda putaran hajar lagi $10 sesudah bedah */
 /* RAK 28j — TAMBAHAN SEARAH + SATU LAWAN-PENDEK (11 Des 2026 23.58
    WIB, Restu: "bisakah jika harga turun setelah entry dan minus kita
@@ -1664,12 +1687,20 @@ function buatBotKertas(deps) {
        10 menit arah yang baru 2x SL beruntun. Zona retest tidak
        disaring arah besar (memang melawan gerak pendek di zona). */
     if (jenisRencanaDari(r) === 'momentum') {
+      /* CEPAT 15.52: EMA M5 lunak — hanya lawan arus KUAT ditahan
+         (harga jauh >0,20xATR M5 di sisi lawan EMA21); dekat EMA
+         boleh, dan badan sangat kuat >=0,45xATR M1 (balik arah
+         sungguhan) selalu boleh. EMA ketat + jeda SL terbukti
+         mengunci dua arah sekaligus sore ini. */
       const a5 = state.analisis && state.analisis.M5;
-      if (a5 && Number.isFinite(a5.price) && Number.isFinite(a5.e21)
-          && (r.sisi === 'long' ? a5.price < a5.e21 : a5.price > a5.e21))
-        return 'ditahan momentum melawan arah besar M5 — harga M5 ' + f2(a5.price)
-          + (r.sisi === 'long' ? ' di bawah' : ' di atas') + ' EMA21 M5 ' + f2(a5.e21)
-          + ', momentum ' + r.sisi + ' M1 tidak dihajar melawan arus (minim-kalah hasil bedah 14 Des); candle berikut dinilai segar';
+      const badanKuat = Number.isFinite(r.momentumBadan) && r.atr > 0
+        && Math.abs(r.momentumBadan) >= EMA_BALIK_KUAT_ATR_M1 * r.atr;
+      if (!badanKuat && a5 && Number.isFinite(a5.price) && Number.isFinite(a5.e21) && a5.atr > 0
+          && (r.sisi === 'long' ? a5.e21 - a5.price > EMA_LAWAN_KUAT_ATR_M5 * a5.atr
+                                : a5.price - a5.e21 > EMA_LAWAN_KUAT_ATR_M5 * a5.atr))
+        return 'ditahan momentum melawan arus kuat M5 — harga M5 ' + f2(a5.price)
+          + (r.sisi === 'long' ? ' jauh di bawah' : ' jauh di atas') + ' EMA21 M5 ' + f2(a5.e21)
+          + ' (>0,20×ATR M5) dan badan M1 belum sekuat balik arah 0,45×ATR; dinilai lagi tick/candle berikut';
     }
     const jedaSearah = state.jedaSlSearah;
     if (jedaSearah && jedaSearah.sisi === r.sisi && Date.now() < jedaSearah.sampai)
@@ -1737,19 +1768,24 @@ function buatBotKertas(deps) {
       sesi: sesiWib(now), skorTren: a.skor, struktur: a.struktur, rsi: bulat(a.rsi, 1),
       atr: a.atr, spreadSaatRencana: a.spreadDipakai, derauSumbu: a.derauSumbu,
       beritaDekat: !!dekat, beritaNama: dekat ? String(dekat.name || '').slice(0, 120) : '',
-      dasarEntry: opsi.cepat
+      dasarEntry: opsi.berjalan
+        ? 'MOMENTUM BERJALAN CEPAT: candle M1 berjalan ' + (long ? 'NAIK' : 'TURUN') + ' badan ' + f2(Math.abs(badan))
+          + ' dari buka ' + f2(candle.o) + ' (' + (candle.sumberBuka || 'ember tick bot') + ') ke harga kini ' + f2(candle.c)
+          + ' (ambang maks($0,25, 0,22×ATR) = ' + f2(ambangBadan) + ', badan ' + f2(100 * Math.abs(badan) / rentang)
+          + '% rentang berjalan, wajib ≥45%) — entry di tengah candle pada tick ini juga, tidak menunggu tutup ekstrem'
+        : opsi.cepat
         ? 'RE-ENTRY CEPAT sesudah ' + opsi.antre.sebabTutup + ' (jeda ' + (now - opsi.antre.tutupAt) + ' ms dari penutupan): '
           + (opsi.balik
             ? 'BALIK ARAH CEPAT — harga berbalik ' + (long ? 'NAIK dari lembah intra-candle ' : 'TURUN dari puncak intra-candle ')
               + f2(candle.o) + ' ke harga kini ' + f2(candle.c) + ', gerak balik ' + f2(Math.abs(badan))
-              + ' (ambang balik kuat maks($0,45, 0,35×ATR) = ' + f2(ambangBadan) + ') — arah mengikuti gerak terkini, bukan badan candle keseluruhan'
+              + ' (ambang balik maks($0,35, 0,28×ATR) = ' + f2(ambangBadan) + ') — arah mengikuti gerak terkini, bukan badan candle keseluruhan'
             : 'candle M1 BERJALAN ' + (long ? 'NAIK' : 'TURUN') + ' badan ' + f2(Math.abs(badan)) + ' dari buka ' + f2(candle.o)
               + ' (' + (candle.sumberBuka || 'ember tick bot') + ') ke harga kini ' + f2(candle.c)
-              + ' (ambang maks($0,15, 0,10×ATR) = ' + f2(ambangBadan) + ', badan ' + f2(100 * Math.abs(badan) / rentang)
-              + '% rentang berjalan, wajib ≥55%)')
+              + ' (ambang maks($0,25, 0,22×ATR) = ' + f2(ambangBadan) + ', badan ' + f2(100 * Math.abs(badan) / rentang)
+              + '% rentang berjalan, wajib ≥45%)')
           + ' — entry searah pada tick ini juga, tidak menunggu candle tutup'
         : 'momentum candle M1 tertutup ' + (long ? 'NAIK' : 'TURUN') + ' badan ' + f2(Math.abs(badan))
-          + ' (ambang selektif maks($0,30, 0,35×ATR) = ' + f2(ambangBadan) + ', badan ' + f2(100 * Math.abs(badan) / rentang)
+          + ' (ambang maks($0,25, 0,25×ATR) = ' + f2(ambangBadan) + ', badan ' + f2(100 * Math.abs(badan) / rentang)
           + '% rentang) — entry searah candle di harga tick nyata, tanpa menunggu zona',
       dasarSL: 'MODE BRUTAL minim-kalah momentum: jarak SL ' + f2(jarakSl) + ' = maks(1,00, 0,55×ATR ' + f2(BRUTAL_SL_MAKS_ATR * a.atr) + ') dari entry tick nyata',
       dasarTP: 'MODE BRUTAL minim-kalah momentum: jarak TP ' + f2(jarakTp) + ' = maks(1,30, min(1,5×SL, 0,85×ATR)) dari entry tick nyata, biaya spread+selisih 0,45 tinggal 35% jarak TP',
@@ -1758,11 +1794,11 @@ function buatBotKertas(deps) {
       pemicu: opsi.cepat
         ? 're-entry cepat sesudah ' + opsi.antre.sebabTutup + ': ' + (opsi.balik
           ? 'balik arah cepat ' + (long ? 'naik dari lembah' : 'turun dari puncak') + ' intra-candle ≥' + f2(ambangBadan)
-          : 'candle M1 berjalan ' + (long ? 'naik' : 'turun') + ' badan kuat (≥' + f2(ambangBadan) + ' dan ≥55% rentang berjalan)')
+          : 'candle M1 berjalan ' + (long ? 'naik' : 'turun') + ' badan (≥' + f2(ambangBadan) + ' dan ≥45% rentang berjalan)')
           + ' pada tick segar'
-        : 'candle M1 tertutup ' + (long ? 'naik' : 'turun') + ' badan jelas (≥' + f2(ambangBadan) + ' dan ≥55% rentang)',
+        : 'candle M1 tertutup ' + (long ? 'naik' : 'turun') + ' badan jelas (≥' + f2(ambangBadan) + ' dan ≥48% rentang)',
       pembatal: 'TP/SL ketat atau batas waktu 15 menit',
-      status: (opsi.cepat ? 'RE-ENTRY CEPAT ' : 'MOMENTUM ') + (long ? 'NAIK' : 'TURUN'),
+      status: (opsi.berjalan ? 'MOMENTUM BERJALAN ' : opsi.cepat ? 'RE-ENTRY CEPAT ' : 'MOMENTUM ') + (long ? 'NAIK' : 'TURUN'),
       momentumBadan: bulat(badan, 3), momentumRentang: bulat(rentang, 3), momentumAmbang: bulat(ambangBadan, 3),
       reentryCepat: opsi.cepat ? { dariPosisiId: opsi.antre.dariPosisiId, sebabTutup: opsi.antre.sebabTutup,
         tutupAt: opsi.antre.tutupAt, jedaMs: now - opsi.antre.tutupAt,
@@ -1953,7 +1989,7 @@ function buatBotKertas(deps) {
         catatSinyal({ at: now, jamWib: jamWib(now), tf: 'M1', sisi: p.sisi,
           jenisZona: 're-entry cepat', jenisRencana: 'momentum', labelJenis: 're-entry cepat',
           hasil: 're-entry cepat antre',
-          sebab: 'posisi ' + p.sisi + ' tertutup ' + sebab + ' — satu re-entry diantre, dinilai pada tick segar berikutnya dari arah candle M1 berjalan (badan kuat ≥ maks($0,30, 0,35×ATR) dan ≥55% rentang berjalan, atau balik arah kuat), tidak menunggu candle tutup' });
+          sebab: 'posisi ' + p.sisi + ' tertutup ' + sebab + ' — satu re-entry diantre, dinilai pada tick segar berikutnya dari arah candle M1 berjalan (badan ≥ maks($0,25, 0,22×ATR) dan ≥45% rentang berjalan, atau balik arah ≥ maks($0,35, 0,28×ATR)), tidak menunggu candle tutup' });
       }
     }
     simpan(true);
@@ -2025,7 +2061,7 @@ function buatBotKertas(deps) {
     const mom = rencanaMomentum(a, candleArah, now, kalenderCache.events, opsiArah);
     if (!mom.jelas) {
       item.tungguSebab = 'arah terkini belum jelas — badan candle berjalan ' + f2(Math.abs(ember.c - ember.o))
-        + ' (ambang kuat ' + f2(ambangBadan) + ' dan ≥55% rentang ' + f2(ember.h - ember.l)
+        + ' (ambang ' + f2(ambangBadan) + ' dan ≥45% rentang ' + f2(ember.h - ember.l)
         + '), balik dari ekstrem terbaru belum ≥' + f2(ambangBalik)
         + '; dinilai ulang tick berikutnya, bukan menunggu candle tutup';
       return { tunggu: item.tungguSebab };
@@ -2060,6 +2096,62 @@ function buatBotKertas(deps) {
     simpan(true);
     return { masuk: !!posisi, posisiId: posisi ? posisi.id : null,
       jedaMs: now - item.tutupAt, sebabTutup: item.sebabTutup };
+  }
+
+
+  /* MOMENTUM BERJALAN CEPAT (kata Restu 15.52 WIB): candle M1 yang
+     sedang berjalan dinilai TIAP tick, entry di tengah candle begitu
+     badan jelas — tidak menunggu tutup (tutup = ekstrem, entry paling
+     mahal). Sekali masuk per candle; ditahan gerbang = dicatat sekali
+     lalu tetap dinilai tick berikut (jeda/EMA bisa lepas di candle
+     yang sama); gerbang entry menolak = candle ini selesai, tidak
+     spam sinyal tiap tick. TP/SL jarak minim-kalah yang sama. */
+  function cobaMomentumBerjalan(now, t) {
+    if (!state.hidup || state.putaran.selesai) return null;
+    if (pagarAktif(now).length) return null;
+    const ember = perbaruiEmberM1(t, now);
+    if (state.momentumBerjalanMasukT === ember.t || state.momentumBerjalanSelesaiT === ember.t) return null;
+    if (now - ember.t < MOMENTUM_BERJALAN_UMUR_MIN_MS) return null;
+    if (!kalenderCache.events || now - kalenderCache.at > 30 * 60000) {
+      if (now - kalenderMintaTerakhir >= 5000) { kalenderMintaTerakhir = now; ambilKalender(now).catch(() => {}); }
+      return null;
+    }
+    const a = state.analisis && state.analisis.M1;
+    if (!a || !(a.atr > 0)) return null;
+    const badan = ember.c - ember.o;
+    /* tick terakhir wajib searah badan (bukan entry saat harga sudah berbalik) */
+    if (badan > 0 ? t.mid < ember.midSebelumnya : t.mid > ember.midSebelumnya) return null;
+    const ambangBadan = Math.max(MOMENTUM_BERJALAN_BADAN_MIN, MOMENTUM_BERJALAN_BADAN_ATR * a.atr);
+    const mom = rencanaMomentum(a, ember, now, kalenderCache.events,
+      { berjalan: true, ambangBadan, rasioRange: MOMENTUM_BERJALAN_BADAN_RANGE });
+    if (!mom.jelas) return null;
+    if (modeVolatilitas('M1', now, t).aktif) return null;
+    const r = mom.rencana;
+    const cm = pastikanCorong(state.corong.M1);
+    const tahan = sebabDitahan(r);
+    if (tahan) {
+      if (state.momentumBerjalanCatatT !== ember.t) {
+        state.momentumBerjalanCatatT = ember.t;
+        cm.dinilai++; cm.perJenis.momentum.dinilai++; cm.layak++; cm.perJenis.momentum.layak++;
+        cm.terpicu++; cm.perJenis.momentum.terpicu++;
+        catatSinyal({ at: now, jamWib: jamWib(now), tf: 'M1', sisi: r.sisi,
+          jenisZona: 'momentum berjalan', jenisRencana: 'momentum', labelJenis: 'momentum berjalan',
+          hasil: 'ditahan', sebab: tahan + '; momentum berjalan dinilai lagi tick berikut di candle yang sama',
+          candlePemicuT: ember.t });
+        simpan(false);
+      }
+      return { ditahan: tahan };
+    }
+    cm.dinilai++; cm.perJenis.momentum.dinilai++; cm.layak++; cm.perJenis.momentum.layak++;
+    cm.terpicu++; cm.perJenis.momentum.terpicu++;
+    state.rencana.push(r);
+    const floatingSebelum = state.posisi.slice();
+    const posisi = cobaEntry(r, ember, now, kalenderCache);
+    state.momentumBerjalanSelesaiT = ember.t;
+    if (posisi) state.momentumBerjalanMasukT = ember.t;
+    catatPemicuFloating(floatingSebelum, r, posisi ? 'masuk' : 'dilewati', ember, now);
+    simpan(true);
+    return { masuk: !!posisi, posisiId: posisi ? posisi.id : null };
   }
 
   /* Pantau tick tiap 250 ms (tick server yang sama dibaca ulang; TP/SL kena secepat tick tiba, bukan menunggu detik berikutnya): TP/SL di sisi keluar nyata (long bid,
@@ -2115,8 +2207,14 @@ function buatBotKertas(deps) {
     let reentry = null;
     try { reentry = cobaReentryCepat(now, t); }
     catch (e) { console.log('[bot-kertas] re-entry cepat:', e.message); }
+    /* Momentum berjalan: tidak dobel dengan re-entry tick yang sama */
+    let berjalan = null;
+    if (!(reentry && reentry.masuk)) {
+      try { berjalan = cobaMomentumBerjalan(now, t); }
+      catch (e) { console.log('[bot-kertas] momentum berjalan:', e.message); }
+    }
     migrasiBilaSiap(now); migrasiMinimKalahBilaSiap(now);
-    return { tick: true, bid: t.bid, ask: t.ask, spread: t.spread, reentry };
+    return { tick: true, bid: t.bid, ask: t.ask, spread: t.spread, reentry, berjalan };
   }
 
   /* RAK 28k: tiap pemicu lain dicatat ke posisi yang SEDANG floating
@@ -2286,7 +2384,8 @@ function buatBotKertas(deps) {
                  Momentum tidak tinggal bersenjata: ditahan/dilewati
                  berlabel lalu selesai, candle berikut dinilai segar. */
               if (tf === 'M1' && state.hidup && !state.putaran.selesai
-                  && state.momentumCandleTerakhir !== candle.t) {
+                  && state.momentumCandleTerakhir !== candle.t
+                  && state.momentumBerjalanMasukT !== candle.t) {
                 state.momentumCandleTerakhir = candle.t;
                 const cm = pastikanCorong(state.corong[tf]);
                 cm.dinilai++; cm.perJenis.momentum.dinilai++;
@@ -2296,9 +2395,8 @@ function buatBotKertas(deps) {
                   catatSinyal({ at: now, jamWib: jamWib(now), tf, sisi: mom.badan >= 0 ? 'long' : 'short',
                     jenisZona: 'momentum candle', jenisRencana: 'momentum', labelJenis: 'momentum candle',
                     hasil: 'momentum dilewati — candle tidak jelas',
-                    sebab: 'badan candle M1 ' + f2(Math.abs(mom.badan)) + ' belum jelas (ambang selektif maks($0,30, 0,35×ATR) = '
-                      + f2(mom.ambangBadan) + ' dan badan wajib ≥55% rentang ' + f2(mom.rentang)
-                      + ') — doji/badan kecil tidak di-entry buta, candle berikut dinilai segar',
+                    sebab: 'badan candle M1 ' + f2(Math.abs(mom.badan)) + ' belum jelas (ambang maks($0,25, 0,25×ATR) = '
+                      + f2(mom.ambangBadan) + ' dan badan wajib ≥48% rentang ' + f2(mom.rentang) + ') — doji/badan kecil tidak di-entry buta, candle berikut dinilai segar',
                     candlePemicuT: candle.t,
                     candlePemicu: { t: candle.t, o: bulat(candle.o, 2), h: bulat(candle.h, 2), l: bulat(candle.l, 2), c: bulat(candle.c, 2) } });
                 } else {
@@ -3439,8 +3537,8 @@ function render(){
  /* Yang penting selalu di atas dan tidak dilipat: ekuitas, kemajuan,
     hasil total, hasil hari ini, saklar. Paragraf panjangnya pindah ke
     panel asumsi di bawah, angkanya tidak berubah. */
- if(d.modeBrutal)h+='<div class="awas"><b>MODE BRUTAL sejak '+esc(d.modeBrutal.mulaiWib)+'.</b> Uji kertas 19 Des <b>batal</b> atas kata Restu. Pagar rugi harian 20% + jeda 4 SL dihapus — bot jalan sampai modal habis (≤$0,50) atau target $20. SL ketat maks 0,55×ATR (lantai 1,00), TP ketat maks 0,85×ATR (lantai 1,30) — <b>logika minim-kalah hasil bedah 14 Des</b>: biaya spread $0,045/entry terbukti menelan hampir seluruh rugi, jadi jarak dilebarkan secukupnya, momentum hanya <b>searah arah besar M5</b>, badan candle wajib selektif (≥maks($0,30, 0,35×ATR) dan ≥55% rentang), maks 4 posisi/2 searah, 2 SL beruntun searah = jeda 10 menit. Tetap mengikuti candle M1 naik/turun, lot 0,10, tanpa martingale. <b>Re-entry cepat</b> sesudah TP/SL hanya bila arah berjalan benar-benar kuat atau balik arah kuat (≥maks($0,45, 0,35×ATR)). Putaran ini hajar lagi $10 atas kata Restu, putaran lama beku di arsip. Saldo lanjut dari '+u(d.modeBrutal.ekuitasAwal,4)+'. Sesudah brutal: '+d.modeBrutal.statistikSesudah.n+' tutup ('+d.modeBrutal.statistikSesudah.menang+' menang/'+d.modeBrutal.statistikSesudah.kalah+' kalah, '+u(d.modeBrutal.statistikSesudah.pnlBersih,4)+'). Sebelum brutal: '+d.modeBrutal.statistikSebelum.n+' tutup ('+d.modeBrutal.statistikSebelum.menang+'/'+d.modeBrutal.statistikSebelum.kalah+', '+u(d.modeBrutal.statistikSebelum.pnlBersih,4)+').</div>';
- h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor+' · MODE BRUTAL MINIM-KALAH',
+ if(d.modeBrutal)h+='<div class="awas"><b>MODE BRUTAL sejak '+esc(d.modeBrutal.mulaiWib)+'.</b> Uji kertas 19 Des <b>batal</b> atas kata Restu. Pagar rugi harian 20% + jeda 4 SL dihapus — bot jalan sampai modal habis (≤$0,50) atau target $20. SL ketat maks 0,55×ATR (lantai 1,00), TP ketat maks 0,85×ATR (lantai 1,30) — <b>logika minim-kalah hasil bedah 14 Des</b>: biaya spread $0,045/entry terbukti menelan hampir seluruh rugi, jadi jarak dilebarkan secukupnya, momentum <b>berjalan tiap tick</b> di tengah candle M1 (badan ≥maks($0,25, 0,22×ATR) dan ≥45% rentang berjalan, tidak menunggu tutup ekstrem), EMA21 M5 lunak (hanya lawan arus kuat ditahan, badan balik kuat ≥0,45×ATR boleh melawan), maks 6 posisi/3 searah, 2 SL beruntun searah = jeda 3 menit. Lot 0,10, tanpa martingale. <b>Re-entry cepat</b> sesudah TP/SL pada tick berikutnya (balik arah ≥maks($0,35, 0,28×ATR)). Dipercepat atas kata Restu 14 Des 15.52 WIB sesudah bedah ambang: EMA ketat + jeda 10 menit terbukti mengunci dua arah. Putaran ini hajar lagi $10 atas kata Restu, putaran lama beku di arsip. Saldo lanjut dari '+u(d.modeBrutal.ekuitasAwal,4)+'. Sesudah brutal: '+d.modeBrutal.statistikSesudah.n+' tutup ('+d.modeBrutal.statistikSesudah.menang+' menang/'+d.modeBrutal.statistikSesudah.kalah+' kalah, '+u(d.modeBrutal.statistikSesudah.pnlBersih,4)+'). Sebelum brutal: '+d.modeBrutal.statistikSebelum.n+' tutup ('+d.modeBrutal.statistikSebelum.menang+'/'+d.modeBrutal.statistikSebelum.kalah+', '+u(d.modeBrutal.statistikSebelum.pnlBersih,4)+').</div>';
+ h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor+' · MODE BRUTAL MINIM-KALAH CEPAT',
   '<p><span class="lencana '+(d.hidup&&!selesai?'hidup':'mati')+'">'+esc(d.status.toUpperCase())+'</span> '
   +'<span id="hidup-tick">'+teksTick(d.tick,!!(d.tick&&d.tick.segar))+'</span><span id="hidup-sambungan"></span></p>'
   +'<div class="ekuitas-besar">'+u(d.ekuitas)+' <small>realisasi = '+n(d.akun?d.akun.ekuitasCent:d.ekuitas*100,0)+' USC · dari 1.000 · target 2.000 USC · cent 1:2000</small></div>'
@@ -3711,7 +3809,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
       lupakanKalender: () => { kalenderCache = { at: 0, events: null, galat: '' }; },
       spreadEfektif, pnlHarga, ukurVolatilitas, modeVolatilitasDari, modeVolatilitas, jadwalPasarEmas, gerbangSegarEntry, umurTeks, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan, mustahilMasukSpread, sebabMustahilSpread,
       keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
-      cobaReentryCepat, rencanaMomentum, emberM1: () => emberM1, perbaruiEmberM1,
+      cobaReentryCepat, cobaMomentumBerjalan, rencanaMomentum, emberM1: () => emberM1, perbaruiEmberM1,
       tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
     },
   };
