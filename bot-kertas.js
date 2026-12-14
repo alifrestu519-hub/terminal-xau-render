@@ -2195,6 +2195,45 @@ function buatBotKertas(deps) {
           + (atasEma ? ' di atas' : ' di bawah') + ' EMA21 M5 ' + f2(state.analisis.M5.e21)
           + '; audit ulang 116 posisi: melawan M5 n50 PnL -$113,44 vs searah n66 +$20,15, momentum lawan tren tidak masuk';
     }
+    /* PEMBACA TARIKAN BALIK (15 Des 00.43 WIB, Restu: pembalikan arah
+       harus ada, semua short pasti ada yang gagal; audit per entry
+       00.04/00.34/00.39 + hedge 00.37 + long lantai 00.42): celah
+       putaran isi ulang bukan lawan tren, tapi short searah tren di
+       dasar pantulan dihajar tarikan balik kuat (6 SL beruntun
+       -$33,19). Hedge long kecil dan long reclaim belum konsisten,
+       jadi perbaikan teraman = TAHAN entry momentum searah tren bila
+       tarikan balik 3 candle M1 tertutup terakhir berlawanan arah
+       entry >=0,8xATR M1 DAN entry jauh dari EMA21 M5 >=1,5xATR M1
+       (ujung bawah/atas jauh dari rata-rata, tempat pantulan lahir).
+       Simulasi candle sama 160 bar M1+M5 dua jalur biaya $0,90:
+       dasar M1 +20,09/+8,68 M5 +68,45/+86,84; aturan ini M1
+       +30,76/+19,35 M5 tetap +68,45/+86,84 — membaik M1 dua jalur,
+       M5 tidak memburuk, paruh sampel tidak ada yang memburuk,
+       sensitivitas ambang 0,6-1,0xATR dan jarak 1,5-3,0xATR tetap
+       membaik M1. Di jurnal nyata 28 entry putaran ini aturan
+       menahan 4 entry yang totalnya -$10,65. Bukan long baru, bukan
+       hedge, tanpa biaya/risiko tambahan; sinyal berikutnya dinilai
+       ulang apa adanya. Saldo tidak direset, kertas saja. */
+    if (jenisRencanaDari(r) === 'momentum' && state.analisis && state.analisis.M5
+        && Number.isFinite(state.analisis.M5.e21) && Number.isFinite(r.entry)
+        && Number.isFinite(r.atr) && r.atr > 0
+        && Math.abs(r.entry - state.analisis.M5.e21) >= 1.5 * r.atr) {
+      const barsM1 = cacheCandle.M1 && Array.isArray(cacheCandle.M1.bars)
+        ? cacheCandle.M1.bars.filter((b) => b && Number.isFinite(b.o) && Number.isFinite(b.c)
+            && b.t + JALUR.M1.langkah <= Date.now()).sort((a, b) => a.t - b.t)
+        : [];
+      if (barsM1.length >= 3) {
+        const tiga = barsM1.slice(-3);
+        const tarikan = tiga[2].c - tiga[0].o;
+        const lawanTarikan = r.sisi === 'short' ? tarikan > 0 : tarikan < 0;
+        if (lawanTarikan && Math.abs(tarikan) >= 0.8 * r.atr)
+          return 'ditahan tarikan balik kuat — 3 candle M1 tertutup terakhir bergerak '
+            + (tarikan > 0 ? 'naik' : 'turun') + ' $' + f2(Math.abs(tarikan))
+            + ' (' + f2(Math.abs(tarikan) / r.atr) + 'xATR M1) melawan entry ' + r.sisi
+            + ' yang jauh dari EMA21 M5 (' + f2(Math.abs(r.entry - state.analisis.M5.e21) / r.atr)
+            + 'xATR); short di dasar pantulan/long di puncak penolakan tidak dikejar, tunggu tarikan reda atau konfirmasi searah yang bersih';
+      }
+    }
     if (state.terakhirEntryAt != null && Date.now() - state.terakhirEntryAt < JEDA_ANTAR_ENTRY_MS)
       return 'ditahan jeda antar-entry Mode 5 — entry terakhir ' + jamWib(state.terakhirEntryAt)
         + ', entry berikut paling cepat ' + jamWib(state.terakhirEntryAt + JEDA_ANTAR_ENTRY_MS)
