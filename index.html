@@ -251,6 +251,11 @@ box-shadow:0 0 10px rgba(214,178,94,.8)}
 .zone-form input{flex:1;min-width:100px;background:#000000;color:var(--text);
 border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:10px 14px;font-size:14px;outline:none}
 .zone-form input:focus{border-color:var(--gold)}
+/* Galat formulir (WCAG 3.3.1/3.3.3): pesan teks terikat aria-describedby
+   + aria-invalid pada kolomnya; warna merah hanya pelengkap, bukan
+   satu-satunya penanda. */
+.zone-form input[aria-invalid="true"]{border-color:rgba(255,69,58,.75)}
+.zone-error{color:#FFD7D3}
 button{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#000000;border:none;
 border-radius:999px;padding:10px 17px;font-size:14px;font-weight:800;cursor:pointer}
 button:active{transform:scale(.98)}
@@ -3620,9 +3625,10 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
         <h2>Zona harga <span class="gold">· tersimpan di HP ini</span></h2>
         <div class="zone-form">
           <input id="zoneLabel" aria-label="Nama zona" placeholder="Nama zona, mis. Support" enterkeyhint="next">
-          <input id="zonePrice" aria-label="Harga zona" placeholder="Harga, mis. 3780.50" inputmode="decimal" enterkeyhint="done">
+          <input id="zonePrice" aria-label="Harga zona" placeholder="Harga, mis. 3780.50" inputmode="decimal" enterkeyhint="done" aria-describedby="zonePriceError">
           <button type="button" id="zoneAdd">Tambah</button>
         </div>
+        <p class="note zone-error" id="zonePriceError" role="alert" hidden></p>
         <div id="zoneList"></div>
         <div class="note">Zona digambar sebagai garis di grafik dan jaraknya dari harga tengah ditampilkan. Tersimpan hanya di HP ini.</div>
       </div>
@@ -4897,10 +4903,22 @@ function renderZones() {
   });
 }
 
+function zonePriceGalat(pesan) {
+  var inp = document.getElementById('zonePrice'), err = document.getElementById('zonePriceError');
+  if (!inp || !err) return;
+  if (pesan) { inp.setAttribute('aria-invalid', 'true'); err.textContent = pesan; err.hidden = false; }
+  else { inp.removeAttribute('aria-invalid'); err.textContent = ''; err.hidden = true; }
+}
+document.getElementById('zonePrice').addEventListener('input', function () { zonePriceGalat(''); });
 document.getElementById('zoneAdd').onclick = function () {
   var label = document.getElementById('zoneLabel').value.trim() || 'Zona';
   var price = parseFloat(document.getElementById('zonePrice').value.replace(',', '.'));
-  if (!isFinite(price) || price <= 0) return;
+  if (!isFinite(price) || price <= 0) {
+    zonePriceGalat('Harga zona belum valid — isi angka lebih dari 0, mis. 3780.50, lalu ketuk Tambah lagi.');
+    document.getElementById('zonePrice').focus();
+    return;
+  }
+  zonePriceGalat('');
   zones.push({ label: label, price: price });
   localStorage.setItem('xau-zones-v1', JSON.stringify(zones));
   document.getElementById('zoneLabel').value = '';
