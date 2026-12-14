@@ -8334,22 +8334,19 @@ const server = http.createServer({ maxHeaderSize: 16384, connectionsCheckingInte
   }
 
   if (url.pathname === '/' || url.pathname === '/index.html') {
-    /* RAK 24 (web.dev): HTML bersesi = private, no-cache + ETag.
-       private WAJIB: CDN Railway tidak memakai cookie sebagai kunci
-       cache, jadi HTML login tidak boleh pernah disimpan bersama.
-       no-cache = browser wajib bertanya tiap kali (sesi diperiksa
-       dulu di atas), tetapi bila halaman tidak berubah jawabannya
-       304 tanpa badan — hemat kuota HP dan egress Railway. */
+    /* HTML bersesi = private, no-store (15 Des 2026, laporan blank
+       sesudah deploy brotli): no-cache+ETag/304 membuat HP bisa
+       memakai salinan lama yang tidak cocok dengan deploy baru.
+       no-store memaksa halaman segar tiap buka; brotli menjaga
+       ukurannya tetap kecil. */
     const varian = acceptsEncoding(req, 'br') ? indexVarian.br
       : acceptsEncoding(req, 'gzip') ? indexVarian.gzip : indexVarian.mentah;
     const headers = {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'private, no-cache',
-      ETag: varian.etag,
+      'Cache-Control': 'private, no-store',
       Vary: 'Accept-Encoding',
     };
     if (varian.enc) headers['Content-Encoding'] = varian.enc;
-    if (etagCocok(req, varian.etag)) { kirim304(res, headers); return; }
     headers['Content-Length'] = varian.isi.length;
     res.writeHead(200, headers);
     res.end(req.method === 'HEAD' ? undefined : varian.isi);
