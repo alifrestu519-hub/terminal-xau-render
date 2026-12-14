@@ -365,7 +365,7 @@ const JEDA_SL_SEARAH_MS = 0; /* Mode 5: jeda kalah dicabut */ /* frekuensi 16.46
    jeda 2 menit sesudah tutup, jeda SL searah 5 menit. TP/SL cepat
    dan jarak minim-kalah TIDAK berubah, lot 0,10, saldo lanjut. */
 const JEDA_ANTAR_ENTRY_MS = 2 * 60000; /* Mode 5: jeda sangat pendek; simulasi jeda 30-60 dtk habis lebih cepat, 2 mnt paling lama bertahan */
-const LOGIKA_PUTARAN = 'mode5-brutal-lebar-20261214'; /* Mode 5 kata Restu 14 Des 18.40 WIB: saldo $100 target $200, lot 2, TP/SL lebar, rem flip/range/jeda kalah dicabut */
+const LOGIKA_PUTARAN = 'mode5-brutal-lebar-isi-ulang-20261214-2325'; /* ISI ULANG kata Restu 14 Des 23.25 WIB: putaran lama 116 posisi sisa $6,71 diarsip utuh, putaran baru $100 target $200 lot 2, parameter berjalan tetap (maks 2, sinyal ujung kedaluwarsa, momentum lawan EMA21 M5 ditahan, SL maks $5, trailing, gerbang berita/spread) */
 /* REM FLIP + SARINGAN RANGE (ketukan Restu 14 Des 2026 17.51 WIB,
    sesudah bedah bingung-arah 17.47: 63% sinyal berbalik dari sinyal
    sebelumnya, kelompok flip menang 17,2% paling rugi; pasar siang
@@ -1986,7 +1986,7 @@ function buatBotKertas(deps) {
     const p = [];
     if (!state.hidup) p.push({ nama: 'saklar berhenti', sebab: 'Restu menghentikan bot: tidak ada sinyal/entry baru; posisi yang sudah jalan tetap dipantau sampai TP/SL/waktu supaya rapornya utuh.' });
     if (state.putaran.selesai) p.push({ nama: state.putaran.selesai.jenis, sebab: state.putaran.selesai.sebab });
-    if (state.migrasiMinimKalahMenunggu) p.push({ nama: 'menunggu restart Mode 5 brutal lebar $100', sebab: 'Posisi putaran lama masih terbuka dan diselesaikan dengan aturannya; entry baru ditahan sampai selesai, lalu putaran lama diarsip utuh dan putaran baru $100 Mode 5 brutal lebar (lot 2, SL lantai 2,50, TP lantai 4,00) mulai (kata Restu 14 Des 18.40 WIB).' });
+    if (state.migrasiMinimKalahMenunggu) p.push({ nama: 'menunggu isi ulang Mode 5 brutal lebar $100', sebab: 'Posisi putaran lama masih terbuka dan diselesaikan dengan aturannya; entry baru ditahan sampai selesai, lalu putaran lama diarsip utuh dan putaran baru $100 Mode 5 brutal lebar (lot 2, SL lantai 2,50 maks $5, TP lantai 4,00, maks 2 posisi) mulai (kata Restu 14 Des 23.25 WIB).' });
     if (state.migrasiCentMenunggu) p.push({ nama: 'menunggu ganti model cent', sebab: 'Posisi model lama masih terbuka dan diselesaikan dengan model lamanya; entry baru ditahan sampai selesai, lalu putaran lama diarsip utuh dan putaran cent bukti MT5 + 0,1 lot mulai.' });
     if (rugiHarianKena()) p.push({ nama: 'pagar rugi harian', sebab: 'Rugi hari ini (WIB) sudah mencapai 20% modal awal hari ($' + f2(state.hari.modalAwal) + ' → $' + f2(state.ekuitas) + '); entry berhenti sisa hari ini.' });
     if (state.jedaSampai && now < state.jedaSampai) p.push({ nama: 'jeda 4 SL beruntun', sebab: state.jedaSebab + ' Jeda sampai ' + jamWib(state.jedaSampai) + '.' });
@@ -2077,8 +2077,8 @@ function buatBotKertas(deps) {
     if (state.posisi.length) { state.migrasiMinimKalahMenunggu = true; return false; }
     state.migrasiMinimKalahMenunggu = false;
     if (!state.putaran.selesai) {
-      state.putaran.selesai = { jenis: 'dibekukan untuk restart Mode 5 brutal lebar $100',
-        sebab: 'Restu 14 Des 2026 18.40 WIB: saldo dinaikkan $100, nyalakan mode brutal lagi dengan TP/SL lebih lebar sebrutal mungkin, lot 2 tetap. Rem flip, saringan range, saringan lawan arus, dan jeda kalah dicabut; jeda antar-entry 2 menit, re-entry langsung, maks 6 posisi/4 searah, SL maks(2,50, 1,2xATR), TP maks(4,00, 1,6xSL). Gerbang berita USD tinggi + spread panik tetap. Uji bayangan H1 + pencatat sesi/kalender lanjut dicatat saja. Putaran ini dibekukan utuh di arsip; putaran baru $100 target $200 Mode 5 brutal lebar.',
+      state.putaran.selesai = { jenis: 'dibekukan untuk isi ulang Mode 5 brutal lebar $100',
+        sebab: 'Restu 14 Des 2026 23.25 WIB: perintah isi ulang, hajar brutal lagi sampai terbukti. Putaran lama dibekukan utuh di arsip (116 posisi, sisa $6,71 dari $100, puncak $138,49); putaran baru $100 target $200, lot 2 tetap, parameter berjalan tetap: maks 2 posisi/2 searah, jeda antar-entry 2 menit, SL maks(2,50, 1,2xATR) dipotong maks $5, TP maks(4,00, 1,6xSL), kunci profit trailing, sinyal momentum badan >0,8xATR dari buka kedaluwarsa, momentum melawan EMA21 M5 ditahan. Gerbang berita USD tinggi + spread panik tetap. Kertas saja.',
         at: now, jamWib: jamWib(now), ekuitasSaatItu: bulat(state.ekuitas, 4),
         entryTotal: state.entryTotal.M1 + state.entryTotal.M5,
         entryPerJalur: Object.assign({}, state.entryTotal), lamaMs: now - state.putaran.mulaiAt };
