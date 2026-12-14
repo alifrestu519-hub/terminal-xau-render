@@ -2237,6 +2237,31 @@ function buatBotKertas(deps) {
             + 'xATR); short di dasar pantulan/long di puncak penolakan tidak dikejar, tunggu tarikan reda atau konfirmasi searah yang bersih';
       }
     }
+    /* GERBANG TEMBOK ZONA (audit segar 15 Des 03.19 WIB, mandat
+       audit Restu): bayangan zona sejak 21.04 kini sampel cukup —
+       jurnal isi ulang 75 tertutup: TP menembus tembok zona searah
+       n22 menang 7 PnL -$50,00 (dua paruh waktu sama-sama buruk
+       -$19,27/-$30,73), TP bebas tembok n53 PnL -$7,81; di dalam
+       zona +$30,34. Simulasi candle sama snapshot 160 bar, 48 entry
+       jendela M1, trailing berjalan, dua jalur intra-candle:
+       semua M1 -$27,55/-$29,64 M5 -$54,49/-$26,51; tahan yang
+       TP-nya menembus tembok M1 +$7,84/+$5,74 M5 -$12,39/+$15,59 —
+       membaik 4/4 sel dan dua paruh sampel 8/8 sel. Logika pasar:
+       TP di seberang tembok demand/supply hasil bedah berarti harga
+       harus menembus lantai/atap dulu sebelum TP; pantulan tembok
+       memotong menang jadi trailing kecil lalu SL penuh. SATU
+       perubahan: entry momentum yang TP rencananya menembus tembok
+       zona bedah searah ditahan berlabel; zona diperbarui audit
+       tutup pasar, tanpa zona data gerbang tidak menahan buta.
+       Saldo tidak direset, kertas saja. */
+    if (jenisRencanaDari(r) === 'momentum' && deps.zonaBedah
+        && Number.isFinite(r.entry) && Number.isFinite(r.tp)) {
+      const bz = nilaiBayanganZona(deps.zonaBedah, r.sisi, r.entry, r.tp);
+      if (bz && bz.tpMenembus)
+        return 'ditahan TP menembus tembok zona — TP rencana ' + f2(r.tp)
+          + ' di seberang tembok ' + bz.tembok.nama + ' ' + f2(bz.tembok.a) + '-' + f2(bz.tembok.b)
+          + ' (jarak $' + f2(bz.jarakTembok) + ' dari entry ' + f2(r.entry) + '); audit 15 Des: kelompok ini n22 PnL -$50,00, pantulan tembok tidak dikejar';
+    }
     if (state.terakhirEntryAt != null && Date.now() - state.terakhirEntryAt < JEDA_ANTAR_ENTRY_MS)
       return 'ditahan jeda antar-entry Mode 5 — entry terakhir ' + jamWib(state.terakhirEntryAt)
         + ', entry berikut paling cepat ' + jamWib(state.terakhirEntryAt + JEDA_ANTAR_ENTRY_MS)
