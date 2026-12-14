@@ -2173,6 +2173,28 @@ function buatBotKertas(deps) {
        lebih pendek menghabiskan saldo lebih cepat), maks posisi,
        dan pagar keselamatan di cobaEntry (berita USD tinggi,
        spread panik, data basi, jatah/margin). */
+    /* AUDIT ULANG 14 Des 23.09 WIB (teguran Restu: vonis 5 celah
+       kurang, ada melawan candle/tren kuat): jurnal utuh 116 posisi
+       diklasifikasi satu-satu — entry melawan arah M5 (harga vs
+       EMA21 M5) n50 menang 19 PnL -$113,44 rata -$2,27, sedangkan
+       searah M5 n66 menang 37 PnL +$20,15. Melawan M5+H1 n24
+       -$79,28. Ini celah dolar terbesar, di atas biaya frekuensi.
+       Simulasi candle sama snapshot 160 bar (maks2+batas ujung 0,8,
+       biaya $0,90, trailing sama, adverse-first): dasar M1 -$47,58
+       n37, M5 -$1,12 n54; tahan lawan M5 M1 -$2,13 n24, M5 +$32,18
+       n36 — membaik dua timeframe, 3/4 paruh membaik, dan membaik
+       di semua periode EMA 9/13/21/34/50 yang diuji. SATU perubahan:
+       momentum melawan EMA21 M5 ditahan berlabel (pisau jatuh dan
+       short melawan candle naik kuat sama-sama tertahan); searah
+       tetap brutal. Saldo tidak direset, kertas saja. */
+    if (jenisRencanaDari(r) === 'momentum' && state.analisis && state.analisis.M5
+        && Number.isFinite(state.analisis.M5.e21) && Number.isFinite(r.entry)) {
+      const atasEma = r.entry >= state.analisis.M5.e21;
+      if ((r.sisi === 'long') !== atasEma)
+        return 'ditahan melawan arah M5 — entry ' + r.sisi + ' ' + f2(r.entry)
+          + (atasEma ? ' di atas' : ' di bawah') + ' EMA21 M5 ' + f2(state.analisis.M5.e21)
+          + '; audit ulang 116 posisi: melawan M5 n50 PnL -$113,44 vs searah n66 +$20,15, momentum lawan tren tidak masuk';
+    }
     if (state.terakhirEntryAt != null && Date.now() - state.terakhirEntryAt < JEDA_ANTAR_ENTRY_MS)
       return 'ditahan jeda antar-entry Mode 5 — entry terakhir ' + jamWib(state.terakhirEntryAt)
         + ', entry berikut paling cepat ' + jamWib(state.terakhirEntryAt + JEDA_ANTAR_ENTRY_MS)
