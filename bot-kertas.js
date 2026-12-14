@@ -214,6 +214,18 @@ const REENTRY_JEDA_SESUDAH_TUTUP_MS = 2 * 60000; /* frekuensi 16.46: re-entry ti
 const REENTRY_BALIK_MIN = 0.35; /* cepat 15.52: minim-kalah 0,45 */
 const REENTRY_BALIK_ATR = 0.28; /* cepat 15.52: minim-kalah 0,35 */
 const REENTRY_BALIK_UMUR_MAKS_MS = 15000;
+/* UJI BAYANGAN H1 (ketukan Restu 14 Des 2026 17.29 WIB: "Uji
+   bayangan H1 dulu, bot jangan diubah"). H1 HANYA DICATAT: tidak
+   menahan, tidak meloloskan, tidak mengubah lot/TP/SL/jeda apa pun.
+   Tiap entry dicatat arah H1 saat itu (harga vs EMA21 H1 candle
+   tertutup + kemiringan EMA21 3 candle), searah/melawan/netral
+   terhadap posisi, jarak ke EMA21 dalam $ dan xATR14 H1. Rapor
+   bayangan membandingkan hasil ketiganya; n<20 belum vonis.
+   Netral = harga dalam 0,10xATR H1 dari EMA21 (terlalu dekat untuk
+   disebut arah) atau harga dan kemiringan EMA berlawanan tanda. */
+const BAYANGAN_H1_LANGKAH_MS = 3600000;
+const BAYANGAN_H1_NETRAL_ATR = 0.10;
+const BAYANGAN_H1_SEGAR_MS = 60000; /* ambil ulang candle H1 maks 1x/menit, di latar */
 /* Tiga bukti MT5 Restu, satu sumber untuk komentar/API/halaman/uji.
    Riwayat dalam USC persis tangkapan; baris sell anomali apa adanya. */
 const BUKTI_MT5 = {
@@ -1118,6 +1130,64 @@ function ringkasPosisi(daftar) {
     totalR: bulat(daftar.reduce((a, p) => a + (p.r || 0), 0), 3),
     sampelKecil: n < SAMPEL_MIN };
 }
+/* Uji bayangan H1: nilai keadaan H1 pada satu saat dari candle H1
+   TERTUTUP sebelum saat itu saja (candle berjalan tidak dipakai,
+   supaya backfill entry lama dan catatan entry baru sebanding).
+   Murni pencatatan — tidak ada gerbang yang membaca hasil ini. */
+function nilaiBayanganH1(bars, sisi, harga, at, sumber) {
+  const terlihat = new Map();
+  (Array.isArray(bars) ? bars : []).forEach((c) => {
+    if (!c || ![c.t, c.o, c.h, c.l, c.c].every(Number.isFinite)
+        || [c.o, c.h, c.l, c.c].some((x) => x < 500 || x > 20000)
+        || c.h < Math.max(c.o, c.c, c.l) || c.l > Math.min(c.o, c.c)) return;
+    if (c.open || c.t + BAYANGAN_H1_LANGKAH_MS > at) return;
+    terlihat.set(c.t, c);
+  });
+  const tutup = [...terlihat.values()].sort((a, b) => a.t - b.t);
+  if (tutup.length < 30 || !Number.isFinite(harga)) return null;
+  const k = 2 / (21 + 1); let prev = null; const ema = [];
+  tutup.forEach((c) => { prev = prev == null ? c.c : c.c * k + prev * (1 - k); ema.push(prev); });
+  const ema21 = ema[ema.length - 1];
+  const kemiringan = ema21 - ema[ema.length - 4]; /* gerak EMA21 dalam 3 candle H1 terakhir */
+  const atr = atrArr(tutup);
+  if (!(atr > 0) || !Number.isFinite(ema21)) return null;
+  const jarak = harga - ema21, jarakAtr = jarak / atr;
+  let arah, sebabArah;
+  if (Math.abs(jarakAtr) <= BAYANGAN_H1_NETRAL_ATR) { arah = 'netral'; sebabArah = 'harga dekat EMA21 H1 (dalam 0,10×ATR)'; }
+  else if (jarak > 0 && kemiringan > 0) { arah = 'naik'; sebabArah = 'harga di atas EMA21 H1 dan EMA21 menanjak'; }
+  else if (jarak < 0 && kemiringan < 0) { arah = 'turun'; sebabArah = 'harga di bawah EMA21 H1 dan EMA21 menurun'; }
+  else { arah = 'netral'; sebabArah = 'harga dan kemiringan EMA21 H1 berlawanan tanda (campuran)'; }
+  const hubungan = arah === 'netral' ? 'netral'
+    : ((sisi === 'long') === (arah === 'naik') ? 'searah' : 'melawan');
+  const teks = 'Bayangan H1 (dicatat saja, tidak menahan entry): arah H1 ' + arah.toUpperCase()
+    + ' — ' + sebabArah + '; harga ' + f2(harga) + ' vs EMA21 H1 ' + f2(ema21)
+    + ', jarak ' + (jarak >= 0 ? '+' : '') + f2(jarak) + ' (' + (jarakAtr >= 0 ? '+' : '') + f2(jarakAtr)
+    + '×ATR H1 ' + f2(atr) + '), kemiringan EMA21 ' + (kemiringan >= 0 ? '+' : '') + f2(kemiringan)
+    + '/3 candle — ' + hubungan.toUpperCase() + ' posisi ' + sisi + '.';
+  return { tf: 'H1', arah, sebabArah, hubungan, sisi,
+    harga: bulat(harga, 2), ema21: bulat(ema21, 2),
+    jarak: bulat(jarak, 2), jarakAtr: bulat(jarakAtr, 3), atr: bulat(atr, 2),
+    kemiringan3Candle: bulat(kemiringan, 3), kemiringanAtr: bulat(kemiringan / atr, 3),
+    candleTertutupTerakhirT: tutup[tutup.length - 1].t, jumlahCandle: tutup.length,
+    sumber: sumber || 'entry langsung', dicatatAt: at, teks };
+}
+function raporBayanganH1(tertutup, posisi) {
+  const kelompok = {};
+  ['searah', 'melawan', 'netral', 'tanpa-data'].forEach((kunci) => {
+    const daftar = (tertutup || []).filter((x) => ((x.bayanganH1 && x.bayanganH1.hubungan) || 'tanpa-data') === kunci);
+    const r = ringkasPosisi(daftar);
+    kelompok[kunci] = { kunci, n: r.n, menang: r.menang, kalah: r.kalah, impas: r.impas,
+      persenAkurat: r.persenAkurat, pnlBersih: r.pnlBersih, rataR: r.rataR, totalR: r.totalR,
+      sampelKecil: r.n < SAMPEL_MIN,
+      terbuka: (posisi || []).filter((x) => ((x.bayanganH1 && x.bayanganH1.hubungan) || 'tanpa-data') === kunci).length };
+  });
+  const tercatat = (tertutup || []).filter((x) => x.bayanganH1).length;
+  return { kelompok, tertutupTercatat: tercatat,
+    tertutupTanpaData: (tertutup || []).length - tercatat,
+    terbukaTercatat: (posisi || []).filter((x) => x.bayanganH1).length,
+    sampelMin: SAMPEL_MIN,
+    catatan: 'Uji bayangan H1 sejak kata Restu 14 Des 2026 17.29 WIB: H1 hanya dicatat, bot mode ketiga tidak diubah sama sekali. Entry hari ini sebelum uji ini dimulai diisi mundur (backfill) dari candle H1 tertutup sebelum jam entry-nya, berlabel sumbernya. Kelompok n<20 = sampel kecil, belum vonis — saringan H1 baru boleh dipasang bila kelompok melawan terbukti lebih buruk pada sampel cukup.' };
+}
 function potongan(tertutup) {
   const kelompok = (nama, kunci) => {
     const peta = {};
@@ -1515,6 +1585,41 @@ function buatBotKertas(deps) {
     const vol = volatilitasTerkini[tf]
       || (state.analisis[tf] && state.analisis[tf].volatilitas) || null;
     return modeVolatilitasDari(vol, t === undefined ? tickSegar(now) : t);
+  }
+  /* Cache candle H1 khusus uji bayangan (memori saja). Diambil di
+     latar maks 1x/menit dari sumber candle yang sama; gagal ambil
+     tidak pernah menahan evaluasi/entry — bayangan entry itu
+     berlabel tanpa-data dan backfill berikutnya mengisinya. */
+  let cacheBayanganH1 = { at: 0, bars: null, galat: '', jalan: false };
+  function backfillBayanganH1(now) {
+    if (!cacheBayanganH1.bars) return 0;
+    const hariIni = tanggalWib(now);
+    let diisi = 0;
+    state.posisi.concat(state.tertutup).forEach((x) => {
+      if (x.bayanganH1 || tanggalWib(x.bukaAt) !== hariIni) return;
+      const b = nilaiBayanganH1(cacheBayanganH1.bars, x.sisi,
+        Number.isFinite(x.midEntry) ? x.midEntry : x.entry, x.bukaAt,
+        'backfill candle H1 tertutup sebelum entry (entry sebelum uji bayangan dimulai)');
+      if (!b) return;
+      x.bayanganH1 = b; diisi++;
+      if (x.analisisSingkat && x.analisisSingkat.indexOf('Bayangan H1') < 0)
+        x.analisisSingkat += ' ' + b.teks;
+    });
+    if (diisi) simpan(true);
+    return diisi;
+  }
+  function segarkanBayanganH1(now) {
+    if (cacheBayanganH1.jalan || now - cacheBayanganH1.at < BAYANGAN_H1_SEGAR_MS) return;
+    cacheBayanganH1.jalan = true;
+    Promise.resolve().then(() => deps.ambilCandle('H1')).then((hasil) => {
+      if (hasil && Array.isArray(hasil.bars) && hasil.bars.length) {
+        cacheBayanganH1 = { at: Date.now(), bars: hasil.bars, galat: '', jalan: false };
+        backfillBayanganH1(Date.now());
+      } else cacheBayanganH1 = { at: Date.now(), bars: cacheBayanganH1.bars, galat: 'candle H1 kosong', jalan: false };
+    }).catch((e) => {
+      cacheBayanganH1 = { at: Date.now(), bars: cacheBayanganH1.bars,
+        galat: String(e && e.message || e).slice(0, 160), jalan: false };
+    });
   }
   async function ambilKalender(now) {
     if (kalenderCache.events && now - kalenderCache.at < 60000) return kalenderCache;
@@ -1961,12 +2066,20 @@ function buatBotKertas(deps) {
       komisiEntry: (KOMISI_PERSEN / 100) * entry * u.ons,
     });
     delete posisi.kedaluwarsaAt;
+    /* Uji bayangan H1: dicatat pada tick entry yang sama, sesudah
+       semua gerbang lolos — hasil ini tidak dibaca gerbang mana pun. */
+    posisi.bayanganH1 = cacheBayanganH1.bars
+      ? nilaiBayanganH1(cacheBayanganH1.bars, r.sisi, t.mid, now, 'entry langsung')
+      : null;
+    if (posisi.bayanganH1 && posisi.analisisSingkat
+        && posisi.analisisSingkat.indexOf('Bayangan H1') < 0)
+      posisi.analisisSingkat += ' ' + posisi.bayanganH1.teks;
     state.posisi.push(posisi);
     state.terakhirEntryAt = now;
     state.entryTotal[r.tf]++; c.masuk++; c.perJenis[jenisRencanaDari(r)].masuk++;
     akhiriRencana(r, 'masuk', 'masuk kertas 0,50 lot [' + labelPeranEntry(peranEntry) + '] di ' + f2(entry) + ' (' + (long ? 'ASK' : 'BID') + ' efektif ' + f2(hargaTick)
       + ', spread efektif ' + f2(t.spread) + (t.lantaiDipakai ? ' lantai MT5 (mentah ' + f2(t.spreadMentah) + ')' : ' mentah')
-      + ' + selisih perkiraan $0,05/ons), risiko ' + f2(u.risikoNyata * 100) + ' USC (' + f2(u.risikoNyata / MODAL_AWAL * 100) + '% modal $10), RR nyata 1 : ' + f2(rrNyata) + '. ' + (r.analisisSingkat || ''), now, { posisiId: posisi.id, peranEntry });
+      + ' + selisih perkiraan $0,05/ons), risiko ' + f2(u.risikoNyata * 100) + ' USC (' + f2(u.risikoNyata / MODAL_AWAL * 100) + '% modal $10), RR nyata 1 : ' + f2(rrNyata) + '. ' + (posisi.analisisSingkat || ''), now, { posisiId: posisi.id, peranEntry, bayanganH1: posisi.bayanganH1 });
     simpan(true);
     return posisi;
   }
@@ -2303,6 +2416,7 @@ function buatBotKertas(deps) {
     evaluasiJalan = true;
     try {
       segarkanHari(now); migrasiBilaSiap(now); migrasiMinimKalahBilaSiap(now); periksaAkhir(now);
+      segarkanBayanganH1(now); /* latar saja: H1 dicatat, tidak menahan apa pun */
       /* RAK 29c: rencana warisan yang sudah bersenjata tapi ATR bekunya
          mustahil lolos gerbang spread digugurkan BERLABEL di sini
          (sebelum pemicu apa pun), corong + sinyal — bukan dibiarkan
@@ -2818,6 +2932,13 @@ function buatBotKertas(deps) {
     return {
       ok: true, hidup: state.hidup, awet: !!deps.awet, berkasPeringatan,
       perbandinganMode,
+      bayanganH1: Object.assign(raporBayanganH1(state.tertutup, state.posisi), {
+        kini: cacheBayanganH1.bars && t ? (() => { const b = nilaiBayanganH1(cacheBayanganH1.bars, 'long', t.mid, now, 'keadaan kini');
+          return b ? { arah: b.arah, sebabArah: b.sebabArah, harga: b.harga, ema21: b.ema21,
+            jarak: b.jarak, jarakAtr: b.jarakAtr, atr: b.atr,
+            kemiringan3Candle: b.kemiringan3Candle, candleTertutupTerakhirT: b.candleTertutupTerakhirT } : null; })() : null,
+        diambilAt: cacheBayanganH1.at || null, galat: cacheBayanganH1.galat || '',
+        definisi: 'Arah H1 dari candle H1 tertutup: harga vs EMA21 H1 + kemiringan EMA21 3 candle. Netral bila harga dalam 0,10×ATR H1 dari EMA21 atau tanda harga/kemiringan berlawanan. Jarak dicatat dalam $ dan ×ATR14 H1.' }),
       risikoModeKetiga: { lot: LOT_DASAR, ons: onsDariLotCent(LOT_DASAR),
         biayaPerEntry: bulat((LANTAI_SPREAD + 2 * SELISIH_PER_ONS) * onsDariLotCent(LOT_DASAR), 4),
         risikoSlLantai: bulat((BRUTAL_SL_MIN + SELISIH_PER_ONS) * onsDariLotCent(LOT_DASAR), 4),
@@ -3798,6 +3919,13 @@ function render(){
   '<div class="gulir"><table><tr><th>Mode</th><th>Entry</th><th>Menang/Kalah</th><th>PnL</th><th>Biaya</th><th>Lot</th><th>TP/SL lantai</th></tr>'
   +(d.perbandinganMode||[]).map(function(m){return '<tr><td>'+esc(m.label)+'<br><small class="kecil2">putaran '+m.nomor+' · '+m.tertutup+' tertutup'+(m.persenAkurat==null?'':' · '+n(m.persenAkurat,1)+'% akurat')+'</small></td><td>'+m.entry+'</td><td>'+m.menang+'/'+m.kalah+'</td><td class="'+warna(m.pnlBersih)+'">'+u(m.pnlBersih,4)+'</td><td>'+u(m.biayaTotal,4)+'</td><td>'+(m.lot==null?'—':n(m.lot,2))+'</td><td>'+(m.tpMin==null?'—':n(m.tpMin))+'/'+(m.slMin==null?'—':n(m.slMin))+(m.jarakTpRata==null?'':'<br><small class="kecil2">rata-rata '+n(m.jarakTpRata)+'/'+n(m.jarakSlRata)+'</small>')+'</td></tr>';}).join('')
   +'</table></div><p class="kecil2">'+esc(d.risikoModeKetiga?d.risikoModeKetiga.catatan:'')+' Metode analisis singkat: arah besar EMA21 M5 + momentum candle + zona ringkas; alasan singkat tiap entry tercatat di posisi jalan dan sinyal terakhir.</p>');
+ var bh=d.bayanganH1||{kelompok:{}};
+ var blokBayanganH1=kartuLipat('bayangan-h1','searah '+(bh.kelompok.searah?bh.kelompok.searah.n:0)+' · melawan '+(bh.kelompok.melawan?bh.kelompok.melawan.n:0)+' · netral '+(bh.kelompok.netral?bh.kelompok.netral.n:0)+' tertutup',true)('Uji bayangan H1 — dicatat saja, bot tidak diubah',
+  '<p class="kecil2">Sejak 14 Des 17.29 WIB tiap entry dicatat keadaan <b>H1</b>-nya: arah dari harga vs EMA21 H1 + kemiringan EMA21, jarak ke EMA21 dalam $ dan ×ATR H1. <b>H1 tidak menahan entry apa pun</b> — ini uji bayangan untuk melihat apakah entry melawan H1 memang lebih banyak kalah, sebelum saringan H1 dipasang sungguhan.'
+  +(bh.kini?'<br>Keadaan H1 kini: <b>'+esc(bh.kini.arah.toUpperCase())+'</b> — '+esc(bh.kini.sebabArah)+'; harga '+n(bh.kini.harga)+' vs EMA21 H1 '+n(bh.kini.ema21)+', jarak '+(bh.kini.jarak>=0?'+':'')+n(bh.kini.jarak)+' ('+(bh.kini.jarakAtr>=0?'+':'')+n(bh.kini.jarakAtr,2)+'×ATR H1 '+n(bh.kini.atr)+').':'<br>Keadaan H1 kini belum terbaca'+(bh.galat?' ('+esc(bh.galat)+')':'')+'.')
+  +'</p><div class="gulir"><table><tr><th>Entry terhadap H1</th><th>Tertutup</th><th>Menang/Kalah</th><th>Akurat</th><th>PnL</th><th>Rata-rata R</th><th>Terbuka</th></tr>'
+  +[['searah','Searah H1'],['melawan','Melawan H1'],['netral','Netral H1'],['tanpa-data','Tanpa data H1']].map(function(p){var g=bh.kelompok[p[0]]||{n:0,menang:0,kalah:0,pnlBersih:0,terbuka:0};return '<tr><td>'+p[1]+(g.sampelKecil?'<br><small class="kecil2">sampel kecil n&lt;20 — belum vonis</small>':'')+'</td><td>'+g.n+'</td><td>'+g.menang+'/'+g.kalah+'</td><td>'+(g.persenAkurat==null?'—':n(g.persenAkurat,1)+'%')+'</td><td class="'+warna(g.pnlBersih)+'">'+u(g.pnlBersih,4)+'</td><td class="'+warna(g.rataR)+'">'+(g.rataR==null?'—':tanda(g.rataR,3))+'</td><td>'+g.terbuka+'</td></tr>';}).join('')
+  +'</table></div><p class="kecil2">'+esc(bh.catatan||'')+' Cara membaca: bandingkan baris <b>Melawan H1</b> dengan <b>Searah H1</b> — bila melawan jelas lebih buruk (akurasi dan rata-rata R) sesudah sampel cukup, barulah saringan H1 layak dipasang; bila mirip, H1 tidak menambah akurasi dan bot dibiarkan.</p>');
  var blokCorong=kartuLipat('corong',d.corong.gabungan.dinilai+' dinilai · '+d.corong.gabungan.masuk+' masuk',false)('Corong sinyal — berapa yang benar-benar layak',
   '<p>Gerbang RR/zona/pemicu/berita/spread tidak dilonggarkan demi banyak entry. Ini corong jujurnya, dinilai per candle tertutup baru:</p>'
   +corongBaris('Gabungan',d.corong.gabungan)+corongBaris('M1',d.corong.M1)+corongBaris('M5',d.corong.M5));
@@ -3903,7 +4031,7 @@ function render(){
  var blokVolatil=kartuLipat('volatilitas',volAktif.length?('AKTIF '+volAktif.join(' + ')+' · posisi baru ditahan'):'tidak aktif · ATR kini vs khas',volAktif.length>0)('Mode volatilitas & tick panik', isiVolatilitas(d));
  var pkBlok=d.pasarDanKesegaran||{};
  var blokPasar=kartuLipat('jam-pasar',pkBlok.jadwal?(pkBlok.jadwal.buka?'pasar buka · tick '+umurDtk(pkBlok.umurTickMs):'TUTUP '+pkBlok.jadwal.jenis+' · entry ditahan'):'jam pasar + cache',!!(pkBlok.jadwal&&!pkBlok.jadwal.buka))('Jam pasar, kesegaran & jeda cache', isiPasarKesegaran(d));
- h+=blokGrafik+blokMode+blokPosisi+blokRencana+blokPasar+blokVolatil+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokSensitivitas+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
+ h+=blokGrafik+blokMode+blokBayanganH1+blokPosisi+blokRencana+blokPasar+blokVolatil+blokBukti+blokUkuran+blokHarian+blokTabel+blokJalur+blokCorong+blokAnalisis+blokZona+blokDiag+blokSensitivitas+blokPelajaran+blokPerjalanan+blokSinyal+blokAsumsi;
  el.innerHTML=h;
  Array.prototype.forEach.call(el.querySelectorAll('[data-grafik-tf]'),function(t){
   t.addEventListener('click',function(){
@@ -4083,7 +4211,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
       lupakanKalender: () => { kalenderCache = { at: 0, events: null, galat: '' }; },
       spreadEfektif, pnlHarga, ukurVolatilitas, modeVolatilitasDari, modeVolatilitas, jadwalPasarEmas, gerbangSegarEntry, umurTeks, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan, mustahilMasukSpread, sebabMustahilSpread,
       keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
-      cobaReentryCepat, cobaMomentumBerjalan, rencanaMomentum, emberM1: () => emberM1, perbaruiEmberM1,
+      cobaReentryCepat, cobaMomentumBerjalan, rencanaMomentum, nilaiBayanganH1, raporBayanganH1, backfillBayanganH1, segarkanBayanganH1, cacheBayanganH1: () => cacheBayanganH1, emberM1: () => emberM1, perbaruiEmberM1,
       tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_SEARAH_TERBUKA, JEDA_ANTAR_ENTRY_MS, JEDA_SL_SEARAH_MS, REENTRY_JEDA_SESUDAH_TUTUP_MS, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
     },
   };
