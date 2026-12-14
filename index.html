@@ -414,7 +414,22 @@ border-color:var(--line-soft);border-radius:14px;padding:7px 16px}
 .zone-form input,.risk-grid input{background:rgba(0,0,0,.72);border-color:rgba(255,255,255,.24);
 border-radius:12px;min-width:0}
 .zone-form input:focus,.risk-grid input:focus{box-shadow:0 0 0 3px rgba(255,255,255,.14)}
-button:focus-visible,input:focus-visible{outline:2px solid rgba(214,178,94,.85);outline-offset:2px}
+/* CINCIN FOKUS SEMUA KONTROL (14 Des 2026 19.12 WIB, WAI SC 2.4.7
+   Focus Visible + teknik C45): aturan lama hanya button/input,
+   padahal terminal punya 6 kartu futures role=button tabindex=0,
+   2 select, dan 2 summary yang cincinnya hanya mengandalkan
+   bawaan peramban. Lebih parah, .fut-chart-close dan tombol
+   draw-bar menulis outline:none pada :focus-visible dengan
+   spesifisitas kelas yang MENGALAHKAN cincin Highlight lapisan
+   forced-colors, jadi di mode warna-paksa dua kontrol itu tanpa
+   penanda fokus sama sekali. Perbaikan: satu cincin :focus-visible
+   untuk semua kontrol yang bisa difokus (klik sentuh tidak
+   memicunya), outline:none pada dua aturan itu dicabut (perubahan
+   latar/batasnya tetap). Tanpa navigasi keyboard tampilan persis
+   sebelumnya. Bot/jalur harga/server/panel MT5 tidak disentuh. */
+button:focus-visible,input:focus-visible,a:focus-visible,
+select:focus-visible,textarea:focus-visible,summary:focus-visible,
+[tabindex="0"]:focus-visible{outline:2px solid rgba(214,178,94,.85);outline-offset:2px}
 .journal-summary span,.journal-item{border-color:var(--line-soft)}
 .journal-summary span{border-radius:14px;background:rgba(0,0,0,.22)}
 .page-head h2{font-size:20px;font-weight:850}
@@ -488,7 +503,7 @@ box-shadow:0 7px 20px rgba(255,255,255,.25)}
 .fut-chart-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .fut-chart-last{margin-left:auto;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
 .fut-chart-close{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:var(--text);font-size:22px;line-height:1;cursor:pointer}
-.fut-chart-close:hover,.fut-chart-close:focus-visible{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.65);outline:none}
+.fut-chart-close:hover,.fut-chart-close:focus-visible{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.65)}
 #futChartTf{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 #futChartTf button{background:rgba(255,255,255,.06);color:var(--muted);border:1px solid rgba(255,255,255,.10);border-radius:999px;padding:7px 14px;font-size:12.5px}
 #futChartTf button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#000000}
@@ -956,7 +971,7 @@ background:linear-gradient(180deg,rgba(28,28,30,.72),rgba(0,0,0,.72));padding:7p
 .draw-bar button{min-height:40px;padding:0 12px;border-radius:11px;border:1px solid rgba(255,255,255,.28);
 background:rgba(255,255,255,.045);color:var(--text);font-size:12.5px;font-weight:800;cursor:pointer;
 display:inline-flex;align-items:center;gap:6px;touch-action:manipulation}
-.draw-bar button:hover,.draw-bar button:focus-visible{border-color:rgba(214,178,94,.7);outline:none}
+.draw-bar button:hover,.draw-bar button:focus-visible{border-color:rgba(214,178,94,.7)}
 .draw-bar button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#000000;border-color:transparent}
 .draw-bar button:disabled{opacity:.38;cursor:default}
 .draw-bar .draw-glyph{font-size:15px;line-height:1;font-weight:900}
