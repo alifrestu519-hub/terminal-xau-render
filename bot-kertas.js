@@ -200,7 +200,8 @@ const REENTRY_CEPAT_BADAN_MIN = 0.25; /* cepat 15.52: samakan momentum berjalan,
 const REENTRY_CEPAT_BADAN_ATR = 0.22; /* cepat 15.52: minim-kalah 0,35 */
 const REENTRY_CEPAT_BADAN_RANGE = 0.45; /* cepat 15.52: minim-kalah 0,55 */
 const REENTRY_CEPAT_JEDA_MS = 1000;
-const REENTRY_CEPAT_ANTRE_MAKS_MS = 2 * 60000;
+const REENTRY_CEPAT_ANTRE_MAKS_MS = 6 * 60000; /* frekuensi 16.46: antre menunggu jeda antar-entry, kedaluwarsa 6 mnt */
+const REENTRY_JEDA_SESUDAH_TUTUP_MS = 2 * 60000; /* frekuensi 16.46: re-entry tidak seketika sesudah TP/SL */
 /* Balik arah cepat (kata Restu 14.51 WIB: "turun cepat lalu balik
    naik cepat begitu"): arah re-entry mengikuti gerak TERKINI, bukan
    badan candle keseluruhan. Bila titik ekstrem intra-candle yang
@@ -299,9 +300,20 @@ const MAKS_RENCANA_JALUR = 6;
    sempit atau untung hari itu sudah menambah jatah. Berlawanan arah
    tetap ditahan, jadi posisi yang menumpuk selalu SEARAH: risikonya
    menumpuk satu arah, bukan tersebar. Gap bisa melewati SL. */
-const MAKS_POSISI_TERBUKA = 6; /* cepat 15.52: minim-kalah 4 terlalu sempit, brutal lama 10 */
-const MAKS_SEARAH_TERBUKA = 3; /* cepat 15.52: minim-kalah maks 2 searah */
-const JEDA_SL_SEARAH_MS = 3 * 60000; /* cepat 15.52: jeda 10 mnt + EMA ketat mengunci dua arah; 2 SL searah jeda 3 mnt saja */
+const MAKS_POSISI_TERBUKA = 3; /* frekuensi 16.46: bedah video 54 entry 7/44; maks 6->3, posisi bergerombol berkorelasi dipotong */
+const MAKS_SEARAH_TERBUKA = 2; /* frekuensi 16.46: maks searah 3->2 */
+const JEDA_SL_SEARAH_MS = 5 * 60000; /* frekuensi 16.46: 2 SL searah jeda 3->5 mnt */
+/* KURANGI FREKUENSI (ketukan Restu 14 Des 16.46 WIB sesudah bedah
+   video MT5: 54 entry hari ini 7 menang/44 kalah, 12 entry dalam
+   ±9 menit rekaman hanya 1 menang). Simulasi candle M1 hari ini
+   14.26-16.46 WIB (pendekatan candle tertutup, biaya sama):
+   cara kini 52 entry PnL -$4,74; jeda antar-entry 5 mnt 24 entry
+   -$1,98; ambang lebih selektif TIDAK membantu (31 entry -$3,00).
+   Jadi tuasnya jeda + batas gerombol, bukan ambang: jeda minimum
+   5 menit antar-entry SEMUA jalur, maks 3 posisi/2 searah, re-entry
+   jeda 2 menit sesudah tutup, jeda SL searah 5 menit. TP/SL cepat
+   dan jarak minim-kalah TIDAK berubah, lot 0,10, saldo lanjut. */
+const JEDA_ANTAR_ENTRY_MS = 5 * 60000;
 const LOGIKA_PUTARAN = 'minim-kalah-v2-20261214'; /* penanda putaran hajar lagi $10 sesudah bedah */
 /* RAK 28j — TAMBAHAN SEARAH + SATU LAWAN-PENDEK (11 Des 2026 23.58
    WIB, Restu: "bisakah jika harga turun setelah entry dan minus kita
@@ -1377,7 +1389,7 @@ function keadaanAwal(now) {
     jedaSampai: null, jedaSebab: '', slBeruntun: 0,
     rencana: [], posisi: [], tertutup: [], sinyal: [],
     corong: { M1: corongKosong(), M5: corongKosong() },
-    entryTotal: { M1: 0, M5: 0 }, terakhirCandle: {}, jedaRencana: {},
+    entryTotal: { M1: 0, M5: 0 }, terakhirCandle: {}, jedaRencana: {}, terakhirEntryAt: null,
     analisis: {}, galat: {}, evaluasiTerakhir: null, kalenderGalat: '', migrasiCentMenunggu: false,
     reentryCepat: { antre: [], terakhirEntryAt: null,
       statistik: { antre: 0, masuk: 0, dilewati: 0, kedaluwarsa: 0 } }, /* antre re-entry sesudah TP/SL/waktu, 14 Des 14.49 WIB */
@@ -1680,6 +1692,11 @@ function buatBotKertas(deps) {
      Pagar jatah rugi harian/margin/berita/RR/spread ada di cobaEntry
      dan tidak berubah. Null = boleh dicoba masuk. */
   function sebabDitahan(r) {
+    /* FREKUENSI 16.46: jeda minimum antar-entry semua jalur. */
+    if (state.terakhirEntryAt != null && Date.now() - state.terakhirEntryAt < JEDA_ANTAR_ENTRY_MS)
+      return 'ditahan jeda antar-entry — entry terakhir ' + jamWib(state.terakhirEntryAt)
+        + ', entry berikut paling cepat ' + jamWib(state.terakhirEntryAt + JEDA_ANTAR_ENTRY_MS)
+        + ' (kurangi frekuensi hasil bedah video 14 Des: entry bergerombol di derau sama membayar spread $0,045 berkali-kali)';
     /* MINIM-KALAH 14 Des 15.33 (bedah kekalahan): (1) momentum yang
        melawan arah besar M5 (harga vs EMA21 M5) ditahan — simulasi
        candle hari ini: momentum melawan arah + entry di ujung candle
@@ -1711,7 +1728,7 @@ function buatBotKertas(deps) {
       return 'ditahan maks ' + MAKS_SEARAH_TERBUKA + ' posisi searah — sudah ' + searahJalan + ' posisi ' + r.sisi
         + ' jalan, risiko arah yang sama tidak ditumpuk (minim-kalah hasil bedah 14 Des)';
     if (state.posisi.length >= MAKS_POSISI_TERBUKA)
-      return 'ditahan ' + MAKS_POSISI_TERBUKA + ' posisi terbuka — batas total ' + MAKS_POSISI_TERBUKA + ' tercapai (keputusan Restu 11 Des 2026); rencana tetap bersenjata menunggu satu posisi selesai';
+      return 'ditahan ' + MAKS_POSISI_TERBUKA + ' posisi terbuka — batas total ' + MAKS_POSISI_TERBUKA + ' tercapai (kurangi frekuensi 14 Des 16.46); rencana tetap bersenjata menunggu satu posisi selesai';
     const peran = peranEntryDari(r);
     const lawanJalan = state.posisi.filter((x) => x.peranEntry === 'lawan-pendek');
     if (peran === 'lawan-pendek' && lawanJalan.length >= MAKS_LAWAN_PENDEK)
@@ -1914,6 +1931,7 @@ function buatBotKertas(deps) {
     });
     delete posisi.kedaluwarsaAt;
     state.posisi.push(posisi);
+    state.terakhirEntryAt = now;
     state.entryTotal[r.tf]++; c.masuk++; c.perJenis[jenisRencanaDari(r)].masuk++;
     akhiriRencana(r, 'masuk', 'masuk kertas 0,1 lot [' + labelPeranEntry(peranEntry) + '] di ' + f2(entry) + ' (' + (long ? 'ASK' : 'BID') + ' efektif ' + f2(hargaTick)
       + ', spread efektif ' + f2(t.spread) + (t.lantaiDipakai ? ' lantai MT5 (mentah ' + f2(t.spreadMentah) + ')' : ' mentah')
@@ -1999,7 +2017,7 @@ function buatBotKertas(deps) {
   /* Penilai re-entry cepat, dipanggil pantauTick tiap tick segar
      sesudah penutupan TP/SL/waktu diproses. Satu antre = satu
      percobaan entry; arah belum jelas = tetap antre dinilai tick
-     berikutnya (kedaluwarsa berlabel 2 menit), gerbang yang menolak
+     berikutnya (kedaluwarsa berlabel 6 menit), gerbang yang menolak
      di cobaEntry/sebabDitahan = antre selesai berlabel, tidak
      diulang buta. Jeda 1 dtk antar re-entry cepat anti-loop. */
   function cobaReentryCepat(now, t) {
@@ -2014,7 +2032,7 @@ function buatBotKertas(deps) {
     };
     rc.antre.slice().forEach((item) => {
       if (now - item.tutupAt > REENTRY_CEPAT_ANTRE_MAKS_MS)
-        buang(item, 'kedaluwarsa', 'antre re-entry sesudah ' + item.sebabTutup + ' kedaluwarsa 2 menit — arah candle berjalan tidak pernah jelas melewati ambang, momentum candle tertutup berikutnya yang menilai segar');
+        buang(item, 'kedaluwarsa', 'antre re-entry sesudah ' + item.sebabTutup + ' kedaluwarsa 6 menit — arah candle berjalan tidak pernah jelas melewati ambang, momentum candle tertutup berikutnya yang menilai segar');
     });
     if (!rc.antre.length) return null;
     const pagar = pagarAktif(now);
@@ -2027,6 +2045,16 @@ function buatBotKertas(deps) {
     if (rc.terakhirEntryAt != null && now - rc.terakhirEntryAt < REENTRY_CEPAT_JEDA_MS)
       return { tunggu: 'jeda anti-loop 1 dtk antar re-entry cepat' };
     const item = rc.antre[0];
+    /* FREKUENSI 16.46: re-entry menunggu jeda sesudah tutup +
+       jeda antar-entry; antre tetap hidup, tidak dibuang. */
+    if (now - item.tutupAt < REENTRY_JEDA_SESUDAH_TUTUP_MS) {
+      item.tungguSebab = 'jeda re-entry 2 menit sesudah ' + item.sebabTutup + ' (kurangi frekuensi), dinilai lagi sesudah ' + jamWib(item.tutupAt + REENTRY_JEDA_SESUDAH_TUTUP_MS);
+      return { tunggu: item.tungguSebab };
+    }
+    if (state.terakhirEntryAt != null && now - state.terakhirEntryAt < JEDA_ANTAR_ENTRY_MS) {
+      item.tungguSebab = 'jeda antar-entry 5 menit, re-entry dinilai lagi sesudah ' + jamWib(state.terakhirEntryAt + JEDA_ANTAR_ENTRY_MS);
+      return { tunggu: item.tungguSebab };
+    }
     if (!kalenderCache.events || now - kalenderCache.at > 30 * 60000) {
       item.tungguSebab = 'kalender berita belum terbaca segar — re-entry ditahan, dinilai tick berikutnya';
       if (now - kalenderMintaTerakhir >= 5000) {
@@ -2069,7 +2097,7 @@ function buatBotKertas(deps) {
     const modeVol = modeVolatilitas('M1', now, t);
     if (modeVol.aktif) {
       item.tungguSebab = 'ditahan mode volatilitas ledakan — ' + modeVol.sebab
-        + '; antre tetap dinilai tick berikutnya sampai kedaluwarsa 2 menit';
+        + '; antre tetap dinilai tick berikutnya sampai kedaluwarsa 6 menit';
       return { tunggu: item.tungguSebab };
     }
     const r = mom.rencana;
@@ -3387,8 +3415,8 @@ function gambarGrafik(){
  saringCandleJalan(tf);
  var resmi=(g&&g.bars)||[];
  var semua=resmi.concat(candleJalan[tf]);
- var kanan=64,bawah=24,atas=10,kiri=6, lebarPlot=W-kiri-kanan, tinggiPlot=H-atas-bawah;
- var muatBawaan=Math.max(36,Math.min(150,Math.floor(lebarPlot/7)));
+ var kanan=98,bawah=24,atas=10,kiri=6, lebarPlot=W-kiri-kanan, tinggiPlot=H-atas-bawah; /* kanan 98: label ASK/SPREAD/BID hidup di talang sumbu, tidak menimpa angka sumbu (bedah video 16.43) */
+ var muatBawaan=36; /* zoom bawaan ±36 candle kata bedah video: 11 candle terlalu besar, Restu sendiri menggeser ke 36-37 */
  if(grafikJumlahSemua[tf]!=null&&semua.length>grafikJumlahSemua[tf]&&grafikPandangan.pan>0)
   grafikPandangan.pan+=semua.length-grafikJumlahSemua[tf]; /* pandangan masa lalu tidak terseret data baru */
  grafikJumlahSemua[tf]=semua.length;
@@ -3454,10 +3482,13 @@ function gambarGrafik(){
  }
  var Y=function(harga){return atas+(hi-harga)/(hi-lo)*tinggiPlot;};
  x.font='600 11px "Geist Mono",monospace';
+ var yStackBA=(tick&&isFinite(tick.bid)&&isFinite(tick.ask))
+  ? Math.max(atas+26,Math.min(atas+tinggiPlot-26,(Y(tick.bid)+Y(tick.ask))/2)) : null;
  for(var i=0;i<=5;i++){
   var harga=lo+(hi-lo)*i/5, y=Y(harga);
   x.strokeStyle='rgba(255,255,255,.08)'; x.setLineDash([]); x.beginPath();
   x.moveTo(kiri,y); x.lineTo(kiri+lebarPlot,y); x.stroke();
+  if(yStackBA!=null&&Math.abs(y-yStackBA)<34)continue; /* angka sumbu mengalah ke label ASK/SPREAD/BID, tidak bertumpuk */
   x.fillStyle='#AEAEB2'; x.textAlign='left'; x.fillText(n(harga),kiri+lebarPlot+6,y+4);
  }
  /* zona dulu, di bawah candle */
@@ -3533,12 +3564,28 @@ function gambarGrafik(){
   var diAtas=l.harga>hi;
   label.push({y:diAtas?atas+8:H-bawah-8,warna:l.warna,teks:(diAtas?'▲ ':'▼ ')+l.teks+' (jauh di luar skala)'});
  });
+ /* Anti-tumpang-tindih dua arah (bedah video 16.43): urut, dorong
+    turun jarak 17, lalu tarik naik dari bawah supaya tidak keluar
+    plot; label yang bergeser dari garisnya diberi garis penunjuk. */
+ label.forEach(function(l){l.yAsli=l.y;});
  label.sort(function(a,b){return a.y-b.y;});
- for(var j=1;j<label.length;j++)if(label[j].y-label[j-1].y<16)label[j].y=label[j-1].y+16;
+ for(var j=1;j<label.length;j++)if(label[j].y-label[j-1].y<17)label[j].y=label[j-1].y+17;
+ var yBawahLabel=H-bawah-9;
+ for(var j2=label.length-1;j2>=0;j2--){
+  if(label[j2].y>yBawahLabel)label[j2].y=yBawahLabel;
+  if(j2>0&&label[j2].y-label[j2-1].y<17)label[j2-1].y=label[j2].y-17;
+ }
+ for(var j3=0;j3<label.length;j3++)label[j3].y=Math.max(atas+9,label[j3].y);
  x.font='800 11px "Geist Mono",monospace'; x.textAlign='left';
  label.forEach(function(l){
-  var w=x.measureText(l.teks).width+12, y=Math.max(atas+7,Math.min(H-bawah-5,l.y));
-  x.fillStyle='rgba(0,0,0,.82)'; x.fillRect(kiri+4,y-8,Math.min(w,lebarPlot-8),16);
+  var w=x.measureText(l.teks).width+12, y=l.y;
+  if(Math.abs(y-l.yAsli)>3){ /* garis penunjuk label -> garis harga aslinya */
+   x.strokeStyle=l.warna; x.globalAlpha=.55; x.setLineDash([2,2]); x.lineWidth=1;
+   x.beginPath(); x.moveTo(kiri+4+Math.min(w,lebarPlot-8),y);
+   x.lineTo(kiri+lebarPlot-4,Math.max(atas,Math.min(atas+tinggiPlot,l.yAsli))); x.stroke();
+   x.globalAlpha=1; x.setLineDash([]);
+  }
+  x.fillStyle='rgba(0,0,0,.85)'; x.fillRect(kiri+4,y-8,Math.min(w,lebarPlot-8),16);
   x.fillStyle=l.warna; x.fillText(l.teks,kiri+10,y+4,lebarPlot-16);
  });
  if(tick&&tick.mid>=lo&&tick.mid<=hi){
@@ -3553,15 +3600,20 @@ function gambarGrafik(){
   /* Tiga label ditumpuk rapi di tepi kanan (ASK, SPREAD, BID)
      berpusat di harga tengah: jarak bid-ask di layar sering hanya
      beberapa piksel, label yang menempel persis garisnya bertumpuk. */
+  /* Label ASK/SPREAD/BID di TALANG SUMBU kanan (di luar plot),
+     angka sumbu di dekatnya disembunyikan di atas — tidak lagi
+     menimpa sumbu/candle (bedah video 16.43). */
   x.font='800 10.5px "Geist Mono",monospace'; x.textAlign='right';
   var akhirBA=bidAsk.masaLalu?' kini':'', basiBA=bidAsk.segar?'':' basi';
   var yTengahBA=Math.max(atas+26,Math.min(atas+tinggiPlot-26,(Y(bidAsk.bid)+Y(bidAsk.ask))/2));
   [[bidAsk.segar?'#FF453A':'#8E8E93','ASK'+akhirBA+' '+n(bidAsk.ask)+basiBA,-18],
    ['#FFFFFF','SPREAD '+n(bidAsk.spread,3)+(bidAsk.lantaiDipakai?'·lantai':''),0],
    [bidAsk.segar?'#0A84FF':'#8E8E93','BID'+akhirBA+' '+n(bidAsk.bid)+basiBA,18]].forEach(function(g){
-   var yLabel=yTengahBA+g[2], w=x.measureText(g[1]).width+12;
-   x.fillStyle='rgba(0,0,0,.85)'; x.fillRect(kiri+lebarPlot-w-2,yLabel-8,w,16);
-   x.fillStyle=g[0]; x.fillText(g[1],kiri+lebarPlot-8,yLabel+4);
+   var yLabel=yTengahBA+g[2], w=Math.min(kanan-4,x.measureText(g[1]).width+10);
+   x.fillStyle='rgba(0,0,0,.88)'; x.fillRect(W-w-2,yLabel-8,w,16);
+   x.strokeStyle=g[0]; x.globalAlpha=.6; x.setLineDash([]); x.lineWidth=1;
+   x.beginPath(); x.moveTo(kiri+lebarPlot,yLabel); x.lineTo(W-w-2,yLabel); x.stroke(); x.globalAlpha=1;
+   x.fillStyle=g[0]; x.fillText(g[1],W-7,yLabel+4,kanan-12);
   });
  }
  x.restore();
@@ -3573,7 +3625,7 @@ function gambarGrafik(){
   posisi:butir.filter(function(b){return b.jenis==='POSISI';}).length,
   rencana:butir.filter(function(b){return b.jenis==='RENCANA';}).length,
   rencanaTotal:rencanaTf.length,rencanaTidakDigambar:rencanaTidakDigambar,
-  pandangan:{jumlah:bars.length,pan:grafikPandangan.pan,geserHarga:grafikPandangan.geserHarga,langkah:langkah}};
+  pandangan:{jumlah:bars.length,pan:grafikPandangan.pan,geserHarga:grafikPandangan.geserHarga,langkah:langkah},labelY:label.map(function(l){return Math.round(l.y);}),kanan:kanan};
  if(ket)ket.textContent=(bars.length-jalanTampil.length)+' candle '+tf+' tertutup'+(g.sumber?' · '+g.sumber:'')
   +(jalanTampil.length?' · '+jalanTampil.length+' candle berjalan garis putus dari tick yang diterima halaman sejak dibuka (ekor resmi menyusul saat tertutup, data resmi menang)':'')
   +' · garis putih harga tengah hidup, garis biru BID dan merah ASK efektif '+(tick?n(tick.bid)+' / '+n(tick.ask)+' (spread '+n(tick.spread,3)+(tick.lantaiDipakai?', lantai MT5 $0,35 dipakai, mentah '+n(tick.spreadMentah,3):'')+')':'—')
@@ -3642,8 +3694,8 @@ function render(){
  /* Yang penting selalu di atas dan tidak dilipat: ekuitas, kemajuan,
     hasil total, hasil hari ini, saklar. Paragraf panjangnya pindah ke
     panel asumsi di bawah, angkanya tidak berubah. */
- if(d.modeBrutal)h+='<div class="awas"><b>MODE BRUTAL sejak '+esc(d.modeBrutal.mulaiWib)+'.</b> Uji kertas 19 Des <b>batal</b> atas kata Restu. Pagar rugi harian 20% + jeda 4 SL dihapus — bot jalan sampai modal habis (≤$0,50) atau target $20. SL ketat maks 0,55×ATR (lantai 1,00), TP ketat maks 0,85×ATR (lantai 1,30) — <b>logika minim-kalah hasil bedah 14 Des</b>: biaya spread $0,045/entry terbukti menelan hampir seluruh rugi, jadi jarak dilebarkan secukupnya, momentum <b>berjalan tiap tick</b> di tengah candle M1 (badan ≥maks($0,25, 0,22×ATR) dan ≥45% rentang berjalan, tidak menunggu tutup ekstrem), EMA21 M5 lunak (hanya lawan arus kuat ditahan, badan balik kuat ≥0,45×ATR boleh melawan), maks 6 posisi/3 searah, 2 SL beruntun searah = jeda 3 menit. Lot 0,10, tanpa martingale. <b>Re-entry cepat</b> sesudah TP/SL pada tick berikutnya (balik arah ≥maks($0,35, 0,28×ATR)). Dipercepat atas kata Restu 14 Des 15.52 WIB sesudah bedah ambang: EMA ketat + jeda 10 menit terbukti mengunci dua arah. Putaran ini hajar lagi $10 atas kata Restu, putaran lama beku di arsip. Saldo lanjut dari '+u(d.modeBrutal.ekuitasAwal,4)+'. Sesudah brutal: '+d.modeBrutal.statistikSesudah.n+' tutup ('+d.modeBrutal.statistikSesudah.menang+' menang/'+d.modeBrutal.statistikSesudah.kalah+' kalah, '+u(d.modeBrutal.statistikSesudah.pnlBersih,4)+'). Sebelum brutal: '+d.modeBrutal.statistikSebelum.n+' tutup ('+d.modeBrutal.statistikSebelum.menang+'/'+d.modeBrutal.statistikSebelum.kalah+', '+u(d.modeBrutal.statistikSebelum.pnlBersih,4)+').</div>';
- h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor+' · MODE BRUTAL MINIM-KALAH CEPAT',
+ if(d.modeBrutal)h+='<div class="awas"><b>MODE BRUTAL sejak '+esc(d.modeBrutal.mulaiWib)+'.</b> Uji kertas 19 Des <b>batal</b> atas kata Restu. Pagar rugi harian 20% + jeda 4 SL dihapus — bot jalan sampai modal habis (≤$0,50) atau target $20. SL ketat maks 0,55×ATR (lantai 1,00), TP ketat maks 0,85×ATR (lantai 1,30) — <b>logika minim-kalah hasil bedah 14 Des</b>: biaya spread $0,045/entry terbukti menelan hampir seluruh rugi, jadi jarak dilebarkan secukupnya, momentum <b>berjalan tiap tick</b> di tengah candle M1 (badan ≥maks($0,25, 0,22×ATR) dan ≥45% rentang berjalan, tidak menunggu tutup ekstrem), EMA21 M5 lunak (hanya lawan arus kuat ditahan, badan balik kuat ≥0,45×ATR boleh melawan), maks 3 posisi/2 searah, jeda minimum 5 menit antar-entry, re-entry jeda 2 menit sesudah TP/SL, 2 SL beruntun searah = jeda 5 menit (kurangi frekuensi atas ketukan Restu 14 Des 16.46 sesudah bedah video: 54 entry 7 menang/44 kalah; simulasi candle hari ini jeda 5 menit memotong entry 52→24). Lot 0,10, tanpa martingale. <b>Re-entry</b> sesudah TP/SL menunggu jeda 2 menit lalu dinilai dari candle berjalan (balik arah ≥maks($0,35, 0,28×ATR)). Dipercepat atas kata Restu 14 Des 15.52 WIB sesudah bedah ambang: EMA ketat + jeda 10 menit terbukti mengunci dua arah. Putaran ini hajar lagi $10 atas kata Restu, putaran lama beku di arsip. Saldo lanjut dari '+u(d.modeBrutal.ekuitasAwal,4)+'. Sesudah brutal: '+d.modeBrutal.statistikSesudah.n+' tutup ('+d.modeBrutal.statistikSesudah.menang+' menang/'+d.modeBrutal.statistikSesudah.kalah+' kalah, '+u(d.modeBrutal.statistikSesudah.pnlBersih,4)+'). Sebelum brutal: '+d.modeBrutal.statistikSebelum.n+' tutup ('+d.modeBrutal.statistikSebelum.menang+'/'+d.modeBrutal.statistikSebelum.kalah+', '+u(d.modeBrutal.statistikSebelum.pnlBersih,4)+').</div>';
+ h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor+' · MODE BRUTAL MINIM-KALAH · FREKUENSI DIKURANGI',
   '<p><span class="lencana '+(d.hidup&&!selesai?'hidup':'mati')+'">'+esc(d.status.toUpperCase())+'</span> '
   +'<span id="hidup-tick">'+teksTick(d.tick,!!(d.tick&&d.tick.segar))+'</span><span id="hidup-sambungan"></span></p>'
   +'<div class="ekuitas-besar">'+u(d.ekuitas)+' <small>realisasi = '+n(d.akun?d.akun.ekuitasCent:d.ekuitas*100,0)+' USC · dari 1.000 · target 2.000 USC · cent 1:2000</small></div>'
@@ -3929,7 +3981,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
       spreadEfektif, pnlHarga, ukurVolatilitas, modeVolatilitasDari, modeVolatilitas, jadwalPasarEmas, gerbangSegarEntry, umurTeks, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan, mustahilMasukSpread, sebabMustahilSpread,
       keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
       cobaReentryCepat, cobaMomentumBerjalan, rencanaMomentum, emberM1: () => emberM1, perbaruiEmberM1,
-      tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
+      tetapan: { MODAL_AWAL, TARGET, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_SEARAH_TERBUKA, JEDA_ANTAR_ENTRY_MS, JEDA_SL_SEARAH_MS, REENTRY_JEDA_SESUDAH_TUTUP_MS, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
     },
   };
 }
