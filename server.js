@@ -1612,15 +1612,28 @@ function sisipPanelAkunMt5(req, res, url) {
   if (url.pathname !== '/pemilik' || req.method !== 'GET' || sessionRole(req) !== 'pemilik') return;
   nyalakanAkunMt5().catch(() => {}); /* poll bangun sebelum halaman terkirim */
   const writeHeadAsli = res.writeHead.bind(res);
+  let encodingAsal = '';
   res.writeHead = function (status, headers) {
-    if (headers) { const h = Object.assign({}, headers); delete h['Content-Length']; delete h['content-length']; return writeHeadAsli(status, h); }
+    if (headers) { const h = Object.assign({}, headers);
+      encodingAsal = String(h['Content-Encoding'] || h['content-encoding'] || '').toLowerCase();
+      delete h['Content-Length']; delete h['content-length'];
+      /* Badan akan dibuka + disisipi panel lalu dikirim polos:
+         label kompresi WAJIB dicabut, kalau tidak browser mencoba
+         membuka HTML polos sebagai brotli/gzip = halaman blank
+         (bug 15 Des 2026 sesudah kirimHtml brotli). */
+      delete h['Content-Encoding']; delete h['content-encoding'];
+      return writeHeadAsli(status, h); }
     return writeHeadAsli(status);
   };
   const endAsli = res.end.bind(res);
   res.end = function (chunk, enc, cb) {
     try {
       if (chunk && res.statusCode === 200) {
-        let html = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
+        let badan = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), 'utf8');
+        if (encodingAsal === 'br') badan = zlib.brotliDecompressSync(badan);
+        else if (encodingAsal === 'gzip') badan = zlib.gunzipSync(badan);
+        let html = badan.toString('utf8');
+        chunk = badan;
         if (!html.includes('panelAkunMt5')) {
           /* Panel di ATAS (perintah Restu 15.07): di bawah kepala
              halaman, sebelum grid kartu bot kertas.
