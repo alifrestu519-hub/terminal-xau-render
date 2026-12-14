@@ -1274,6 +1274,69 @@ function raporBayanganZona(tertutup, posisi) {
   return { kelompok, sampelMin: SAMPEL_MIN,
     catatan: 'Bayangan zona bedah sejak 14 Des 2026 21.04 WIB: zona hasil bedah makro+teknikal dicatat hubungannya dengan tiap entry, entry TIDAK diubah karena bukti simulasi satu hari belum cukup (saring tembok -40,58 vs dasar -58,16, tetap negatif). Saringan zona sungguhan hanya bila kelompok tp-menembus-tembok terbukti lebih buruk pada sampel cukup + audit tutup pasar memperbarui zona.' };
 }
+/* Bacaan struktur candle bayangan (Restu 14 Des 21.33-21.36 WIB,
+   dipelajari dulu): badan=|C-O|, sumbu atas=H-maks(O,C), sumbu
+   bawah=min(O,C)-L. Doji badan<=10% rentang, pin bar sumbu dominan
+   >=2x badan dan >=50% rentang, engulfing badan menelan badan
+   sebelumnya, badan kuat >=60% rentang. Pola=fakta periode itu,
+   bukan ramalan; pola candle kalah di turnamen metode 21.13.
+   HANYA DICATAT di analisis singkat + rapor, entry tidak diubah. */
+function bacaStrukturCandle(c, prev) {
+  if (!c || ![c.o,c.h,c.l,c.c].every(Number.isFinite)) return null;
+  const rentang = Math.max(c.h - c.l, 0.0001), badan = Math.abs(c.c - c.o);
+  const sumbuAtas = c.h - Math.max(c.o, c.c), sumbuBawah = Math.min(c.o, c.c) - c.l;
+  const naik = c.c > c.o, persen = badan / rentang * 100;
+  let pola;
+  if (prev && naik && prev.c < prev.o && c.o <= prev.c && c.c >= prev.o) pola = 'engulfing naik';
+  else if (prev && c.c < c.o && prev.c > prev.o && c.o >= prev.c && c.c <= prev.o) pola = 'engulfing turun';
+  else if (sumbuBawah >= 2 * Math.max(badan, 0.01) && sumbuBawah >= rentang * 0.5 && sumbuAtas <= Math.max(badan, rentang * 0.15)) pola = 'pin bar penolakan bawah';
+  else if (sumbuAtas >= 2 * Math.max(badan, 0.01) && sumbuAtas >= rentang * 0.5 && sumbuBawah <= Math.max(badan, rentang * 0.15)) pola = 'pin bar penolakan atas';
+  else if (persen <= 10) pola = 'doji';
+  else if (persen >= 60) pola = naik ? 'badan kuat naik' : 'badan kuat turun';
+  else if (sumbuAtas >= rentang * 0.35 && sumbuBawah >= rentang * 0.35) pola = 'sumbu dua sisi';
+  else if (sumbuAtas >= rentang * 0.4) pola = 'penolakan sumbu atas';
+  else if (sumbuBawah >= rentang * 0.4) pola = 'penolakan sumbu bawah';
+  else pola = naik ? 'candle naik biasa' : 'candle turun biasa';
+  return { pola, badan: bulat(badan, 2), persen: bulat(persen, 1), rentang: bulat(rentang, 2),
+    sumbuAtas: bulat(sumbuAtas, 2), sumbuBawah: bulat(sumbuBawah, 2), naik };
+}
+function nilaiBayanganCandle(bars, candlePemicu, sisi) {
+  const daftar = Array.isArray(bars) ? bars.filter((b) => b && b.t <= candlePemicu.t) : [];
+  const idx = daftar.findIndex((b) => b.t === candlePemicu.t);
+  const prev = idx > 0 ? daftar[idx - 1] : null;
+  const baca = bacaStrukturCandle(candlePemicu, prev);
+  if (!baca) return null;
+  const jendela = (idx >= 0 ? daftar.slice(Math.max(0, idx - 35), idx + 1) : [candlePemicu]);
+  let hijau = 0, merah = 0, doji = 0, badanHijau = 0, badanMerah = 0;
+  jendela.forEach((c) => {
+    const b = Math.abs(c.c - c.o), r = Math.max(c.h - c.l, 0.0001);
+    if (b / r <= 0.10) doji++;
+    else if (c.c > c.o) { hijau++; badanHijau += b; }
+    else { merah++; badanMerah += b; }
+  });
+  const searah = (sisi === 'long') === baca.naik && baca.pola !== 'doji';
+  const kelompok = baca.pola === 'doji' ? 'doji' : searah ? 'pola-searah-entry' : 'pola-melawan-entry';
+  const teks = 'Bayangan struktur candle: candle pemicu ' + baca.pola + ' badan $' + f2(baca.badan)
+    + ' (' + f2(baca.persen) + '% rentang), ' + jendela.length + ' candle terakhir ' + hijau + ' hijau/'
+    + merah + ' merah/' + doji + ' doji, total badan hijau $' + f2(badanHijau) + ' vs merah $' + f2(badanMerah)
+    + ' (proksi candle, bukan jumlah buyer/seller) [' + kelompok + ']. Dicatat saja, entry tidak diubah.';
+  return { pola: baca.pola, badan: baca.badan, persen: baca.persen, kelompok,
+    hitungan: { jendela: jendela.length, hijau, merah, doji,
+      badanHijau: bulat(badanHijau, 2), badanMerah: bulat(badanMerah, 2) }, teks };
+}
+function raporBayanganCandle(tertutup, posisi) {
+  const kelompok = {};
+  ['pola-searah-entry', 'pola-melawan-entry', 'doji', 'tanpa-data'].forEach((kunci) => {
+    const daftar = (tertutup || []).filter((x) => ((x.bayanganCandle && x.bayanganCandle.kelompok) || 'tanpa-data') === kunci);
+    const r = ringkasPosisi(daftar);
+    kelompok[kunci] = { kunci, n: r.n, menang: r.menang, kalah: r.kalah, impas: r.impas,
+      persenAkurat: r.persenAkurat, pnlBersih: r.pnlBersih, rataR: r.rataR, totalR: r.totalR,
+      sampelKecil: r.n < SAMPEL_MIN,
+      terbuka: (posisi || []).filter((x) => ((x.bayanganCandle && x.bayanganCandle.kelompok) || 'tanpa-data') === kunci).length };
+  });
+  return { kelompok, sampelMin: SAMPEL_MIN,
+    catatan: 'Bayangan struktur candle sejak 14 Des 2026 21.36 WIB: pola candle pemicu + hitungan hijau/merah/doji dicatat di analisis singkat, entry TIDAK diubah. Pola candle kalah di turnamen metode; saringan pola hanya bila kelompok melawan terbukti lebih buruk pada sampel cukup.' };
+}
 /* Pencatat bayangan sesi + kalender makro (ketukan Restu 14 Des 2026
    18.39 WIB). HANYA DICATAT seperti bayangan H1: tidak menahan,
    tidak meloloskan, tidak mengubah lot/TP/SL/jeda. Gerbang berita
@@ -2350,6 +2413,11 @@ function buatBotKertas(deps) {
     if (posisi.analisisSingkat && posisi.analisisSingkat.indexOf('Bayangan sesi/kalender') < 0)
       posisi.analisisSingkat += ' ' + posisi.bayanganSesiKalender.teks;
     posisi.bayanganZona = nilaiBayanganZona(deps.zonaBedah, r.sisi, entry, posisi.tp);
+    posisi.bayanganCandle = nilaiBayanganCandle(
+      cacheCandle[r.tf] && cacheCandle[r.tf].bars, candlePemicu, r.sisi);
+    if (posisi.bayanganCandle && posisi.analisisSingkat
+        && posisi.analisisSingkat.indexOf('Bayangan struktur candle') < 0)
+      posisi.analisisSingkat += ' ' + posisi.bayanganCandle.teks;
     if (posisi.bayanganZona && posisi.analisisSingkat
         && posisi.analisisSingkat.indexOf('Bayangan zona bedah') < 0)
       posisi.analisisSingkat += ' ' + posisi.bayanganZona.teks;
@@ -2359,7 +2427,7 @@ function buatBotKertas(deps) {
     state.entryTotal[r.tf]++; c.masuk++; c.perJenis[jenisRencanaDari(r)].masuk++;
     akhiriRencana(r, 'masuk', 'masuk kertas 2 lot Mode 5 [' + labelPeranEntry(peranEntry) + '] di ' + f2(entry) + ' (' + (long ? 'ASK' : 'BID') + ' efektif ' + f2(hargaTick)
       + ', spread efektif ' + f2(t.spread) + (t.lantaiDipakai ? ' lantai MT5 (mentah ' + f2(t.spreadMentah) + ')' : ' mentah')
-      + ' + selisih perkiraan $0,05/ons), risiko $' + f2(u.risikoNyata) + ' (' + f2(u.risikoNyata / MODAL_AWAL * 100) + '% saldo $100), RR nyata 1 : ' + f2(rrNyata) + '. ' + (posisi.analisisSingkat || ''), now, { posisiId: posisi.id, peranEntry, bayanganH1: posisi.bayanganH1, bayanganSesiKalender: posisi.bayanganSesiKalender, bayanganZona: posisi.bayanganZona });
+      + ' + selisih perkiraan $0,05/ons), risiko $' + f2(u.risikoNyata) + ' (' + f2(u.risikoNyata / MODAL_AWAL * 100) + '% saldo $100), RR nyata 1 : ' + f2(rrNyata) + '. ' + (posisi.analisisSingkat || ''), now, { posisiId: posisi.id, peranEntry, bayanganH1: posisi.bayanganH1, bayanganSesiKalender: posisi.bayanganSesiKalender, bayanganZona: posisi.bayanganZona, bayanganCandle: posisi.bayanganCandle });
     simpan(true);
     return posisi;
   }
@@ -3266,6 +3334,7 @@ function buatBotKertas(deps) {
         definisi: 'Arah H1 dari candle H1 tertutup: harga vs EMA21 H1 + kemiringan EMA21 3 candle. Netral bila harga dalam 0,10×ATR H1 dari EMA21 atau tanda harga/kemiringan berlawanan. Jarak dicatat dalam $ dan ×ATR14 H1.' }),
       zonaBedah: deps.zonaBedah || null,
       bayanganZona: raporBayanganZona(state.tertutup, state.posisi),
+      bayanganCandle: raporBayanganCandle(state.tertutup, state.posisi),
       bayanganSesiKalender: Object.assign(raporBayanganSesiKalender(state.tertutup, state.posisi), {
         kini: nilaiBayanganSesiKalender({ at: now,
           atr: state.analisis.M1 ? state.analisis.M1.atr : null, atrTf: 'M1',
@@ -3479,8 +3548,23 @@ main{max-width:1180px}
 .hitung-mundur-candle b{font-family:'Geist Mono',monospace;font-size:13px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;min-width:42px;text-align:center}
 .hitung-mundur-candle.hm-akhir{border-color:rgba(214,178,94,.95)}
 .hitung-mundur-candle.hm-akhir b{color:#D6B25E}
-.grafik-alat{display:flex;gap:8px;flex-wrap:wrap;width:100%}.grafik-alat button{flex:1;min-width:56px;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid #3A3A3C;background:#2C2C2E;color:#fff;font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation}.grafik-alat button.aktif{background:#30D158;border-color:#30D158;color:#000}
+.grafik-alat{display:flex;gap:8px;flex-wrap:wrap;width:100%}.grafik-alat button[data-grafik-zoom="mengambang"]{flex:1 1 100%;background:#0B7A43;border-color:#30D158}.grafik-alat button{flex:1;min-width:56px;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid #3A3A3C;background:#2C2C2E;color:#fff;font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation}.grafik-alat button.aktif{background:#30D158;border-color:#30D158;color:#000}
 @media(min-width:760px){#grafik-bot{height:540px}}
+/* 14 Des 21.31 Restu: zoom mengambang — chart besar hampir sepenuh
+   layar HP, hanya chart + timeframe + hitung mundur + keterangan
+   candle; bacaan luar chart tertutup di belakang. Bacaan DI DALAM
+   chart (zona, S/R otomatis, entry/TP/SL, BID/ASK/SPREAD) ikut
+   karena canvas overlay digambar fungsi yang sama. */
+#zoom-mengambang{position:fixed;inset:0;z-index:9999;background:#000;display:none;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
+#zoom-mengambang.buka{display:flex}
+#zoom-mengambang .zm-kepala{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#zoom-mengambang .zm-kepala .tf-tombol{flex:1;min-width:48px;min-height:48px;padding:8px 6px}
+#zoom-mengambang .zm-alat{display:flex;gap:8px;width:100%}
+#zoom-mengambang .zm-alat button{flex:1;min-height:48px;border-radius:10px;border:1px solid #3A3A3C;background:#2C2C2E;color:#fff;font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation}
+#zoom-mengambang .zm-tutup{flex:0 0 auto!important;min-width:96px;background:#FF453A!important;border-color:#FF453A!important;color:#fff!important}
+#zoom-mengambang .zm-bungkus{position:relative;flex:1;min-height:0}
+#grafik-bot-zoom{display:block;width:100%;height:100%;background:#000;border:1px solid #2C2C2E;border-radius:12px;touch-action:none;cursor:grab}
+#zoom-mengambang .zm-ket{color:#AEAEB2;font-size:12.5px;margin:6px 0 0;max-height:44px;overflow:hidden}
 .tf-baris{display:flex;gap:8px;flex-wrap:wrap;width:100%}
 .tf-baris .tf-tombol{flex:1;min-width:56px;min-height:52px;font-size:16px}
 .legenda{display:flex;gap:14px;flex-wrap:wrap;color:#AEAEB2;font-size:12.5px;margin-top:8px}
@@ -3903,16 +3987,16 @@ function fmtHitungMundur(ms){
  return pad(Math.floor(sec/60))+':'+pad(sec%60);
 }
 function perbaruiHitungMundur(){
- var el=document.getElementById('hitung-mundur-candle');
  var tf=grafikTf, now=Date.now(), sisa=sisaTutupCandle(tf,now);
  var teks=fmtHitungMundur(sisa);
  window.__hitungMundur={tf:tf,teks:teks,sisaMs:sisa};
- if(!el)return;
- var tfEl=el.querySelector('.hm-tf'), valEl=el.querySelector('b');
- if(tfEl&&tfEl.textContent!==tf)tfEl.textContent=tf;
- if(valEl&&valEl.textContent!==teks)valEl.textContent=teks;
- el.classList.toggle('hm-akhir',sisa!=null&&sisa<=10000);
- el.setAttribute('aria-label','Candle '+tf+' tutup dalam '+teks);
+ Array.prototype.forEach.call(document.querySelectorAll('.hitung-mundur-candle'),function(el){
+  var tfEl=el.querySelector('.hm-tf'), valEl=el.querySelector('b');
+  if(tfEl&&tfEl.textContent!==tf)tfEl.textContent=tf;
+  if(valEl&&valEl.textContent!==teks)valEl.textContent=teks;
+  el.classList.toggle('hm-akhir',sisa!=null&&sisa<=10000);
+  el.setAttribute('aria-label','Candle '+tf+' tutup dalam '+teks);
+ });
  if(sisa==null&&grafikData[tf]&&now-hmMuatTerakhirAt>2000&&now-grafikAt[tf]>2000){
   hmMuatTerakhirAt=now; muatGrafik();
  }
@@ -3963,15 +4047,149 @@ function pasangSentuhGrafik(cv){
  cv.addEventListener('wheel',function(e){e.preventDefault();zoomGrafik(e.deltaY<0?0.85:1.18);},{passive:false});
  cv.addEventListener('dblclick',function(){resetPandanganGrafik();});
 }
+/* 14 Des 21.31 Restu: overlay zoom mengambang hidup di body, DI LUAR
+   #isi, supaya render() berkala panel tidak menghancurkannya dan
+   bacaan lain tertutup di belakang. Canvas overlay digambar
+   gambarGrafikSatu yang sama: zona bedah, S/R otomatis,
+   entry/TP/SL, BID/ASK/SPREAD, candle berjalan ikut semua. */
+var zoomMengambangTerbuka=false, gulirSebelumZoom=0;
+function pastikanOverlayZoom(){
+ var zm=document.getElementById('zoom-mengambang');
+ if(zm)return zm;
+ zm=document.createElement('div'); zm.id='zoom-mengambang';
+ zm.setAttribute('role','dialog'); zm.setAttribute('aria-modal','true');
+ zm.setAttribute('aria-label','Zoom mengambang grafik bot');
+ zm.innerHTML='<div class="zm-kepala"><div class="tf-baris" role="group" aria-label="Ukuran menit grafik zoom mengambang">'
+  +GRAFIK_TF.map(function(tf){return '<button type="button" class="tf-tombol" data-zm-tf="'+tf+'" aria-pressed="false">'+tf+'</button>';}).join('')
+  +'</div><div class="zm-alat" role="group" aria-label="Zoom grafik mengambang">'
+  +'<button type="button" data-zm-zoom="masuk" aria-label="Perbesar candle">＋ Zoom</button>'
+  +'<button type="button" data-zm-zoom="keluar" aria-label="Perkecil candle">− Zoom</button>'
+  +'<button type="button" data-zm-zoom="kini" aria-label="Kembali ke harga kini">⟲ Kini</button>'
+  +'<button type="button" class="zm-tutup" id="zm-tutup" aria-label="Tutup zoom mengambang">✕ Tutup</button>'
+  +'</div></div><div class="zm-bungkus"><canvas id="grafik-bot-zoom" aria-label="Grafik candle XAU zoom mengambang dengan zona, garis bid ask spread dan entry SL TP posisi bot"></canvas>'
+  +'<div class="hitung-mundur-candle" title="Sisa waktu candle timeframe aktif sebelum tutup" aria-label="Hitung mundur penutupan candle"><span class="hm-tf">'+grafikTf+'</span><b>—</b></div></div>'
+  +'<p class="zm-ket" id="grafik-ket-zoom">Memuat candle dari cache bot…</p>';
+ document.body.appendChild(zm);
+ Array.prototype.forEach.call(zm.querySelectorAll('[data-zm-tf]'),function(t){
+  t.addEventListener('click',function(){
+   grafikTf=t.getAttribute('data-zm-tf');
+   grafikPandangan={jumlah:null,pan:0,geserHarga:0,skalaHarga:1};
+   try{localStorage.setItem('rgj-pemilik-grafik-tf',grafikTf);}catch(e){}
+   sinkronTombolZoom(); render();
+   if(Date.now()-grafikAt[grafikTf]>15000)muatGrafik();
+  });
+ });
+ Array.prototype.forEach.call(zm.querySelectorAll('[data-zm-zoom]'),function(t){
+  t.addEventListener('click',function(){
+   var a=t.getAttribute('data-zm-zoom');
+   if(a==='masuk')zoomGrafik(0.7); else if(a==='keluar')zoomGrafik(1.45); else resetPandanganGrafik();
+  });
+ });
+ zm.querySelector('#zm-tutup').addEventListener('click',tutupZoomMengambang);
+ pasangSentuhGrafik(zm.querySelector('#grafik-bot-zoom'));
+ return zm;
+}
+function sinkronTombolZoom(){
+ var zm=document.getElementById('zoom-mengambang'); if(!zm)return;
+ Array.prototype.forEach.call(zm.querySelectorAll('[data-zm-tf]'),function(t){
+  var aktif=t.getAttribute('data-zm-tf')===grafikTf;
+  t.classList.toggle('aktif',aktif); t.setAttribute('aria-pressed',String(aktif));
+ });
+}
+function bukaZoomMengambang(){
+ var zm=pastikanOverlayZoom();
+ gulirSebelumZoom=window.scrollY||0;
+ zm.classList.add('buka'); zoomMengambangTerbuka=true;
+ document.documentElement.style.overflow='hidden';
+ window.__zoomMengambang={terbuka:true};
+ sinkronTombolZoom(); gambarGrafik(); perbaruiHitungMundur();
+ var tutup=zm.querySelector('#zm-tutup'); if(tutup)tutup.focus();
+}
+function tutupZoomMengambang(){
+ var zm=document.getElementById('zoom-mengambang'); if(!zm)return;
+ zm.classList.remove('buka'); zoomMengambangTerbuka=false;
+ document.documentElement.style.overflow='';
+ window.__zoomMengambang={terbuka:false};
+ window.scrollTo(0,gulirSebelumZoom);
+ gambarGrafik();
+ var b=document.querySelector('[data-grafik-zoom="mengambang"]'); if(b)b.focus();
+}
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape'&&zoomMengambangTerbuka)tutupZoomMengambang();
+});
+/* 14 Des 21.33-21.34 Restu: bacaan candle terbentuk. Dipelajari
+   dulu: badan=|C-O|, sumbu atas=H-maks(O,C), sumbu bawah=min(O,C)-L,
+   rentang=H-L. Doji badan<=10% rentang; pin bar sumbu satu sisi
+   >=2x badan dan sumbu lawan kecil; engulfing badan menelan badan
+   candle sebelumnya berlawanan warna; badan kuat >=60% rentang.
+   Pola = fakta periode itu (badan yang selesai, sumbu yang
+   ditolak), BUKAN ramalan candle berikut; konteks zona/S/R yang
+   memberi bobot. Pola candle kalah di turnamen metode 21.13,
+   jadi ini bacaan saja, entry bot tidak diubah. Kode sendiri. */
+function bacaCandle(c,prev){
+ if(!c||!isFinite(c.o)||!isFinite(c.h)||!isFinite(c.l)||!isFinite(c.c))return null;
+ var rentang=Math.max(c.h-c.l,0.0001), badan=Math.abs(c.c-c.o);
+ var sumbuAtas=c.h-Math.max(c.o,c.c), sumbuBawah=Math.min(c.o,c.c)-c.l;
+ var naik=c.c>c.o, turun=c.c<c.o, persen=badan/rentang*100;
+ var pola, arti;
+ if(prev&&naik&&prev.c<prev.o&&c.o<=prev.c&&c.c>=prev.o){
+  pola='engulfing naik'; arti='badan menelan badan turun sebelumnya, kendali periode ini berpindah ke pembeli';
+ }else if(prev&&turun&&prev.c>prev.o&&c.o>=prev.c&&c.c<=prev.o){
+  pola='engulfing turun'; arti='badan menelan badan naik sebelumnya, kendali periode ini berpindah ke penjual';
+ }else if(sumbuBawah>=2*Math.max(badan,0.01)&&sumbuBawah>=rentang*0.5&&sumbuAtas<=Math.max(badan,rentang*0.15)){
+  pola='pin bar penolakan bawah'; arti='harga sempat ditekan ke bawah lalu ditolak kembali naik';
+ }else if(sumbuAtas>=2*Math.max(badan,0.01)&&sumbuAtas>=rentang*0.5&&sumbuBawah<=Math.max(badan,rentang*0.15)){
+  pola='pin bar penolakan atas'; arti='harga sempat didorong ke atas lalu ditolak kembali turun';
+ }else if(persen<=10){
+  pola='doji'; arti='buka dan tutup nyaris sama, dua sisi imbang, belum ada arah dari candle ini';
+ }else if(persen>=60){
+  pola=naik?'badan kuat naik':'badan kuat turun';
+  arti=naik?'pembeli dominan sepanjang periode ini':'penjual dominan sepanjang periode ini';
+ }else if(sumbuAtas>=rentang*0.35&&sumbuBawah>=rentang*0.35){
+  pola='sumbu dua sisi'; arti='dua sisi sama-sama mendorong lalu ditolak, belum selesai';
+ }else if(sumbuAtas>=rentang*0.4){
+  pola='penolakan sumbu atas'; arti='dorongan ke atas banyak yang ditolak sebelum tutup';
+ }else if(sumbuBawah>=rentang*0.4){
+  pola='penolakan sumbu bawah'; arti='tekanan ke bawah banyak yang ditolak sebelum tutup';
+ }else{
+  pola=naik?'candle naik biasa':'candle turun biasa';
+  arti=naik?'tutup di atas buka tanpa pola khusus':'tutup di bawah buka tanpa pola khusus';
+ }
+ return {pola:pola,arti:arti,badan:badan,persen:persen,rentang:rentang,
+  sumbuAtas:sumbuAtas,sumbuBawah:sumbuBawah,naik:naik};
+}
+function konteksCandle(harga,d,srLevel){
+ var bagian=[];
+ if(d.zonaBedah&&d.zonaBedah.zona){
+  var di=null,dekat=null;
+  d.zonaBedah.zona.forEach(function(z){
+   if(harga>=z.a&&harga<=z.b)di=z;
+   var jarak=harga<z.a?z.a-harga:harga-z.b;
+   if(!dekat||jarak<dekat.jarak)dekat={z:z,jarak:jarak};
+  });
+  if(di)bagian.push('di zona '+di.nama);
+  else if(dekat)bagian.push('dekat '+dekat.z.nama+' ($'+n(Math.abs(dekat.jarak))+')');
+ }
+ if(srLevel&&srLevel.length){
+  var sr=srLevel.slice().sort(function(a,b){return Math.abs(a.harga-harga)-Math.abs(b.harga-harga);})[0];
+  if(sr)bagian.push('S/R otomatis terdekat '+n(sr.harga)+' (×'+sr.n+')');
+ }
+ return bagian.join(' · ');
+}
 function gambarGrafik(){
- var cv=document.getElementById('grafik-bot'); if(!cv||!data)return;
+ gambarGrafikSatu(document.getElementById('grafik-bot'),document.getElementById('grafik-ket'));
+ var zm=document.getElementById('zoom-mengambang');
+ if(zm&&zm.classList.contains('buka'))
+  gambarGrafikSatu(document.getElementById('grafik-bot-zoom'),document.getElementById('grafik-ket-zoom'));
+}
+function gambarGrafikSatu(cv,ket){
+ if(!cv||!data)return;
  var d=data, tf=grafikTf, g=grafikData[tf];
  var W=cv.clientWidth,H=cv.clientHeight; if(!W||!H)return;
  var dpr=Math.min(2,window.devicePixelRatio||1);
  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
  var x=cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0);
  x.fillStyle='#000'; x.fillRect(0,0,W,H);
- var ket=document.getElementById('grafik-ket');
  var tick=hidupTerakhir?hidupTerakhir.tick:d.tick;
  saringCandleJalan(tf);
  var resmi=(g&&g.bars)||[];
@@ -4087,7 +4305,7 @@ function gambarGrafik(){
   });
  }
  /* S/R otomatis klaster ayunan (turnamen metode 14 Des 21.13, gambar saja) */
- var srOtomatisDigambar=0;
+ var srOtomatisDigambar=0, srLevel=[];
  if(bars.length>30){
   var lvSR=[];
   for(var iSR=3;iSR<bars.length-3;iSR++){
@@ -4116,7 +4334,7 @@ function gambarGrafik(){
     x.font='600 9px Geist,system-ui,sans-serif';
     x.fillText('S/R otomatis \u00d7'+k.n+' '+n(k.harga),kiri+lebarPlot-4,ySR-3);
     x.font='600 11px "Geist Mono",monospace';
-    srOtomatisDigambar++;
+    srOtomatisDigambar++; srLevel.push({harga:k.harga,n:k.n});
    });
  }
  var langkah=lebarPlot/(bars.length+5), badan=Math.max(2,Math.min(16,langkah*0.66)); /* ruang kanan 5 candle seperti grafik utama */
@@ -4231,6 +4449,72 @@ function gambarGrafik(){
   });
  }
  x.restore();
+ /* Bacaan candle terbentuk di DALAM chart (ikut ke overlay zoom
+    mengambang karena fungsi gambar yang sama): tertutup terakhir
+    + berjalan, pola/badan/konteks zona-S/R/arti singkat. */
+ var bacaanCandle=null;
+ (function(){
+  var tertutupBars=bars.filter(function(c){return !c.jalan;});
+  var jalanBars=bars.filter(function(c){return c.jalan;});
+  var akhirT=tertutupBars[tertutupBars.length-1], sebelumT=tertutupBars[tertutupBars.length-2];
+  var jalanC=jalanBars[jalanBars.length-1];
+  var bT=akhirT?bacaCandle(akhirT,sebelumT):null;
+  var bJ=jalanC?bacaCandle(jalanC,akhirT):null;
+  if(!bT&&!bJ)return;
+  var baris=[];
+  if(bT)baris.push('Tertutup '+tf+': '+bT.pola+' · badan $'+n(bT.badan)+' ('+n(bT.persen,0)+'% rentang)');
+  if(bJ)baris.push('Berjalan: '+bJ.pola+' · badan $'+n(bJ.badan)+' ('+n(bJ.persen,0)+'% rentang, belum final)');
+  var acuanBacaan=jalanC||akhirT, bAcuan=bJ||bT;
+  var konteks=konteksCandle(acuanBacaan.c,d,srLevel);
+  if(konteks)baris.push(konteks);
+  /* Hitungan jendela candle tertutup terakhir: hijau/merah/doji,
+     total badan, dominan, beruntun. PROKSI dari candle saja —
+     bukan jumlah buyer/seller sungguhan, tidak ada volume tick
+     di data candle kita. */
+  var jendela=tertutupBars.slice(-36), hijau=0,merah=0,dojiN=0,badanHijau=0,badanMerah=0;
+  jendela.forEach(function(c){
+   var b=Math.abs(c.c-c.o), r=Math.max(c.h-c.l,0.0001);
+   if(b/r<=0.10)dojiN++;
+   else if(c.c>c.o){hijau++;badanHijau+=b;}
+   else{merah++;badanMerah+=b;}
+  });
+  var beruntun=0, arahAkhir=null;
+  for(var iB=jendela.length-1;iB>=0;iB--){
+   var cB=jendela[iB], aB=cB.c>cB.o?'hijau':cB.c<cB.o?'merah':'doji';
+   if(arahAkhir===null)arahAkhir=aB;
+   if(aB!==arahAkhir)break;
+   beruntun++;
+  }
+  var dominan=badanHijau>badanMerah?'badan hijau lebih besar':badanMerah>badanHijau?'badan merah lebih besar':'badan imbang';
+  baris.push(jendela.length+' candle tertutup terakhir: '+hijau+' hijau · '+merah+' merah · '+dojiN+' doji');
+  baris.push('Total badan hijau $'+n(badanHijau)+' vs merah $'+n(badanMerah)+' — '+dominan+'; beruntun terakhir '+beruntun+' '+arahAkhir);
+  baris.push('(proksi candle, bukan jumlah buyer/seller sungguhan)');
+  baris.push('Arti: '+bAcuan.arti+' — fakta periode ini, bukan ramalan.');
+  bacaanCandle={tertutup:bT,berjalan:bJ,konteks:konteks,baris:baris,hitungan:{jendela:jendela.length,hijau:hijau,merah:merah,doji:dojiN,badanHijau:badanHijau,badanMerah:badanMerah,beruntun:beruntun,arahAkhir:arahAkhir}};
+  x.font='600 11px Geist,system-ui,sans-serif';
+  var lebarMaks=Math.min(252,Math.max(180,lebarPlot-16)), bungkus=function(t){
+   var kata=t.split(' '), hasil=[], kini='';
+   kata.forEach(function(k){
+    var coba=kini?kini+' '+k:k;
+    if(x.measureText(coba).width>lebarMaks-16&&kini){hasil.push(kini);kini=k;}
+    else kini=coba;
+   });
+   if(kini)hasil.push(kini);
+   return hasil;
+  };
+  baris=baris.reduce(function(a,t){return a.concat(bungkus(t));},[]);
+  var lebarKotak=Math.min(lebarMaks,Math.max.apply(null,baris.map(function(t){return x.measureText(t).width;}))+16);
+  var tinggiKotak=baris.length*15+12;
+  x.fillStyle='rgba(0,0,0,.78)'; x.strokeStyle='rgba(214,178,94,.55)'; x.lineWidth=1;
+  x.beginPath();
+  if(x.roundRect)x.roundRect(kiri+6,atas+6,lebarKotak,tinggiKotak,8); else x.rect(kiri+6,atas+6,lebarKotak,tinggiKotak);
+  x.fill(); x.stroke();
+  x.textAlign='left';
+  baris.forEach(function(t,i){
+   x.fillStyle=i===0?'#FFFFFF':'#D1D1D6';
+   x.fillText(t,kiri+14,atas+24+i*15);
+  });
+ })();
  var jalanTampil=bars.filter(function(c){return c.jalan;});
  window.__rgjGrafik={tf:tf,candle:bars.length,tertutup:bars.length-jalanTampil.length,
   candleJalan:jalanTampil.map(function(c){return {t:c.t,o:c.o,h:c.h,l:c.l,c:c.c,resmi:!!c.resmi};}),
@@ -4239,7 +4523,7 @@ function gambarGrafik(){
   posisi:butir.filter(function(b){return b.jenis==='POSISI';}).length,
   rencana:butir.filter(function(b){return b.jenis==='RENCANA';}).length,
   rencanaTotal:rencanaTf.length,rencanaTidakDigambar:rencanaTidakDigambar,
-  pandangan:{jumlah:bars.length,pan:grafikPandangan.pan,geserHarga:grafikPandangan.geserHarga,langkah:langkah},labelY:label.map(function(l){return Math.round(l.y);}),kanan:kanan};
+  pandangan:{jumlah:bars.length,pan:grafikPandangan.pan,geserHarga:grafikPandangan.geserHarga,langkah:langkah},labelY:label.map(function(l){return Math.round(l.y);}),kanan:kanan,bacaanCandle:bacaanCandle,srOtomatis:srOtomatisDigambar,zonaBedah:zonaBedahDigambar};
  if(ket)ket.textContent=(bars.length-jalanTampil.length)+' candle '+tf+' tertutup'+(g.sumber?' · '+g.sumber:'')
   +(jalanTampil.length?' · '+jalanTampil.length+' candle berjalan garis putus disemai OHLC resmi sumber lalu digerakkan tick halaman (data resmi menang saat tertutup)':'')
   +' · garis putih harga tengah hidup, garis biru BID dan merah ASK efektif '+(tick?n(tick.bid)+' / '+n(tick.ask)+' (spread '+n(tick.spread,3)+(tick.lantaiDipakai?', lantai MT5 $0,35 dipakai, mentah '+n(tick.spreadMentah,3):'')+')':'—')
@@ -4441,6 +4725,7 @@ function render(){
   +'<button type="button" data-grafik-zoom="masuk" aria-label="Perbesar candle">＋ Zoom</button>'
   +'<button type="button" data-grafik-zoom="keluar" aria-label="Perkecil candle">− Zoom</button>'
   +'<button type="button" data-grafik-zoom="kini" aria-label="Kembali ke harga kini">⟲ Kini</button>'
+  +'<button type="button" data-grafik-zoom="mengambang" aria-label="Buka zoom mengambang, chart besar sepenuh layar">⛶ Zoom Mengambang</button>'
   +'</div></div><div class="grafik-bungkus"><canvas id="grafik-bot" aria-label="Grafik candle XAU besar dengan garis bid ask spread dan entry SL TP posisi bot yang sedang jalan"></canvas>'
   +'<div class="hitung-mundur-candle" id="hitung-mundur-candle" title="Sisa waktu candle timeframe aktif sebelum tutup" aria-label="Hitung mundur penutupan candle"><span class="hm-tf">'+grafikTf+'</span><b>—</b></div></div>'
   +'<div class="legenda"><span><i style="background:rgba(48,209,88,.35)"></i>zona permintaan / long</span><span><i style="background:rgba(255,69,58,.35)"></i>zona penawaran / short</span><span style="color:#D6B25E">- - entry</span><span style="color:#30D158">- - TP</span><span style="color:#FF453A">- - SL</span><span style="color:#0A84FF"><b>━ BID tegas</b></span><span style="color:#FF453A"><b>━ ASK tegas</b></span><span>▭ pita spread</span><span>┄ harga tengah hidup</span><span>▭ candle berjalan (putus-putus)</span></div>'
@@ -4478,10 +4763,10 @@ function render(){
  Array.prototype.forEach.call(el.querySelectorAll('[data-grafik-zoom]'),function(t){
   t.addEventListener('click',function(){
    var a=t.getAttribute('data-grafik-zoom');
-   if(a==='masuk')zoomGrafik(0.7); else if(a==='keluar')zoomGrafik(1.45); else resetPandanganGrafik();
+   if(a==='masuk')zoomGrafik(0.7); else if(a==='keluar')zoomGrafik(1.45); else if(a==='mengambang')bukaZoomMengambang(); else resetPandanganGrafik();
   });
  });
- pasangSentuhGrafik(document.getElementById('grafik-bot'));
+ pasangSentuhGrafik(document.getElementById('grafik-bot')); sinkronTombolZoom();
  /* RAK 28f: angka hidup terakhir langsung diterapkan lagi sesudah
     render penuh, supaya layar tidak mundur ke tick laporan yang
     lebih tua. */
