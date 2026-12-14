@@ -3602,7 +3602,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
 
       <div class="card" data-menu-panel="jurnal">
         <h2>Jurnal Hasil <span class="gold">· tersimpan di HP ini</span></h2>
-        <button id="journalSave" disabled>Simpan Rencana</button>
+        <button type="button" id="journalSave" disabled>Simpan Rencana</button>
         <div class="note" id="journalSaveNote">Tombol aktif bila rencana BUY/SELL terbentuk. Hasil ditandai manual olehmu — tidak dikarang otomatis.</div>
         <div class="journal-summary" id="journalSummary"></div>
         <div id="journalList"></div>
@@ -3621,7 +3621,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
         <div class="zone-form">
           <input id="zoneLabel" aria-label="Nama zona" placeholder="Nama zona, mis. Support" enterkeyhint="next">
           <input id="zonePrice" aria-label="Harga zona" placeholder="Harga, mis. 3780.50" inputmode="decimal" enterkeyhint="done">
-          <button id="zoneAdd">Tambah</button>
+          <button type="button" id="zoneAdd">Tambah</button>
         </div>
         <div id="zoneList"></div>
         <div class="note">Zona digambar sebagai garis di grafik dan jaraknya dari harga tengah ditampilkan. Tersimpan hanya di HP ini.</div>
@@ -4611,7 +4611,7 @@ function renderJournal() {
     result.appendChild(resultLabel); result.appendChild(resultValue);
     var actions = document.createElement('div'); actions.className = 'journal-actions';
     [['Menang', 'menang', 'win'], ['Kalah', 'kalah', 'lose']].forEach(function (cfg) {
-      var btn = document.createElement('button');
+      var btn = document.createElement('button'); btn.type = 'button';
       btn.className = cfg[2] + (j.result === cfg[1] ? ' active' : '');
       btn.textContent = cfg[0];
       btn.onclick = function () {
@@ -4620,7 +4620,7 @@ function renderJournal() {
       };
       actions.appendChild(btn);
     });
-    var del = document.createElement('button'); del.className = 'del'; del.textContent = 'Hapus';
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = 'Hapus';
     del.onclick = function () {
       journal.splice(idx, 1);
       persistJournal(); renderJournal();
@@ -4886,7 +4886,7 @@ function renderZones() {
     var left = document.createElement('span');
     left.textContent = z.label + ' · ' + fmt(z.price)
       + (dist == null ? '' : ' · jarak ' + (dist >= 0 ? '+' : '') + fmt(dist));
-    var btn = document.createElement('button'); btn.className = 'del'; btn.textContent = 'Hapus';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'del'; btn.textContent = 'Hapus';
     btn.onclick = function () {
       zones.splice(idx, 1);
       localStorage.setItem('xau-zones-v1', JSON.stringify(zones));
