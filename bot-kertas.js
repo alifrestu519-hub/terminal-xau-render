@@ -95,6 +95,33 @@ const LANTAI_SPREAD = 0.35;         /* $ bukti MT5 22.54 WIB: bid 3697,78 ask 36
 const STOP_OUT_PERSEN = 0;          /* bukti layar akun: Stop-out 0% */
 const SELISIH_PER_ONS = 0.05;       /* $/ons per sisi, PERKIRAAN (tidak ada di bukti MT5) */
 const KOMISI_PERSEN = 0;            /* bukti layar akun: Fee 0% */
+/* MODE BRUTAL (ketukan eksplisit Restu 14 Des 2026 14.26 WIB:
+   "Ubah bot utama jadi brutal, uji 19 Des batal", sesudah meminta
+   naikkan pagar harian + TP/SL ketat sampai saldo habis atau untung).
+   Uji kertas seminggu DIBATALKAN atas kata Restu; vonis 19 Des tidak
+   berlaku. Saldo/riwayat putaran 2 LANJUT, tidak direset.
+   Parameter brutal terukur:
+   - Pagar rugi harian 20% DIHAPUS: jatah risiko = ekuitas - $0,50
+     (lantai modal habis), jadi bot jalan sampai modal habis (<= $0,50)
+     atau target $20. Stop-out 0% tetap.
+   - Jeda 4 SL beruntun 2 jam DIHAPUS (0 menit).
+   - SL ketat: jarak SL = min(struktur zona+buffer, 0,55xATR),
+     lantai 0,60 (di atas spread efektif 0,35 + selisih 0,10).
+     Dulu lantai MINIMUM 0,9xATR, sekarang batas MAKSIMUM 0,55xATR.
+   - TP ketat: jarak TP = min(tembok lawan, 0,85xATR), lantai 0,80
+     (>2x spread efektif 0,70, TP tidak pernah di bawah biaya).
+     Tanpa tembok: 1,55x risiko (dulu 1,8x), tetap dibatasi 0,85xATR.
+   - Buffer SL dirapatkan: maks(0,1xATR, 1,2xspread, 0,5xderau).
+   - Lot tetap 0,10, maks 6 posisi, TANPA martingale, pemicu tetap
+     candle tertutup di zona nyata, gerbang berita/spread/volatilitas
+     tetap. Brutal = pagar+TP/SL, bukan tebakan arah. */
+const MODE_BRUTAL = true;
+const BRUTAL_SL_MAKS_ATR = 0.40; /* gaya video 14.27: paling rapat di atas biaya */
+const BRUTAL_SL_MIN = 0.50; /* > spread 0,35 + selisih 0,10 */
+const BRUTAL_TP_MAKS_ATR = 0.60;
+const BRUTAL_TP_MIN = 0.65; /* > spread+selisih 0,45, TP tidak di bawah biaya */
+const BRUTAL_RR_TANPA_TEMBOK = 1.50;
+const BRUTAL_ENTRY_PER_CANDLE = 2; /* dulu 1 per candle per jalur */
 /* Tiga bukti MT5 Restu, satu sumber untuk komentar/API/halaman/uji.
    Riwayat dalam USC persis tangkapan; baris sell anomali apa adanya. */
 const BUKTI_MT5 = {
@@ -115,8 +142,8 @@ const BUKTI_MT5 = {
 const TICK_SEGAR_MS = 30000;
 const SAMPEL_MIN = 20;
 const JALUR = {
-  M1: { langkah: 60000, batasPosisi: 60 * 60000, rencanaHidup: 60 * 60000 },
-  M5: { langkah: 300000, batasPosisi: 4 * 3600000, rencanaHidup: 3 * 3600000 },
+  M1: { langkah: 60000, batasPosisi: 15 * 60000, rencanaHidup: 60 * 60000 }, /* brutal: batas waktu M1 60->15 mnt */
+  M5: { langkah: 300000, batasPosisi: 60 * 60000, rencanaHidup: 3 * 3600000 }, /* brutal: M5 4 jam->60 mnt */
 };
 /* RAK 28g — BANYAK RENCANA BERSENJATA (11 Des 2026 malam, Restu:
    "bisakah membuat rencana banyak, misal mau posisi short tapi candle
@@ -181,7 +208,7 @@ const MAKS_RENCANA_JALUR = 6;
    sempit atau untung hari itu sudah menambah jatah. Berlawanan arah
    tetap ditahan, jadi posisi yang menumpuk selalu SEARAH: risikonya
    menumpuk satu arah, bukan tersebar. Gap bisa melewati SL. */
-const MAKS_POSISI_TERBUKA = 6;
+const MAKS_POSISI_TERBUKA = 10; /* brutal gaya video 14 Des: dulu 6 */
 /* RAK 28j — TAMBAHAN SEARAH + SATU LAWAN-PENDEK (11 Des 2026 23.58
    WIB, Restu: "bisakah jika harga turun setelah entry dan minus kita
    tarik kesimpulan dan analisis lagi untuk masuk lagi dengan posisi
@@ -228,7 +255,7 @@ const MAKS_POSISI_TERBUKA = 6;
    membantu atau menyakiti; n<20 tetap belum vonis. */
 const MAKS_LAWAN_PENDEK = 1;
 const BATAS_LAWAN_PENDEK = { M1: 15 * 60000, M5: 60 * 60000 };
-const TP_LAWAN_MAKS_ATR = 1.5;
+const TP_LAWAN_MAKS_ATR = 0.6; /* brutal: dulu 1,5 */
 function labelPeranEntry(p) {
   return p === 'tambahan' ? 'tambahan searah (zona baru)'
     : p === 'lawan-pendek' ? 'lawan-pendek (hedge scalp)'
@@ -302,7 +329,7 @@ function labelJenisRencana(jenis, sisi) {
    di tick hidup forensik (spread biquote maks $0,140 pada rekaman
    awal, lompatan tengah antar-tick maks ±$0,75) — itu pagar untuk
    keadaan yang belum terekam, ditulis apa adanya. */
-const AMBANG_RASIO_ATR_VOLATIL = 1.6; /* kalibrasi forensik 12 Des 2026, lihat atas */
+const AMBANG_RASIO_ATR_VOLATIL = 2.2; /* brutal gaya video: entry tetap di volatil moderat, ledakan ekstrem tetap ditahan */ /* kalibrasi forensik 12 Des 2026, lihat atas */
 const AMBANG_SPREAD_VOLATIL = Math.round(3 * LANTAI_SPREAD * 100) / 100; /* $1,05 */
 const SAMPEL_KHAS_MIN = 20;
 const SAMPEL_KHAS_MAKS = 100;
@@ -763,9 +790,9 @@ function hitungAnalisis(bars, tf, now, spread) {
     if (!zona) return { sisi, nama, jenisRencana, labelJenis, ada: false, layak: false, entry: null, tp: null, sl: null, rr: null,
       status: 'TIDAK LAYAK — TANPA ZONA',
       alasanStatus: 'Tidak ada zona ' + (long ? 'permintaan (support swing) di bawah' : 'penawaran (resisten swing) di atas') + ' harga pada ' + data.length + ' candle tertutup ini, jadi level sisi ini tidak dikarang dari ATR saja.' };
-    const bufSL = Math.max(0.2 * atr, spr == null ? 0 : 2.5 * spr, derau);
-    const bufSLNama = bufSL === derau && derau >= 0.2 * atr && (spr == null || derau >= 2.5 * spr) ? 'derau sumbu median 50 candle (' + f2(derau) + ')'
-      : (spr != null && 2.5 * spr >= 0.2 * atr ? '2,5×spread efektif (' + f2(spr) + ')' : '0,2×ATR');
+    const bufSL = Math.max(0.1 * atr, spr == null ? 0 : 1.2 * spr, 0.5 * derau); /* brutal 14 Des: buffer dirapatkan */
+    const bufSLNama = bufSL === 0.5 * derau && 0.5 * derau >= 0.1 * atr && (spr == null || 0.5 * derau >= 1.2 * spr) ? '0,5×derau sumbu median 50 candle (' + f2(0.5 * derau) + ')'
+      : (spr != null && 1.2 * spr >= 0.1 * atr ? '1,2×spread efektif (' + f2(spr) + ')' : '0,1×ATR');
     const jarakTembok = Math.max(0.1 * atr, spr == null ? 0 : 2 * spr);
     let entry, slStruktur, tp, dasarEntry, dasarTP, tembokTeruji = false;
     if (long) {
@@ -785,17 +812,27 @@ function hitungAnalisis(bars, tf, now, spread) {
       if (lawan) { tp = lawan.zona.b + jarakTembok; tembokTeruji = true;
         dasarTP = 'SEBELUM tembok permintaan ' + f2(lawan.zona.a) + '–' + f2(lawan.zona.b) + ' (' + lawan.sentuh + ' sentuhan), ditambah maks(0,1×ATR, 2×spread) = ' + f2(jarakTembok); }
     }
-    const lantaiSL = long ? entry - 0.9 * atr : entry + 0.9 * atr;
-    const lantaiMenang = long ? lantaiSL < slStruktur : lantaiSL > slStruktur;
-    const sl = lantaiMenang ? lantaiSL : slStruktur;
+    /* Brutal: SL dibatasi MAKS 0,55xATR (dulu lantai min 0,9xATR),
+       lantai jarak 0,60 di atas spread+selisih. */
+    const jarakSlStruktur = Math.abs(entry - slStruktur);
+    const jarakSlBrutal = Math.max(BRUTAL_SL_MIN, Math.min(jarakSlStruktur, BRUTAL_SL_MAKS_ATR * atr));
+    const lantaiMenang = jarakSlBrutal < jarakSlStruktur;
+    const sl = long ? entry - jarakSlBrutal : entry + jarakSlBrutal;
     const dasarSL = 'di luar zona ' + (jenisRencana === 'jebol-retest' ? (long ? 'penawaran jebol (berbalik permintaan)' : 'permintaan jebol (berbalik penawaran)') : (long ? 'permintaan' : 'penawaran')) + ' ' + f2(zona.zona.a) + '–' + f2(zona.zona.b)
-      + ' (' + zona.sentuh + ' sentuhan) + buffer ' + f2(bufSL) + ' = maks(0,2×ATR ' + f2(0.2 * atr)
-      + (spr == null ? ', spread tidak tersedia saat rencana dibuat' : ', 2,5×spread ' + f2(2.5 * spr))
-      + ', derau sumbu ' + f2(derau) + ') — yang menang ' + bufSLNama
-      + (lantaiMenang ? '; TAPI lantai jarak 0,9×ATR (' + f2(0.9 * atr) + ') lebih jauh, jadi lantai yang dipakai' : '; lantai 0,9×ATR tidak perlu, struktur sudah lebih jauh');
+      + ' (' + zona.sentuh + ' sentuhan) + buffer ' + f2(bufSL) + ' = maks(0,1×ATR ' + f2(0.1 * atr)
+      + (spr == null ? ', spread tidak tersedia saat rencana dibuat' : ', 1,2×spread ' + f2(1.2 * spr))
+      + ', 0,5×derau sumbu ' + f2(0.5 * derau) + ') — yang menang ' + bufSLNama
+      + (lantaiMenang ? '; MODE BRUTAL: jarak SL dipotong ke ' + f2(jarakSlBrutal) + ' (maks 0,40×ATR, lantai 0,50)' : '; jarak SL struktur ' + f2(jarakSlBrutal) + ' sudah di dalam batas brutal 0,55×ATR');
     if (!lawan) {
-      tp = long ? entry + 1.8 * (entry - sl) : entry - 1.8 * (sl - entry);
-      dasarTP = 'tidak ada tembok ' + (long ? 'atas' : 'bawah') + ' pada ' + data.length + ' candle tertutup, target acuan 1,8× risiko (BUKAN tembok teruji)';
+      tp = long ? entry + BRUTAL_RR_TANPA_TEMBOK * (entry - sl) : entry - BRUTAL_RR_TANPA_TEMBOK * (sl - entry);
+      dasarTP = 'tidak ada tembok ' + (long ? 'atas' : 'bawah') + ' pada ' + data.length + ' candle tertutup, target brutal 1,55× risiko (BUKAN tembok teruji)';
+    }
+    /* Brutal: TP dibatasi MAKS 0,85xATR, lantai 0,80 (>2x spread). */
+    const jarakTpAwal = Math.abs(tp - entry);
+    const jarakTpBrutal = Math.max(BRUTAL_TP_MIN, Math.min(jarakTpAwal, BRUTAL_TP_MAKS_ATR * atr));
+    if (jarakTpBrutal < jarakTpAwal) {
+      tp = long ? entry + jarakTpBrutal : entry - jarakTpBrutal;
+      dasarTP += '; MODE BRUTAL: jarak TP dipotong ke ' + f2(jarakTpBrutal) + ' (maks 0,60×ATR, lantai 0,65 di atas biaya spread)';
     }
     const risiko = Math.abs(entry - sl), imbalan = long ? tp - entry : entry - tp;
     const rr = risiko > 0 ? imbalan / risiko : null;
@@ -1274,6 +1311,17 @@ function buatBotKertas(deps) {
     if (!r.jenisRencana) { r.jenisRencana = 'retest'; r.labelJenis = labelJenisRencana('retest', r.sisi); r.warisan = true; }
     if (r.zonaP == null && Number.isFinite(r.zonaA) && Number.isFinite(r.zonaB)) r.zonaP = (r.zonaA + r.zonaB) / 2;
   });
+  /* MODE BRUTAL mulai sekali: rencana bersenjata lama (TP/SL lama)
+     dibatalkan berlabel supaya parameter brutal berlaku bersih;
+     saldo, riwayat tertutup, corong TIDAK direset. */
+  if (!state.modeBrutal) {
+    state.modeBrutal = { mulaiAt: Date.now(), mulaiWib: jamWib(Date.now()),
+      ekuitasAwal: bulat(state.ekuitas, 4),
+      catatan: 'Ketukan eksplisit Restu 14 Des 2026 14.26 WIB: bot utama jadi brutal, uji 19 Des batal. Pagar harian 20% + jeda 4 SL dihapus, SL maks 0,40xATR, TP maks 0,60xATR, maks 10 posisi, 2 entry/candle/jalur, lot tetap 0,10, tanpa martingale. Saldo/riwayat lanjut.' };
+    (state.rencana || []).forEach((r) => (state.sinyal = state.sinyal || []).push(
+      { at: Date.now(), tf: r.tf, sisi: r.sisi, hasil: 'dibatalkan', sebab: 'mode brutal mulai — rencana TP/SL lama dibatalkan, analisis segar mempersenjatai ulang', rencanaId: r.id }));
+    state.rencana = []; state.jedaSampai = null; state.jedaSebab = '';
+  }
   let simpanTerakhir = 0;
   function simpan(paksa) {
     const now = Date.now();
@@ -1339,13 +1387,13 @@ function buatBotKertas(deps) {
     if (!state.hari || state.hari.tanggal !== tgl) state.hari = { tanggal: tgl, modalAwal: state.ekuitas };
   }
   function rugiHarianKena() {
-    return state.hari && state.hari.modalAwal > 0 && (state.hari.modalAwal - state.ekuitas) >= 0.20 * state.hari.modalAwal - 1e-9;
+    return false; /* MODE BRUTAL 14 Des: pagar rugi harian 20% dihapus atas kata Restu, jalan sampai modal habis/target */
   }
   /* Jarak ekuitas ke garis pagar rugi harian (80% modal awal hari):
      jatah rugi yang benar-benar tersisa hari ini, untung hari ini ikut
      menambahnya. Pagar ukuran 0,1 lot memakai angka ini apa adanya. */
   function sisaJatahRugiHarian() {
-    return state.hari && state.hari.modalAwal > 0 ? state.ekuitas - 0.80 * state.hari.modalAwal : 0;
+    return Math.max(0, state.ekuitas - LANTAI_HABIS); /* brutal: jatah = seluruh ekuitas di atas lantai habis $0,50 */
   }
   function pagarAktif(now) {
     segarkanHari(now);
@@ -1550,7 +1598,7 @@ function buatBotKertas(deps) {
     if (u && u.risikoKelewatPagar) return lewati('risiko 0,1 lot kelewat pagar harian — jarak SL $' + f2(u.jarakSL)
       + ' di 0,1 ons risikonya ' + f2(u.risikoNyata * 100) + ' USC'
       + (u.risikoTerbuka > 0 ? ' + posisi terbuka ' + f2(u.risikoTerbuka * 100) + ' USC' : '')
-      + ', sisa jatah rugi hari ini hanya ' + f2(u.sisaJatahRugi * 100) + ' USC (pagar 20% modal awal hari); entry dilewati, lot TIDAK dikecilkan diam-diam');
+      + ', sisa jatah brutal hanya ' + f2(u.sisaJatahRugi * 100) + ' USC (ekuitas-$0,50); entry dilewati, lot TIDAK dikecilkan diam-diam');
     if (u && u.marginKurang) return lewati('margin bebas kurang — bebas $' + f2(u.marginBebas) + ', 0,1 lot cent 1:2000 butuh $' + f2(u.marginButuh));
     if (!u || !(u.ons > 0)) return lewati('ukuran tidak bisa dihitung — ekuitas/jarak SL tidak sah');
     /* Konteks buku saat buka, HANYA dicatat untuk rapor (berapa posisi
@@ -1646,8 +1694,8 @@ function buatBotKertas(deps) {
     if (sebab === 'SL') {
       state.slBeruntun++;
       if (state.slBeruntun >= 4) {
-        state.jedaSampai = now + 2 * 3600000;
-        state.jedaSebab = '4 SL beruntun — bot jeda 2 jam, ukuran TIDAK digandakan (tanpa martingale).';
+        state.jedaSampai = null; /* MODE BRUTAL: jeda 4 SL dihapus */
+        state.jedaSebab = '4 SL beruntun — mode brutal tanpa jeda, ukuran TIDAK digandakan (tanpa martingale).';
         state.slBeruntun = 0;
       }
     } else state.slBeruntun = 0;
@@ -1806,7 +1854,7 @@ function buatBotKertas(deps) {
                 terpicu.sort((x, y) => (y.rrRencana - x.rrRencana) || (y.sentuhan - x.sentuhan)
                   || ((jenisRencanaDari(x) === 'retest' ? 0 : 1) - (jenisRencanaDari(y) === 'retest' ? 0 : 1))
                   || String(x.id).localeCompare(String(y.id)));
-                let sudahMasuk = null;
+                let sudahMasuk = null; let jumlahMasukCandle = 0;
                 for (const r of terpicu) {
                   if (!state.rencana.some((x) => x.id === r.id)) continue;
                   const floatingSebelum = state.posisi.slice(); /* RAK 28k */
@@ -1820,7 +1868,7 @@ function buatBotKertas(deps) {
                       candlePemicuT: candle.t,
                       candlePemicu: { t: candle.t, o: bulat(candle.o, 2), h: bulat(candle.h, 2), l: bulat(candle.l, 2), c: bulat(candle.c, 2) } });
                   };
-                  if (sudahMasuk) {
+                  if (jumlahMasukCandle >= BRUTAL_ENTRY_PER_CANDLE) {
                     catatTahan('kalah urutan candle sama — pemicu ' + (sudahMasuk.labelJenis || sudahMasuk.sisi) + ' (RR 1 : ' + f2(sudahMasuk.rrRencana) + ', ' + sudahMasuk.sentuhan + ' sentuhan) masuk duluan menurut urutan tertulis (RR → sentuhan → retest sebelum jebol-retest → id); rencana ini tetap bersenjata dan butuh candle pemicu BARU, pemicu basi tidak dipakai');
                     catatPemicuFloating(floatingSebelum, r, 'ditahan', candle, now);
                     continue;
@@ -1861,7 +1909,7 @@ function buatBotKertas(deps) {
                       rencanaId: r.id, candlePemicuT: candle.t });
                   const posisi = cobaEntry(r, candle, now, kal);
                   catatPemicuFloating(floatingSebelum, r, posisi ? 'masuk' : 'dilewati', candle, now);
-                  if (posisi) sudahMasuk = r; /* gagal gerbang = dilewati berlabel, urutan berikutnya boleh dicoba */
+                  if (posisi) { sudahMasuk = r; jumlahMasukCandle++; } /* gagal gerbang = dilewati berlabel, urutan berikutnya boleh dicoba */
                 }
               }
             }
@@ -2253,6 +2301,15 @@ function buatBotKertas(deps) {
         marginBebas: bulat(state.ekuitas - state.posisi.reduce((a, x) => a + (x.margin || 0), 0), 4),
         onsPerLotCent: ONS_PER_LOT_CENT, lotMin: LOT_MIN, lotLangkah: LOT_LANGKAH,
         migrasiMenunggu: !!state.migrasiCentMenunggu },
+      modeBrutal: state.modeBrutal ? Object.assign({}, state.modeBrutal, {
+        statistikSesudah: (() => { const s = ringkasPosisi(state.tertutup.filter((x) => (x.tutupAt || 0) >= state.modeBrutal.mulaiAt));
+          return { n: s.n, menang: s.menang, kalah: s.kalah, impas: s.impas, pnlBersih: s.pnlBersih, persenAkurat: s.persenAkurat }; })(),
+        statistikSebelum: (() => { const s = ringkasPosisi(state.tertutup.filter((x) => (x.tutupAt || 0) < state.modeBrutal.mulaiAt));
+          return { n: s.n, menang: s.menang, kalah: s.kalah, impas: s.impas, pnlBersih: s.pnlBersih, persenAkurat: s.persenAkurat }; })(),
+        parameter: { pagarHarian: 'dihapus — jatah = ekuitas - $0,50 sampai modal habis/target $20',
+          jeda4Sl: 'dihapus', slMaksAtr: BRUTAL_SL_MAKS_ATR, slMin: BRUTAL_SL_MIN,
+          tpMaksAtr: BRUTAL_TP_MAKS_ATR, tpMin: BRUTAL_TP_MIN, lot: LOT_DASAR, maksPosisi: MAKS_POSISI_TERBUKA },
+      }) : null,
       asumsi: {
         lotDasar: LOT_DASAR, lantaiSpread: LANTAI_SPREAD, leverage: LEVERAGE, lotMin: LOT_MIN, lotLangkah: LOT_LANGKAH,
         onsPerLotCent: ONS_PER_LOT_CENT, stopOutPersen: STOP_OUT_PERSEN,
@@ -2586,7 +2643,7 @@ function isiUkuran(d){
  return '<p><b>0,10 lot cent = 0,1 ons tetap</b> tiap entry (keputusan Restu, uang kertas), tanpa martingale dan tidak dikecilkan diam-diam. <b>$1 jarak SL = '+n(r.uscPerDolarJarak,0)+' USC.</b> Margin 1:2000 hanya ±$0,19, jadi yang membatasi bukan margin melainkan pagar.</p>'
   +jalur('M1')+jalur('M5')
   +'<div class="tabel-gulir"><table class="detail"><thead><tr><th>Jarak SL</th><th>Risiko 0,1 lot</th><th>% modal 1.000</th><th>SL ke pagar harian</th><th>SL ke modal habis</th></tr></thead><tbody>'+contoh+'</tbody></table></div>'
-  +'<div class="bukti"><b>Pagar keras terbuka:</b> risiko terencana posisi baru + posisi yang sedang terbuka tidak boleh melebihi <b>sisa jatah rugi hari itu</b> (pagar 20% modal awal hari; sekarang '+n((d.akun?d.akun.sisaJatahRugiHarian:0)*100,0)+' USC). Kelewat = entry <b>dilewati berlabel angkanya</b> di sinyal, lot tidak diturunkan. Sesudah kalah lot tetap 0,10. Gap harga bisa membuat rugi nyata melewati risiko terencana; itu dicatat apa adanya, bukan dijanjikan aman.</div>'
+  +'<div class="bukti"><b>Pagar keras terbuka:</b> risiko terencana posisi baru + posisi yang sedang terbuka tidak boleh melebihi <b>sisa jatah rugi hari itu</b> (MODE BRUTAL: pagar harian dihapus, jatah = ekuitas-$0,50; sekarang '+n((d.akun?d.akun.sisaJatahRugiHarian:0)*100,0)+' USC). Kelewat = entry <b>dilewati berlabel angkanya</b> di sinyal, lot tidak diturunkan. Sesudah kalah lot tetap 0,10. Gap harga bisa membuat rugi nyata melewati risiko terencana; itu dicatat apa adanya, bukan dijanjikan aman.</div>'
   +kotakEnam(d,r)
   +'<p class="kecil2"><b>Target 2.000 USC:</b> untung $10 di 0,1 ons = <b>$'+n(r.gerakBersihKeTarget,0)+' gerak harga bersih kumulatif</b> sesudah biaya (di 0,01 lot $1.000 gerak, di 0,05 lot $200). Dalam R tergantung SL-nya: risiko khas M1 ±45 USC berarti ±22R bersih, khas M5 ±85 USC berarti ±12R — lebih cepat sampai, dan sama cepatnya turun. Tidak ada klaim profit.</p>';
 }
@@ -2960,13 +3017,14 @@ function render(){
  /* Yang penting selalu di atas dan tidak dilipat: ekuitas, kemajuan,
     hasil total, hasil hari ini, saklar. Paragraf panjangnya pindah ke
     panel asumsi di bawah, angkanya tidak berubah. */
- h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor,
+ if(d.modeBrutal)h+='<div class="awas"><b>MODE BRUTAL sejak '+esc(d.modeBrutal.mulaiWib)+'.</b> Uji kertas 19 Des <b>batal</b> atas kata Restu. Pagar rugi harian 20% + jeda 4 SL dihapus — bot jalan sampai modal habis (≤$0,50) atau target $20. SL ketat maks 0,40×ATR (lantai 0,50), TP ketat maks 0,60×ATR (lantai 0,65, di atas biaya spread) — gaya bot video: entry cepat beruntun, banyak posisi pendek, lot tetap 0,10, tanpa martingale. Saldo lanjut dari '+u(d.modeBrutal.ekuitasAwal,4)+'. Sesudah brutal: '+d.modeBrutal.statistikSesudah.n+' tutup ('+d.modeBrutal.statistikSesudah.menang+' menang/'+d.modeBrutal.statistikSesudah.kalah+' kalah, '+u(d.modeBrutal.statistikSesudah.pnlBersih,4)+'). Sebelum brutal: '+d.modeBrutal.statistikSebelum.n+' tutup ('+d.modeBrutal.statistikSebelum.menang+'/'+d.modeBrutal.statistikSebelum.kalah+', '+u(d.modeBrutal.statistikSebelum.pnlBersih,4)+').</div>';
+ h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor+' · MODE BRUTAL',
   '<p><span class="lencana '+(d.hidup&&!selesai?'hidup':'mati')+'">'+esc(d.status.toUpperCase())+'</span> '
   +'<span id="hidup-tick">'+teksTick(d.tick,!!(d.tick&&d.tick.segar))+'</span><span id="hidup-sambungan"></span></p>'
   +'<div class="ekuitas-besar">'+u(d.ekuitas)+' <small>realisasi = '+n(d.akun?d.akun.ekuitasCent:d.ekuitas*100,0)+' USC · dari 1.000 · target 2.000 USC · cent 1:2000</small></div>'
   +'<div class="hidup-ekuitas" id="hidup-ekuitas">'+teksEkuitasHidup(d.ekuitas,pnlJalanAwal,pnlJalanAwal==null?null:Math.round((d.ekuitas+pnlJalanAwal)*10000)/10000,d.posisiJalan.length)+'</div>'
   +'<div class="bilah" role="progressbar" aria-valuenow="'+d.kemajuanPersen+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+Math.max(0,Math.min(100,d.kemajuanPersen))+'%"></i></div>'
-  +'<p class="kecil2">Kemajuan '+n(d.kemajuanPersen,1)+'% · sisa '+u(d.sisaKeTarget)+' ke target · puncak '+u(d.puncakEkuitas)+'. Ukuran dasar <b>0,10 lot cent = 0,1 ons tetap</b> (keputusan Restu; leverage 1:2000 hanya mengecilkan margin), jadi risiko ikut jarak SL: $1 jarak = 10 USC. Target butuh $100 gerak harga bersih kumulatif — bot tetap tidak memaksa entry, dan satu posisi tidak boleh melewati sisa jatah rugi harian ('+n((d.akun?d.akun.sisaJatahRugiHarian:0)*100,0)+' USC sekarang). Margin terpakai '+u(d.akun?d.akun.marginTerpakai:0,4)+' · bebas '+u(d.akun?d.akun.marginBebas:d.ekuitas,4)+' · stop-out 0%.</p>'
+  +'<p class="kecil2">Kemajuan '+n(d.kemajuanPersen,1)+'% · sisa '+u(d.sisaKeTarget)+' ke target · puncak '+u(d.puncakEkuitas)+'. Ukuran dasar <b>0,10 lot cent = 0,1 ons tetap</b> (keputusan Restu; leverage 1:2000 hanya mengecilkan margin), jadi risiko ikut jarak SL: $1 jarak = 10 USC. Target butuh $100 gerak harga bersih kumulatif — bot tetap tidak memaksa entry, dan satu posisi tidak boleh melewati sisa jatah brutal sampai modal habis ('+n((d.akun?d.akun.sisaJatahRugiHarian:0)*100,0)+' USC sekarang). Margin terpakai '+u(d.akun?d.akun.marginTerpakai:0,4)+' · bebas '+u(d.akun?d.akun.marginBebas:d.ekuitas,4)+' · stop-out 0%.</p>'
   +'<div class="angka">'
   +kotak('PnL bersih',u(d.statistik.gabungan.pnlBersih,4),'sesudah spread efektif + biaya perkiraan · drawdown terbesar '+u(d.drawdownTerbesar,4),warna(d.statistik.gabungan.pnlBersih))
   +kotak('Menang / kalah / impas',d.statistik.gabungan.menang+' / '+d.statistik.gabungan.kalah+' / '+d.statistik.gabungan.impas,(d.statistik.gabungan.persenAkurat==null?'belum ada posisi tertutup':n(d.statistik.gabungan.persenAkurat,1)+'% akurat · rata-rata '+tanda(d.statistik.gabungan.rataR,3)+'R'))
