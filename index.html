@@ -3343,6 +3343,24 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
    JavaScript hidup; itu wilayah banner offline/umur data yang sudah
    ada. Bot/jalur harga/server/panel MT5 tidak disentuh. */
 .tanpa-js{margin:0}
+/* JUDUL JAM PASAR (14 Des 2026 17.12 WIB, WCAG 1.3.1 + W3C WAI
+   Headings): judul panel jam pasar sebelumnya <div> bergaya judul,
+   jadi tidak muncul di daftar heading pembaca layar, dan dua <h3>
+   di dalam rinciannya melompat langsung dari <h1> halaman — satu-
+   satunya lompatan level heading di dokumen ini. Heading adalah
+   daftar isi bagi pembaca layar: levelnya mengikuti kedudukan di
+   struktur (di sini h2, induk dua h3 jadwal), ukurannya urusan CSS.
+   Obatnya <h2 class="jam-pasar-judul">; lapisan ini menahan rupa
+   lamanya persis (kelas lama menang atas h2 global untuk ukuran/
+   warna/jarak huruf, margin dinolkan, garis hias h2:before
+   dimatikan khusus di sini, line-height + text-box dikembalikan
+   normal — tanpa itu trim text-box h1-h3 menyusutkan tinggi
+   kotaknya dari 14px ke 7,1px dan baris status di bawahnya naik)
+   supaya piksel tidak bergeser; terbukti gaya terhitung lama=baru
+   persis di Chrome headless.
+   Bot/jalur harga/server/panel MT5 tidak disentuh. */
+h2.jam-pasar-judul{margin:0;line-height:normal;text-box:normal}
+h2.jam-pasar-judul:before{content:none}
 </style>
 
 
@@ -3444,7 +3462,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
   <!-- RAK 30 — JAM PASAR BERANDA (status jadwal umum emas + jadwal lengkap + libur) -->
   <section class="jam-pasar" id="jamPasar" aria-label="Jam pasar emas, jadwal buka tutup dan libur">
     <div class="jam-pasar-kepala">
-      <div><div class="jam-pasar-judul">Pasar emas · jadwal umum</div>
+      <div><h2 class="jam-pasar-judul">Pasar emas · jadwal umum</h2>
         <div class="jam-pasar-status" id="jamPasarStatus">—</div></div>
       <div class="jam-pasar-utama"><b id="jamPasarBerikut">Menghitung jadwal…</b>
         <span id="jamPasarKini">WIB — · New York —</span></div>
