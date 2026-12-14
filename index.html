@@ -3333,6 +3333,16 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
 .lewati-konten{position:absolute;left:12px;top:-60px;z-index:9999;background:#0B1F17;color:#E9F5EE;border:1px solid #30D158;border-radius:10px;padding:10px 16px;font-weight:700;text-decoration:none;transition:top .15s ease}
 .lewati-konten:focus{top:12px;outline:2px solid #30D158;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.lewati-konten{transition:none}}
+/* TANPA JAVASCRIPT (14 Des 2026 15.12 WIB, WHATWG HTML <noscript>):
+   terminal ini hidup dari skrip (harga, grafik, menu); bila JavaScript
+   mati/diblokir, halaman sebelumnya tampil diam tanpa penjelasan dan
+   angka statis bisa disangka harga hidup. <noscript> di awal .app
+   hanya dirender browser saat scripting mati — saat JavaScript hidup
+   isinya tidak tampil sama sekali, jadi tampilan normal tidak berubah.
+   Batas jujur: noscript TIDAK menutup skrip yang gagal jalan padahal
+   JavaScript hidup; itu wilayah banner offline/umur data yang sudah
+   ada. Bot/jalur harga/server/panel MT5 tidak disentuh. */
+.tanpa-js{margin:0}
 </style>
 
 
@@ -3343,6 +3353,7 @@ font-family:inherit;font-weight:600;color:inherit;white-space:nowrap}
 <canvas id="stars" aria-hidden="true"></canvas>
 <div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca.webp" alt="" loading="lazy" decoding="async"><span>RGJPROJECT</span></div>
 <div class="app">
+ <noscript><div class="offline-bar tanpa-js" role="alert"><span class="dot" aria-hidden="true"></span><span>JavaScript mati di browser ini — harga, grafik, dan menu Terminal XAU tidak bisa bergerak. Aktifkan JavaScript untuk situs ini di setelan browser, lalu muat ulang halaman. Jangan entry dari angka yang terlihat: tanpa JavaScript angka itu tidak diperbarui.</span></div></noscript>
  <h1 class="visually-hidden">Terminal XAU RGJPROJECT — harga emas dan kripto live, grafik, berita ekonomi, zona, dan jurnal</h1>
  <div class="rgj-top">
   <button type="button" class="rgj-menu-btn" id="rgjMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="rgjLaci">
