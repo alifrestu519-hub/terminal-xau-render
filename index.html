@@ -5184,21 +5184,42 @@ function updateTabTitle(at, batas) {
   if (!basiFlip && now - _titleAt < 1000) return;
   _titleTxt = txt; _titleAt = now; document.title = txt;
 }
-/* Kembali ke tab: paksa cek umur + judul saat itu juga, jangan tunggu interval. */
-document.addEventListener('visibilitychange', function () {
-  if (!document.hidden) { _titleAt = 0; tickAge(); }
-});
-/* Pulih dari bfcache (tombol Back/Forward HP): halaman dibekukan utuh,
-   kode awal tidak jalan lagi dan harga di layar adalah harga lama.
-   pageshow persisted=true adalah satu-satunya tanda; paksa label umur
-   jujur saat itu juga + sembuhkan candle, jangan tunggu interval 90 dtk.
-   Muat biasa persisted=false: tidak ada kerja dobel. Jalur SSE/bot
-   tidak disentuh; bila browser menolak bfcache (mis. WebSocket aktif),
-   penangan ini diam saja. */
-window.addEventListener('pageshow', function (ev) {
-  if (!ev.persisted) return;
+/* Pulih dari beku (bfcache Back/Forward, atau tab latar yang dibekukan
+   Chrome hemat baterai): selama beku timer + fetch tidak jalan, jadi
+   harga/candle di layar bisa lama walau labelnya tampak segar. Paksa
+   label umur jujur + sembuhkan candle saat itu juga, jangan tunggu
+   interval 90 dtk. Satu pemulihan bisa memicu resume lalu pageshow
+   persisted berurutan: dedupe 2 dtk agar candle tidak diambil dobel.
+   Jalur SSE/bot tidak disentuh. */
+var __pulihBekuAt = 0, __bekuMenungguTerlihat = false;
+function pulihDariBeku() {
+  var now = Date.now();
+  if (now - __pulihBekuAt < 2000) return;
+  __pulihBekuAt = now;
   _titleAt = 0; tickAge();
   if (typeof sembuhkanCandleXau === 'function') sembuhkanCandleXau();
+}
+/* Kembali ke tab: paksa cek umur + judul saat itu juga, jangan tunggu
+   interval. Bila tab sempat dibekukan, sekalian sembuhkan candle. */
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) return;
+  _titleAt = 0; tickAge();
+  if (__bekuMenungguTerlihat) { __bekuMenungguTerlihat = false; pulihDariBeku(); }
+});
+/* pageshow persisted=true = pulih dari bfcache; muat biasa
+   persisted=false tidak ada kerja dobel. Bila browser menolak bfcache
+   (mis. WebSocket aktif), penangan ini diam saja. */
+window.addEventListener('pageshow', function (ev) {
+  if (ev.persisted) pulihDariBeku();
+});
+/* Page Lifecycle resume (Chromium): tab latar keluar dari beku. Urutan
+   bisa resume saat masih tersembunyi lalu visibilitychange terlihat,
+   jadi tandai dulu dan pulihkan saat benar-benar terlihat; bila sudah
+   terlihat, pulihkan langsung. Browser tanpa peristiwa ini (Safari/
+   Firefox) tetap ditutup visibilitychange + pageshow di atas. */
+document.addEventListener('resume', function () {
+  if (document.hidden) __bekuMenungguTerlihat = true;
+  else pulihDariBeku();
 });
 
 function tickAge() {
