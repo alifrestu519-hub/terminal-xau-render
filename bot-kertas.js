@@ -4604,6 +4604,28 @@ function buatBotKertas(deps) {
       saldo: { modalAwal: L.modalAwal, target: L.target, ekuitas: L.ekuitas,
         puncakEkuitas: L.puncakEkuitas, drawdownTerbesar: L.drawdownTerbesar,
         kemajuanPersen: L.kemajuanPersen },
+      /* BAYANGAN SKALA AKUN NYATA (pertanyaan Restu 15 Des 16.08 WIB
+         "Apa perlu kita ubah skalanya di uji bot skarang lot nya"):
+         lot kertas TIDAK diubah (tetap 2, perbandingan putaran utuh);
+         hasil putaran berjalan dikonversi bayangan setara lot 0,01
+         cent: lot 2 kertas = 200x skala, PnL $1 kertas = 0,5 UTC
+         nyata (gerak $1 di 0,01 lot = 1 UTC; di lot 2 = $2).
+         Entry/logika tidak diubah bayangan ini. */
+      bayanganSkalaNyata: (() => {
+        const menang = state.tertutup.filter((x) => x.pnl > 0);
+        const kalah = state.tertutup.filter((x) => x.pnl < 0);
+        const rata = (d) => d.length ? d.reduce((a, x) => a + x.pnl, 0) / d.length : null;
+        const keUtc = (usd) => usd == null ? null : bulat(usd * 0.5, 3);
+        return { label: 'bayangan-skala-nyata-001', lotKertas: LOT_DASAR, lotNyataSetara: 0.01,
+          faktorSkala: 200, pnlSatuDolarKertasUtc: 0.5,
+          catatan: 'Bayangan skala saja: lot bot kertas tetap 2 supaya perbandingan putaran utuh; angka UTC = hasil kertas setara lot 0,01 cent akun nyata (PnL $1 kertas = 0,5 UTC). Entry tidak diubah.',
+          modalAwalSetaraUtc: keUtc(L.modalAwal), ekuitasSetaraUtc: keUtc(L.ekuitas),
+          pnlBersihSetaraUtc: keUtc(L.statistik.gabungan.pnlBersih),
+          tertutup: state.tertutup.length, menang: menang.length, kalah: kalah.length,
+          rataMenangSetaraUtc: keUtc(rata(menang)), rataKalahSetaraUtc: keUtc(rata(kalah)),
+          risikoSlCapSetaraUtc: bulat((BRUTAL_SL_MAKS + SELISIH_PER_ONS) * 1, 3),
+          tpLantaiSetaraUtc: bulat((BRUTAL_TP_MIN - SELISIH_PER_ONS) * 1, 3) };
+      })(),
       statistik: L.statistik.gabungan, hariIni: L.hariIni, entryTotal: L.entryTotal,
       posisiJalan: L.posisiJalan.map(ringkasPosisiJalan),
       rencanaBersenjata: L.rencanaBersenjata.length,
