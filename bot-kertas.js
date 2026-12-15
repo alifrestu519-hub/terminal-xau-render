@@ -2337,6 +2337,67 @@ function buatBotKertas(deps) {
         + '; kandidat cermin wajib H1 naik akan ' + (akanDitahan ? 'MENAHAN' : 'meloloskan')
         + ' sinyal ini (uji 15 Des 13.13 ditolak dipasang, dicatat saja)' };
   }
+  /* BAYANGAN KANDIDAT EA (audit kandidat EA 15 Des 13.49 WIB, kata
+     Restu "kenapa tidak langsung audit siapa tau ada yang berguna"):
+     9 EA gratis berlisensi diaudit source-nya (XAUUSD Bot Apache-2.0,
+     Golden Structure/Trillex/GoldScalperM15/FvgGold/YANSTD/Bakome
+     MIT, Gold Breakout + Retest MQL5 CodeBase) lalu idenya diuji di
+     candle nyata biquote M1 300/M5 288/M15 192 dua jalur intra-
+     candle, lot 2, biaya $0,90, exit bot kita. Hasil: TIDAK ada
+     gerbang kandidat yang membaik konsisten M1+M5 dua jalur+paruh
+     (body/range>=0,5 dan EMA20/50+RSI50 membaik M1, memburuk total
+     M5; jarak entry>=0,5ATR campur; FVG langsung M1 -$49,94/-$68,43;
+     wick Golden persis M1 -$27,79 M5 +$105,68; semua varian exit
+     kandidat partial/BE-1R/kunci bertahap lebih buruk dari trailing
+     $1/$0,50 kita di dua timeframe). Jadi tidak ada gerbang baru
+     dipasang (anti-overfit). Yang dipasang pencatat bayangan ini:
+     tiap sinyal/posisi momentum dilabeli 4 ide kandidat terkuat
+     (body/range>=0,5 XAUUSD Bot; tumpukan EMA20>EMA50+RSI50 searah
+     XAUUSD Bot; wick penolakan >1,5x body dan >$0,30 Golden;
+     jarak dari entry terakhir >=0,5xATR YANSTD) supaya audit
+     berikut menilai dari jurnal nyata mana yang memisahkan menang
+     dari kalah. Entry TIDAK diubah bayangan ini. */
+  function bayanganKandidatEa(r) {
+    if (!r || jenisRencanaDari(r) !== 'momentum' || !Number.isFinite(r.entry)) return null;
+    const a = state.analisis && state.analisis[r.tf];
+    const bars = a && Array.isArray(a.tutup) ? a.tutup : null;
+    if (!bars || bars.length < 55) return null;
+    const b = bars[bars.length - 1];
+    const long = r.sisi === 'long';
+    const rng = b.h - b.l, badan = Math.abs(b.c - b.o);
+    const bodyRange = rng > 0 ? badan / rng : null;
+    const e20 = emaArr(bars, 20), e50 = emaArr(bars, 50), rsi = rsiArr(bars);
+    const tumpukan = (e20 != null && e50 != null && rsi != null)
+      ? (long ? (e20 > e50 && rsi > 50) : (e20 < e50 && rsi < 50)) : null;
+    const wick = long ? Math.min(b.o, b.c) - b.l : b.h - Math.max(b.o, b.c);
+    const wickPenolakan = wick > 1.5 * badan && wick > 0.30;
+    const semua = state.posisi.concat(state.tertutup).filter((x) => x && x.bukaAt != null);
+    const terakhir = semua.length
+      ? semua.reduce((x, y) => (y.bukaAt > x.bukaAt ? y : x)) : null;
+    const jarakEntryAtr = (terakhir && r.atr > 0)
+      ? Math.abs(r.entry - terakhir.entry) / r.atr : null;
+    const label = {
+      bodyRangeKuat: bodyRange != null ? bodyRange >= 0.5 : null,
+      tumpukanEmaRsi: tumpukan,
+      wickPenolakan,
+      jarakEntryCukup: jarakEntryAtr != null ? jarakEntryAtr >= 0.5 : null,
+    };
+    const skor = Object.values(label).filter((x) => x === true).length;
+    return { skor, label,
+      bodyRange: bodyRange != null ? bulat(bodyRange, 3) : null,
+      ema20: e20 != null ? bulat(e20, 2) : null,
+      ema50: e50 != null ? bulat(e50, 2) : null,
+      rsi14: rsi != null ? bulat(rsi, 1) : null,
+      wick: bulat(wick, 3), badan: bulat(badan, 3),
+      jarakEntryAtr: jarakEntryAtr != null ? bulat(jarakEntryAtr, 3) : null,
+      teks: 'Bayangan kandidat EA (audit 15 Des 13.49, BELUM gerbang): skor ' + skor + '/4'
+        + ' [body/range ' + (bodyRange != null ? bulat(bodyRange, 2) : '?')
+        + (label.bodyRangeKuat ? ' kuat' : ' lemah')
+        + ', tumpukan EMA20/50+RSI50 ' + (tumpukan == null ? 'belum terbaca' : tumpukan ? 'searah' : 'tidak searah')
+        + ', wick penolakan ' + (wickPenolakan ? 'ada' : 'tidak ada')
+        + ', jarak entry terakhir ' + (jarakEntryAtr != null ? bulat(jarakEntryAtr, 2) + 'xATR' : 'belum ada')
+        + ']. Dicatat saja, entry tidak diubah.' };
+  }
   function sebabDitahan(r) {
     /* MODE 5 BRUTAL LEBAR 18.40: rem flip, saringan range, saringan
        lawan arus EMA M5, dan jeda kalah DICABUT atas kata Restu.
@@ -2571,7 +2632,8 @@ function buatBotKertas(deps) {
       jenisRencana: jenisRencanaDari(r), labelJenis: r.labelJenis || labelJenisRencana(jenisRencanaDari(r), r.sisi),
       utama: r.utama, hasil, sebab, rencanaId: r.id, entry: bulat(r.entry, 2), sl: bulat(r.sl, 2), tp: bulat(r.tp, 2),
       rrRencana: r.rrRencana, sentuhan: r.sentuhan, sesi: r.sesi,
-      bayanganSupply: bayanganLongSupply(r) }, ekstra || {}));
+      bayanganSupply: bayanganLongSupply(r),
+      bayanganKandidatEa: bayanganKandidatEa(r) }, ekstra || {}));
   }
 
   /* Rencana momentum brutal dari SATU candle M1 tertutup yang badannya
@@ -2800,6 +2862,7 @@ function buatBotKertas(deps) {
       posisi.analisisSingkat += ' ' + posisi.bayanganSesiKalender.teks;
     posisi.bayanganZona = nilaiBayanganZona(deps.zonaBedah, r.sisi, entry, posisi.tp);
     posisi.bayanganSupply = bayanganLongSupply(r); /* bayangan saja, entry tidak diubah */
+    posisi.bayanganKandidatEa = bayanganKandidatEa(r); /* bayangan kandidat EA, entry tidak diubah */
     posisi.bayanganCandle = nilaiBayanganCandle(
       cacheCandle[r.tf] && cacheCandle[r.tf].bars, candlePemicu, r.sisi);
     if (posisi.bayanganCandle && posisi.analisisSingkat
@@ -3097,6 +3160,7 @@ function buatBotKertas(deps) {
           hasil: 'ditahan', sebab: tahan + '; momentum berjalan dinilai lagi tick berikut di candle yang sama',
           entry: bulat(r.entry, 2), sl: bulat(r.sl, 2), tp: bulat(r.tp, 2),
           bayanganSupply: bayanganLongSupply(r),
+          bayanganKandidatEa: bayanganKandidatEa(r),
           candlePemicuT: ember.t });
         simpan(false);
       }
@@ -3897,6 +3961,7 @@ function buatBotKertas(deps) {
       pnlJalan: p.pnlJalan != null ? bulat(p.pnlJalan, 4) : (p.pnl != null ? bulat(p.pnl, 4) : null),
       bukaWib: p.bukaWib || null, jenisZona: p.jenisZona || null,
       bayanganSupply: p.bayanganSupply || null,
+      bayanganKandidatEa: p.bayanganKandidatEa || null,
       analisisSingkat: p.analisisSingkat || null });
     /* AUDIT PENUH 14 Des 22.48 WIB (teguran Restu: data dari awal
        $100 wajib bisa ditarik): jurnal tertutup UTUH ikut pantau,
@@ -3925,7 +3990,7 @@ function buatBotKertas(deps) {
       peranEntry: p.peranEntry || null, jenisZona: p.jenisZona || null,
       bayanganH1: p.bayanganH1 || null, bayanganSesiKalender: p.bayanganSesiKalender || null,
       bayanganZona: p.bayanganZona || null, bayanganCandle: p.bayanganCandle || null,
-      bayanganSupply: p.bayanganSupply || null,
+      bayanganSupply: p.bayanganSupply || null, bayanganKandidatEa: p.bayanganKandidatEa || null,
       tutupTerakhirSebelumBuka: p.tutupTerakhirSebelumBuka || null,
       analisisSingkat: p.analisisSingkat || null });
     const tertutupSemua = state.tertutup.map(ringkasTertutup);
@@ -3946,7 +4011,8 @@ function buatBotKertas(deps) {
       tf: x.tf || null, sisi: x.sisi || null, hasil: x.hasil || null,
       label: labelDariSebab(x.sebab), alasan: x.sebab || null,
       entry: x.entry != null ? x.entry : null, sl: x.sl != null ? x.sl : null,
-      tp: x.tp != null ? x.tp : null, bayanganSupply: x.bayanganSupply || null });
+      tp: x.tp != null ? x.tp : null, bayanganSupply: x.bayanganSupply || null,
+      bayanganKandidatEa: x.bayanganKandidatEa || null });
     const sinyalSemua = Array.isArray(state.sinyal) ? state.sinyal : [];
     const tertahanSemua = sinyalSemua.filter((x) => x
       && (x.hasil === 'ditahan' || /^ditahan /.test(String(x.sebab || ''))));
@@ -3972,6 +4038,31 @@ function buatBotKertas(deps) {
           ? ringkasSinyalPantau(bayanganSupplySemua[bayanganSupplySemua.length - 1]) : null,
         terbaru: bayanganSupplySemua.slice(-10).reverse().map(ringkasSinyalPantau),
       },
+      bayanganKandidatEa: (() => {
+        /* Rapor bayangan kandidat EA (audit 15 Des 13.49): hitungan
+           sinyal berlabel + hasil posisi tertutup per label, supaya
+           audit berikut menilai ide kandidat dari jurnal nyata.
+           Bukan gerbang; entry tidak ditahan bayangan ini. */
+        const berlabel = sinyalSemua.filter((x) => x && x.bayanganKandidatEa);
+        const kunci = ['bodyRangeKuat', 'tumpukanEmaRsi', 'wickPenolakan', 'jarakEntryCukup'];
+        const perLabel = {};
+        kunci.forEach((k) => {
+          const ya = state.tertutup.filter((p) => p.bayanganKandidatEa
+            && p.bayanganKandidatEa.label && p.bayanganKandidatEa.label[k] === true);
+          const tidak = state.tertutup.filter((p) => p.bayanganKandidatEa
+            && p.bayanganKandidatEa.label && p.bayanganKandidatEa.label[k] === false);
+          const ring = (d) => ({ n: d.length,
+            menang: d.filter((p) => p.pnl > 0).length,
+            pnl: bulat(d.reduce((s, p) => s + (p.pnl || 0), 0), 2) });
+          perLabel[k] = { sinyalYa: berlabel.filter((x) => x.bayanganKandidatEa.label
+              && x.bayanganKandidatEa.label[k] === true).length,
+            tertutupYa: ring(ya), tertutupTidak: ring(tidak) };
+        });
+        return { catatan: 'Bayangan 4 ide kandidat EA (audit 15 Des 13.49) BELUM gerbang: body/range>=0,5 + tumpukan EMA20/50+RSI50 (XAUUSD Bot Apache-2.0), wick penolakan >1,5x body (Golden Structure MIT), jarak entry >=0,5xATR (YANSTD MIT). Uji candle M1+M5 dua jalur tidak ada yang konsisten jadi gerbang; dinilai dari rapor ini di audit berikut.',
+          jumlahSinyalBerlabel: berlabel.length, perLabel,
+          terakhir: berlabel.length
+            ? ringkasSinyalPantau(berlabel[berlabel.length - 1]) : null };
+      })(),
     };
     return { ok: true, sekarang: now, kertas: true,
       tick: L.tick, hidup: L.hidup, status: L.status,
@@ -5488,7 +5579,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
       spreadEfektif, pnlHarga, ukurVolatilitas, modeVolatilitasDari, modeVolatilitas, jadwalPasarEmas, gerbangSegarEntry, umurTeks, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan, mustahilMasukSpread, sebabMustahilSpread,
       keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
       cobaReentryCepat, cobaMomentumBerjalan, rencanaMomentum, geserTrailing, jagaSlTidakMelebar, nilaiBayanganH1, raporBayanganH1, backfillBayanganH1, segarkanBayanganH1, sesiBayanganDari, nilaiBayanganSesiKalender, raporBayanganSesiKalender, backfillBayanganSesiKalender, ingatKalender, ambilKalender, cacheBayanganH1: () => cacheBayanganH1, emberM1: () => emberM1, perbaruiEmberM1,
-      tetapan: { MODAL_AWAL, TARGET, LANTAI_HABIS, BRUTAL_SL_MIN, BRUTAL_TP_MIN, BRUTAL_SL_MAKS_ATR, BRUTAL_TP_MAKS_ATR, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_SEARAH_TERBUKA, JEDA_ANTAR_ENTRY_MS, JEDA_SL_SEARAH_MS, REM_FLIP_JEDA_MS, RANGE_EFISIENSI_MIN, TRAILING_AKTIF_JARAK, TRAILING_JARAK, TRAILING_LANTAI_PROFIT, BRUTAL_SL_MAKS, RANGE_CANDLE_M5, LOGIKA_PUTARAN, REENTRY_JEDA_SESUDAH_TUTUP_MS, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, bayanganLongSupply, zonaSama, peranEntryDari,
+      tetapan: { MODAL_AWAL, TARGET, LANTAI_HABIS, BRUTAL_SL_MIN, BRUTAL_TP_MIN, BRUTAL_SL_MAKS_ATR, BRUTAL_TP_MAKS_ATR, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_SEARAH_TERBUKA, JEDA_ANTAR_ENTRY_MS, JEDA_SL_SEARAH_MS, REM_FLIP_JEDA_MS, RANGE_EFISIENSI_MIN, TRAILING_AKTIF_JARAK, TRAILING_JARAK, TRAILING_LANTAI_PROFIT, BRUTAL_SL_MAKS, RANGE_CANDLE_M5, LOGIKA_PUTARAN, REENTRY_JEDA_SESUDAH_TUTUP_MS, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, bayanganLongSupply, bayanganKandidatEa, zonaSama, peranEntryDari,
     },
   };
 }
