@@ -1115,13 +1115,44 @@ function hitungAnalisis(bars, tf, now, spread) {
     sesi: sesiWib(now), candleTerakhir: akhir.t, tutup };
 }
 
+/* HAJAR PPI SATU MALAM (ketukan Restu 15 Des 2026 15.52 WIB:
+   "Hajar PPI malam ini, uji kertas"): pengecualian gerbang berita
+   HANYA jendela PPI 15 Des 2026 20.00-20.45 WIB (rilis 20.30 WIB
+   = 13.30 UTC). Entry baru boleh masuk mengikuti 5 metode/
+   konfirmasi yang ada, berlabel news-hajar/PPI di posisi/jurnal/
+   snapshot supaya hasilnya diaudit terpisah. Di luar jendela itu
+   dan news lain (termasuk Retail Sales 16 Des) gerbang 30/15
+   tetap persis dan otomatis kembali tanpa deploy ulang (jendela
+   berstempel waktu mutlak, kedaluwarsa sendiri). Pagar lain tidak
+   dilonggarkan: spread panik, ujung kumulatif, maks 3/2 searah,
+   SL cap $3 + SL utama tidak melebar, trailing $0,50, lot 2.
+   Tidak memaksa entry bila tidak ada sinyal/konfirmasi. */
+const NEWS_HAJAR_PPI = { mulaiAt: Date.UTC(2026, 11, 15, 13, 0),
+  selesaiAt: Date.UTC(2026, 11, 15, 13, 45), rilisAt: Date.UTC(2026, 11, 15, 13, 30),
+  label: 'news-hajar/PPI', jendelaWib: '15 Des 2026 20.00-20.45 WIB', rilisWib: '20.30 WIB' };
+function hajarPpiAktif(now) {
+  return now >= NEWS_HAJAR_PPI.mulaiAt && now <= NEWS_HAJAR_PPI.selesaiAt;
+}
+function labelNewsHajar(now, spreadEntry) {
+  if (!hajarPpiAktif(now)) return null;
+  return { label: NEWS_HAJAR_PPI.label, jendelaWib: NEWS_HAJAR_PPI.jendelaWib,
+    rilisWib: NEWS_HAJAR_PPI.rilisWib,
+    spreadEntry: spreadEntry != null ? bulat(spreadEntry, 3) : null,
+    catatan: 'Uji kertas satu malam atas ketukan Restu 15 Des 15.52 WIB: entry di jendela PPI yang biasanya ditahan gerbang berita 30/15; pagar spread panik/ujung kumulatif/maks posisi/SL cap tetap. Dinilai terpisah dari label ini, bukan bukti permanen.' };
+}
 /* Berita USD berdampak tinggi yang menghalangi entry sekarang:
-   30 menit sebelum sampai 15 menit sesudah. */
+   30 menit sebelum sampai 15 menit sesudah. Satu pengecualian:
+   peristiwa PPI pada rilis 15 Des 20.30 WIB di dalam jendela
+   hajar tidak menghadang; peristiwa tinggi lain pada jam yang
+   sama tetap menghadang. */
 function beritaMenghadang(events, now) {
   return (Array.isArray(events) ? events : []).find((e) => {
     const t = Date.parse(e && e.time);
-    return Number.isFinite(t) && /usd/i.test(String(e.currency || '')) && /high|tinggi/i.test(String(e.importance || ''))
-      && t - now <= 30 * 60000 && now - t <= 15 * 60000;
+    if (!(Number.isFinite(t) && /usd/i.test(String(e.currency || '')) && /high|tinggi/i.test(String(e.importance || ''))
+      && t - now <= 30 * 60000 && now - t <= 15 * 60000)) return false;
+    if (hajarPpiAktif(now) && Math.abs(t - NEWS_HAJAR_PPI.rilisAt) <= 5 * 60000
+      && /ppi|producer price/i.test(String(e.name || ''))) return false;
+    return true;
   }) || null;
 }
 function beritaDekat(events, now) {
@@ -1798,7 +1829,7 @@ function potretParameterModel() {
     momentumSpreadMaks: MOMENTUM_SPREAD_MAKS,
     lantaiSpread: LANTAI_SPREAD, selisihPerOns: SELISIH_PER_ONS, komisiPersen: KOMISI_PERSEN,
     batasPosisiMenit: { M1: JALUR.M1.batasPosisi / 60000, M5: JALUR.M5.batasPosisi / 60000 },
-    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); short di dalam zona demand/batal wajib konfirmasi H1 turun, H1 naik/netral/belum terbaca ditahan (audit konfirmasi demand 15 Des 12.59); long di dalam zona supply hanya BAYANGAN berlabel belum gerbang (uji cermin 15 Des 13.13 ditolak: M1 tertahan n0, M5 n2 keduanya menang, sampel kecil membunuh kemenangan); label gerbang + sinyal tertahan terakhir ikut laporanPantau token-gated sejak 15 Des 13.13; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa; UJUNG KUMULATIF 15 Des 14.07: jarak dari buka rangkaian searah candle sebelumnya >1,2xATR + melewati tutup rangkaian ditahan berlabel semua metode kecuali zona-pantulan (kasus tangkap atas 3703,74, simulasi membaik 4/4); TP POTONG TEMBOK min $2,00: entry awal TP dipotong tembok-0,15 berlabel supaya buy candle sebelumnya tidak terlewat lalu mengejar ujung; DINI PER TICK: momentum berjalan umur min 1,5dtk + persistensi 3 tick searah, ambang badan tetap; MULTI-METODE paralel 15 Des 13.57: balik-engulfing>=0,80 + zona-pantulan + WPR/AO jalur mandiri tiap tick (konfirmasi sendiri, bebas gerbang arah M5/H1, pagar bersama tetap), exit sama trailing aktif $0,50/jarak $0,50 semua metode (Restu 14.46 amankan seminimal $0,50); lawan-arah balik/zona trailing aktif jarak $0,50 ambil $1 kotor cepat + jeda lawan 30 detik; maks 3 posisi/2 searah posisi ke-3 wajib lawan (Restu 15 Des 14.01); lantai kunci trailing adaptif spread entry+0,20 min 0,55 supaya spread lebar tetap untung bersih >=$1 (Restu 14.03); RE-ENTRY SEARAH SESUDAH MENANG TRAILING jeda 30 detik badan kuat >=$0,80 (audit candle turun besar 14.18, simulasi M5 membaik dua jalur M1 netral, ujung kumulatif tetap menahan); SWEEP-LAWAN overbought/oversold RSI/WPR tarikan ekstrem >=$0,80 TP dekat entry pertama lawan sebelum SL pertama SL ketat maks $1,50 trailing aktif $0,50 (Restu 14.18-14.25, uji kertas berlabel per metode); TP POTONG/SWEEP TIDAK DITIMPA lantai TP $4 lawan-pendek dan TP-geser dicap di TP potong/entry pertama (audit 15 Des 14.40 kasus 3700,04->3699,23, ketukan Restu 15.22)',
+    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); short di dalam zona demand/batal wajib konfirmasi H1 turun, H1 naik/netral/belum terbaca ditahan (audit konfirmasi demand 15 Des 12.59); long di dalam zona supply hanya BAYANGAN berlabel belum gerbang (uji cermin 15 Des 13.13 ditolak: M1 tertahan n0, M5 n2 keduanya menang, sampel kecil membunuh kemenangan); label gerbang + sinyal tertahan terakhir ikut laporanPantau token-gated sejak 15 Des 13.13; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa; UJUNG KUMULATIF 15 Des 14.07: jarak dari buka rangkaian searah candle sebelumnya >1,2xATR + melewati tutup rangkaian ditahan berlabel semua metode kecuali zona-pantulan (kasus tangkap atas 3703,74, simulasi membaik 4/4); TP POTONG TEMBOK min $2,00: entry awal TP dipotong tembok-0,15 berlabel supaya buy candle sebelumnya tidak terlewat lalu mengejar ujung; DINI PER TICK: momentum berjalan umur min 1,5dtk + persistensi 3 tick searah, ambang badan tetap; MULTI-METODE paralel 15 Des 13.57: balik-engulfing>=0,80 + zona-pantulan + WPR/AO jalur mandiri tiap tick (konfirmasi sendiri, bebas gerbang arah M5/H1, pagar bersama tetap), exit sama trailing aktif $0,50/jarak $0,50 semua metode (Restu 14.46 amankan seminimal $0,50); lawan-arah balik/zona trailing aktif jarak $0,50 ambil $1 kotor cepat + jeda lawan 30 detik; maks 3 posisi/2 searah posisi ke-3 wajib lawan (Restu 15 Des 14.01); lantai kunci trailing adaptif spread entry+0,20 min 0,55 supaya spread lebar tetap untung bersih >=$1 (Restu 14.03); RE-ENTRY SEARAH SESUDAH MENANG TRAILING jeda 30 detik badan kuat >=$0,80 (audit candle turun besar 14.18, simulasi M5 membaik dua jalur M1 netral, ujung kumulatif tetap menahan); SWEEP-LAWAN overbought/oversold RSI/WPR tarikan ekstrem >=$0,80 TP dekat entry pertama lawan sebelum SL pertama SL ketat maks $1,50 trailing aktif $0,50 (Restu 14.18-14.25, uji kertas berlabel per metode); TP POTONG/SWEEP TIDAK DITIMPA lantai TP $4 lawan-pendek dan TP-geser dicap di TP potong/entry pertama (audit 15 Des 14.40 kasus 3700,04->3699,23, ketukan Restu 15.22); NEWS-HAJAR/PPI SATU MALAM 15 Des 20.00-20.45 WIB (ketukan Restu 15.52): pengecualian gerbang berita hanya jendela PPI itu, entry berlabel news-hajar/PPI, pagar spread panik/ujung kumulatif/maks posisi/SL cap tetap, di luar jendela gerbang 30/15 otomatis kembali',
     isiUlangOtomatis: 'saldo habis (ekuitas <= lantai $' + LANTAI_HABIS + ') atau target $' + TARGET + ' tercapai: posisi jalan diselesaikan dulu, putaran diarsip utuh, putaran baru $' + MODAL_AWAL + ' mulai sendiri tanpa ketukan (saklar berhenti Restu tetap menang)' };
 }
 function labelModelDari(logika, parameter) {
@@ -3050,13 +3081,18 @@ function buatBotKertas(deps) {
     if (posisi.bayanganZona && posisi.analisisSingkat
         && posisi.analisisSingkat.indexOf('Bayangan zona bedah') < 0)
       posisi.analisisSingkat += ' ' + posisi.bayanganZona.teks;
+    posisi.newsHajar = labelNewsHajar(now, t.spread);
+    if (posisi.newsHajar && posisi.analisisSingkat
+        && posisi.analisisSingkat.indexOf('news-hajar/PPI') < 0)
+      posisi.analisisSingkat += ' [news-hajar/PPI uji kertas satu malam ketukan Restu 15.52 WIB: entry jendela 20.00-20.45 yang biasanya ditahan gerbang berita; spread entry ' + f2(t.spread) + ', pagar lain tetap.]';
     state.posisi.push(posisi);
     state.terakhirEntryAt = now;
     state.entryTerakhirSisi = r.sisi; /* rem flip: acuan sinyal berikut */
     state.entryTotal[r.tf]++; c.masuk++; c.perJenis[jenisRencanaDari(r)].masuk++;
     akhiriRencana(r, 'masuk', 'masuk kertas 2 lot Mode 5 [' + labelPeranEntry(peranEntry) + '] di ' + f2(entry) + ' (' + (long ? 'ASK' : 'BID') + ' efektif ' + f2(hargaTick)
+      + (posisi.newsHajar ? ' [news-hajar/PPI]' : '')
       + ', spread efektif ' + f2(t.spread) + (t.lantaiDipakai ? ' lantai MT5 (mentah ' + f2(t.spreadMentah) + ')' : ' mentah')
-      + ' + selisih perkiraan $0,05/ons), risiko $' + f2(u.risikoNyata) + ' (' + f2(u.risikoNyata / MODAL_AWAL * 100) + '% saldo $100), RR nyata 1 : ' + f2(rrNyata) + '. ' + (posisi.analisisSingkat || ''), now, { posisiId: posisi.id, peranEntry, metode: r.metode || 'momentum', bayanganH1: posisi.bayanganH1, bayanganSesiKalender: posisi.bayanganSesiKalender, bayanganZona: posisi.bayanganZona, bayanganCandle: posisi.bayanganCandle });
+      + ' + selisih perkiraan $0,05/ons), risiko $' + f2(u.risikoNyata) + ' (' + f2(u.risikoNyata / MODAL_AWAL * 100) + '% saldo $100), RR nyata 1 : ' + f2(rrNyata) + '. ' + (posisi.analisisSingkat || ''), now, { posisiId: posisi.id, peranEntry, metode: r.metode || 'momentum', newsHajar: posisi.newsHajar, bayanganH1: posisi.bayanganH1, bayanganSesiKalender: posisi.bayanganSesiKalender, bayanganZona: posisi.bayanganZona, bayanganCandle: posisi.bayanganCandle });
     simpan(true);
     return posisi;
   }
@@ -4407,6 +4443,7 @@ function buatBotKertas(deps) {
       bayanganSupply: p.bayanganSupply || null,
       bayanganKandidatEa: p.bayanganKandidatEa || null,
       tpTembokPotong: p.tpTembokPotong || null, sweepLawan: p.sweepLawan || null,
+      newsHajar: p.newsHajar || null,
       analisisSingkat: p.analisisSingkat || null });
     /* AUDIT PENUH 14 Des 22.48 WIB (teguran Restu: data dari awal
        $100 wajib bisa ditarik): jurnal tertutup UTUH ikut pantau,
@@ -4437,6 +4474,7 @@ function buatBotKertas(deps) {
       bayanganZona: p.bayanganZona || null, bayanganCandle: p.bayanganCandle || null,
       bayanganSupply: p.bayanganSupply || null, bayanganKandidatEa: p.bayanganKandidatEa || null,
       tpTembokPotong: p.tpTembokPotong || null, sweepLawan: p.sweepLawan || null,
+      newsHajar: p.newsHajar || null,
       tutupTerakhirSebelumBuka: p.tutupTerakhirSebelumBuka || null,
       analisisSingkat: p.analisisSingkat || null });
     const tertutupSemua = state.tertutup.map(ringkasTertutup);
@@ -4509,6 +4547,17 @@ function buatBotKertas(deps) {
           jumlahSinyalBerlabel: berlabel.length, perLabel,
           terakhir: berlabel.length
             ? ringkasSinyalPantau(berlabel[berlabel.length - 1]) : null };
+      })(),
+      newsHajarPpi: (() => {
+        const berlabelTertutup = state.tertutup.filter((x) => x && x.newsHajar);
+        const berlabelJalan = state.posisi.filter((x) => x && x.newsHajar);
+        return { label: NEWS_HAJAR_PPI.label, jendelaWib: NEWS_HAJAR_PPI.jendelaWib,
+          rilisWib: NEWS_HAJAR_PPI.rilisWib, aktifSekarang: hajarPpiAktif(now),
+          catatan: 'Pengecualian gerbang berita HANYA PPI 15 Des 2026 20.00-20.45 WIB atas ketukan Restu 15.52 WIB, uji kertas satu malam berlabel; di luar jendela/news lain gerbang 30/15 tetap dan otomatis kembali. Pagar spread panik/ujung kumulatif/maks 3 posisi/SL cap $3/trailing $0,50/lot 2 tetap; tidak memaksa entry tanpa sinyal.',
+          entryBerlabelJalan: berlabelJalan.length,
+          tertutupBerlabel: berlabelTertutup.length,
+          menangBerlabel: berlabelTertutup.filter((x) => x.pnl > 0).length,
+          pnlBerlabel: bulat(berlabelTertutup.reduce((s2, x) => s2 + (x.pnl || 0), 0), 2) };
       })(),
       multiMetode: (() => {
         const nama = ['momentum', 'balik-engulfing', 'zona-pantulan', 'wpr-ao', 'sweep-lawan'];
@@ -6025,7 +6074,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
     laporanPantau, dataGrafik,
     _uji: {
       hitungAnalisis, statistik: ringkasPosisi, potongan, diagnostik, kesimpulanFloating, sensitivitasL461, pelajaran,
-      sesiWib, ukuranPosisi, beritaMenghadang, derauSumbu, rencanaDari, laporan,
+      sesiWib, ukuranPosisi, beritaMenghadang, hajarPpiAktif, labelNewsHajar, NEWS_HAJAR_PPI, derauSumbu, rencanaDari, laporan,
       evaluasi, pantauTick, periksaAkhir, pagarAktif, mulaiPutaranBaru, isiUlangOtomatisBilaSiap,
       keadaan: () => state,
       aturKeadaan: (patch) => { Object.assign(state, patch || {}); return state; },
