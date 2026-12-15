@@ -1795,7 +1795,7 @@ function potretParameterModel() {
     momentumSpreadMaks: MOMENTUM_SPREAD_MAKS,
     lantaiSpread: LANTAI_SPREAD, selisihPerOns: SELISIH_PER_ONS, komisiPersen: KOMISI_PERSEN,
     batasPosisiMenit: { M1: JALUR.M1.batasPosisi / 60000, M5: JALUR.M5.batasPosisi / 60000 },
-    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa',
+    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); short di dalam zona demand/batal wajib konfirmasi H1 turun, H1 naik/netral/belum terbaca ditahan (audit konfirmasi demand 15 Des 12.59); tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa',
     isiUlangOtomatis: 'saldo habis (ekuitas <= lantai $' + LANTAI_HABIS + ') atau target $' + TARGET + ' tercapai: posisi jalan diselesaikan dulu, putaran diarsip utuh, putaran baru $' + MODAL_AWAL + ' mulai sendiri tanpa ketukan (saklar berhenti Restu tetap menang)' };
 }
 function labelModelDari(logika, parameter) {
@@ -2451,6 +2451,55 @@ function buatBotKertas(deps) {
           + ' vs EMA21 H1 ' + f2(bh.ema21) + ', jarak ' + f2(bh.jarakAtr)
           + 'xATR); audit 15 Des putaran 8: melawan H1 n23 PnL -$55,16, '
           + 'pantulan M5 melawan tren besar tidak dikejar, searah/netral H1 tetap brutal';
+    }
+    /* KONFIRMASI ZONA DEMAND (audit 15 Des 12.59 WIB, Restu: mengapa
+       bot tidak mengambil posisi saat zona di area demand, selalu di
+       atas/bawah menentukan arah, tidak adakah konfirmasi entry di
+       zona demand). Jawaban jujur: BELUM ADA. Arah bot ditentukan
+       momentum candle M1 + posisi harga vs EMA21 M5/H1 (di atas =
+       long, di bawah = short); zona bedah hanya dicatat bayangan +
+       gerbang TP-tembus-tembok, bukan konfirmasi tempat. Bukti
+       nyata: entry pertama putaran 9 12.49 WIB short 3.695,22 DI
+       DALAM DEMAND 3.694,34-3.699,89 melawan H1 naik, kena SL
+       -$5,47 — lolos karena cache H1 kosong sesudah restart deploy
+       (gerbang H1 tidak menahan buta) dan tidak ada gerbang tempat.
+       Simulasi candle sama snapshot 160 bar, biaya $0,90, trailing
+       berjalan, dua jalur intra-candle: M1 dasar -$11,98/-$15,28,
+       short di dalam demand n3 PnL -$10,40 (semua H1 naik/melawan);
+       menahannya M1 -$1,58/-$4,88 membaik dua jalur + dua paruh.
+       M5 short di DEMAND BARU n2 PnL +$9,23 saat H1 turun searah
+       (jebol lantai berlanjut) — larangan mutlak short-di-demand
+       memburuk M5, DITOLAK. Long di dalam demand hari ini M1 n7
+       semua menang +$16,77 (momentum hijau searah), reclaim long
+       khusus sudah diuji 00.42 tidak konsisten M1/M5, tidak
+       dipasang. SATU gerbang sempit konfirmasi tiga lapis tempat:
+       short momentum DI DALAM zona demand/batal bedah wajib
+       konfirmasi arah besar H1 TURUN searah (jebol lantai); H1
+       naik/netral/data H1 belum terbaca = ditahan berlabel, tunggu
+       tutup jebol di bawah tepi bawah demand atau pantulan
+       terkonfirmasi long. Di luar demand brutal tetap, long di
+       demand tetap, saldo tidak direset, kertas saja. Dinilai dari
+       sinyal tertahan berlabel audit berikut; dicabut bila tertahan
+       mayoritas akan menang. */
+    if (jenisRencanaDari(r) === 'momentum' && r.sisi === 'short'
+        && deps.zonaBedah && Array.isArray(deps.zonaBedah.zona)
+        && Number.isFinite(r.entry)) {
+      const zd = deps.zonaBedah.zona.find((z) => (z.jenis === 'demand' || z.jenis === 'batal')
+        && r.entry >= z.a && r.entry <= z.b);
+      if (zd) {
+        const bh = cacheBayanganH1.bars
+          ? nilaiBayanganH1(cacheBayanganH1.bars, r.sisi, r.entry + 0.225,
+              Date.now(), 'gerbang konfirmasi demand')
+          : null;
+        if (!bh || bh.arah !== 'turun')
+          return 'ditahan konfirmasi zona demand — short ' + f2(r.entry)
+            + ' di dalam ' + zd.nama + ' ' + f2(zd.a) + '-' + f2(zd.b)
+            + ' tanpa konfirmasi jebol H1 turun (H1 '
+            + (bh ? bh.arah + ', harga ' + f2(bh.harga) + ' vs EMA21 H1 ' + f2(bh.ema21)
+                  : 'belum terbaca sesudah restart')
+            + '); short menembus lantai demand wajib arah besar turun, '
+            + 'tunggu tutup jebol di bawah ' + f2(zd.a) + ' atau long pantulan terkonfirmasi, tetap brutal di luar demand';
+      }
     }
     if (state.terakhirEntryAt != null && Date.now() - state.terakhirEntryAt < JEDA_ANTAR_ENTRY_MS)
       return 'ditahan jeda antar-entry Mode 5 — entry terakhir ' + jamWib(state.terakhirEntryAt)
