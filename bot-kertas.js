@@ -1920,10 +1920,17 @@ function buatBotKertas(deps) {
         ? cacheCandle.M1.bars.find((b) => b.t === tMulai && Number.isFinite(b.o)) : null;
       emberM1 = bar
         ? { t: tMulai, o: bar.o, h: Math.max(bar.h, t.mid), l: Math.min(bar.l, t.mid), c: t.mid,
-            hAt: now, lAt: now, midSebelumnya: t.mid, terakhirTickAt: now,
-            sumberBuka: 'candle berjalan sumber' }
+            hAt: now, lAt: now, midSebelumnya: t.mid, terakhirTickAt: now, disemaiAt: now,
+            bukaPasti: true, sumberBuka: 'candle berjalan sumber' }
         : { t: tMulai, o: t.mid, h: t.mid, l: t.mid, c: t.mid,
-            hAt: now, lAt: now, midSebelumnya: t.mid, terakhirTickAt: now,
+            hAt: now, lAt: now, midSebelumnya: t.mid, terakhirTickAt: now, disemaiAt: now,
+            /* Audit ujung pisau 15 Des 13.51 WIB: sesudah deploy bot
+               menyemai buka dari tick pertama di tengah candle
+               (entry long 3698,94 badan terbaca 0,84 padahal candle
+               asli buka 3697,50 badan 1,82 di ujung, lalu SL
+               -$5,16). Buka semaian telat >10 dtk BUKAN buka asli:
+               badan keseluruhan tidak boleh dinilai darinya. */
+            bukaPasti: now - tMulai <= 10000,
             sumberBuka: 'tick pertama menit ini yang diterima bot' };
     } else {
       emberM1.midSebelumnya = emberM1.c;
@@ -2360,7 +2367,14 @@ function buatBotKertas(deps) {
   function bayanganKandidatEa(r) {
     if (!r || jenisRencanaDari(r) !== 'momentum' || !Number.isFinite(r.entry)) return null;
     const a = state.analisis && state.analisis[r.tf];
-    const bars = a && Array.isArray(a.tutup) ? a.tutup : null;
+    /* tutup dihapus dari state.analisis sebelum disimpan (ringkas);
+       candle tertutup nyata ada di cacheCandle — audit ujung 15 Des
+       13.55 membuktikan label kandidat kosong di produksi karenanya. */
+    const langkahTf = (JALUR[r.tf] || JALUR.M1).langkah;
+    const dariCache = cacheCandle[r.tf] && Array.isArray(cacheCandle[r.tf].bars)
+      ? cacheCandle[r.tf].bars.filter((c) => c && c.t + langkahTf <= Date.now()) : null;
+    const bars = (dariCache && dariCache.length >= 55) ? dariCache
+      : (a && Array.isArray(a.tutup) ? a.tutup : null);
     if (!bars || bars.length < 55) return null;
     const b = bars[bars.length - 1];
     const long = r.sisi === 'long';
@@ -2383,7 +2397,31 @@ function buatBotKertas(deps) {
       jarakEntryCukup: jarakEntryAtr != null ? jarakEntryAtr >= 0.5 : null,
     };
     const skor = Object.values(label).filter((x) => x === true).length;
+    /* Tarikan per tick + timpa bawah entry lama (kata Restu 15 Des
+       13.52-13.53: entry tengah tarikan bukan ujung, timpa di bawah
+       entry lama saat tarikan kuat, konfirmasi hijau kuat): dicatat
+       berlabel dulu — uji candle tarikan tengah M1 -$18,65/-$18,84
+       n9, M5 +$34,47/+$9,82 n14, belum konsisten jadi gerbang.
+       tarikanDariEkstrem = seberapa jauh harga sudah menarik balik
+       dari ekstrem searah candle berjalan; posisiRangeEntry 0=dasar
+       1=puncak range berjalan; timpaLebihBaik = ada posisi searah
+       jalan dan entry ini >=0,5xATR lebih murah (long)/mahal (short)
+       dari entry lama. */
+    const ember = (r.tf === 'M1' && emberM1) ? emberM1 : null;
+    const rangeBerjalan = ember ? ember.h - ember.l : null;
+    const tarikanDariEkstrem = ember
+      ? (long ? ember.h - r.entry : r.entry - ember.l) : null;
+    const posisiRangeEntry = (ember && rangeBerjalan > 0)
+      ? (r.entry - ember.l) / rangeBerjalan : null;
+    const searahJalan = state.posisi.filter((p) => p.sisi === r.sisi);
+    const timpaLebihBaik = searahJalan.length && r.atr > 0
+      ? searahJalan.some((p) => (long ? p.entry - r.entry : r.entry - p.entry) >= 0.5 * r.atr)
+      : false;
     return { skor, label,
+      tarikanDariEkstrem: tarikanDariEkstrem != null ? bulat(tarikanDariEkstrem, 3) : null,
+      posisiRangeEntry: posisiRangeEntry != null ? bulat(posisiRangeEntry, 3) : null,
+      bukaPasti: ember ? ember.bukaPasti !== false : null,
+      timpaLebihBaik,
       bodyRange: bodyRange != null ? bulat(bodyRange, 3) : null,
       ema20: e20 != null ? bulat(e20, 2) : null,
       ema50: e50 != null ? bulat(e50, 2) : null,
@@ -2671,6 +2709,12 @@ function buatBotKertas(deps) {
     const long = sisi === 'long';
     const t = tickSegar(now);
     const entryAcuan = t ? (long ? t.ask + SELISIH_PER_ONS : t.bid - SELISIH_PER_ONS) : candle.c;
+    /* Ujung NYATA (audit 15 Des 13.55): yang dibayar entry tick
+       ask/bid+selisih, bukan mid candle. Bila entry nyata sudah
+       >0,8xATR dari buka candle, itu mengejar ujung walau badan
+       mid lolos — kedaluwarsa, tunggu tarikan/candle segar. */
+    if (Math.abs(entryAcuan - candle.o) > MOMENTUM_UJUNG_MAKS_ATR * a.atr)
+      return { jelas: false, ujung: true, badan, rentang, ambangBadan, entryUjung: entryAcuan };
     const jarakSl = Math.min(BRUTAL_SL_MAKS, Math.max(BRUTAL_SL_MIN, BRUTAL_SL_MAKS_ATR * a.atr));
     const jarakTp = Math.max(BRUTAL_TP_MIN, Math.min(BRUTAL_RR_TANPA_TEMBOK * jarakSl, BRUTAL_TP_MAKS_ATR * a.atr));
     const sl = long ? entryAcuan - jarakSl : entryAcuan + jarakSl;
@@ -3079,6 +3123,10 @@ function buatBotKertas(deps) {
         sumberBuka: 'puncak intra-candle' };
       opsiArah = { cepat: true, antre: item, balik: true, ambangBadan: ambangBalik, rasioRange: 0 };
     }
+    if (ember.bukaPasti === false && !opsiArah.balik) {
+      item.tungguSebab = 'buka candle M1 tidak pasti (bot baru menyemai ember di tengah menit, audit ujung 15 Des 13.51) — badan keseluruhan tidak dinilai, hanya balik ekstrem intra-candle yang sah; dinilai lagi tick/candle berikut';
+      return { tunggu: item.tungguSebab };
+    }
     const mom = rencanaMomentum(a, candleArah, now, kalenderCache.events, opsiArah);
     if (!mom.jelas) {
       item.tungguSebab = 'arah terkini belum jelas — badan candle berjalan ' + f2(Math.abs(ember.c - ember.o))
@@ -3131,6 +3179,7 @@ function buatBotKertas(deps) {
     if (!state.hidup || state.putaran.selesai) return null;
     if (pagarAktif(now).length) return null;
     const ember = perbaruiEmberM1(t, now);
+    if (ember.bukaPasti === false) return null; /* buka semaian telat: badan tidak jujur, tunggu candle berikut */
     if (state.momentumBerjalanMasukT === ember.t || state.momentumBerjalanSelesaiT === ember.t) return null;
     if (now - ember.t < MOMENTUM_BERJALAN_UMUR_MIN_MS) return null;
     if (!kalenderCache.events || now - kalenderCache.at > 30 * 60000) {
