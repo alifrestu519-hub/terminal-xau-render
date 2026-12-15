@@ -1798,7 +1798,7 @@ function potretParameterModel() {
     momentumSpreadMaks: MOMENTUM_SPREAD_MAKS,
     lantaiSpread: LANTAI_SPREAD, selisihPerOns: SELISIH_PER_ONS, komisiPersen: KOMISI_PERSEN,
     batasPosisiMenit: { M1: JALUR.M1.batasPosisi / 60000, M5: JALUR.M5.batasPosisi / 60000 },
-    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); short di dalam zona demand/batal wajib konfirmasi H1 turun, H1 naik/netral/belum terbaca ditahan (audit konfirmasi demand 15 Des 12.59); long di dalam zona supply hanya BAYANGAN berlabel belum gerbang (uji cermin 15 Des 13.13 ditolak: M1 tertahan n0, M5 n2 keduanya menang, sampel kecil membunuh kemenangan); label gerbang + sinyal tertahan terakhir ikut laporanPantau token-gated sejak 15 Des 13.13; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa; UJUNG KUMULATIF 15 Des 14.07: jarak dari buka rangkaian searah candle sebelumnya >1,2xATR + melewati tutup rangkaian ditahan berlabel semua metode kecuali zona-pantulan (kasus tangkap atas 3703,74, simulasi membaik 4/4); TP POTONG TEMBOK min $2,00: entry awal TP dipotong tembok-0,15 berlabel supaya buy candle sebelumnya tidak terlewat lalu mengejar ujung; DINI PER TICK: momentum berjalan umur min 1,5dtk + persistensi 3 tick searah, ambang badan tetap; MULTI-METODE paralel 15 Des 13.57: balik-engulfing>=0,80 + zona-pantulan + WPR/AO jalur mandiri tiap tick (konfirmasi sendiri, bebas gerbang arah M5/H1, pagar bersama tetap), exit sama trailing aktif $0,50/jarak $0,50 semua metode (Restu 14.46 amankan seminimal $0,50); lawan-arah balik/zona trailing aktif jarak $0,50 ambil $1 kotor cepat + jeda lawan 30 detik; maks 3 posisi/2 searah posisi ke-3 wajib lawan (Restu 15 Des 14.01); lantai kunci trailing adaptif spread entry+0,20 min 0,55 supaya spread lebar tetap untung bersih >=$1 (Restu 14.03); RE-ENTRY SEARAH SESUDAH MENANG TRAILING jeda 30 detik badan kuat >=$0,80 (audit candle turun besar 14.18, simulasi M5 membaik dua jalur M1 netral, ujung kumulatif tetap menahan); SWEEP-LAWAN overbought/oversold RSI/WPR tarikan ekstrem >=$0,80 TP dekat entry pertama lawan sebelum SL pertama SL ketat maks $1,50 trailing aktif $0,50 (Restu 14.18-14.25, uji kertas berlabel per metode)',
+    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); short di dalam zona demand/batal wajib konfirmasi H1 turun, H1 naik/netral/belum terbaca ditahan (audit konfirmasi demand 15 Des 12.59); long di dalam zona supply hanya BAYANGAN berlabel belum gerbang (uji cermin 15 Des 13.13 ditolak: M1 tertahan n0, M5 n2 keduanya menang, sampel kecil membunuh kemenangan); label gerbang + sinyal tertahan terakhir ikut laporanPantau token-gated sejak 15 Des 13.13; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa; UJUNG KUMULATIF 15 Des 14.07: jarak dari buka rangkaian searah candle sebelumnya >1,2xATR + melewati tutup rangkaian ditahan berlabel semua metode kecuali zona-pantulan (kasus tangkap atas 3703,74, simulasi membaik 4/4); TP POTONG TEMBOK min $2,00: entry awal TP dipotong tembok-0,15 berlabel supaya buy candle sebelumnya tidak terlewat lalu mengejar ujung; DINI PER TICK: momentum berjalan umur min 1,5dtk + persistensi 3 tick searah, ambang badan tetap; MULTI-METODE paralel 15 Des 13.57: balik-engulfing>=0,80 + zona-pantulan + WPR/AO jalur mandiri tiap tick (konfirmasi sendiri, bebas gerbang arah M5/H1, pagar bersama tetap), exit sama trailing aktif $0,50/jarak $0,50 semua metode (Restu 14.46 amankan seminimal $0,50); lawan-arah balik/zona trailing aktif jarak $0,50 ambil $1 kotor cepat + jeda lawan 30 detik; maks 3 posisi/2 searah posisi ke-3 wajib lawan (Restu 15 Des 14.01); lantai kunci trailing adaptif spread entry+0,20 min 0,55 supaya spread lebar tetap untung bersih >=$1 (Restu 14.03); RE-ENTRY SEARAH SESUDAH MENANG TRAILING jeda 30 detik badan kuat >=$0,80 (audit candle turun besar 14.18, simulasi M5 membaik dua jalur M1 netral, ujung kumulatif tetap menahan); SWEEP-LAWAN overbought/oversold RSI/WPR tarikan ekstrem >=$0,80 TP dekat entry pertama lawan sebelum SL pertama SL ketat maks $1,50 trailing aktif $0,50 (Restu 14.18-14.25, uji kertas berlabel per metode); TP POTONG/SWEEP TIDAK DITIMPA lantai TP $4 lawan-pendek dan TP-geser dicap di TP potong/entry pertama (audit 15 Des 14.40 kasus 3700,04->3699,23, ketukan Restu 15.22)',
     isiUlangOtomatis: 'saldo habis (ekuitas <= lantai $' + LANTAI_HABIS + ') atau target $' + TARGET + ' tercapai: posisi jalan diselesaikan dulu, putaran diarsip utuh, putaran baru $' + MODAL_AWAL + ' mulai sendiri tanpa ketukan (saklar berhenti Restu tetap menang)' };
 }
 function labelModelDari(logika, parameter) {
@@ -2929,7 +2929,19 @@ function buatBotKertas(deps) {
     /* Lantai TP brutal minim-kalah 1,30 tetap berlaku untuk lawan-pendek:
        potongan 0,6xATR tidak boleh menurunkannya ke bawah biaya
        (itu yang membuat momentum lawan ditolak RR <1,0). */
-    const tpEfektif = lawanPendek
+    /* TP POTONG/SWEEP TIDAK DITIMPA LANTAI $4 (audit 15 Des 14.40,
+       ketukan Restu 15.22): short sweep entry 3703,23 TP potong
+       tembok DEMAND 3700,04 (nilai +$6,28) hilang jadi 3699,23
+       karena lantai TP lawan-pendek BRUTAL_TP_MIN $4,00 menimpa
+       TP yang sengaja dipotong dekat. Pola sama mengancam TP
+       sweep-lawan dekat entry pertama bila posisi pertama masih
+       jalan (peran lawan-pendek). TP berlabel potong/sweep =
+       keputusan tempat yang disengaja, dipakai persis; lantai
+       $4 dan cap 1,92xATR hanya untuk lawan-pendek biasa. RR
+       nyata tetap pagar (potong >=0,8, sweep >=1,0). */
+    const tpDilindungi = !!(r.tpTembokPotong || r.sweepLawan);
+    const tpEfektif = tpDilindungi ? r.tp
+      : lawanPendek
       ? (long ? Math.max(entry + BRUTAL_TP_MIN, Math.min(r.tp, entry + TP_LAWAN_MAKS_ATR * r.atr))
               : Math.min(entry - BRUTAL_TP_MIN, Math.max(r.tp, entry - TP_LAWAN_MAKS_ATR * r.atr)))
       : r.tp;
@@ -2967,7 +2979,10 @@ function buatBotKertas(deps) {
     const posisi = Object.assign({}, r, {
       peranEntry, labelPeranEntry: labelPeranEntry(peranEntry),
       tp: tpEfektif, tpRencana: r.tp,
-      dasarTpLawan: lawanPendek ? (tpEfektif === r.tp
+      dasarTpLawan: tpDilindungi
+        ? 'TP ' + (r.sweepLawan ? 'sweep-lawan dekat entry pertama' : 'potong sebelum tembok')
+          + ' ' + f2(r.tp) + ' dipertahankan persis — lantai TP $4,00 lawan-pendek tidak menimpanya (audit 15 Des 14.40)'
+        : lawanPendek ? (tpEfektif === r.tp
         ? 'TP rencana sendiri ' + f2(r.tp) + ' sudah dalam 1,5×ATR dari entry — tidak dipotong'
         : 'TP lawan-pendek dipotong ke 1,5×ATR dari entry nyata (' + f2(tpEfektif) + '), lebih dekat dari TP rencana ' + f2(r.tp) + ' — pendek-pendek saja, SL tetap struktural') : null,
       posisiTerbukaSaatBuka: state.posisi.length, pnlBukuSaatBuka,
@@ -3101,9 +3116,13 @@ function buatBotKertas(deps) {
     if (!(sisa <= TP_GESER_SISA)) return false;
     if (p.tpAwal == null) p.tpAwal = p.tp;
     let kandidat = long ? harga + TP_GESER_DEPAN : harga - TP_GESER_DEPAN;
-    /* TP potong tembok tidak boleh digeser menembus tembok. */
-    const cap = p.tpTembokPotong ? p.tpTembokPotong.tpPotong
-      : long ? p.entry + TP_GESER_CAP : p.entry - TP_GESER_CAP;
+    /* TP potong tembok / sweep-lawan tidak boleh digeser menembus
+       tembok / melewati entry pertama lawan (TP dekatnya justru
+       maksudnya: kena sebelum SL pertama). Cap = yang lebih dekat. */
+    const capKandidat = [long ? p.entry + TP_GESER_CAP : p.entry - TP_GESER_CAP];
+    if (p.tpTembokPotong) capKandidat.push(p.tpTembokPotong.tpPotong);
+    if (p.sweepLawan) capKandidat.push(p.sweepLawan.tpLawan);
+    const cap = long ? Math.min(...capKandidat) : Math.max(...capKandidat);
     kandidat = long ? Math.min(kandidat, cap) : Math.max(kandidat, cap);
     const membaik = long ? kandidat > p.tp + 0.001 : kandidat < p.tp - 0.001;
     if (!membaik) return false;
@@ -4387,6 +4406,7 @@ function buatBotKertas(deps) {
       bukaWib: p.bukaWib || null, jenisZona: p.jenisZona || null, metode: p.metode || 'momentum',
       bayanganSupply: p.bayanganSupply || null,
       bayanganKandidatEa: p.bayanganKandidatEa || null,
+      tpTembokPotong: p.tpTembokPotong || null, sweepLawan: p.sweepLawan || null,
       analisisSingkat: p.analisisSingkat || null });
     /* AUDIT PENUH 14 Des 22.48 WIB (teguran Restu: data dari awal
        $100 wajib bisa ditarik): jurnal tertutup UTUH ikut pantau,
@@ -4416,6 +4436,7 @@ function buatBotKertas(deps) {
       bayanganH1: p.bayanganH1 || null, bayanganSesiKalender: p.bayanganSesiKalender || null,
       bayanganZona: p.bayanganZona || null, bayanganCandle: p.bayanganCandle || null,
       bayanganSupply: p.bayanganSupply || null, bayanganKandidatEa: p.bayanganKandidatEa || null,
+      tpTembokPotong: p.tpTembokPotong || null, sweepLawan: p.sweepLawan || null,
       tutupTerakhirSebelumBuka: p.tutupTerakhirSebelumBuka || null,
       analisisSingkat: p.analisisSingkat || null });
     const tertutupSemua = state.tertutup.map(ringkasTertutup);
@@ -6017,7 +6038,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
       lupakanKalender: () => { kalenderCache = { at: 0, events: null, galat: '' }; },
       spreadEfektif, pnlHarga, ukurVolatilitas, modeVolatilitasDari, modeVolatilitas, jadwalPasarEmas, gerbangSegarEntry, umurTeks, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan, mustahilMasukSpread, sebabMustahilSpread,
       keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
-      cobaReentryCepat, cobaMomentumBerjalan, cobaMultiMetode, nilaiWprAo, rencanaMomentum, geserTrailing, jagaSlTidakMelebar, nilaiBayanganH1, raporBayanganH1, backfillBayanganH1, segarkanBayanganH1, sesiBayanganDari, nilaiBayanganSesiKalender, raporBayanganSesiKalender, backfillBayanganSesiKalender, ingatKalender, ambilKalender, cacheBayanganH1: () => cacheBayanganH1, emberM1: () => emberM1, perbaruiEmberM1,
+      cobaReentryCepat, cobaMomentumBerjalan, cobaMultiMetode, cobaEntry, geserTpDekatPicu, nilaiWprAo, rencanaMomentum, geserTrailing, jagaSlTidakMelebar, nilaiBayanganH1, raporBayanganH1, backfillBayanganH1, segarkanBayanganH1, sesiBayanganDari, nilaiBayanganSesiKalender, raporBayanganSesiKalender, backfillBayanganSesiKalender, ingatKalender, ambilKalender, cacheBayanganH1: () => cacheBayanganH1, emberM1: () => emberM1, perbaruiEmberM1,
       tetapan: { MODAL_AWAL, TARGET, LANTAI_HABIS, BRUTAL_SL_MIN, BRUTAL_TP_MIN, BRUTAL_SL_MAKS_ATR, BRUTAL_TP_MAKS_ATR, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_SEARAH_TERBUKA, JEDA_ANTAR_ENTRY_MS, JEDA_SL_SEARAH_MS, REM_FLIP_JEDA_MS, RANGE_EFISIENSI_MIN, TRAILING_AKTIF_JARAK, TRAILING_JARAK, TRAILING_LANTAI_PROFIT, BRUTAL_SL_MAKS, RANGE_CANDLE_M5, LOGIKA_PUTARAN, REENTRY_JEDA_SESUDAH_TUTUP_MS, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, bayanganLongSupply, bayanganKandidatEa, zonaSama, peranEntryDari,
     },
   };
