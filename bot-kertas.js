@@ -1795,7 +1795,7 @@ function potretParameterModel() {
     momentumSpreadMaks: MOMENTUM_SPREAD_MAKS,
     lantaiSpread: LANTAI_SPREAD, selisihPerOns: SELISIH_PER_ONS, komisiPersen: KOMISI_PERSEN,
     batasPosisiMenit: { M1: JALUR.M1.batasPosisi / 60000, M5: JALUR.M5.batasPosisi / 60000 },
-    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); short di dalam zona demand/batal wajib konfirmasi H1 turun, H1 naik/netral/belum terbaca ditahan (audit konfirmasi demand 15 Des 12.59); tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa',
+    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); short di dalam zona demand/batal wajib konfirmasi H1 turun, H1 naik/netral/belum terbaca ditahan (audit konfirmasi demand 15 Des 12.59); long di dalam zona supply hanya BAYANGAN berlabel belum gerbang (uji cermin 15 Des 13.13 ditolak: M1 tertahan n0, M5 n2 keduanya menang, sampel kecil membunuh kemenangan); label gerbang + sinyal tertahan terakhir ikut laporanPantau token-gated sejak 15 Des 13.13; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa',
     isiUlangOtomatis: 'saldo habis (ekuitas <= lantai $' + LANTAI_HABIS + ') atau target $' + TARGET + ' tercapai: posisi jalan diselesaikan dulu, putaran diarsip utuh, putaran baru $' + MODAL_AWAL + ' mulai sendiri tanpa ketukan (saklar berhenti Restu tetap menang)' };
 }
 function labelModelDari(logika, parameter) {
@@ -2299,6 +2299,44 @@ function buatBotKertas(deps) {
     if (!semua.length) return null;
     return semua.reduce((a, x) => (x.bukaAt > a.bukaAt ? x : a)).sisi || null;
   }
+  /* BAYANGAN CERMIN LONG-DI-SUPPLY (audit lanjutan 15 Des 13.13 WIB):
+     kandidat long momentum di dalam zona supply wajib konfirmasi H1
+     naik DIUJI candle sama snapshot 160 bar M1+M5 dua jalur
+     intra-candle, biaya $0,90, trailing $1/$0,50 + TP geser, cap SL
+     $3: M1 tidak ada long-di-supply yang lolos gerbang lain (n0,
+     PnL tidak berubah +$1,05/+$4,35); M5 long di SUPPLY REAKSI
+     3667,11-3669,90 n2 keduanya MENANG +$1,11/+$0,30, menahannya
+     memburuk M5 +$2,79->+$1,38 dan -$23,12->-$24,53 dua jalur.
+     Varian literal supply+batal membaik M5 hanya karena menahan long
+     di lantai DEMAND BAWAH/BATAL (bukan supply, dan H1 turun di sana
+     sudah ditahan gerbang melawan H1) sambil ikut membunuh
+     kemenangan. Sampel kecil + membunuh kemenangan = DITOLAK
+     dipasang (anti-overfit). Yang dipasang hanya pencatat bayangan
+     berlabel ini: tiap sinyal/posisi long momentum di dalam supply
+     dicatat arah H1-nya dan apakah kandidat cermin AKAN menahannya,
+     supaya audit berikut punya data nyata. Entry TIDAK diubah. */
+  function bayanganLongSupply(r) {
+    if (!r || jenisRencanaDari(r) !== 'momentum' || r.sisi !== 'long'
+        || !deps.zonaBedah || !Array.isArray(deps.zonaBedah.zona)
+        || !Number.isFinite(r.entry)) return null;
+    const zs = deps.zonaBedah.zona.find((z) => z.jenis === 'supply'
+      && r.entry >= z.a && r.entry <= z.b);
+    if (!zs) return null;
+    const bh = cacheBayanganH1.bars
+      ? nilaiBayanganH1(cacheBayanganH1.bars, r.sisi, r.entry - 0.225,
+          Date.now(), 'bayangan konfirmasi supply')
+      : null;
+    const akanDitahan = !bh || bh.arah !== 'naik';
+    return { zona: zs.nama, zonaA: zs.a, zonaB: zs.b, entry: bulat(r.entry, 2),
+      arahH1: bh ? bh.arah : 'belum-terbaca',
+      ema21H1: bh ? bh.ema21 : null, hargaH1: bh ? bh.harga : null,
+      akanDitahanKandidat: akanDitahan,
+      label: 'bayangan konfirmasi zona supply (BELUM gerbang) — long '
+        + f2(r.entry) + ' di dalam ' + zs.nama + ' ' + f2(zs.a) + '-' + f2(zs.b)
+        + ', H1 ' + (bh ? bh.arah : 'belum terbaca sesudah restart')
+        + '; kandidat cermin wajib H1 naik akan ' + (akanDitahan ? 'MENAHAN' : 'meloloskan')
+        + ' sinyal ini (uji 15 Des 13.13 ditolak dipasang, dicatat saja)' };
+  }
   function sebabDitahan(r) {
     /* MODE 5 BRUTAL LEBAR 18.40: rem flip, saringan range, saringan
        lawan arus EMA M5, dan jeda kalah DICABUT atas kata Restu.
@@ -2532,7 +2570,8 @@ function buatBotKertas(deps) {
     catatSinyal(Object.assign({ at: now, jamWib: jamWib(now), tf: r.tf, sisi: r.sisi, jenisZona: r.jenisZona,
       jenisRencana: jenisRencanaDari(r), labelJenis: r.labelJenis || labelJenisRencana(jenisRencanaDari(r), r.sisi),
       utama: r.utama, hasil, sebab, rencanaId: r.id, entry: bulat(r.entry, 2), sl: bulat(r.sl, 2), tp: bulat(r.tp, 2),
-      rrRencana: r.rrRencana, sentuhan: r.sentuhan, sesi: r.sesi }, ekstra || {}));
+      rrRencana: r.rrRencana, sentuhan: r.sentuhan, sesi: r.sesi,
+      bayanganSupply: bayanganLongSupply(r) }, ekstra || {}));
   }
 
   /* Rencana momentum brutal dari SATU candle M1 tertutup yang badannya
@@ -2760,6 +2799,7 @@ function buatBotKertas(deps) {
     if (posisi.analisisSingkat && posisi.analisisSingkat.indexOf('Bayangan sesi/kalender') < 0)
       posisi.analisisSingkat += ' ' + posisi.bayanganSesiKalender.teks;
     posisi.bayanganZona = nilaiBayanganZona(deps.zonaBedah, r.sisi, entry, posisi.tp);
+    posisi.bayanganSupply = bayanganLongSupply(r); /* bayangan saja, entry tidak diubah */
     posisi.bayanganCandle = nilaiBayanganCandle(
       cacheCandle[r.tf] && cacheCandle[r.tf].bars, candlePemicu, r.sisi);
     if (posisi.bayanganCandle && posisi.analisisSingkat
@@ -3055,6 +3095,8 @@ function buatBotKertas(deps) {
         catatSinyal({ at: now, jamWib: jamWib(now), tf: 'M1', sisi: r.sisi,
           jenisZona: 'momentum berjalan', jenisRencana: 'momentum', labelJenis: 'momentum berjalan',
           hasil: 'ditahan', sebab: tahan + '; momentum berjalan dinilai lagi tick berikut di candle yang sama',
+          entry: bulat(r.entry, 2), sl: bulat(r.sl, 2), tp: bulat(r.tp, 2),
+          bayanganSupply: bayanganLongSupply(r),
           candlePemicuT: ember.t });
         simpan(false);
       }
@@ -3854,6 +3896,7 @@ function buatBotKertas(deps) {
       profitTerkunci: p.profitTerkunci != null ? bulat(p.profitTerkunci, 4) : null,
       pnlJalan: p.pnlJalan != null ? bulat(p.pnlJalan, 4) : (p.pnl != null ? bulat(p.pnl, 4) : null),
       bukaWib: p.bukaWib || null, jenisZona: p.jenisZona || null,
+      bayanganSupply: p.bayanganSupply || null,
       analisisSingkat: p.analisisSingkat || null });
     /* AUDIT PENUH 14 Des 22.48 WIB (teguran Restu: data dari awal
        $100 wajib bisa ditarik): jurnal tertutup UTUH ikut pantau,
@@ -3882,12 +3925,54 @@ function buatBotKertas(deps) {
       peranEntry: p.peranEntry || null, jenisZona: p.jenisZona || null,
       bayanganH1: p.bayanganH1 || null, bayanganSesiKalender: p.bayanganSesiKalender || null,
       bayanganZona: p.bayanganZona || null, bayanganCandle: p.bayanganCandle || null,
+      bayanganSupply: p.bayanganSupply || null,
       tutupTerakhirSebelumBuka: p.tutupTerakhirSebelumBuka || null,
       analisisSingkat: p.analisisSingkat || null });
     const tertutupSemua = state.tertutup.map(ringkasTertutup);
     const tertutupTerakhir = tertutupSemua.slice(-8).reverse();
     const analisisTerakhir = (L.posisiJalan.length && L.posisiJalan[L.posisiJalan.length - 1].analisisSingkat)
       || (tertutupTerakhir.length && tertutupTerakhir[0].analisisSingkat) || null;
+    /* LABEL GERBANG DI PANTAU (audit lanjutan 15 Des 13.13 WIB):
+       audit konfirmasi demand 12.59 menjanjikan gerbang dinilai dari
+       sinyal tertahan berlabel, tetapi field gerbang tidak ikut
+       laporanPantau sehingga snapshot Ruang Pantau buta label.
+       Sekarang status gerbang aktif + sinyal tertahan terakhir/
+       terbaru (label, alasan utuh, waktu) + bayangan long-di-supply
+       ikut terkirim. Rute /api/pantau tetap token-gated di
+       server.js, tamu tidak melihat apa pun; logika entry tidak
+       diubah bagian ini. */
+    const labelDariSebab = (sebab) => String(sebab || '').split(' — ')[0].split(':')[0].slice(0, 80);
+    const ringkasSinyalPantau = (x) => ({ at: x.at || null, jamWib: x.jamWib || (x.at ? jamWib(x.at) : null),
+      tf: x.tf || null, sisi: x.sisi || null, hasil: x.hasil || null,
+      label: labelDariSebab(x.sebab), alasan: x.sebab || null,
+      entry: x.entry != null ? x.entry : null, sl: x.sl != null ? x.sl : null,
+      tp: x.tp != null ? x.tp : null, bayanganSupply: x.bayanganSupply || null });
+    const sinyalSemua = Array.isArray(state.sinyal) ? state.sinyal : [];
+    const tertahanSemua = sinyalSemua.filter((x) => x
+      && (x.hasil === 'ditahan' || /^ditahan /.test(String(x.sebab || ''))));
+    const hitungPerLabel = {};
+    tertahanSemua.forEach((x) => { const k = labelDariSebab(x.sebab);
+      hitungPerLabel[k] = (hitungPerLabel[k] || 0) + 1; });
+    const bayanganSupplySemua = sinyalSemua.filter((x) => x && x.bayanganSupply);
+    const gerbangPantau = {
+      aktif: potretParameterModel().gerbang,
+      catatan: 'Label gerbang + sinyal tertahan berlabel untuk audit streaming; hanya lewat /api/pantau token-gated, bukan untuk tamu. Gerbang dinilai dari tertahanTerbaru: dicabut bila tertahan mayoritas akan menang.',
+      jumlahSinyal: sinyalSemua.length,
+      jumlahTertahan: tertahanSemua.length,
+      hitungPerLabel,
+      tertahanTerakhir: tertahanSemua.length
+        ? ringkasSinyalPantau(tertahanSemua[tertahanSemua.length - 1]) : null,
+      tertahanTerbaru: tertahanSemua.slice(-20).reverse().map(ringkasSinyalPantau),
+      bayanganSupply: {
+        catatan: 'Cermin long-di-supply BELUM gerbang (uji candle sama 15 Des 13.13 ditolak: M1 n0, M5 n2 keduanya menang). Dicatat berlabel saja supaya audit berikut punya data; entry tidak ditahan oleh bayangan ini.',
+        jumlah: bayanganSupplySemua.length,
+        akanDitahanKandidat: bayanganSupplySemua.filter((x) => x.bayanganSupply.akanDitahanKandidat).length,
+        lolosKandidat: bayanganSupplySemua.filter((x) => !x.bayanganSupply.akanDitahanKandidat).length,
+        terakhir: bayanganSupplySemua.length
+          ? ringkasSinyalPantau(bayanganSupplySemua[bayanganSupplySemua.length - 1]) : null,
+        terbaru: bayanganSupplySemua.slice(-10).reverse().map(ringkasSinyalPantau),
+      },
+    };
     return { ok: true, sekarang: now, kertas: true,
       tick: L.tick, hidup: L.hidup, status: L.status,
       pasar: { status: L.pasarDanKesegaran.status, umurTickMs: L.pasarDanKesegaran.umurTickMs,
@@ -3899,7 +3984,7 @@ function buatBotKertas(deps) {
       posisiJalan: L.posisiJalan.map(ringkasPosisiJalan),
       rencanaBersenjata: L.rencanaBersenjata.length,
       tertutupTerakhir, tertutupSemua, analisisTerakhir,
-      zonaBedah: L.zonaBedah, mode5: { lot: L.mode5.lot, slMin: L.mode5.slMin, tpMin: L.mode5.tpMin },
+      zonaBedah: L.zonaBedah, mode5: { lot: L.mode5.lot, slMin: L.mode5.slMin, slMaks: BRUTAL_SL_MAKS, tpMin: L.mode5.tpMin },
       /* Isi ulang otomatis + arsip pembanding ikut pantau audit streaming */
       isiUlangOtomatis: L.isiUlangOtomatis,
       putaran: L.putaran,
@@ -3911,6 +3996,22 @@ function buatBotKertas(deps) {
         persenAkurat: a.persenAkurat, pnlBersih: a.pnlBersih, biayaTotal: a.biayaTotal,
         rataMenang: a.rataMenang != null ? a.rataMenang : null, rataKalah: a.rataKalah != null ? a.rataKalah : null,
         selesai: a.selesai, mulaiWib: a.mulaiWib })),
+      gerbang: gerbangPantau,
+      /* AUDIT TERTAHAN 15 Des 13.12 WIB (celah L955): label gerbang
+         tertahan wajib ikut pantau, kalau tidak gerbang baru tidak
+         bisa dinilai dari snapshot. Hanya-baca: corong per TF +
+         60 sinyal dilewati terakhir utuh (entry/SL/TP + sebab penuh)
+         supaya audit bisa menghitung tertahan yang akan menang.
+         Gerbang, parameter, dan jalur tick tidak disentuh. */
+      corong: JSON.parse(JSON.stringify(state.corong || {})),
+      sinyalTertahanTerakhir: (state.sinyal || [])
+        .filter((x) => x && x.hasil === 'dilewati').slice(-60)
+        .map((x) => ({ at: x.at || null, jamWib: x.jamWib || null,
+          tf: x.tf || null, sisi: x.sisi || null,
+          jenisRencana: x.jenisRencana || null, hasil: x.hasil,
+          entry: x.entry != null ? x.entry : null,
+          sl: x.sl != null ? x.sl : null, tp: x.tp != null ? x.tp : null,
+          sebab: x.sebab || null })),
       pagarAktif: L.pagarAktif };
   }
 
@@ -5387,7 +5488,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){mua
       spreadEfektif, pnlHarga, ukurVolatilitas, modeVolatilitasDari, modeVolatilitas, jadwalPasarEmas, gerbangSegarEntry, umurTeks, dataGrafik, cacheCandle, potretHidup, pnlJalanPosisi, tandaKeadaan, mustahilMasukSpread, sebabMustahilSpread,
       keadaanHidup: () => ({ klien: klienHidup.size, intervalJalan: !!intervalHidup }), onsDariLotCent, risikoLotDasar, sisaJatahRugiHarian, BUKTI_MT5,
       cobaReentryCepat, cobaMomentumBerjalan, rencanaMomentum, geserTrailing, jagaSlTidakMelebar, nilaiBayanganH1, raporBayanganH1, backfillBayanganH1, segarkanBayanganH1, sesiBayanganDari, nilaiBayanganSesiKalender, raporBayanganSesiKalender, backfillBayanganSesiKalender, ingatKalender, ambilKalender, cacheBayanganH1: () => cacheBayanganH1, emberM1: () => emberM1, perbaruiEmberM1,
-      tetapan: { MODAL_AWAL, TARGET, LANTAI_HABIS, BRUTAL_SL_MIN, BRUTAL_TP_MIN, BRUTAL_SL_MAKS_ATR, BRUTAL_TP_MAKS_ATR, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_SEARAH_TERBUKA, JEDA_ANTAR_ENTRY_MS, JEDA_SL_SEARAH_MS, REM_FLIP_JEDA_MS, RANGE_EFISIENSI_MIN, TRAILING_AKTIF_JARAK, TRAILING_JARAK, TRAILING_LANTAI_PROFIT, BRUTAL_SL_MAKS, RANGE_CANDLE_M5, LOGIKA_PUTARAN, REENTRY_JEDA_SESUDAH_TUTUP_MS, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, zonaSama, peranEntryDari,
+      tetapan: { MODAL_AWAL, TARGET, LANTAI_HABIS, BRUTAL_SL_MIN, BRUTAL_TP_MIN, BRUTAL_SL_MAKS_ATR, BRUTAL_TP_MAKS_ATR, LOT_DASAR, LANTAI_SPREAD, LEVERAGE, LOT_MIN, LOT_LANGKAH, ONS_PER_LOT_CENT, MODEL_AKUN, JALUR, MAKS_RENCANA_JALUR, MAKS_POSISI_TERBUKA, MAKS_SEARAH_TERBUKA, JEDA_ANTAR_ENTRY_MS, JEDA_SL_SEARAH_MS, REM_FLIP_JEDA_MS, RANGE_EFISIENSI_MIN, TRAILING_AKTIF_JARAK, TRAILING_JARAK, TRAILING_LANTAI_PROFIT, BRUTAL_SL_MAKS, RANGE_CANDLE_M5, LOGIKA_PUTARAN, REENTRY_JEDA_SESUDAH_TUTUP_MS, MAKS_LAWAN_PENDEK, BATAS_LAWAN_PENDEK, TP_LAWAN_MAKS_ATR, AMBANG_RASIO_ATR_VOLATIL, AMBANG_SPREAD_VOLATIL, SAMPEL_KHAS_MIN, SAMPEL_KHAS_MAKS, AMBANG_SEGAR_ENTRY, BUKTI_HIDUP_TICK_MS }, migrasiBilaSiap, migrasiMinimKalahBilaSiap, sebabDitahan, bayanganLongSupply, zonaSama, peranEntryDari,
     },
   };
 }
