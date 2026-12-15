@@ -1829,7 +1829,7 @@ function potretParameterModel() {
     momentumSpreadMaks: MOMENTUM_SPREAD_MAKS,
     lantaiSpread: LANTAI_SPREAD, selisihPerOns: SELISIH_PER_ONS, komisiPersen: KOMISI_PERSEN,
     batasPosisiMenit: { M1: JALUR.M1.batasPosisi / 60000, M5: JALUR.M5.batasPosisi / 60000 },
-    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); short di dalam zona demand/batal wajib konfirmasi H1 turun, H1 naik/netral/belum terbaca ditahan (audit konfirmasi demand 15 Des 12.59); long di dalam zona supply hanya BAYANGAN berlabel belum gerbang (uji cermin 15 Des 13.13 ditolak: M1 tertahan n0, M5 n2 keduanya menang, sampel kecil membunuh kemenangan); label gerbang + sinyal tertahan terakhir ikut laporanPantau token-gated sejak 15 Des 13.13; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa; UJUNG KUMULATIF 15 Des 14.07: jarak dari buka rangkaian searah candle sebelumnya >1,2xATR + melewati tutup rangkaian ditahan berlabel semua metode kecuali zona-pantulan (kasus tangkap atas 3703,74, simulasi membaik 4/4); TP POTONG TEMBOK min $2,00: entry awal TP dipotong tembok-0,15 berlabel supaya buy candle sebelumnya tidak terlewat lalu mengejar ujung; DINI PER TICK: momentum berjalan umur min 1,5dtk + persistensi 3 tick searah, ambang badan tetap; MULTI-METODE paralel 15 Des 13.57: balik-engulfing>=0,80 + zona-pantulan + WPR/AO jalur mandiri tiap tick (konfirmasi sendiri, bebas gerbang arah M5/H1, pagar bersama tetap), exit sama trailing aktif $0,50/jarak $0,50 semua metode (Restu 14.46 amankan seminimal $0,50); lawan-arah balik/zona trailing aktif jarak $0,50 ambil $1 kotor cepat + jeda lawan 30 detik; maks 3 posisi/2 searah posisi ke-3 wajib lawan (Restu 15 Des 14.01); lantai kunci trailing adaptif spread entry+0,20 min 0,55 supaya spread lebar tetap untung bersih >=$1 (Restu 14.03); RE-ENTRY SEARAH SESUDAH MENANG TRAILING jeda 30 detik badan kuat >=$0,80 (audit candle turun besar 14.18, simulasi M5 membaik dua jalur M1 netral, ujung kumulatif tetap menahan); SWEEP-LAWAN overbought/oversold RSI/WPR tarikan ekstrem >=$0,80 TP dekat entry pertama lawan sebelum SL pertama SL ketat maks $1,50 trailing aktif $0,50 (Restu 14.18-14.25, uji kertas berlabel per metode); TP POTONG/SWEEP TIDAK DITIMPA lantai TP $4 lawan-pendek dan TP-geser dicap di TP potong/entry pertama (audit 15 Des 14.40 kasus 3700,04->3699,23, ketukan Restu 15.22); NEWS-HAJAR/PPI SATU MALAM 15 Des 20.00-20.45 WIB (ketukan Restu 15.52): pengecualian gerbang berita hanya jendela PPI itu, entry berlabel news-hajar/PPI, pagar spread panik/ujung kumulatif/maks posisi/SL cap tetap, di luar jendela gerbang 30/15 otomatis kembali; TP BERGERAK PENUH 15 Des 16.05 WIB (perintah Restu): cap TP-geser entry+/-$8 menjadi entry+/-$100 (10.000 poin, setara profit maks 100 UTC=$1 lot 0,01 cent), berlabel tp-bergerak-penuh, TP potong tembok/sweep-lawan tetap tercap di tempatnya, simulasi replay jurnal M1+M5 dua jalur identik cap lama karena TP tidak pernah kena',
+    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); short di dalam zona demand/batal wajib konfirmasi H1 turun, H1 naik/netral/belum terbaca ditahan (audit konfirmasi demand 15 Des 12.59); long di dalam zona supply hanya BAYANGAN berlabel belum gerbang (uji cermin 15 Des 13.13 ditolak: M1 tertahan n0, M5 n2 keduanya menang, sampel kecil membunuh kemenangan); label gerbang + sinyal tertahan terakhir ikut laporanPantau token-gated sejak 15 Des 13.13; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa; UJUNG KUMULATIF 15 Des 14.07: jarak dari buka rangkaian searah candle sebelumnya >1,2xATR + melewati tutup rangkaian ditahan berlabel semua metode kecuali zona-pantulan (kasus tangkap atas 3703,74, simulasi membaik 4/4); TP POTONG TEMBOK min $2,00: entry awal TP dipotong tembok-0,15 berlabel supaya buy candle sebelumnya tidak terlewat lalu mengejar ujung; DINI PER TICK: momentum berjalan umur min 1,5dtk + persistensi 3 tick searah, ambang badan tetap; MULTI-METODE paralel 15 Des 13.57: balik-engulfing>=0,80 + zona-pantulan + WPR/AO jalur mandiri tiap tick (konfirmasi sendiri, bebas gerbang arah M5/H1, pagar bersama tetap), exit sama trailing aktif $0,50/jarak $0,50 semua metode (Restu 14.46 amankan seminimal $0,50); lawan-arah balik/zona trailing aktif jarak $0,50 ambil $1 kotor cepat + jeda lawan 30 detik; maks 3 posisi/2 searah posisi ke-3 wajib lawan (Restu 15 Des 14.01); lantai kunci trailing adaptif spread entry+0,20 min 0,55 supaya spread lebar tetap untung bersih >=$1 (Restu 14.03); RE-ENTRY SEARAH SESUDAH MENANG TRAILING jeda 30 detik badan kuat >=$0,80 (audit candle turun besar 14.18, simulasi M5 membaik dua jalur M1 netral, ujung kumulatif tetap menahan); SWEEP-LAWAN overbought/oversold RSI/WPR tarikan ekstrem >=$0,80 TP dekat entry pertama lawan sebelum SL pertama SL ketat maks $1,50 trailing aktif $0,50 (Restu 14.18-14.25, uji kertas berlabel per metode); TP POTONG/SWEEP TIDAK DITIMPA lantai TP $4 lawan-pendek dan TP-geser dicap di TP potong/entry pertama (audit 15 Des 14.40 kasus 3700,04->3699,23, ketukan Restu 15.22); NEWS-HAJAR/PPI SATU MALAM 15 Des 20.00-20.45 WIB (ketukan Restu 15.52): pengecualian gerbang berita hanya jendela PPI itu, entry berlabel news-hajar/PPI, pagar spread panik/ujung kumulatif/maks posisi/SL cap tetap, di luar jendela gerbang 30/15 otomatis kembali; TP BERGERAK PENUH 15 Des 16.05 WIB (perintah Restu): cap TP-geser entry+/-$8 menjadi entry+/-$100 (10.000 poin, setara profit maks 100 UTC=$1 lot 0,01 cent), berlabel tp-bergerak-penuh, TP potong tembok/sweep-lawan tetap tercap di tempatnya, simulasi replay jurnal M1+M5 dua jalur identik cap lama karena TP tidak pernah kena; GERBANG TUMPUKAN MOMENTUM 15 Des 16.22: momentum wajib tumpukan EMA20/50+RSI50 searah candle tertutup, tanpa/belum terbaca ditahan berlabel (jurnal searah n10 +$9,85 vs tidak n15 -$26,81, replay M1+M5 dua jalur membaik 4/4), jalur metode lain tetap brutal',
     isiUlangOtomatis: 'saldo habis (ekuitas <= lantai $' + LANTAI_HABIS + ') atau target $' + TARGET + ' tercapai: posisi jalan diselesaikan dulu, putaran diarsip utuh, putaran baru $' + MODAL_AWAL + ' mulai sendiri tanpa ketukan (saklar berhenti Restu tetap menang)' };
 }
 function labelModelDari(logika, parameter) {
@@ -2752,6 +2752,41 @@ function buatBotKertas(deps) {
             + '); short menembus lantai demand wajib arah besar turun, '
             + 'tunggu tutup jebol di bawah ' + f2(zd.a) + ' atau long pantulan terkonfirmasi, tetap brutal di luar demand';
       }
+    }
+    /* GERBANG TUMPUKAN MOMENTUM (audit celah uji skala 15 Des
+       16.22 WIB, Restu: ya berarti apa celahnya, bedah jangan
+       terlewatkan karena ini uji logika akun nyata). Putaran 9
+       snapshot 16.22: 54 tertutup 35/19 PnL -$53,80; momentum
+       n31 18/13 PnL -$43,28 = 80% minus (setara -21,64 UTC lot
+       0,01), semua kalah SL penuh -$69,36, menang trailing
+       +$26,08, MFE kalah median $0,011 (entry langsung melawan,
+       tidak pernah menguntungkan), biaya momentum $27,90 dari
+       total $48,60. Label bayangan kandidat EA sejak 13.49
+       memisahkan: momentum tumpukan EMA20/50+RSI50 SEARAH n10
+       menang 9 PnL +$9,85, tidak searah n15 menang 8 PnL
+       -$26,81, dua paruh kelompok tidak searah sama buruk
+       -$9,57/-$17,23. Replay jurnal candle snapshot M1+M5 dua
+       jalur: mewajibkan tumpukan membaik 4/4 sel (M1
+       +$26,15/+$24,58, M5 +$13,07/+$38,85). Kandidat lain
+       ditolak: maks 1 searah, jeda sesudah SL, badan >=$0,80,
+       trailing longgar/hibrida semua tidak konsisten atau
+       memburuk. SATU gerbang sempit: momentum wajib tumpukan
+       EMA20>EMA50+RSI>50 (long) / EMA20<EMA50+RSI<50 (short)
+       candle tertutup tf rencana; belum terbaca = ditahan
+       berlabel (momentum tanpa bukti tren tidak masuk, jalur
+       balik/zona/WPR-AO/sweep tetap brutal dengan konfirmasi
+       sendiri). Lot 2, saldo tidak direset, hajar PPI dan TP
+       bergerak penuh tetap. Dinilai sinyal tertahan berlabel;
+       dicabut bila tertahan mayoritas akan menang. */
+    if (!metodeLain && jenisRencanaDari(r) === 'momentum') {
+      const bk = bayanganKandidatEa(r);
+      if (!bk || !bk.label || bk.label.tumpukanEmaRsi !== true)
+        return 'ditahan momentum tanpa tumpukan EMA/RSI — entry ' + r.sisi + ' ' + f2(r.entry)
+          + ' tanpa tumpukan EMA20/50+RSI50 searah (' + (bk
+            ? 'EMA20 ' + bk.ema20 + ' EMA50 ' + bk.ema50 + ' RSI14 ' + bk.rsi14
+            : 'label belum terbaca, candle tertutup <55')
+          + '); audit celah 15 Des 16.22: momentum tanpa tumpukan n15 PnL -$26,81 vs searah n10 +$9,85, '
+          + 'momentum adalah kelanjutan tren, tunggu tumpukan searah atau jalur metode lain yang berkonfirmasi sendiri';
     }
     /* Kesempatan cepat lawan arah (Restu 15 Des 14.01): jalur
        multi-metode yang LAWAN sisi entry terakhir jeda 30 detik
@@ -4555,7 +4590,7 @@ function buatBotKertas(deps) {
               && x.bayanganKandidatEa.label[k] === true).length,
             tertutupYa: ring(ya), tertutupTidak: ring(tidak) };
         });
-        return { catatan: 'Bayangan 4 ide kandidat EA (audit 15 Des 13.49) BELUM gerbang: body/range>=0,5 + tumpukan EMA20/50+RSI50 (XAUUSD Bot Apache-2.0), wick penolakan >1,5x body (Golden Structure MIT), jarak entry >=0,5xATR (YANSTD MIT). Uji candle M1+M5 dua jalur tidak ada yang konsisten jadi gerbang; dinilai dari rapor ini di audit berikut.',
+        return { catatan: 'Bayangan 4 ide kandidat EA (audit 15 Des 13.49); tumpukan EMA20/50+RSI50 NAIK JADI GERBANG momentum 15 Des 16.22 (searah n10 +$9,85 vs tidak n15 -$26,81), 3 label lain tetap bayangan: body/range>=0,5 + tumpukan EMA20/50+RSI50 (XAUUSD Bot Apache-2.0), wick penolakan >1,5x body (Golden Structure MIT), jarak entry >=0,5xATR (YANSTD MIT). Uji candle M1+M5 dua jalur tidak ada yang konsisten jadi gerbang; dinilai dari rapor ini di audit berikut.',
           jumlahSinyalBerlabel: berlabel.length, perLabel,
           terakhir: berlabel.length
             ? ringkasSinyalPantau(berlabel[berlabel.length - 1]) : null };
