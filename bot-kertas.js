@@ -1220,7 +1220,7 @@ function nilaiBayanganH1(bars, sisi, harga, at, sumber) {
   else { arah = 'netral'; sebabArah = 'harga dan kemiringan EMA21 H1 berlawanan tanda (campuran)'; }
   const hubungan = arah === 'netral' ? 'netral'
     : ((sisi === 'long') === (arah === 'naik') ? 'searah' : 'melawan');
-  const teks = 'Bayangan H1 (dicatat saja, tidak menahan entry): arah H1 ' + arah.toUpperCase()
+  const teks = 'Keadaan H1 (melawan H1 ditahan gerbang sejak 15 Des 11.45 WIB, searah/netral dicatat): arah H1 ' + arah.toUpperCase()
     + ' — ' + sebabArah + '; harga ' + f2(harga) + ' vs EMA21 H1 ' + f2(ema21)
     + ', jarak ' + (jarak >= 0 ? '+' : '') + f2(jarak) + ' (' + (jarakAtr >= 0 ? '+' : '') + f2(jarakAtr)
     + '×ATR H1 ' + f2(atr) + '), kemiringan EMA21 ' + (kemiringan >= 0 ? '+' : '') + f2(kemiringan)
@@ -1247,7 +1247,7 @@ function raporBayanganH1(tertutup, posisi) {
     tertutupTanpaData: (tertutup || []).length - tercatat,
     terbukaTercatat: (posisi || []).filter((x) => x.bayanganH1).length,
     sampelMin: SAMPEL_MIN,
-    catatan: 'Uji bayangan H1 sejak kata Restu 14 Des 2026 17.29 WIB: H1 hanya dicatat, bot mode ketiga tidak diubah sama sekali. Entry hari ini sebelum uji ini dimulai diisi mundur (backfill) dari candle H1 tertutup sebelum jam entry-nya, berlabel sumbernya. Kelompok n<20 = sampel kecil, belum vonis — saringan H1 baru boleh dipasang bila kelompok melawan terbukti lebih buruk pada sampel cukup.' };
+    catatan: 'Keadaan H1 dicatat sejak kata Restu 14 Des 2026 17.29 WIB; gerbang melawan H1 terpasang 15 Des 11.45 WIB sesudah putaran 8 melawan H1 n23 PnL -$55,16 dua paruh sama-sama buruk. Searah/netral H1 tetap brutal, tanpa data H1 tidak menahan buta. Kelompok n<20 = sampel kecil, belum vonis.' };
 }
 /* Pencatat bayangan ZONA BEDAH (perintah Restu 14 Des 2026 21.04 WIB):
    bot tidak buta zona penting hasil bedah makro+teknikal, tetapi
@@ -1795,7 +1795,7 @@ function potretParameterModel() {
     momentumSpreadMaks: MOMENTUM_SPREAD_MAKS,
     lantaiSpread: LANTAI_SPREAD, selisihPerOns: SELISIH_PER_ONS, komisiPersen: KOMISI_PERSEN,
     batasPosisiMenit: { M1: JALUR.M1.batasPosisi / 60000, M5: JALUR.M5.batasPosisi / 60000 },
-    gerbang: 'momentum melawan EMA21 M5 ditahan; tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa',
+    gerbang: 'momentum melawan EMA21 M5 ditahan; momentum melawan arah H1 ditahan (audit 15 Des 11.45, putaran 8 n23 PnL -$55,16); tarikan balik kuat jauh EMA ditahan; TP menembus tembok zona bedah ditahan; re-entry searah badan kedipan <$0,80 sesudah kalah ditahan (tetap brutal: flip/badan kuat/sesudah menang bebas); berita USD berdampak tinggi tahan 30 mnt sebelum-15 mnt sesudah; spread panik/volatilitas ledakan ditahan; sinyal ujung >0,8xATR kedaluwarsa',
     isiUlangOtomatis: 'saldo habis (ekuitas <= lantai $' + LANTAI_HABIS + ') atau target $' + TARGET + ' tercapai: posisi jalan diselesaikan dulu, putaran diarsip utuh, putaran baru $' + MODAL_AWAL + ' mulai sendiri tanpa ketukan (saklar berhenti Restu tetap menang)' };
 }
 function labelModelDari(logika, parameter) {
@@ -2417,6 +2417,40 @@ function buatBotKertas(deps) {
           + ' kalah $' + f2(Math.abs(terakhir.pnl)) + ', badan candle pemicu hanya $'
           + f2(Math.abs(r.momentumBadan)) + ' (< $0,80); audit putaran 7: kelompok ini n28 PnL -$78,35, '
           + 'tunggu badan kuat >= $0,80 atau balik arah, tetap brutal lot 2';
+    }
+    /* GERBANG H1 MELAWAN (audit menang-kalah 15 Des 11.45 WIB,
+       kata Restu: mengapa minus padahal kemenangan banyak, tutup
+       celah terbukti tetap brutal). Putaran 8 snapshot beku 11.46:
+       72 tertutup 43 menang/29 kalah (59,7%) tetapi PnL -$70,34
+       karena rata menang $2,18 melawan rata kalah -$5,66 (impas
+       butuh akurasi 71,7%, bukan 38,5% RR rencana — menang semua
+       trailing kecil, kalah SL penuh, biaya $64,80). Klasifikasi
+       satu-satu: entry momentum MELAWAN arah H1 (harga vs EMA21 H1
+       + kemiringan, definisi bayangan sejak 14 Des) n23 semua long
+       melawan H1 turun, menang 10, PnL -$55,16, dua paruh jurnal
+       sama-sama buruk -$19,30/-$35,86; searah H1 n24 -$20,17,
+       netral n25 +$4,99. Menahan kelompok melawan menyisakan
+       jurnal n49 PnL -$15,18; simulasi candle sama M5 dua jalur
+       membaik (fav +$10,28->+$22,10, adv -$142,06->-$82,38).
+       Riwayat lama H1 saja tidak membedakan SEBELUM gerbang M5;
+       kini entry sudah searah M5, jadi melawan H1 = pantulan M5
+       melawan tren besar H1, kelompok yang berbeda. SATU gerbang
+       sempit: momentum melawan H1 ditahan berlabel; searah/netral
+       H1 tetap brutal lot 2, tanpa data H1 tidak menahan buta,
+       trailing $1/$0,50 tidak dilonggarkan (simulasi longgar
+       memburuk semua sel). Dinilai dari sinyal tertahan berlabel
+       audit berikut; dicabut bila tertahan mayoritas akan menang. */
+    if (jenisRencanaDari(r) === 'momentum' && cacheBayanganH1.bars
+        && Number.isFinite(r.entry)) {
+      const hargaMid = r.sisi === 'long' ? r.entry - 0.225 : r.entry + 0.225;
+      const bh = nilaiBayanganH1(cacheBayanganH1.bars, r.sisi, hargaMid,
+        Date.now(), 'gerbang H1 melawan');
+      if (bh && bh.hubungan === 'melawan')
+        return 'ditahan melawan arah H1 — entry ' + r.sisi + ' ' + f2(r.entry)
+          + ' melawan H1 ' + bh.arah + ' (harga ' + f2(bh.harga)
+          + ' vs EMA21 H1 ' + f2(bh.ema21) + ', jarak ' + f2(bh.jarakAtr)
+          + 'xATR); audit 15 Des putaran 8: melawan H1 n23 PnL -$55,16, '
+          + 'pantulan M5 melawan tren besar tidak dikejar, searah/netral H1 tetap brutal';
     }
     if (state.terakhirEntryAt != null && Date.now() - state.terakhirEntryAt < JEDA_ANTAR_ENTRY_MS)
       return 'ditahan jeda antar-entry Mode 5 — entry terakhir ' + jamWib(state.terakhirEntryAt)
@@ -3084,7 +3118,7 @@ function buatBotKertas(deps) {
     evaluasiJalan = true;
     try {
       segarkanHari(now); migrasiBilaSiap(now); migrasiMinimKalahBilaSiap(now); periksaAkhir(now); isiUlangOtomatisBilaSiap(now);
-      segarkanBayanganH1(now); /* latar saja: H1 dicatat, tidak menahan apa pun */
+      segarkanBayanganH1(now); /* latar: cache H1 untuk gerbang melawan H1 + pencatat */
       /* RAK 29c: rencana warisan yang sudah bersenjata tapi ATR bekunya
          mustahil lolos gerbang spread digugurkan BERLABEL di sini
          (sebelum pemicu apa pun), corong + sinyal — bukan dibiarkan
@@ -4963,7 +4997,7 @@ function render(){
  /* Yang penting selalu di atas dan tidak dilipat: ekuitas, kemajuan,
     hasil total, hasil hari ini, saklar. Paragraf panjangnya pindah ke
     panel asumsi di bawah, angkanya tidak berubah. */
- if(d.modeBrutal)h+='<div class="awas"><b>MODE 5 BRUTAL LEBAR saldo $100 (kata Restu 14 Des 18.40 WIB).</b> Lot <b>2 tetap</b> ($1 gerak = $2), SL maks(2,50, 1,2×ATR), TP maks(4,00, 1,6×SL), jeda antar-entry 2 menit, re-entry langsung sesudah TP/SL, maks 6 posisi/4 searah, mengikuti candle naik/turun + balik arah cepat. Rem flip, saringan range, dan jeda kalah dicabut; gerbang berita USD berdampak tinggi + spread panik tetap. Risiko SL lantai $5,10 = 5,1% saldo per posisi, 6 terbuka $30,60 satu gelombang, 19 SL lantai beruntun menghabiskan saldo. <b>Simulasi candle hari ini jujur: menang 28-35%, impas butuh 38,5%, saldo simulasi habis ±2 jam</b> — lebar TP/SL membuat biaya kecil (11% jarak TP), bukan membuat arah akurat. Uji bayangan H1 + pencatat sesi/kalender hanya dicatat. Putaran lama beku di arsip. Kertas saja, tanpa martingale.</div>';
+ if(d.modeBrutal)h+='<div class="awas"><b>MODE 5 BRUTAL LEBAR saldo $100 (kata Restu 14 Des 18.40 WIB).</b> Lot <b>2 tetap</b> ($1 gerak = $2), SL maks(2,50, 1,2×ATR), TP maks(4,00, 1,6×SL), jeda antar-entry 2 menit, re-entry langsung sesudah TP/SL, maks 6 posisi/4 searah, mengikuti candle naik/turun + balik arah cepat. Rem flip, saringan range, dan jeda kalah dicabut; gerbang berita USD berdampak tinggi + spread panik tetap. Risiko SL lantai $5,10 = 5,1% saldo per posisi, 6 terbuka $30,60 satu gelombang, 19 SL lantai beruntun menghabiskan saldo. <b>Simulasi candle hari ini jujur: menang 28-35%, impas butuh 38,5%, saldo simulasi habis ±2 jam</b> — lebar TP/SL membuat biaya kecil (11% jarak TP), bukan membuat arah akurat. Melawan H1 ditahan gerbang (audit 15 Des), pencatat sesi/kalender hanya dicatat. Putaran lama beku di arsip. Kertas saja, tanpa martingale.</div>';
  h+=kartu('Bot kertas XAU · putaran '+d.putaran.nomor+' · MODE 5 BRUTAL LEBAR · LOT 2 · KUNCI PROFIT TRAILING',
   '<p><span class="lencana '+(d.hidup&&!selesai?'hidup':'mati')+'">'+esc(d.status.toUpperCase())+'</span> '
   +'<span id="hidup-tick">'+teksTick(d.tick,!!(d.tick&&d.tick.segar))+'</span><span id="hidup-sambungan"></span></p>'
@@ -4984,12 +5018,12 @@ function render(){
   +(d.perbandinganMode||[]).map(function(m){return '<tr><td>'+esc(m.label)+'<br><small class="kecil2">putaran '+m.nomor+' · '+m.tertutup+' tertutup'+(m.persenAkurat==null?'':' · '+n(m.persenAkurat,1)+'% akurat')+'</small></td><td>'+m.entry+'</td><td>'+m.menang+'/'+m.kalah+'</td><td class="'+warna(m.pnlBersih)+'">'+u(m.pnlBersih,4)+'</td><td>'+u(m.biayaTotal,4)+'</td><td>'+(m.lot==null?'—':n(m.lot,2))+'</td><td>'+(m.tpMin==null?'—':n(m.tpMin))+'/'+(m.slMin==null?'—':n(m.slMin))+(m.jarakTpRata==null?'':'<br><small class="kecil2">rata-rata '+n(m.jarakTpRata)+'/'+n(m.jarakSlRata)+'</small>')+'</td></tr>';}).join('')
   +'</table></div><p class="kecil2"><b>Isi ulang otomatis + arsip pembanding:</b> tiap saldo habis (ekuitas ≤$5) atau target $200 tercapai, posisi jalan diselesaikan dulu, putaran itu diarsip utuh beserta potret parameter modelnya (lot, SL/TP, trailing, maks posisi, jeda, gerbang) untuk dibandingkan dengan putaran berikutnya, lalu putaran baru $100 mulai sendiri tanpa ketukan. Saklar berhenti tetap menang. '+(d.isiUlangOtomatis&&d.isiUlangOtomatis.terakhir?'Isi ulang otomatis terakhir: putaran '+d.isiUlangOtomatis.terakhir.dariPutaran+' → '+d.isiUlangOtomatis.terakhir.kePutaran+' ('+esc(d.isiUlangOtomatis.terakhir.jenisSelesai)+', ekuitas akhir '+u(d.isiUlangOtomatis.terakhir.ekuitasAkhir,4)+') pada '+esc(d.isiUlangOtomatis.terakhir.jamWib)+'. ':'Belum pernah isi ulang otomatis sejak fitur ini dipasang. ')+esc(d.risikoModeKetiga?d.risikoModeKetiga.catatan:'')+' Metode analisis singkat: arah besar EMA21 M5 + momentum candle + zona ringkas; alasan singkat tiap entry tercatat di posisi jalan dan sinyal terakhir.</p>');
  var bh=d.bayanganH1||{kelompok:{}};
- var blokBayanganH1=kartuLipat('bayangan-h1','searah '+(bh.kelompok.searah?bh.kelompok.searah.n:0)+' · melawan '+(bh.kelompok.melawan?bh.kelompok.melawan.n:0)+' · netral '+(bh.kelompok.netral?bh.kelompok.netral.n:0)+' tertutup',true)('Uji bayangan H1 — dicatat saja, bot tidak diubah',
-  '<p class="kecil2">Sejak 14 Des 17.29 WIB tiap entry dicatat keadaan <b>H1</b>-nya: arah dari harga vs EMA21 H1 + kemiringan EMA21, jarak ke EMA21 dalam $ dan ×ATR H1. <b>H1 tidak menahan entry apa pun</b> — ini uji bayangan untuk melihat apakah entry melawan H1 memang lebih banyak kalah, sebelum saringan H1 dipasang sungguhan.'
+ var blokBayanganH1=kartuLipat('bayangan-h1','searah '+(bh.kelompok.searah?bh.kelompok.searah.n:0)+' · melawan '+(bh.kelompok.melawan?bh.kelompok.melawan.n:0)+' · netral '+(bh.kelompok.netral?bh.kelompok.netral.n:0)+' tertutup',true)('Keadaan H1 — melawan ditahan gerbang, searah/netral brutal',
+  '<p class="kecil2">Sejak 14 Des 17.29 WIB tiap entry dicatat keadaan <b>H1</b>-nya: arah dari harga vs EMA21 H1 + kemiringan EMA21, jarak ke EMA21 dalam $ dan ×ATR H1. <b>Melawan H1 ditahan gerbang sejak 15 Des 11.45 WIB</b> (putaran 8 n23 PnL -$55,16); searah/netral tetap masuk brutal, tanpa data H1 tidak menahan buta.'
   +(bh.kini?'<br>Keadaan H1 kini: <b>'+esc(bh.kini.arah.toUpperCase())+'</b> — '+esc(bh.kini.sebabArah)+'; harga '+n(bh.kini.harga)+' vs EMA21 H1 '+n(bh.kini.ema21)+', jarak '+(bh.kini.jarak>=0?'+':'')+n(bh.kini.jarak)+' ('+(bh.kini.jarakAtr>=0?'+':'')+n(bh.kini.jarakAtr,2)+'×ATR H1 '+n(bh.kini.atr)+').':'<br>Keadaan H1 kini belum terbaca'+(bh.galat?' ('+esc(bh.galat)+')':'')+'.')
   +'</p><div class="gulir"><table><tr><th>Entry terhadap H1</th><th>Tertutup</th><th>Menang/Kalah</th><th>Akurat</th><th>PnL</th><th>Rata-rata R</th><th>Terbuka</th></tr>'
   +[['searah','Searah H1'],['melawan','Melawan H1'],['netral','Netral H1'],['tanpa-data','Tanpa data H1']].map(function(p){var g=bh.kelompok[p[0]]||{n:0,menang:0,kalah:0,pnlBersih:0,terbuka:0};return '<tr><td>'+p[1]+(g.sampelKecil?'<br><small class="kecil2">sampel kecil n&lt;20 — belum vonis</small>':'')+'</td><td>'+g.n+'</td><td>'+g.menang+'/'+g.kalah+'</td><td>'+(g.persenAkurat==null?'—':n(g.persenAkurat,1)+'%')+'</td><td class="'+warna(g.pnlBersih)+'">'+u(g.pnlBersih,4)+'</td><td class="'+warna(g.rataR)+'">'+(g.rataR==null?'—':tanda(g.rataR,3))+'</td><td>'+g.terbuka+'</td></tr>';}).join('')
-  +'</table></div><p class="kecil2">'+esc(bh.catatan||'')+' Cara membaca: bandingkan baris <b>Melawan H1</b> dengan <b>Searah H1</b> — bila melawan jelas lebih buruk (akurasi dan rata-rata R) sesudah sampel cukup, barulah saringan H1 layak dipasang; bila mirip, H1 tidak menambah akurasi dan bot dibiarkan.</p>');
+  +'</table></div><p class="kecil2">'+esc(bh.catatan||'')+' Cara membaca: baris <b>Melawan H1</b> adalah riwayat sebelum gerbang; sesudah gerbang, yang dinilai sinyal tertahan berlabel di jurnal sinyal.</p>');
  var bz=d.bayanganZona||{kelompok:{}}, zb=d.zonaBedah;
  var blokZonaBedah=kartuLipat('zona-bedah',zb?zb.waktu+' · '+zb.zona.length+' zona':'belum ada',true)('Zona bedah forensik — patokan bot, dicatat saja',
   zb?('<p class="kecil2">'+esc(zb.dasar)+'</p>'
