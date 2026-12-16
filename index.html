@@ -5680,10 +5680,45 @@ document.addEventListener('pointerdown',e=>{
     drawings = []; hiddenAll = false;
     try {
       var saved = JSON.parse(localStorage.getItem(KEY()) || '[]');
-      if (Array.isArray(saved)) drawings = saved.filter(function (d) {
-        return d && TYPES[d.type] && Array.isArray(d.pts) && d.pts.length
-          && d.pts.every(function (p) { return p && isFinite(p.t) && isFinite(p.p); });
-      }).slice(0, 300);
+      /* Bentuk simpanan disaring di titik muat — pola zona/jurnal:
+         isFinite saja menerima null/teks (terkoersi jadi 0/angka),
+         jumlah titik tak dibatasi membuat coretan rusak puluhan ribu
+         titik digambar ulang tiap tick sampai grafik HP tersendat,
+         dan width raksasa menutup grafik (lineWidth positif berhingga
+         berapa pun diterima canvas, MDN). Invarian sama dengan
+         penulisnya: mendatar 1 titik, alat dua titik tepat 2, bebas
+         maks 600 ditipiskan seperti saat menggambar, warna palet,
+         lebar tombolnya; simpanan sah utuh persis. */
+      var WARNA = { '#c9a96a': 1, '#2fd68f': 1, '#ff6b6b': 1, '#5b8cff': 1 };
+      var idTerpakai = {};
+      if (Array.isArray(saved)) saved.slice(0, 300).forEach(function (d, idx) {
+        if (!d || typeof d !== 'object' || Array.isArray(d) || !TYPES[d.type]
+            || !Array.isArray(d.pts) || !d.pts.length) return;
+        var pts = [];
+        for (var i = 0; i < d.pts.length; i++) {
+          var p = d.pts[i];
+          if (!p || typeof p.t !== 'number' || !isFinite(p.t)
+              || typeof p.p !== 'number' || !isFinite(p.p)) return;
+          pts.push({ t: p.t, p: p.p });
+        }
+        if (d.type === 'mendatar') pts = pts.slice(0, 1);
+        else if (TWO[d.type]) { if (pts.length < 2) return; pts = pts.slice(0, 2); }
+        else {
+          if (pts.length < 2) return;
+          while (pts.length > 600) pts = pts.filter(function (_, j) { return j % 2 === 0; });
+        }
+        var id = typeof d.id === 'string' && d.id && d.id.length <= 64 ? d.id : null;
+        if (!id || idTerpakai[id]) id = 'pulih-' + idx + '-' + Date.now().toString(36);
+        idTerpakai[id] = 1;
+        var bersih = {
+          id: id, type: d.type,
+          color: WARNA[d.color] ? d.color : '#c9a96a',
+          width: d.width === 1 || d.width === 2 || d.width === 3.5 ? d.width : 2,
+          pts: pts
+        };
+        if (d.locked === true) bersih.locked = true;
+        drawings.push(bersih);
+      });
       hiddenAll = localStorage.getItem(HKEY()) === '1';
     } catch (e) { drawings = []; }
   }
