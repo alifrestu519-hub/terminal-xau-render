@@ -5199,11 +5199,25 @@ function updateTabTitle(at, batas) {
    polling-nya sendiri (pindah tab cepat tidak memicu fetch dobel).
    Jalur tick SSE/bot tidak disentuh. */
 var __pollingTerlihat = [];
+/* Hemat kuota sadar-koneksi (Network Information API, web.dev/MDN):
+   saveData adalah permintaan eksplisit pengguna menghemat data,
+   effectiveType slow-2g/2g/3g taksiran kualitas terukur. Panel
+   lambat saja yang direnggangkan (4x/2x); tick SSE/bot tidak
+   disentuh. API tidak ada (Safari/Firefox) = faktor 1, perilaku
+   lama persis — peningkatan progresif, bukan gerbang fitur. */
+function faktorJedaHemat() {
+  var c = navigator.connection;
+  if (!c) return 1;
+  if (c.saveData || c.effectiveType === 'slow-2g' || c.effectiveType === '2g') return 4;
+  if (c.effectiveType === '3g') return 2;
+  return 1;
+}
 function pollingTerlihat(fn, jedaMs) {
   var s = { fn: fn, jeda: jedaMs, terakhir: Date.now() };
   __pollingTerlihat.push(s);
   return setInterval(function () {
     if (document.hidden) return;
+    if (Date.now() - s.terakhir < s.jeda * faktorJedaHemat()) return;
     s.terakhir = Date.now();
     fn();
   }, jedaMs);
@@ -5211,7 +5225,7 @@ function pollingTerlihat(fn, jedaMs) {
 function segarkanPollingTerlihat() {
   var now = Date.now();
   __pollingTerlihat.forEach(function (s) {
-    if (now - s.terakhir < s.jeda) return;
+    if (now - s.terakhir < s.jeda * faktorJedaHemat()) return;
     s.terakhir = now;
     try { s.fn(); } catch (e) {}
   });
