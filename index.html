@@ -4416,11 +4416,21 @@ h2.jam-pasar-judul:before{content:none}
 'use strict';
 var last = null;
 var candles = []; // {t, o,h,l,c} per menit dari tick asli (harga tengah)
+/* JSON.parse berhasil bukan bukti bentuk benar: simpanan versi lama/
+   rusak bisa berupa objek/angka/isi null yang tetap JSON sah. Tanpa
+   saringan bentuk, zones.forEach di drawChart melempar tiap tick dan
+   grafik beku, journal null melempar di renderJournal. Pola sama
+   dengan loadDrawings: saring di titik muat, yang sah tetap utuh. */
 var zones = [];
 try { zones = JSON.parse(localStorage.getItem('xau-zones-v1') || '[]'); } catch (e) { zones = []; }
+if (!Array.isArray(zones)) zones = [];
+zones = zones.filter(function (z) {
+  return z && typeof z.price === 'number' && isFinite(z.price) && z.price > 0;
+}).map(function (z) { return { label: String(z.label || 'Zona'), price: z.price }; }).slice(0, 300);
 var journal = [];
 try { journal = JSON.parse(localStorage.getItem('xau-journal-v1') || '[]'); } catch (e) { journal = []; }
 if (!Array.isArray(journal)) journal = [];
+journal = journal.filter(function (j) { return j && typeof j === 'object' && !Array.isArray(j); });
 var lastPlan = null;
 var lastPlanAt = 0;   // waktu hitung rencana terakhir (ms)
 var lastPlanKey = ''; // timeframe + candle terakhir saat rencana dihitung
