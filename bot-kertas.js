@@ -5263,12 +5263,28 @@ function mulaiHidup(){
    tepi, bukan memeras candle jadi garis. */
 var grafikTf='M1', grafikData={M1:null,M5:null,M15:null,M30:null,H1:null}, grafikAt={M1:0,M5:0,M15:0,M30:0,H1:0};
 try{var tfSimpan=localStorage.getItem('rgj-pemilik-grafik-tf');if(GRAFIK_TF.indexOf(tfSimpan)>=0)grafikTf=tfSimpan;}catch(e){}
+var grafikCtrl={};
 function muatGrafik(tfPilihan){
  var tf=tfPilihan||grafikTf;
- fetch('/api/pemilik/bot/grafik?tf='+tf,{headers:{'Accept':'application/json'}})
+ /* Batas waktu + batalkan yang lama (16 Des): respons jaringan
+    tidak dijamin tiba berurutan — fetch grafik lama yang lambat
+    bisa tiba sesudah yang baru dan menimpa candle segar dengan
+    yang basi, dan fetch menggantung menumpuk tiap interval
+    15 dtk/hitung mundur. GET idempoten, aman dibatalkan:
+    permintaan baru tf sama membatalkan yang lama (abort membuat
+    promise termasuk baca body reject, catch diam lama berlaku,
+    data grafik terakhir tetap tampil), plus batas 10 dtk pola
+    rapor muat(). Controller per tf supaya M1/M5 jangkar awal
+    tidak saling membatalkan. */
+ if(grafikCtrl[tf]){try{grafikCtrl[tf].abort();}catch(e){}}
+ var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+ grafikCtrl[tf]=ctrl;
+ var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},10000):null;
+ fetch('/api/pemilik/bot/grafik?tf='+tf,ctrl?{headers:{'Accept':'application/json'},signal:ctrl.signal}:{headers:{'Accept':'application/json'}})
   .then(function(r){return r.json();})
   .then(function(j){if(j&&j.bars){grafikData[tf]=j;grafikAt[tf]=Date.now();semaiCandleJalanResmi(tf);gambarGrafik();perbaruiHitungMundur();}})
-  .catch(function(){});
+  .catch(function(){})
+  .then(function(){if(timer)clearTimeout(timer);if(grafikCtrl[tf]===ctrl)grafikCtrl[tf]=null;});
 }
 /* 14 Des 19.45 Restu: hitung mundur tutup candle di pojok grafik,
    mengikuti timeframe aktif. Batas HANYA dari candle BERJALAN RESMI
