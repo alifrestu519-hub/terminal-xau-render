@@ -11429,7 +11429,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   try{
     var btn=document.getElementById('wakeBtn');
     if(!btn || !('wakeLock' in navigator)) return; /* tanpa API: tombol tetap tersembunyi */
-    var sentinel=null, mau=false;
+    var sentinel=null, mau=false, meminta=false;
     try{ mau=localStorage.getItem('rgj-layar-menyala')==='1'; }catch(e){}
     function gambar(){
       btn.hidden=false;
@@ -11443,12 +11443,18 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
           : 'Layar menyala diminta, tetapi sistem belum memberi (baterai lemah/hemat daya?). Akan dicoba lagi saat halaman kembali terlihat.');
     }
     function minta(){
-      if(!mau || sentinel || document.visibilityState!=='visible'){ gambar(); return; }
+      /* Permintaan asinkron: satu-satu saja (sentinel dobel = kunci yatim
+         yang tidak terjangkau tombol), dan hasil yang datang sesudah
+         pengguna mematikan saklar langsung dilepas, bukan disimpan. */
+      if(!mau || sentinel || meminta || document.visibilityState!=='visible'){ gambar(); return; }
+      meminta=true;
       navigator.wakeLock.request('screen').then(function(s){
+        meminta=false;
+        if(!mau || s.released){ s.release().catch(function(){}); gambar(); return; }
         sentinel=s;
         s.addEventListener('release',function(){ if(sentinel===s) sentinel=null; gambar(); });
         gambar();
-      }).catch(function(){ sentinel=null; gambar(); });
+      }).catch(function(){ meminta=false; sentinel=null; gambar(); });
     }
     btn.addEventListener('click',function(){
       mau=!mau;
