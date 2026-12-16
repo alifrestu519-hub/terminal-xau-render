@@ -6109,9 +6109,23 @@ function render(){
  if(b)b.addEventListener('click',function(){
   if(sibuk)return; sibuk=true; b.disabled=true;
   var hidupBaru=!!(selesai||!d.hidup);
-  fetch('/api/pemilik/bot/saklar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hidup:hidupBaru})})
-   .then(function(r){return r.json();}).then(function(j){sibuk=false;if(j&&j.ok){data=j;render();}else{muat();}})
-   .catch(function(){sibuk=false;muat();});
+  /* Batas waktu 10 dtk (16 Des, tinjauan hasil-tidak-diketahui):
+     tanpa signal, POST menggantung mengunci sibuk selamanya —
+     tombol mati dan interval rapor ikut berhenti (!sibuk) sampai
+     refresh. Abort TIDAK membuktikan server belum menjalankan
+     saklar, jadi tidak ada klaim gagal dan tidak ada kirim ulang
+     otomatis: jalur catch lama membaca balik kebenaran lewat
+     muat(). Aman karena badan mengirim keadaan MUTLAK
+     {hidup:true/false}, bukan toggle — server menetapkannya apa
+     adanya, dan ketukan ulang sesudah baca balik tidak membalik
+     keadaan atau menggandakan putaran (putaran selesai yang
+     sudah mulai lagi hanya ditegaskan hidup=true). Pola sama
+     muat(), bukan AbortSignal.timeout demi HP lama. */
+  var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},10000):null;
+  fetch('/api/pemilik/bot/saklar',ctrl?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hidup:hidupBaru}),signal:ctrl.signal}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hidup:hidupBaru})})
+   .then(function(r){return r.json();}).then(function(j){if(timer)clearTimeout(timer);sibuk=false;if(j&&j.ok){data=j;render();}else{muat();}})
+   .catch(function(){if(timer)clearTimeout(timer);sibuk=false;muat();});
  });
 }
 var muatJalan=false, muatLagi=false;
@@ -6126,8 +6140,9 @@ function muat(){
     (termasuk baca body) reject, jalur catch lama berlaku, dan
     bendera dilepas di then terakhir supaya muat berikutnya jalan.
     Pola sama bqFetchJson index.html, bukan AbortSignal.timeout
-    demi HP lama. POST saklar SENGAJA tidak ikut pola ini: hasil
-    batalnya tidak diketahui, perlu tinjauan sendiri. */
+    demi HP lama. POST saklar ikut pola ini sejak 16 Des 16.12
+    sesudah tinjauan hasil-tidak-diketahui: keadaan mutlak +
+    baca balik muat() di catch, tanpa kirim ulang otomatis. */
  var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
  var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},10000):null;
  fetch('/api/pemilik/bot',ctrl?{headers:{'Accept':'application/json'},signal:ctrl.signal}:{headers:{'Accept':'application/json'}}).then(function(r){return r.json();})
