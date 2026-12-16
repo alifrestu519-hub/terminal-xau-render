@@ -5230,6 +5230,23 @@ function segarkanPollingTerlihat() {
     try { s.fn(); } catch (e) {}
   });
 }
+/* Koneksi membaik di tengah sesi (MDN NetworkInformation change):
+   peristiwa change menyala saat info koneksi berubah, jadi faktor
+   hemat tidak perlu menunggu cek interval berikutnya — tanpa ini
+   panel berita 5 menit bisa telat segar sampai satu jeda penuh
+   sesudah 2G/hemat-data berakhir. Hanya bila faktor TURUN
+   (membaik) dan tab terlihat: memburuk/tetap tidak memicu fetch,
+   tab tersembunyi tetap jeda (visibilitychange yang menyegarkan
+   saat kembali). Tanpa API/addEventListener perilaku lama persis. */
+var __faktorHematTerakhir = faktorJedaHemat();
+if (navigator.connection && navigator.connection.addEventListener) {
+  navigator.connection.addEventListener('change', function () {
+    var faktorBaru = faktorJedaHemat();
+    var membaik = faktorBaru < __faktorHematTerakhir;
+    __faktorHematTerakhir = faktorBaru;
+    if (membaik && !document.hidden) segarkanPollingTerlihat();
+  });
+}
 var __pulihBekuAt = 0, __bekuMenungguTerlihat = false;
 function pulihDariBeku() {
   var now = Date.now();
