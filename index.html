@@ -5015,6 +5015,22 @@ function setCrosshair(clientX, clientY) {
   window.__cross = { idx: g.startIdx + local, price: price };
 }
 
+/* Penyimpanan HP bisa penuh/diblokir: setItem MELEMPAR QuotaExceededError,
+   bukan mengembalikan false. Tanpa penjaga, tambah zona berhenti sebelum
+   render (ketuk ulang = zona dobel) dan hapus zona berhenti sebelum render
+   (ketuk ulang menghapus zona lain). Zona tetap hidup di memori sesi ini;
+   kegagalan simpan dikabarkan jujur lewat zoneSimpanGalat. */
+function persistZones() {
+  try { localStorage.setItem('xau-zones-v1', JSON.stringify(zones)); return true; }
+  catch (e) { return false; }
+}
+function zoneSimpanGalat() {
+  var err = document.getElementById('zonePriceError');
+  if (!err) return;
+  err.textContent = 'Perubahan zona tampil sesi ini, tetapi penyimpanan HP penuh/diblokir — bisa berubah lagi sesudah halaman dimuat ulang.';
+  err.hidden = false;
+}
+
 function renderZones() {
   var el = document.getElementById('zoneList');
   el.innerHTML = '';
@@ -5031,9 +5047,9 @@ function renderZones() {
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'del'; btn.textContent = 'Hapus';
     btn.onclick = function () {
       zones.splice(idx, 1);
-      localStorage.setItem('xau-zones-v1', JSON.stringify(zones));
-      
+      var tersimpan = persistZones();
       renderZones(); drawChart();
+      if (!tersimpan) zoneSimpanGalat();
     };
     div.appendChild(left); div.appendChild(btn); el.appendChild(div);
   });
@@ -5056,12 +5072,12 @@ document.getElementById('zoneAdd').onclick = function () {
   }
   zonePriceGalat('');
   zones.push({ label: label, price: price });
-  localStorage.setItem('xau-zones-v1', JSON.stringify(zones));
+  var tersimpan = persistZones();
   document.getElementById('zoneLabel').value = '';
   document.getElementById('zonePrice').value = '';
-  
 
 renderZones(); drawChart();
+  if (!tersimpan) zoneSimpanGalat();
 };
 
 function verdict(e9v, e21v, rsi) {
