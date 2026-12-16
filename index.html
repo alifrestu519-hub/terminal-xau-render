@@ -8373,15 +8373,25 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
           var allCoins = futAllCoins();
           for (var ci = 0; ci < allCoins.length; ci++) {
             if (allCoins[ci].sym === savedChart.sym) {
-              if (savedChart.bar && savedChart.label) {
-                futChartBar = savedChart.bar;
-                futChartLabel = savedChart.label;
-                document.querySelectorAll('#futChartTf button').forEach(function (x) {
-                  var on = x.dataset.bar === futChartBar;
-                  x.classList.toggle('active', on);
-                  x.setAttribute('aria-pressed', on ? 'true' : 'false');
-                });
-              }
+              /* Pilihan tetap dari simpanan wajib anggota persis tombol
+                 timeframe yang ada (OWASP: fixed choices = exact
+                 membership). Bar asing/versi lama/bukan-teks dulu
+                 diterima apa adanya: tak ada tombol aktif, permintaan
+                 candle gagal terus tiap 15 dtk, label judul bisa
+                 berbohong, dan selectFutCoin menyimpan balik bar
+                 rusak itu. Bar+label kini diambil dari tombolnya
+                 sendiri; tak cocok = bawaan M1 tetap. */
+              document.querySelectorAll('#futChartTf button').forEach(function (x) {
+                if (x.dataset.bar === savedChart.bar) {
+                  futChartBar = x.dataset.bar;
+                  futChartLabel = x.dataset.label;
+                }
+              });
+              document.querySelectorAll('#futChartTf button').forEach(function (x) {
+                var on = x.dataset.bar === futChartBar;
+                x.classList.toggle('active', on);
+                x.setAttribute('aria-pressed', on ? 'true' : 'false');
+              });
               selectFutCoin(allCoins[ci], true);
               restoredChart = true;
               break;
