@@ -6300,8 +6300,32 @@ function panelUndanganPage() {
 function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function jam(t){return t?new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB':'belum pernah'}
-function api(jalur,badan){return fetch(jalur,badan?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(badan)}:{})
- .then(function(r){return r.json()})}
+/* Batas waktu 10 dtk (16 Des 17.12 WIB, tinjauan hasil-tidak-
+   diketahui; pengecualian fetch terakhir dicabut): tanpa signal,
+   permintaan menggantung di jaringan HP mengunci tombol Buat
+   selamanya dan POST akun/cabut tanpa catch meninggalkan daftar
+   basi tanpa kabar. Abort TIDAK membuktikan server belum
+   menjalankan permintaan, jadi tidak ada klaim gagal dan tidak
+   ada kirim ulang otomatis: akun mengirim keadaan mutlak
+   {aktif} dan cabut idempoten, keduanya membaca balik daftar
+   dari server sesudah gagal; buat kode sekali-tampil TIDAK
+   idempoten, jadi sesudah gagal pesannya jujur — kode mungkin
+   sudah tercipta tetapi tidak bisa ditampilkan lagi, cek daftar
+   undangan terakhir dan cabut yang tidak dikenali. Pola sama
+   muat()/saklar Ruang Pemilik, bukan AbortSignal.timeout demi
+   HP lama. */
+function api(jalur,badan){
+ var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+ var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},10000):null;
+ var pilihan=badan?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(badan)}:{};
+ return fetch(jalur,ctrl?Object.assign({},pilihan,{signal:ctrl.signal}):pilihan)
+  .then(function(r){return r.json()})
+  .then(function(j){if(timer)clearTimeout(timer);return j},
+        function(e){if(timer)clearTimeout(timer);throw e})}
+function muatUlang(){return api('/api/undangan').then(gambar).catch(function(){
+ var d=document.createElement('div');d.className='galat';
+ d.textContent='Server belum menjawab. Daftar di bawah mungkin basi — muat ulang halaman.';
+ var a=el('awas');while(a.firstChild)a.removeChild(a.firstChild);a.appendChild(d)})}
 function gambar(j){
  el('awas').innerHTML=(j.awet?'':'<div class="awas"><b>Penyimpanan belum awet.</b> Penyimpanan awet belum terpasang, jadi akun dan undangan bisa <b>hilang saat website di-deploy ulang</b>. Pasang penyimpanan awet dulu sebelum mengundang teman sungguhan.</div>')
   +(j.galat?'<div class="galat">'+esc(j.galat)+'</div>':'');
@@ -6318,10 +6342,10 @@ function gambar(j){
   :'<div class="kosong">Belum ada undangan.</div>';
  document.querySelectorAll('[data-akun]').forEach(function(b){b.onclick=function(){
   if(b.dataset.aktif==='0'&&!confirm('Matikan akun ini? Sesinya langsung gugur.'))return;
-  api('/api/undangan/akun',{id:b.dataset.akun,aktif:b.dataset.aktif==='1'}).then(gambar)}});
+  api('/api/undangan/akun',{id:b.dataset.akun,aktif:b.dataset.aktif==='1'}).then(gambar).catch(muatUlang)}});
  document.querySelectorAll('[data-cabut]').forEach(function(b){b.onclick=function(){
   if(!confirm('Cabut kode ini? Yang memegangnya tidak bisa memakainya lagi.'))return;
-  api('/api/undangan/cabut',{id:b.dataset.cabut}).then(gambar)}});
+  api('/api/undangan/cabut',{id:b.dataset.cabut}).then(gambar).catch(muatUlang)}});
 }
 el('buat').onclick=function(){el('buat').disabled=true;
  api('/api/undangan/buat',{catatan:el('catatan').value}).then(function(j){
@@ -6332,7 +6356,9 @@ el('buat').onclick=function(){el('buat').disabled=true;
    +'<button type="button" class="utama" id="salinKode">Salin Kode</button>'
    +'<p style="margin-top:12px">Kirim ke temanmu. Dia membuka website, mengetuk <b>Punya kode undangan?</b>, lalu membuat nama dan kata sandinya sendiri. Hangus '+jam(j.kedaluwarsa)+'.</p>';
   el('salinKode').onclick=function(){var t=el('kodeTeks');t.select();document.execCommand('copy');this.textContent='Tersalin'};
-  gambar(j.keadaan)}).catch(function(){el('buat').disabled=false;alert('Server belum menjawab.')})};
+  gambar(j.keadaan)}).catch(function(){el('buat').disabled=false;
+  alert('Server belum menjawab. Kode mungkin sudah tercipta, tetapi tidak bisa ditampilkan lagi — cek Undangan terakhir di bawah, cabut yang tidak kamu kenali, lalu buat lagi bila perlu.');
+  muatUlang()})};
 api('/api/undangan').then(gambar).catch(function(){el('daftarAkun').textContent='Server belum menjawab.'});
 </script>`);
 }
