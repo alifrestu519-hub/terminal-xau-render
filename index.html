@@ -9489,6 +9489,19 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     ['berita-pasar',    'news',            'Berita Pasar',       '#news .row',       'jadwal',       true]
   ];
 
+  /* Bentuk simpanan disaring (16 Des 22.12): JSON.parse berhasil bukan
+     bukti bentuk benar. Simpanan teks/angka/boolean membuat penugasan
+     ingatan[kunci] melempar TypeError di mode strict saat tombol
+     diketuk sehingga tombol mati; simpanan array menerima penugasan
+     tetapi hasil stringify membuangnya sehingga pilihan tidak pernah
+     tersimpan. Hanya kunci panel yang dikenal dengan nilai boolean
+     yang tinggal, persis invarian penulisnya di penangan klik. */
+  var ingatanBersih = {};
+  PANEL.forEach(function (cfg) {
+    if (ingatan && typeof ingatan[cfg[0]] === 'boolean') ingatanBersih[cfg[0]] = ingatan[cfg[0]];
+  });
+  ingatan = ingatanBersih;
+
   PANEL.forEach(function (cfg) {
     var kunci = cfg[0], jangkar = document.getElementById(cfg[1]);
     if (!jangkar) return;
