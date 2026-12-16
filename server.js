@@ -317,7 +317,10 @@ function acceptPrice(price, nowMs) {
 function scheduleReconnect(reason) {
   if (!configured || reconnectTimer) return; // single-flight
   state.reconnectAttempt += 1;
-  const delay = Math.min(30000, 1000 * 2 ** Math.min(state.reconnectAttempt - 1, 5));
+  /* Backoff + jitter 0-1 dtk, sama pola scheduleBiquote (AWS:
+     backoff tanpa jitter menyerentakkan percobaan ulang). */
+  const delay = Math.min(30000, 1000 * 2 ** Math.min(state.reconnectAttempt - 1, 5))
+    + Math.floor(Math.random() * 1000);
   setStatus('menyambung-ulang',
     `Sambungan MetaApi terputus (${reason}). Mencoba lagi dalam ${Math.round(delay / 1000)} detik…`,
     reason);
