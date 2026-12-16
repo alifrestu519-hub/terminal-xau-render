@@ -9922,11 +9922,44 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
 
   /* ===== simulasi futures ===== */
   var SIM_KEY = 'rgj-simulasi-v1', MANUAL_KEY = 'rgj-posisi-manual-v1';
-  var sim = muat(SIM_KEY);            /* {sym,side,entry,margin,lev,tp,sl,pada} | null */
-  var manual = muat(MANUAL_KEY);      /* {sym,side,entry,size,lev,tp,sl} | null */
+  /* Bentuk simpanan posisi disaring di titik muat — pola zona/jurnal:
+     JSON.parse berhasil bukan bukti bentuk benar. Simpanan teks/angka/
+     boolean dulu melempar TypeError mode strict di penugasan .lev
+     sehingga seluruh modul posisi mati; sym/arah asing dan entry/
+     margin/size bukan angka positif membuat PnL NaN dan ikut terkirim
+     ke AI. Invarian sama dengan penulisnya: koin anggota KOIN, arah
+     long/short, angka positif berhingga, TP/SL di sisi yang benar
+     (sisi salah dibuang field-nya saja, posisinya tetap), margin
+     dijepit rentang ketikan. Simpanan sah utuh persis. */
+  function angkaPositif(v) { return typeof v === 'number' && isFinite(v) && v > 0 ? v : null; }
+  function remSah(v, side, entry, tp) {
+    var n = angkaPositif(v), naik = side === 'long';
+    if (!n) return null;
+    return (tp ? (naik ? n > entry : n < entry) : (naik ? n < entry : n > entry)) ? n : null;
+  }
+  function posisiSah(x, pakaiMargin) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    if (KOIN.indexOf(x.sym) < 0 || (x.side !== 'long' && x.side !== 'short')) return null;
+    var entry = angkaPositif(x.entry);
+    if (!entry) return null;
+    var out = { sym: x.sym, side: x.side, entry: entry, lev: batasiLev(x.lev) || 1,
+      tp: remSah(x.tp, x.side, entry, true), sl: remSah(x.sl, x.side, entry, false) };
+    if (pakaiMargin) {
+      var m = angkaPositif(x.margin);
+      if (!m) return null;
+      out.entrySendiri = !!x.entrySendiri;
+      out.margin = Math.max(MARGIN_MIN, Math.min(MARGIN_MAX_KETIK, Math.round(m * 100) / 100));
+      out.pada = angkaPositif(x.pada) && x.pada <= Date.now() + 86400000 ? x.pada : null;
+    } else {
+      var s = angkaPositif(x.size);
+      if (!s) return null;
+      out.size = s;
+    }
+    return out;
+  }
+  var sim = posisiSah(muat(SIM_KEY), true);       /* {sym,side,entry,margin,lev,tp,sl,pada} | null */
+  var manual = posisiSah(muat(MANUAL_KEY), false); /* {sym,side,entry,size,lev,tp,sl} | null */
   var tiket = { sym: 'BTC', side: 'long', margin: 50, lev: 5, entry: null, entryIkuti: true };
-  if (sim) sim.lev = batasiLev(sim.lev) || 1;
-  if (manual) manual.lev = batasiLev(manual.lev) || 1;
   function sliderKeMargin(v) {
     var n = Math.pow(10, -2 + Math.max(0, Math.min(100, v)) / 100 * 5); /* 0,01..1.000 log */
     return Math.max(MARGIN_MIN, Math.min(MARGIN_MAX_SLIDER, Math.round(n * 100) / 100));
@@ -10141,7 +10174,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (document.activeElement !== el('simAktifMarginInput'))
       el('simAktifMarginInput').value = fmtMargin(sim.margin);
     gambarKontrolLev(LEV_AKTIF, sim.lev);
-    teks('simAktifStatus', umurTeks(h) + ' · ' + (sim.entrySendiri ? 'dicatat' : 'dibuka') + ' ' + new Date(sim.pada).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB');
+    teks('simAktifStatus', umurTeks(h) + ' · ' + (sim.pada
+      ? (sim.entrySendiri ? 'dicatat' : 'dibuka') + ' ' + new Date(sim.pada).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB'
+      : 'waktu buka tidak tercatat'));
     if (px) {
       var pnl = pnlDari(pos, px), roi = pnl / sim.margin * 100;
       var biaya = sim.margin * sim.lev * 0.001; /* ±0,05% buka + ±0,05% tutup */
