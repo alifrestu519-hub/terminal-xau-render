@@ -5191,12 +5191,38 @@ function updateTabTitle(at, batas) {
    interval 90 dtk. Satu pemulihan bisa memicu resume lalu pageshow
    persisted berurutan: dedupe 2 dtk agar candle tidak diambil dobel.
    Jalur SSE/bot tidak disentuh. */
+/* Polling panel lambat sadar-keterlihatan (MDN Page Visibility):
+   timer tab tersembunyi hanya di-throttle browser, fetch tetap jalan
+   membuang baterai/kuota HP untuk data yang tidak dilihat. Pola benar
+   sepaket: jeda saat tersembunyi + segarkan SEKALI saat kembali
+   terlihat, hanya bila umur sejak muat terakhir sudah melewati jeda
+   polling-nya sendiri (pindah tab cepat tidak memicu fetch dobel).
+   Jalur tick SSE/bot tidak disentuh. */
+var __pollingTerlihat = [];
+function pollingTerlihat(fn, jedaMs) {
+  var s = { fn: fn, jeda: jedaMs, terakhir: Date.now() };
+  __pollingTerlihat.push(s);
+  return setInterval(function () {
+    if (document.hidden) return;
+    s.terakhir = Date.now();
+    fn();
+  }, jedaMs);
+}
+function segarkanPollingTerlihat() {
+  var now = Date.now();
+  __pollingTerlihat.forEach(function (s) {
+    if (now - s.terakhir < s.jeda) return;
+    s.terakhir = now;
+    try { s.fn(); } catch (e) {}
+  });
+}
 var __pulihBekuAt = 0, __bekuMenungguTerlihat = false;
 function pulihDariBeku() {
   var now = Date.now();
   if (now - __pulihBekuAt < 2000) return;
   __pulihBekuAt = now;
   _titleAt = 0; tickAge();
+  segarkanPollingTerlihat();
   if (typeof sembuhkanCandleXau === 'function') sembuhkanCandleXau();
 }
 /* Kembali ke tab: paksa cek umur + judul saat itu juga, jangan tunggu
@@ -5204,6 +5230,7 @@ function pulihDariBeku() {
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) return;
   _titleAt = 0; tickAge();
+  segarkanPollingTerlihat();
   if (__bekuMenungguTerlihat) { __bekuMenungguTerlihat = false; pulihDariBeku(); }
 });
 /* pageshow persisted=true = pulih dari bfcache; muat biasa
@@ -6900,7 +6927,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     });
   }
   loadMatrix();
-  setInterval(loadMatrix, 60000);
+  pollingTerlihat(loadMatrix, 60000);
 
   function cityParts(tz) {
     var parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
@@ -8731,10 +8758,10 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }
 
   loadKalender(); loadBerita(); loadD1(); loadWawasKripto(); renderWawasan();
-  setInterval(loadKalender, 3 * 60 * 1000);
-  setInterval(loadBerita, 5 * 60 * 1000);
-  setInterval(loadD1, 5 * 60 * 1000);
-  setInterval(loadWawasKripto, 60000);
+  pollingTerlihat(loadKalender, 3 * 60 * 1000);
+  pollingTerlihat(loadBerita, 5 * 60 * 1000);
+  pollingTerlihat(loadD1, 5 * 60 * 1000);
+  pollingTerlihat(loadWawasKripto, 60000);
   setInterval(renderWawasan, 5000);
   /* Kait uji: memungkinkan uji banner dengan data tiruan di headless. */
   window.__beritaUji = { setKalender: function (ev) { calEvents = ev; calAt = Date.now(); renderKalender(); }, renderWawasan: renderWawasan };
@@ -9078,9 +9105,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   });
   renderFeed();
   loadFeed();
-  setInterval(loadFeed, 3 * 60 * 1000);
+  pollingTerlihat(loadFeed, 3 * 60 * 1000);
   setTimeout(loadLikuidasi, 1500);
-  setInterval(loadLikuidasi, 30 * 1000);
+  pollingTerlihat(loadLikuidasi, 30 * 1000);
   /* Kait uji headless: data tiruan tanpa jaringan. */
   window.__rgjFeedUji = {
     setData: function (kal, berita) { butir = susun(kal, berita); feedAt = Date.now(); renderFeed(); renderPita(); return butir.length; },
@@ -9330,9 +9357,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }
 
   loadRilis(); loadHalving(); loadUtang();
-  setInterval(loadRilis, 3 * 60 * 1000);
-  setInterval(loadHalving, 2 * 60 * 1000);
-  setInterval(loadUtang, 30 * 60 * 1000);
+  pollingTerlihat(loadRilis, 3 * 60 * 1000);
+  pollingTerlihat(loadHalving, 2 * 60 * 1000);
+  pollingTerlihat(loadUtang, 30 * 60 * 1000);
   setInterval(function () {
     if (document.hidden) return;
     if (halving && el('pageAnalisis').classList.contains('active')) renderHalving();
