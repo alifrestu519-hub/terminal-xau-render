@@ -8921,10 +8921,23 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var KUNCI_KATA = 'rgj-feed-kata-v1', KUNCI_AMBANG = 'rgj-feed-ambang-v1';
   function baca(k, bawaan) { try { var v = localStorage.getItem(k); return v == null ? bawaan : JSON.parse(v); } catch (e) { return bawaan; } }
   function simpan(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  /* Bentuk simpanan disaring di titik muat — pola zona/jurnal: array
+     saja belum cukup — isi bukan-teks melempar di lolos()
+     (k.toLowerCase) sehingga renderFeed berhenti, dan ambang di luar
+     rentang slider 0-95 membuat feed kosong walau slider tampil
+     mentok. Invarian sama dengan tambahKata/slider: teks tak-kosong
+     maks 40 aksara, maks 8, tanpa dobel; simpanan sah utuh persis. */
   var kata = baca(KUNCI_KATA, []);
   if (!Array.isArray(kata)) kata = [];
-  var ambang = Number(baca(KUNCI_AMBANG, 45));
-  if (!isFinite(ambang)) ambang = 45;
+  kata = kata.filter(function (k) { return typeof k === 'string'; })
+    .map(function (k) { return k.trim().slice(0, 40); })
+    .filter(function (k, i, a) { return k && a.indexOf(k) === i; })
+    .slice(0, 8);
+  var ambangMentah = baca(KUNCI_AMBANG, 45);
+  var ambang = typeof ambangMentah === 'number' || typeof ambangMentah === 'string'
+    ? Number(ambangMentah) : NaN;
+  if (typeof ambangMentah === 'string' && !ambangMentah.trim()) ambang = NaN;
+  ambang = isFinite(ambang) ? Math.max(0, Math.min(95, Math.round(ambang))) : 45;
 
   function susun(kal, berita) {
     var now = Date.now(), out = [];
