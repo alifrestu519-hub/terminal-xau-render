@@ -7212,7 +7212,22 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }
   try {
     var savedRisk = JSON.parse(localStorage.getItem('xau-risk-v1') || '{}');
-    riskIds.forEach(function (id) { if (savedRisk[id]) document.getElementById(id).value = savedRisk[id]; });
+    /* Bentuk simpanan disaring di titik muat — OWASP: tipe + rentang
+       angka. Penulisnya menyimpan .value, jadi yang sah selalu teks
+       angka. Nilai objek/array dulu tampil sebagai "[object Object]"
+       di kotak isian, teks/negatif/1e999 tampil apa adanya, lalu
+       calcRisk() di bawah menyimpan balik sampah itu sehingga tidak
+       pernah sembuh sendiri. Hanya teks maks 20 aksara yang terbaca
+       angka positif berhingga — persis yang bisa dihitung calcRisk —
+       yang dipulihkan; simpanan sah utuh persis. */
+    if (savedRisk && typeof savedRisk === 'object' && !Array.isArray(savedRisk)) {
+      riskIds.forEach(function (id) {
+        var v = savedRisk[id];
+        if (typeof v !== 'string' || v.length > 20) return;
+        var n = parseFloat(v.replace(',', '.'));
+        if (isFinite(n) && n > 0) document.getElementById(id).value = v;
+      });
+    }
   } catch (e) {}
   riskIds.forEach(function (id) { document.getElementById(id).addEventListener('input', calcRisk); });
   document.getElementById('riskFromPlan').onclick = function () {
