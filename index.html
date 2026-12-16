@@ -4430,7 +4430,50 @@ zones = zones.filter(function (z) {
 var journal = [];
 try { journal = JSON.parse(localStorage.getItem('xau-journal-v1') || '[]'); } catch (e) { journal = []; }
 if (!Array.isArray(journal)) journal = [];
-journal = journal.filter(function (j) { return j && typeof j === 'object' && !Array.isArray(j); });
+/* Isi jurnal disaring field-nya, bukan cuma bentuk luarnya (OWASP
+   Input Validation: pilihan tetap wajib anggota persis, angka wajib
+   tipe+rentang, tanggal wajib format+rentang, array wajib batas
+   jumlah). Dulu entri objek apa pun lolos: dir asing tampil apa
+   adanya berlabel sell, tf teks raksasa membengkakkan panel,
+   entry/sl/tp teks/null tampil "—" tetapi tetap terhitung belum
+   ditandai, rr karangan tampil sebagai fakta, waktu masa depan
+   jauh tampil sebagai tanggal sungguhan, dan simpanan rusak
+   puluhan ribu entri dirender jadi puluhan ribu tombol tiap
+   renderJournal. Invarian sama dengan penulisnya (journalSave +
+   computePlan): dir BUY/SELL, entry/sl/tp angka positif berhingga
+   dengan SL/TP di sisi yang benar, tf anggota timeframe tombol,
+   hasil menang/kalah/null. rr adalah turunan, jadi dihitung ulang
+   dari entry/sl/tp — simpanan sah hasilnya sama persis, rr rusak
+   tidak ikut tampil. Waktu rusak/masa depan jauh jadi kosong dan
+   tampil "—", bukan tanggal karangan. */
+(function () {
+  var TF_JURNAL = { '1M': 1, '5M': 1, '15M': 1, '30M': 1, '1H': 1, '1D': 1,
+    'M1': 1, 'M5': 1, 'M15': 1, 'M30': 1, 'H1': 1, 'D1': 1 };
+  var idTerpakai = {}, bersih = [], batasWaktu = Date.now() + 86400000;
+  journal.slice(0, 1000).forEach(function (j, idx) {
+    if (!j || typeof j !== 'object' || Array.isArray(j)) return;
+    if (j.dir !== 'BUY' && j.dir !== 'SELL') return;
+    var angka = [j.entry, j.sl, j.tp];
+    for (var i = 0; i < angka.length; i++) {
+      if (typeof angka[i] !== 'number' || !isFinite(angka[i]) || angka[i] <= 0) return;
+    }
+    var buy = j.dir === 'BUY';
+    if (buy ? !(j.sl < j.entry && j.entry < j.tp) : !(j.tp < j.entry && j.entry < j.sl)) return;
+    var id = typeof j.id === 'string' && j.id && j.id.length <= 64 ? j.id : null;
+    if (!id || idTerpakai[id]) id = 'pulih-' + idx + '-' + Date.now().toString(36);
+    idTerpakai[id] = 1;
+    var waktu = typeof j.time === 'string' ? Date.parse(j.time) : NaN;
+    bersih.push({
+      id: id,
+      time: isFinite(waktu) && waktu > 0 && waktu <= batasWaktu ? j.time : '',
+      tf: TF_JURNAL[j.tf] ? j.tf : null,
+      dir: j.dir, entry: j.entry, sl: j.sl, tp: j.tp,
+      rr: (buy ? j.tp - j.entry : j.entry - j.tp) / (buy ? j.entry - j.sl : j.sl - j.entry),
+      result: j.result === 'menang' || j.result === 'kalah' ? j.result : null
+    });
+  });
+  journal = bersih;
+})();
 var lastPlan = null;
 var lastPlanAt = 0;   // waktu hitung rencana terakhir (ms)
 var lastPlanKey = ''; // timeframe + candle terakhir saat rencana dihitung
