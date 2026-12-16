@@ -9822,6 +9822,17 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }
   function simpan(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function muat(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  /* Tur pemula hanya dianggap sudah pernah bila simpanan persis bentuk
+     penulisnya {pada: Date.now()}. Dulu nilai truthy apa pun (teks,
+     angka, boolean, objek kosong) menekan tur selamanya, jadi tamu
+     yang simpanannya rusak/asing tidak pernah dikenalkan terminal.
+     Waktu masa depan jauh juga ditolak: itu bukan cap selesai nyata. */
+  function turSudahPernah() {
+    var v = muat('rgj-tur-v1');
+    return !!(v && typeof v === 'object' && !Array.isArray(v) &&
+      typeof v.pada === 'number' && isFinite(v.pada) && v.pada > 0 &&
+      v.pada <= Date.now() + 86400000);
+  }
 
   /* ===== harga nyata terminal, satu pengambil untuk semua ===== */
   var KOIN = ['XAU', 'BTC', 'ETH', 'SOL', 'DOGE', 'HYPE', 'EVAA'];
@@ -9988,7 +9999,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var kartuTamu = el('posCardTamu');
     if (kartuTamu) kartuTamu.hidden = false; /* manual milik siapa pun yang memegang HP ini */
     gambarSemua();
-    if (peran === 'tamu' && !muat('rgj-tur-v1')) setTimeout(function () { mulaiTur(true); }, 700);
+    if (peran === 'tamu' && !turSudahPernah()) setTimeout(function () { mulaiTur(true); }, 700);
   }
   (function tanyaPeran(percobaan) {
     ambilJson('/api/sesi').then(function (j) { terapkanPeran(j && j.peran); })
