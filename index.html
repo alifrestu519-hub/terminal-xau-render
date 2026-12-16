@@ -11686,9 +11686,17 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if(status) status.textContent='Dihitung dari '+info+' · zona = level berdekatan dalam ±'+fmt(Math.max(2,harga*0.0012))+' · diperbarui tiap 5 menit.';
   }
   function ambil(tf){
-    return fetch('/api/xau/candles?tf='+tf,{credentials:'same-origin'})
+    /* Batas waktu 15 dtk (16 Des): fetch tanpa signal bisa menggantung
+       di jaringan HP dan mengunci bendera jalan selamanya, panel
+       Fibonacci tidak pernah mencoba lagi sampai refresh. Pola sama
+       bqFetchJson; abort membuat promise reject, jalur catch lama
+       mengembalikan [] dan muat berikutnya (5 menit) mencoba lagi. */
+    var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},15000):null;
+    return fetch('/api/xau/candles?tf='+tf,ctrl?{credentials:'same-origin',signal:ctrl.signal}:{credentials:'same-origin'})
       .then(function(r){ if(!r.ok) throw new Error(tf+' '+r.status); return r.json(); })
-      .then(function(d){ return (d&&d.bars)||[]; });
+      .then(function(d){ if(timer)clearTimeout(timer); return (d&&d.bars)||[]; })
+      .catch(function(e){ if(timer)clearTimeout(timer); throw e; });
   }
   var jalan=false;
   function muat(){
