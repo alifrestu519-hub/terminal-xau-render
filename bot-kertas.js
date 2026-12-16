@@ -6102,10 +6102,22 @@ var muatJalan=false, muatLagi=false;
 function muat(){
  if(muatJalan){muatLagi=true;return;}
  muatJalan=true;
- fetch('/api/pemilik/bot',{headers:{'Accept':'application/json'}}).then(function(r){return r.json();})
+ /* Batas waktu 10 dtk (16 Des): fetch rapor tanpa signal bisa
+    menggantung di jaringan HP dan mengunci muatJalan selamanya —
+    interval 15 dtk dan tanda keadaan berubah sesudahnya hanya
+    menumpuk muatLagi, rapor Ruang Pemilik basi sampai refresh.
+    GET ini idempoten, aman dibatalkan; abort membuat promise
+    (termasuk baca body) reject, jalur catch lama berlaku, dan
+    bendera dilepas di then terakhir supaya muat berikutnya jalan.
+    Pola sama bqFetchJson index.html, bukan AbortSignal.timeout
+    demi HP lama. POST saklar SENGAJA tidak ikut pola ini: hasil
+    batalnya tidak diketahui, perlu tinjauan sendiri. */
+ var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+ var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},10000):null;
+ fetch('/api/pemilik/bot',ctrl?{headers:{'Accept':'application/json'},signal:ctrl.signal}:{headers:{'Accept':'application/json'}}).then(function(r){return r.json();})
  .then(function(j){if(j&&j.ok){data=j;render();}else if(!data)el.innerHTML='<div class="galat">Rapor tidak bisa dibaca.</div>';})
  .catch(function(){if(!data)el.innerHTML='<div class="galat">Server belum menjawab. Coba muat ulang.</div>';})
- .then(function(){muatJalan=false;if(muatLagi){muatLagi=false;muat();}});
+ .then(function(){if(timer)clearTimeout(timer);muatJalan=false;if(muatLagi){muatLagi=false;muat();}});
 }
 muat();
 /* Jangkar ember kedua TF dimuat sejak awal (cache bot, murah) supaya
