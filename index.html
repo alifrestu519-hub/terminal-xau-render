@@ -8945,11 +8945,20 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       newsAt = Date.now();
       var list = el('beritaDunia');
       if (list) list.innerHTML = j.items.slice(0, 14).map(function (i) {
+        /* Gerbang skema klien (OWASP konteks URL): escape atribut tidak
+           menghentikan href javascript: — hanya https:// yang jadi
+           tautan, sisanya judul teks biasa. Server sudah menyaring
+           https+host di parseRss; ini pagar kedua bila hulu berubah,
+           sejalan gerbang b.link di Feed Berita. */
+        var tautanBerita = /^https:\/\//.test(i.link || '') ? i.link : null;
         return '<article class="dunia-item"><div class="kal-atas"><span class="kal-jam">' + esc(jamWib(i.at)) + ' WIB</span>' +
           '<span class="dunia-umur">' + esc(umurTeks(Date.now() - Date.parse(i.at))) + '</span>' +
           '<span class="feed-badge">' + esc(i.tag) + '</span></div>' +
-          '<a class="dunia-judul" href="' + esc(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title) + '</a>' +
-          '<div class="dunia-sumber">' + (/federal reserve/i.test(i.source || '') ? 'Sumber resmi' : 'Sumber berita') + ' · ketuk judul untuk artikel asli</div></article>';
+          (tautanBerita
+            ? '<a class="dunia-judul" href="' + esc(tautanBerita) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title) + '</a>'
+            : '<span class="dunia-judul">' + esc(i.title) + '</span>') +
+          '<div class="dunia-sumber">' + (/federal reserve/i.test(i.source || '') ? 'Sumber resmi' : 'Sumber berita') +
+          (tautanBerita ? ' · ketuk judul untuk artikel asli' : '') + '</div></article>';
       }).join('');
       var st = el('beritaDuniaStatus');
       if (st) {
