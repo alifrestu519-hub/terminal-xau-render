@@ -4419,6 +4419,22 @@ h2.jam-pasar-judul:before{content:none}
 <script>
 'use strict';
 var last = null;
+/* Umur tick wajib dihitung pada jam yang sama: receivedAt distempel
+   server, Date.now() jam HP. Jam HP lambat 2 menit membuat tick basi
+   2 menit terbaca 0 detik (segar palsu, label BASI tidak pernah
+   muncul); jam HP cepat membuat tick segar tampak basi. Server sudah
+   mengirim serverTime di tiap pesan — selisihnya terhadap jam HP
+   dicatat tiap pesan dan dipakai mengoreksi semua hitungan umur XAU.
+   Tanpa serverTime selisih tetap 0, perilaku lama persis. Kutipan
+   kripto distempel jam HP sendiri, jadi tidak ikut dikoreksi. */
+var __selisihJamServerMs = 0;
+function catatJamServer(d) {
+  var st = d && d.serverTime ? Date.parse(d.serverTime) : NaN;
+  if (isFinite(st)) __selisihJamServerMs = st - Date.now();
+}
+function umurTickXauDetik(atServerMs) {
+  return atServerMs ? Math.max(0, (Date.now() + __selisihJamServerMs - atServerMs) / 1000) : null;
+}
 var candles = []; // {t, o,h,l,c} per menit dari tick asli (harga tengah)
 /* JSON.parse berhasil bukan bukti bentuk benar: simpanan versi lama/
    rusak bisa berupa objek/angka/isi null yang tetap JSON sah. Tanpa
@@ -4648,7 +4664,7 @@ function computePlan() {
   var lv = swingLevels(price);
   out.support = lv.support; out.resist = lv.resist;
   if (!last || last.mid == null) { out.why = 'Menunggu tick asli; support/resisten dan ATR dari candle ' + tf + '.'; return out; }
-  var age = last.receivedAt ? (Date.now() - Date.parse(last.receivedAt)) / 1000 : null;
+  var age = last.receivedAt ? umurTickXauDetik(Date.parse(last.receivedAt)) : null;
   if (age != null && age > 5) { out.why = 'Harga basi (' + fmt(age, 1) + ' detik). Rencana tidak dihitung dari harga basi.'; return out; }
   if (out.atr == null || out.atr <= 0) { out.why = 'ATR14 ' + tf + ' belum bisa dihitung. Menunggu candle asli.'; return out; }
   var e9 = emaSeries(9), e21 = emaSeries(21);
@@ -5191,7 +5207,7 @@ function verdict(e9v, e21v, rsi) {
   var at = chartSym === 'XAU' ? (last && last.receivedAt ? Date.parse(last.receivedAt) : null)
     : (chartQuote ? chartQuote.at : null);
   var batas = chartSym === 'XAU' ? 5 : 20;
-  var age = at ? (Date.now() - at) / 1000 : null;
+  var age = chartSym === 'XAU' ? umurTickXauDetik(at) : (at ? (Date.now() - at) / 1000 : null);
   if (price == null) return set('wait', 'NETRAL', 'Menunggu harga asli ' + SYM_CFG[chartSym].nama + '.');
   if (age != null && age > batas) return set('wait', 'BASI', 'Harga ' + chartSym + ' basi (' + fmt(age, 1) + ' detik). Jangan entry dari harga basi.');
   if (e9v == null || e21v == null)
@@ -5216,6 +5232,7 @@ function flashTick(id, val, prev) {
 var __tickCatAt = 0, __tickCatTimer = null, __tickCatData = null, __zonaCatAt = 0;
 function render(d) {
   last = d;
+  catatJamServer(d);
   if (chartSym !== 'XAU') return; /* streaming emas tetap hidup di belakang */
   onTick(d); /* H/L tiap tick selalu masuk, walau catnya digabung */
   __tickCatData = d;
@@ -5288,14 +5305,14 @@ function updateFavicon(state) {
   if (_favImg && _favImg.complete && _favImg.naturalWidth) gambar();
   else if (!_favImg) { _favImg = new Image(); _favImg.onload = gambar; _favImg.src = '/merek/favikon-orca-64.png'; }
 }
-function updateTabTitle(at, batas) {
+function updateTabTitle(at, batas, umurDetik) {
   var price = chartPrice();
-  var ageNow = at ? Math.max(0, (Date.now() - at) / 1000) : null;
+  var ageNow = umurDetik != null ? umurDetik : (at ? Math.max(0, (Date.now() - at) / 1000) : null);
   updateFavicon(price == null || ageNow == null ? 'belum' : ageNow > batas ? 'basi' : 'segar');
   var txt;
   if (price == null) txt = chartSym + ' · menunggu harga · RGJPROJECT';
   else {
-    var age = at ? Math.max(0, (Date.now() - at) / 1000) : null;
+    var age = ageNow;
     txt = chartSym + ' ' + fmtSym(price) + (age == null || age > batas ? ' · menunggu harga' : '') + ' · RGJPROJECT';
   }
   if (txt === _titleTxt) return;
@@ -5419,9 +5436,10 @@ function tickAge() {
   var at = chartSym === 'XAU' ? (last && last.receivedAt ? Date.parse(last.receivedAt) : null)
     : (chartQuote ? chartQuote.at : null);
   var batas = chartSym === 'XAU' ? 5 : 20;
-  updateTabTitle(at, batas);
+  var age = chartSym === 'XAU' ? umurTickXauDetik(at)
+    : (at ? Math.max(0, (Date.now() - at) / 1000) : null);
+  updateTabTitle(at, batas, age);
   if (!at) { el.textContent = '—'; return; }
-  var age = Math.max(0, (Date.now() - at) / 1000);
   el.textContent = fmt(age, 1) + ' detik' + (age > batas ? ' — BASI' : '');
   el.className = age > batas ? 'stale' : 'fresh';
   if (chartSym === 'XAU') {
