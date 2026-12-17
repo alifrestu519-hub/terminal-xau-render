@@ -7391,7 +7391,7 @@ box-shadow:0 0 0 3px rgba(48,209,88,.22),inset 0 0 0 2px rgba(48,209,88,.55),ins
     <label for="password">Kata sandi</label>
     <div class="field">
       <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Kata sandi terminal">
-      <button class="peek" type="button" id="peek" aria-label="Tampilkan kata sandi">Lihat</button>
+      <button class="peek" type="button" id="peek" aria-label="Tampilkan kata sandi" aria-pressed="false" aria-controls="password">Lihat</button>
     </div>
     <p class="hint">Pemilik cukup kata sandinya. Teman undangan: pakai nama dan kata sandi yang kamu buat sendiri.</p>
     <button class="enter" type="submit" id="enter">Masuk Terminal</button>
@@ -7549,14 +7549,29 @@ box-shadow:0 0 0 3px rgba(48,209,88,.22),inset 0 0 0 2px rgba(48,209,88,.55),ins
 <script>
 (function(){
   var pw=document.getElementById('password'),peek=document.getElementById('peek');
+  /* Kata sandi yang dibuka tidak boleh tetap terlihat sesudah kirim
+     atau tab disembunyikan (pola tombol tampil/sembunyi yang aman);
+     tanpa timer paksa supaya tidak berubah di tengah mengetik. */
+  function sembunyikanSandi(){
+    if(pw.type!=='text')return;
+    pw.type='password';peek.textContent='Lihat';
+    peek.setAttribute('aria-label','Tampilkan kata sandi');
+    peek.setAttribute('aria-pressed','false');
+  }
   peek.addEventListener('click',function(){
     var show=pw.type==='password';
     pw.type=show?'text':'password';
     peek.textContent=show?'Sembunyi':'Lihat';
     peek.setAttribute('aria-label',show?'Sembunyikan kata sandi':'Tampilkan kata sandi');
+    peek.setAttribute('aria-pressed',show?'true':'false');
     pw.focus();
   });
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden)sembunyikanSandi();
+  });
+  window.addEventListener('pagehide',sembunyikanSandi);
   document.getElementById('loginForm').addEventListener('submit',function(){
+    sembunyikanSandi();
     var b=document.getElementById('enter');b.disabled=true;b.textContent='Memeriksa…';
   });
   var c=document.getElementById('stars'),x=c.getContext('2d'),stars=[],W=0,H=0;
