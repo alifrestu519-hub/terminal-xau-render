@@ -4108,6 +4108,7 @@ h2.jam-pasar-judul:before{content:none}
   </div>
 
   <section class="card sim-kartu" id="simTiket" aria-label="Tiket simulasi futures">
+    <div class="pandu-awas" id="simTerakhir" hidden></div>
     <div class="sim-label">1 · Pilih koin</div>
     <div class="sim-koin" id="simKoin" role="group" aria-label="Pilih koin simulasi"></div>
     <div class="sim-harga-baris">
@@ -4225,7 +4226,6 @@ h2.jam-pasar-judul:before{content:none}
       <button type="button" id="simAiBtn">Tanya AI soal posisi ini</button>
       <button type="button" class="pos-ghost" id="simTutupBtn">Tutup Posisi Simulasi</button>
     </div>
-    <p class="note" id="simTerakhir"></p>
   </section>
 
   <!-- RAK 27: ringkasan tekanan koin simulasi terpilih; di bawah
@@ -10049,6 +10049,41 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var sim = posisiSah(muat(SIM_KEY), true);       /* {sym,side,entry,margin,lev,tp,sl,pada} | null */
   var manual = posisiSah(muat(MANUAL_KEY), false); /* {sym,side,entry,size,lev,tp,sl} | null */
   var tiket = { sym: 'BTC', side: 'long', margin: 50, lev: 5, entry: null, entryIkuti: true };
+  /* Tinjauan simulasi terakhir: penutup posisi menyimpan hasilnya ke
+     rgj-simulasi-terakhir-v1, tetapi dulu tidak pernah dibaca lagi —
+     catatan tanpa tinjauan tidak jadi umpan balik belajar. Sekarang
+     ditampilkan di kepala tiket. localStorage tidak punya kedaluwarsa
+     (MDN), jadi bentuknya disaring persis invarian penulisnya di titik
+     muat: koin anggota KOIN, arah long/short, entry/keluar angka
+     positif berhingga, pnl angka berhingga (boleh negatif/nol), cap
+     tutup nyata tidak di masa depan jauh. Simpanan rusak/asing atau
+     hasil tanpa harga keluar tidak ditampilkan sama sekali. */
+  function simulasiTerakhirSah(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    if (KOIN.indexOf(x.sym) < 0 || (x.side !== 'long' && x.side !== 'short')) return null;
+    var entry = angkaPositif(x.entry), keluar = angkaPositif(x.keluar);
+    if (!entry || !keluar) return null;
+    if (typeof x.pnl !== 'number' || !isFinite(x.pnl)) return null;
+    var pada = angkaPositif(x.pada);
+    if (!pada || pada > Date.now() + 86400000) return null;
+    return { sym: x.sym, side: x.side, lev: batasiLev(x.lev) || 1,
+      entry: entry, keluar: keluar, pnl: x.pnl, pada: pada };
+  }
+  function gambarSimTerakhir() {
+    var kotak = el('simTerakhir'), t = simulasiTerakhirSah(muat('rgj-simulasi-terakhir-v1'));
+    kotak.hidden = !t;
+    if (!t) { kotak.textContent = ''; return; }
+    kotak.textContent = 'Tinjauan simulasi terakhirmu: ' + t.sym + ' ' +
+      (t.side === 'long' ? 'LONG' : 'SHORT') + ' ' + t.lev + 'x · masuk ' +
+      fmtHarga(t.entry, t.sym) + ' · keluar ' + fmtHarga(t.keluar, t.sym) +
+      ' · hasil ' + fmtTandaUsdt(t.pnl) + ' USDT sebelum biaya · ditutup ' +
+      new Date(t.pada).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) +
+      ' WIB. Uang mainan — sebelum Enter lagi, apa satu hal yang mau kau perbaiki dari posisi itu?';
+  }
+  gambarSimTerakhir();
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'rgj-simulasi-terakhir-v1') gambarSimTerakhir();
+  });
   function sliderKeMargin(v) {
     var n = Math.pow(10, -2 + Math.max(0, Math.min(100, v)) / 100 * 5); /* 0,01..1.000 log */
     return Math.max(MARGIN_MIN, Math.min(MARGIN_MAX_SLIDER, Math.round(n * 100) / 100));
@@ -10225,6 +10260,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var pnl = px ? pnlDari({ side: sim.side, entry: sim.entry, size: simSize() }, px) : null;
     var terakhir = { sym: sim.sym, side: sim.side, lev: sim.lev, entry: sim.entry, keluar: px, pnl: pnl, pada: Date.now() };
     simpan('rgj-simulasi-terakhir-v1', terakhir);
+    gambarSimTerakhir();
     sim = null; simpan(SIM_KEY, null);
     gambarSemua();
     if (pnl != null) awasTiket('Posisi simulasi ' + terakhir.sym + ' ditutup di ' + fmtPx(px) +
