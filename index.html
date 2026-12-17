@@ -1504,8 +1504,12 @@ border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:10px 13px;font-
 .feed-kata>button{min-height:44px;padding:0 16px;border-radius:12px}
 .feed-chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 7px 5px 13px;border-radius:999px;
 border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#FFFFFF;font-size:12px;font-weight:850}
-.feed-chip button{width:26px;height:26px;padding:0;border-radius:50%;background:rgba(255,255,255,.1);
-color:var(--gold2);font-size:14px;line-height:1;box-shadow:none}
+/* Tombol hapus kata 34px (18 Des 2026 04.12 WIB, WCAG 2.5.8):
+   target lingkaran 26px hanya memuat persegi ±18px, di bawah
+   minimum 24px; lingkaran 34px memuat persegi 24px penuh.
+   Chip ikut tumbuh jadi ±44px, sejajar tombol lain di HP. */
+.feed-chip button{width:34px;height:34px;flex:0 0 34px;padding:0;border-radius:50%;background:rgba(255,255,255,.1);
+color:var(--gold2);font-size:16px;line-height:1;box-shadow:none}
 .feed-hitung{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.6}
 .feed-hitung b{color:var(--gold2);font-family:var(--mono)}
 .rgj-item{display:flex;gap:11px;padding:12px 2px;border-bottom:1px solid var(--line-soft)}
