@@ -10898,7 +10898,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       var akhir = tur.i === TUR.length - 1;
       kartu.innerHTML = '<div class="tur-langkah">Panduan pemula · ' + (tur.i + 1) + ' dari ' + TUR.length + '</div>'
         + '<h3></h3><p></p><div class="tur-tombol">'
-        + (tur.i > 0 ? '<button type="button" class="tur-lembut" id="turKembali">‹</button>' : '')
+        + (tur.i > 0 ? '<button type="button" class="tur-lembut" id="turKembali">‹ Kembali</button>' : '')
         + '<button type="button" class="tur-lanjut" id="turLanjut">' + (akhir ? 'Selesai, mulai menjelajah' : tur.i === 0 ? 'Mulai tur singkat' : 'Lanjut ›') + '</button>'
         + (akhir ? '' : '<button type="button" class="tur-lewati" id="turLewati">Lewati</button>')
         + '</div>';
