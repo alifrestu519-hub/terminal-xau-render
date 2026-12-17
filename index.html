@@ -11339,7 +11339,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     h += '<h3 class="tek-judul-kecil">Satu-satu per bursa</h3>' +
       '<div class="tek-bursa">' + k.bursa.map(function (b) { return kartuBursa(k, b, g); }).join('') + '</div>' +
       (adaCoinalyze
-        ? '<div class="tek-atribusi">Data Binance/Bybit berlabel VIA SUMBER CADANGAN di atas bersumber dari <a href="https://coinalyze.net" target="_blank" rel="noopener">Coinalyze</a> (coinalyze.net), agregator data derivatif kripto — terima kasih, datanya dipakai apa adanya beserta umurnya.</div>'
+        ? '<div class="tek-atribusi">Data Binance/Bybit berlabel VIA SUMBER CADANGAN di atas bersumber dari <a href="https://coinalyze.net" target="_blank" rel="noopener noreferrer">Coinalyze</a> (coinalyze.net), agregator data derivatif kripto — terima kasih, datanya dipakai apa adanya beserta umurnya.</div>'
         : '') +
       '<div class="cara-baca"><b>Cara membacanya:</b> ' +
       '<b>Kenapa funding disetarakan 8 jam?</b> Jam bayarnya beda-beda — Hyperliquid membayar tiap jam, sebagian kontrak Bitget (mis. HYPE) tiap 4 jam, kebanyakan tiap 8 jam. Rate 0,01% tiap jam itu delapan kali lebih mahal daripada 0,01% tiap 8 jam, jadi yang dibandingkan angka setara 8 jamnya; rate asli dan intervalnya tetap tertulis di tiap kartu. Rata-rata gabungannya tertimbang besar pasar, jadi bursa kecil tidak menyeret angka pasar. ' +
