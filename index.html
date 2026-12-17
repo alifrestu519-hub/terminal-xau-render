@@ -4306,6 +4306,15 @@ h2.jam-pasar-judul:before{content:none}
       <div class="sym-list" id="symList"></div>
       <div class="sym-pop-foot">XAU data langsung · BTC–HYPE perpetual · EVAA perpetual. Perpetual bukan spot. Gambar tiap simbol tersimpan terpisah di HP ini.</div>
     </div>
+<!-- Pengumuman pindah halaman (18 Des 2026 06.12 WIB, WCAG 4.1.3
+     Status Messages): pindah halaman SPA tidak memuat ulang dokumen,
+     jadi pembaca layar tidak tahu halaman berganti — aria-current
+     hanya terbaca bila pengguna kembali menelusuri menu bawah.
+     Region polite tersembunyi-visual ini diisi nama halaman tujuan
+     oleh applyPage (kecuali muat pertama), tanpa memindahkan fokus
+     dari tombol yang diketuk. Wajib di luar semua .page: region di
+     dalam halaman tak aktif ikut display:none dan tidak diumumkan. -->
+<div class="visually-hidden" id="pengumumanHalaman" aria-live="polite"></div>
 <nav class="bottom-nav" id="bottomNav" aria-label="Menu halaman">
   <button type="button" data-page="beranda" class="active" aria-current="page">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/></svg>
@@ -7503,6 +7512,10 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var pages = Object.assign(Object.create(null), { beranda: 'pageBeranda', futures: 'pageFutures', analisis: 'pageAnalisis', kalender: 'pageKalender', jurnal: 'pageJurnal',
     berita: 'pageBerita', rilis: 'pageRilis', likuidasi: 'pageLikuidasi', halving: 'pageHalving', utang: 'pageUtang', keamanan: 'pageKeamanan', posisi: 'pagePosisi', tekanan: 'pageTekanan' }); /* RAK 27 */
   var INDUK = Object.assign(Object.create(null), { berita: 'analisis', rilis: 'kalender', likuidasi: 'futures', halving: 'analisis', utang: 'analisis', keamanan: 'jurnal', posisi: 'futures', tekanan: 'futures' }); /* RAK 27 */
+  /* Nama halaman untuk pengumuman pembaca layar: kunci pages saja
+     yang sah, jadi teksnya selalu dari peta tetap ini. */
+  var NAMA_HALAMAN = Object.assign(Object.create(null), { beranda: 'Beranda', futures: 'Futures', analisis: 'Analisis', kalender: 'Kalender', jurnal: 'Jurnal', berita: 'Feed Berita Hidup', rilis: 'Rilis Live', likuidasi: 'Likuidasi Kripto', halving: 'Halving Bitcoin', utang: 'Utang AS', keamanan: 'Keamanan', posisi: 'Posisi dan Simulasi Futures', tekanan: 'Tekanan Pasar' });
+  var halamanPertama = true;
   var current = 'beranda';
   try { var saved = localStorage.getItem(pageKey); if (pages[saved]) current = saved; } catch (e) {}
   function dariHash() {
@@ -8717,6 +8730,15 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     }
     try { localStorage.setItem(pageKey, name); } catch (e) {}
     window.scrollTo(0, 0);
+    /* Umumkan halaman tujuan ke pembaca layar (region polite di
+       luar .page), kecuali muat pertama: pengumuman saat dokumen
+       baru dibuka hanya menimpa judul halaman. Fokus tidak
+       dipindah — tetap di tombol yang diketuk pengguna. */
+    if (halamanPertama) halamanPertama = false;
+    else {
+      var pengumuman = document.getElementById('pengumumanHalaman');
+      if (pengumuman) pengumuman.textContent = 'Halaman ' + (NAMA_HALAMAN[name] || name);
+    }
     window.dispatchEvent(new CustomEvent('rgj:halaman', { detail: name }));
   }
   /* Pindah halaman bertransisi (13 Des 2026 20.12 WIB, MDN View
