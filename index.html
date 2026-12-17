@@ -3769,13 +3769,13 @@ h2.jam-pasar-judul:before{content:none}
       <div class="pos-form-grid">
         <label>Arah<select id="posInSide"><option value="long">Long</option><option value="short">Short</option></select></label>
         <label>Mode<select id="posInMode"><option value="Cross">Cross</option><option value="Isolated">Isolated</option></select></label>
-        <label>Leverage (x)<input id="posInLev" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>Ukuran (EVAA)<input id="posInSize" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>Margin Gate (USDT)<input id="posInMargin" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>Harga Masuk<input id="posInEntry" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>Est. Likuidasi (kosong = -- di Gate)<input id="posInLiq" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>TP (kosong = tidak ada)<input id="posInTp" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>SL (kosong = tidak ada)<input id="posInSl" inputmode="decimal" autocomplete="off" aria-describedby="posFormError" enterkeyhint="done"></label>
+        <label>Leverage (x)<input id="posInLev" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Ukuran (EVAA)<input id="posInSize" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Margin Gate (USDT)<input id="posInMargin" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Harga Masuk<input id="posInEntry" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Est. Likuidasi (kosong = -- di Gate)<input id="posInLiq" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>TP (kosong = tidak ada)<input id="posInTp" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>SL (kosong = tidak ada)<input id="posInSl" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="done"></label>
       </div>
       <p class="note zone-error" id="posFormError" role="alert" hidden></p>
       <div class="pos-actions">
@@ -7851,11 +7851,25 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function stopEvaa() {
     if (evaaTimer) { clearInterval(evaaTimer); evaaTimer = null; }
   }
-  /* Isian menerima koma maupun titik: 0,5 dan 0.5 sama-sama benar. */
+  /* Isian posisi dibaca ketat (17 Des 2026 14.12 WIB, MDN
+     parseFloat): parseFloat hanya membaca awalan angka, jadi
+     "10abc" dulu lolos jadi leverage 10 dan "1.000,50" terbaca
+     ukuran 1 tanpa galat — angka posisi uang nyata salah diam-
+     diam. Kini seluruh teks wajib angka: 0,5 / 0.5 / ,5,
+     1.000,50 (ribuan Indonesia), dan 1,000.50 sama-sama sah;
+     sampah di belakang ditolak lewat pesan galat yang sudah ada,
+     bukan ditebak. Kosong tetap null (tidak ada / fallback lama). */
   function posParseInput(id) {
     var el = document.getElementById(id);
-    var raw = el ? String(el.value || '').trim().replace(/\s+/g, '').replace(',', '.') : '';
+    var raw = el ? String(el.value || '').trim().replace(/\s+/g, '') : '';
     if (!raw) return null;
+    /* Ribuan hanya bila tak ambigu (ada desimal/grup berulang):
+       "0.125" harga EVAA dan "1.500" tetap desimal seperti dulu,
+       bukan berubah jadi 125/1500. */
+    if (/^\d{1,3}(\.\d{3})+,\d+$/.test(raw) || /^\d{1,3}(\.\d{3}){2,}$/.test(raw)) raw = raw.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(,\d{3})+\.\d+$/.test(raw) || /^\d{1,3}(,\d{3}){2,}$/.test(raw)) raw = raw.replace(/,/g, '');
+    else if (/^(\d+([.,]\d+)?|[.,]\d+)$/.test(raw)) raw = raw.replace(',', '.');
+    else return null;
     var n = parseFloat(raw);
     return isFinite(n) && n > 0 ? n : null;
   }
