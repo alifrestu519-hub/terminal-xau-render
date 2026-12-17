@@ -4157,7 +4157,7 @@ h2.jam-pasar-judul:before{content:none}
 
     <div class="sim-geser-kepala"><span class="sim-label">4 · Modal (margin)</span>
       <span class="sim-nilai"><input id="simMarginInput" inputmode="decimal" maxlength="20" autocomplete="off" aria-label="Margin USDT" enterkeyhint="done"> <small>USDT</small></span></div>
-    <input type="range" class="sim-slider" id="simMarginSlider" min="0" max="100" step="0.1" aria-label="Geser margin">
+    <input type="range" class="sim-slider" id="simMarginSlider" min="0" max="100" step="0.1" aria-label="Geser margin" aria-valuetext="50 USDT">
     <div class="sim-ujung"><span>0,01 USDT</span><span>slider hanya jalan cepat</span><span>1.000</span></div>
     <p class="note">Ketik sendiri boleh <b>0,01 sampai 100.000.000 USDT</b>, persis 2 desimal — contoh 0,01, 12,35, atau 250.000,50. Slider yang mentok <b>tidak memotong ketikanmu</b>; ia baru mengubah angka kalau benar-benar kau geser.</p>
 
@@ -4165,7 +4165,7 @@ h2.jam-pasar-judul:before{content:none}
          cepat di atas, tombol cepat, minus/plus 1x, atau ketik sendiri. -->
     <div class="sim-geser-kepala"><span class="sim-label">5 · Leverage (pengali)</span>
       <span class="sim-lev-kontrol"><button type="button" id="simLevMinus" aria-label="Kurangi leverage 1 kali">−</button><span class="sim-lev-kotak"><input id="simLevInput" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Ketik leverage 1 sampai 250" value="5" enterkeyhint="done"><small>x</small></span><button type="button" id="simLevPlus" aria-label="Tambah leverage 1 kali">+</button></span></div>
-    <input type="range" class="sim-slider" id="simLevSlider" min="0" max="2000" step="1" value="583" aria-label="Geser leverage 1 sampai 250 kali">
+    <input type="range" class="sim-slider" id="simLevSlider" min="0" max="2000" step="1" value="583" aria-label="Geser leverage 1 sampai 250 kali" aria-valuetext="5 kali, mulai terasa">
     <div class="sim-ujung"><span>1x aman</span><span id="simLevKata">pengali untung DAN rugi</span><span>250x mentok</span></div>
     <div class="sim-lev-cepat" id="simLevCepat" role="group" aria-label="Tombol cepat leverage"><button type="button" data-lev-cepat="1">1x</button><button type="button" data-lev-cepat="5">5x</button><button type="button" data-lev-cepat="10">10x</button><button type="button" data-lev-cepat="20">20x</button><button type="button" data-lev-cepat="50">50x</button><button type="button" data-lev-cepat="100" class="liar">100x</button><button type="button" data-lev-cepat="125" class="liar">125x</button><button type="button" data-lev-cepat="250" class="liar">250x</button></div>
     <p class="note">Gesernya <b>halus di bawah, cepat di atas</b> supaya 2x, 3x, 5x gampang kena dan 250x tidak perlu seretan panjang. Susah pas? Ketuk tombol cepat, pakai <b>− / +</b> untuk naik-turun persis 1x, atau ketik angkanya sendiri. Mentok <b>250x</b> di terminal ini; bursa dan koin sungguhan batasnya beda-beda dan sering jauh lebih rendah.</p>
@@ -10157,6 +10157,12 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function gambarKontrolLev(ids, lev) {
     var slider = el(ids.slider), kotak = el(ids.input);
     if (document.activeElement !== slider) slider.value = levKeSlider(lev);
+    /* Slider leverage/margin nonlinear (log): angka mentah pegangan
+       (mis. 583 untuk 5x, 0-100 untuk 0,01-1.000 USDT) tidak berarti
+       apa-apa bagi pembaca layar. MDN aria-valuetext: bila nilai
+       numerik tidak mencerminkan nilai sebenarnya, sediakan teks
+       manusia dan perbarui di titik yang sama dengan nilainya. */
+    slider.setAttribute('aria-valuetext', lev + ' kali, ' + levKata(lev));
     if (document.activeElement !== kotak) kotak.value = lev;
     el(ids.minus).disabled = lev <= LEV_MIN;
     el(ids.plus).disabled = lev >= LEV_MAX;
@@ -10396,6 +10402,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       : peringatanHargaMasuk(entry, px, tiket.sym, tiket.side, tiket.lev, true));
     if (document.activeElement !== el('simMarginInput')) el('simMarginInput').value = fmtMargin(tiket.margin);
     el('simMarginSlider').value = marginKeSlider(tiket.margin);
+    el('simMarginSlider').setAttribute('aria-valuetext', fmtMargin(tiket.margin) + ' USDT');
     gambarKontrolLev(LEV_TIKET, tiket.lev);
     var notional = tiket.margin * tiket.lev;
     var size = entry ? notional / entry : null;
@@ -10531,6 +10538,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     teks('simAktifTp', sim.tp ? fmtHarga(sim.tp, sim.sym) : 'tidak ada');
     teks('simAktifSl', sim.sl ? fmtHarga(sim.sl, sim.sym) : 'TIDAK ADA');
     el('simAktifMargin').value = marginKeSlider(sim.margin);
+    el('simAktifMargin').setAttribute('aria-valuetext', fmtMargin(sim.margin) + ' USDT');
     if (document.activeElement !== el('simAktifMarginInput'))
       el('simAktifMarginInput').value = fmtMargin(sim.margin);
     gambarKontrolLev(LEV_AKTIF, sim.lev);
