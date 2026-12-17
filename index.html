@@ -4132,7 +4132,7 @@ h2.jam-pasar-judul:before{content:none}
     <div class="sim-masuk" id="simMasuk">
       <div class="sim-label">3 · Harga Masuk</div>
       <div class="sim-masuk-baris">
-        <input id="simEntryInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Harga Masuk" placeholder="Harga Masuk" enterkeyhint="done">
+        <input id="simEntryInput" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Harga Masuk" placeholder="Harga Masuk" enterkeyhint="done">
         <button type="button" id="simEntrySekarangBtn">Pakai harga sekarang</button>
       </div>
       <div class="sim-masuk-status" id="simEntryStatus">Menunggu harga nyata…</div>
@@ -4141,7 +4141,7 @@ h2.jam-pasar-judul:before{content:none}
     </div>
 
     <div class="sim-geser-kepala"><span class="sim-label">4 · Modal (margin)</span>
-      <span class="sim-nilai"><input id="simMarginInput" inputmode="decimal" autocomplete="off" aria-label="Margin USDT" enterkeyhint="done"> <small>USDT</small></span></div>
+      <span class="sim-nilai"><input id="simMarginInput" inputmode="decimal" maxlength="20" autocomplete="off" aria-label="Margin USDT" enterkeyhint="done"> <small>USDT</small></span></div>
     <input type="range" class="sim-slider" id="simMarginSlider" min="0" max="100" step="0.1" aria-label="Geser margin">
     <div class="sim-ujung"><span>0,01 USDT</span><span>slider hanya jalan cepat</span><span>1.000</span></div>
     <p class="note">Ketik sendiri boleh <b>0,01 sampai 100.000.000 USDT</b>, persis 2 desimal — contoh 0,01, 12,35, atau 250.000,50. Slider yang mentok <b>tidak memotong ketikanmu</b>; ia baru mengubah angka kalau benar-benar kau geser.</p>
@@ -4167,8 +4167,8 @@ h2.jam-pasar-judul:before{content:none}
 
     <div class="sim-label">6 · Rem dan target (boleh kosong)</div>
     <div class="sim-tpsl">
-      <label>Target untung (TP)<input id="simTp" inputmode="decimal" autocomplete="off" placeholder="kosong = tidak ada" enterkeyhint="done"></label>
-      <label>Batas rugi (SL)<input id="simSl" inputmode="decimal" autocomplete="off" placeholder="sangat disarankan" enterkeyhint="done"></label>
+      <label>Target untung (TP)<input id="simTp" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="kosong = tidak ada" enterkeyhint="done"></label>
+      <label>Batas rugi (SL)<input id="simSl" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="sangat disarankan" enterkeyhint="done"></label>
     </div>
     <div class="pandu-awas" id="simTiketAwas" hidden></div>
     <!-- RAK 25c: tombol besar ini TIDAK putih dan tidak diam di Long.
@@ -4190,7 +4190,7 @@ h2.jam-pasar-judul:before{content:none}
     <!-- RAK 25b: Harga Masuk aktif sama jelasnya dan bisa dikoreksi. -->
     <div class="sim-masuk" id="simAktifMasuk">
       <div class="sim-label">Harga Masuk</div>
-      <input id="simAktifEntryInput" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Koreksi Harga Masuk posisi aktif" enterkeyhint="done">
+      <input id="simAktifEntryInput" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Koreksi Harga Masuk posisi aktif" enterkeyhint="done">
       <div class="sim-masuk-aksi">
         <button type="button" class="sim-masuk-utama" id="simAktifEntryBtn">Koreksi Harga Masuk</button>
         <button type="button" id="simAktifEntrySekarangBtn">Pakai harga sekarang</button>
@@ -4215,7 +4215,7 @@ h2.jam-pasar-judul:before{content:none}
     </div>
     <div class="pandu-awas" id="simAktifAwas" hidden></div>
     <div class="sim-geser-kepala"><span class="sim-label">Modal (margin) · geser, langsung berubah</span>
-      <span class="sim-nilai"><input id="simAktifMarginInput" inputmode="decimal" autocomplete="off" aria-label="Margin posisi aktif USDT" enterkeyhint="done"> <small>USDT</small></span></div>
+      <span class="sim-nilai"><input id="simAktifMarginInput" inputmode="decimal" maxlength="20" autocomplete="off" aria-label="Margin posisi aktif USDT" enterkeyhint="done"> <small>USDT</small></span></div>
     <input type="range" class="sim-slider" id="simAktifMargin" min="0" max="100" step="0.1" aria-label="Geser margin posisi aktif">
     <div class="sim-ujung"><span>0,01 USDT</span><span>ketik sampai 100.000.000</span><span>slider 1.000</span></div>
     <div class="sim-geser-kepala"><span class="sim-label">Leverage · geser, langsung berubah</span>
@@ -9814,6 +9814,29 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var b = Number(n.toFixed(desimalHarga(sym, n)));
     return b > 0 ? b : null;
   }
+  /* Bentuk pemisah wajib sah sebelum ditafsir (17 Des 2026 17.12
+     WIB): pemisah beruntun/penutup dulu lolos diam-diam — margin
+     "10..5" terbaca 105 dan "1.2.3" terbaca 123, harga "1..5"
+     terbaca 1,5. Kini grup ribuan tengah wajib 3 angka, pemisah
+     desimal hanya yang terakhir, dan sampah ditolak (null) agar
+     pemanggil menampilkan galat, bukan menebak angka uang. */
+  function bentukPemisahSah(raw) {
+    if (!/^\d+(?:[.,]\d+)*$/.test(raw)) return false;
+    var titik = raw.lastIndexOf('.'), koma = raw.lastIndexOf(',');
+    if (titik >= 0 && koma >= 0) {
+      var akhir = Math.max(titik, koma), des = raw[akhir], rib = des === '.' ? ',' : '.';
+      var sebelum = raw.slice(0, akhir);
+      if (sebelum.indexOf(des) >= 0) return false;
+      if (sebelum.indexOf(rib) < 0) return true;
+      var g = sebelum.split(rib);
+      return g[0].length <= 3 && g.slice(1).every(function (b) { return b.length === 3; });
+    }
+    var sep = titik >= 0 ? '.' : (koma >= 0 ? ',' : null);
+    if (!sep) return true;
+    var bagian = raw.split(sep);
+    return bagian.length <= 2 ||
+      bagian.slice(1, -1).every(function (b) { return b.length === 3; });
+  }
   /* Koma maupun titik. Bila keduanya ada, pemisah terakhir adalah
      desimalnya (46.821,50 dan 46,821.50 sama-sama benar). Satu pemisah
      yang ambigu seperti 46.821 / 142,300 diputuskan dari harga nyata
@@ -9822,7 +9845,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
      kecuali pola ribuan penuh. */
   function bacaHarga(v, sym, acuan) {
     var raw = String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/^(?:USDT|USD|\$)/i, '').replace(/(?:USDT|USD)$/i, '');
-    if (!raw || !/^\d[\d.,]*$/.test(raw)) return null;
+    if (!raw || !bentukPemisahSah(raw)) return null;
     var titik = raw.lastIndexOf('.'), koma = raw.lastIndexOf(','), n = null;
     function angka(teks) { var x = parseFloat(teks); return isFinite(x) && x > 0 ? x : null; }
     if (titik >= 0 && koma >= 0) {
@@ -9882,20 +9905,25 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var MARGIN_MIN = 0.01, MARGIN_MAX_KETIK = 100000000, MARGIN_MAX_SLIDER = 1000;
   function bacaMargin(v) {
     var raw = String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/^(?:USDT|USD|\$)/i, '').replace(/(?:USDT|USD)$/i, '');
-    if (!raw || !/^\d[\d.,]*$/.test(raw)) return null;
+    if (!raw || !bentukPemisahSah(raw)) return null;
     var titik = raw.lastIndexOf('.'), koma = raw.lastIndexOf(','), n;
     if (titik >= 0 && koma >= 0) {
       var akhir = Math.max(titik, koma);
       n = parseFloat(raw.slice(0, akhir).replace(/[.,]/g, '') + '.' + raw.slice(akhir + 1).replace(/[.,]/g, ''));
     } else if (koma >= 0) {
       var b = raw.split(',');
-      n = b.length > 2 && b.slice(1).every(function (x) { return x.length === 3; })
-        ? parseFloat(b.join('')) : parseFloat(raw.replace(',', '.'));
+      n = b.length > 2
+        ? (b[b.length - 1].length === 3 ? parseFloat(b.join(''))
+          : parseFloat(b.slice(0, -1).join('') + '.' + b[b.length - 1]))
+        : parseFloat(raw.replace(',', '.'));
     } else if (titik >= 0) {
       var d = raw.split('.');
-      /* Indonesia: 100.000 dan 1.234.567 ribuan; 0.01 dan 12.35 desimal. */
-      n = d.length > 2 || (d[1].length === 3 && Number(d[0]) > 0)
-        ? parseFloat(d.join('')) : parseFloat(raw);
+      /* Indonesia: 100.000 dan 1.234.567 ribuan; 1.234.56 ribuan+
+         desimal; 0.01 dan 12.35 desimal. */
+      n = d.length > 2
+        ? (d[d.length - 1].length === 3 ? parseFloat(d.join(''))
+          : parseFloat(d.slice(0, -1).join('') + '.' + d[d.length - 1]))
+        : (d[1].length === 3 && Number(d[0]) > 0 ? parseFloat(d.join('')) : parseFloat(raw));
     } else n = parseFloat(raw);
     if (!isFinite(n) || n <= 0) return null;
     return Math.max(MARGIN_MIN, Math.min(MARGIN_MAX_KETIK, Math.round(n * 100) / 100));
@@ -10292,6 +10320,8 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var px = h.px, entry = tiket.entryIkuti ? bulatkanHarga(px, tiket.sym) : tiket.entry;
     if (!entry) return awasTiket('Isi Harga Masuk dulu — itu angka terpenting untuk membaca posisimu.', true);
     var tp = bacaHarga(el('simTp').value, tiket.sym, entry), sl = bacaHarga(el('simSl').value, tiket.sym, entry);
+    if (!tp && el('simTp').value.trim()) return awasTiket('Target untung (TP) belum terbaca — tulis angkanya saja, contoh ' + fmtHarga(entry, tiket.sym) + ', atau kosongkan dulu.', true);
+    if (!sl && el('simSl').value.trim()) return awasTiket('Batas rugi (SL) belum terbaca — tulis angkanya saja, contoh ' + fmtHarga(entry, tiket.sym) + ', atau kosongkan dulu.', true);
     var naik = tiket.side === 'long';
     if (tp && (naik ? tp <= entry : tp >= entry)) return awasTiket('Target untung (TP) ' + (naik ? 'LONG harus DI ATAS' : 'SHORT harus DI BAWAH') + ' Harga Masuk ' + fmtHarga(entry, tiket.sym) + '. Perbaiki, atau kosongkan dulu.', true);
     if (sl && (naik ? sl >= entry : sl <= entry)) return awasTiket('Batas rugi (SL) ' + (naik ? 'LONG harus DI BAWAH' : 'SHORT harus DI ATAS') + ' Harga Masuk ' + fmtHarga(entry, tiket.sym) + '. Perbaiki, atau kosongkan dulu.', true);
