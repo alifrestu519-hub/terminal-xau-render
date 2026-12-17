@@ -4149,7 +4149,7 @@ h2.jam-pasar-judul:before{content:none}
     <!-- RAK 25e: leverage 1-250x mentok. Slider halus di bawah dan
          cepat di atas, tombol cepat, minus/plus 1x, atau ketik sendiri. -->
     <div class="sim-geser-kepala"><span class="sim-label">5 · Leverage (pengali)</span>
-      <span class="sim-lev-kontrol"><button type="button" id="simLevMinus" aria-label="Kurangi leverage 1 kali">−</button><span class="sim-lev-kotak"><input id="simLevInput" inputmode="numeric" autocomplete="off" aria-label="Ketik leverage 1 sampai 250" value="5" enterkeyhint="done"><small>x</small></span><button type="button" id="simLevPlus" aria-label="Tambah leverage 1 kali">+</button></span></div>
+      <span class="sim-lev-kontrol"><button type="button" id="simLevMinus" aria-label="Kurangi leverage 1 kali">−</button><span class="sim-lev-kotak"><input id="simLevInput" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Ketik leverage 1 sampai 250" value="5" enterkeyhint="done"><small>x</small></span><button type="button" id="simLevPlus" aria-label="Tambah leverage 1 kali">+</button></span></div>
     <input type="range" class="sim-slider" id="simLevSlider" min="0" max="2000" step="1" value="583" aria-label="Geser leverage 1 sampai 250 kali">
     <div class="sim-ujung"><span>1x aman</span><span id="simLevKata">pengali untung DAN rugi</span><span>250x mentok</span></div>
     <div class="sim-lev-cepat" id="simLevCepat" role="group" aria-label="Tombol cepat leverage"><button type="button" data-lev-cepat="1">1x</button><button type="button" data-lev-cepat="5">5x</button><button type="button" data-lev-cepat="10">10x</button><button type="button" data-lev-cepat="20">20x</button><button type="button" data-lev-cepat="50">50x</button><button type="button" data-lev-cepat="100" class="liar">100x</button><button type="button" data-lev-cepat="125" class="liar">125x</button><button type="button" data-lev-cepat="250" class="liar">250x</button></div>
@@ -4219,7 +4219,7 @@ h2.jam-pasar-judul:before{content:none}
     <input type="range" class="sim-slider" id="simAktifMargin" min="0" max="100" step="0.1" aria-label="Geser margin posisi aktif">
     <div class="sim-ujung"><span>0,01 USDT</span><span>ketik sampai 100.000.000</span><span>slider 1.000</span></div>
     <div class="sim-geser-kepala"><span class="sim-label">Leverage · geser, langsung berubah</span>
-      <span class="sim-lev-kontrol"><button type="button" id="simAktifLevMinus" aria-label="Kurangi leverage posisi aktif 1 kali">−</button><span class="sim-lev-kotak"><input id="simAktifLevInput" inputmode="numeric" autocomplete="off" aria-label="Ketik leverage posisi aktif 1 sampai 250" enterkeyhint="done"><small>x</small></span><button type="button" id="simAktifLevPlus" aria-label="Tambah leverage posisi aktif 1 kali">+</button></span></div>
+      <span class="sim-lev-kontrol"><button type="button" id="simAktifLevMinus" aria-label="Kurangi leverage posisi aktif 1 kali">−</button><span class="sim-lev-kotak"><input id="simAktifLevInput" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Ketik leverage posisi aktif 1 sampai 250" enterkeyhint="done"><small>x</small></span><button type="button" id="simAktifLevPlus" aria-label="Tambah leverage posisi aktif 1 kali">+</button></span></div>
     <input type="range" class="sim-slider" id="simAktifLev" min="0" max="2000" step="1" aria-label="Geser leverage posisi aktif 1 sampai 250 kali">
     <div class="sim-ujung"><span>1x aman</span><span id="simAktifLevKata">halus di bawah · cepat di atas</span><span>250x mentok</span></div>
     <div class="sim-lev-cepat" id="simAktifLevCepat" role="group" aria-label="Tombol cepat leverage"><button type="button" data-lev-cepat="1">1x</button><button type="button" data-lev-cepat="5">5x</button><button type="button" data-lev-cepat="10">10x</button><button type="button" data-lev-cepat="20">20x</button><button type="button" data-lev-cepat="50">50x</button><button type="button" data-lev-cepat="100" class="liar">100x</button><button type="button" data-lev-cepat="125" class="liar">125x</button><button type="button" data-lev-cepat="250" class="liar">250x</button></div>
@@ -10140,7 +10140,11 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       if (mentah !== this.value) this.value = mentah;
       if (!mentah) return; /* sedang menghapus: jangan paksa angka */
       var n = Number(mentah);
-      if (n >= LEV_MIN) taruh(batasiLev(n));
+      /* Tempelan >308 digit jadi Infinity: batasiLev menolaknya (null)
+         dan taruh mengabaikan, padahal kotak di bawah menampilkan 250 —
+         leverage nyata diam-diam tidak ikut. Non-berhingga di sini hanya
+         bisa berarti kelewat besar, jadi mentok LEV_MAX yang sama. */
+      if (n >= LEV_MIN) taruh(batasiLev(n) || LEV_MAX);
       if (n > LEV_MAX) this.value = LEV_MAX; /* mentok kelihatan, bukan diam-diam */
     });
     kotak.addEventListener('change', function () { this.value = ambil(); });
