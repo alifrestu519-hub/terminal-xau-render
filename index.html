@@ -254,7 +254,7 @@ border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:10px 14px;font
 /* Galat formulir (WCAG 3.3.1/3.3.3): pesan teks terikat aria-describedby
    + aria-invalid pada kolomnya; warna merah hanya pelengkap, bukan
    satu-satunya penanda. */
-.zone-form input[aria-invalid="true"],.pos-form input[aria-invalid="true"]{border-color:rgba(255,69,58,.75)}
+.zone-form input[aria-invalid="true"],.pos-form input[aria-invalid="true"],.risk-grid input[aria-invalid="true"]{border-color:rgba(255,69,58,.75)}
 .zone-error{color:#FFD7D3}
 button{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#000000;border:none;
 border-radius:999px;padding:10px 17px;font-size:14px;font-weight:800;cursor:pointer}
@@ -3679,10 +3679,11 @@ h2.jam-pasar-judul:before{content:none}
                xau-risk-v1 di bawah: tanpa ini tempelan teks raksasa
                tersimpan utuh tiap ketukan lalu hilang diam-diam
                sesudah muat ulang karena ditolak saringan muat. -->
-          <label>Saldo (USD)<input id="riskBalance" inputmode="decimal" placeholder="1000" maxlength="20" enterkeyhint="next" autocomplete="off"></label>
-          <label>Risiko (%)<input id="riskPct" inputmode="decimal" placeholder="1" maxlength="20" enterkeyhint="next" autocomplete="off"></label>
-          <label>Jarak SL ($ harga)<input id="riskDistance" inputmode="decimal" placeholder="5" maxlength="20" enterkeyhint="done" autocomplete="off"></label>
+          <label>Saldo (USD)<input id="riskBalance" inputmode="decimal" placeholder="1000" maxlength="20" enterkeyhint="next" autocomplete="off" aria-describedby="riskError"></label>
+          <label>Risiko (%)<input id="riskPct" inputmode="decimal" placeholder="1" maxlength="20" enterkeyhint="next" autocomplete="off" aria-describedby="riskError"></label>
+          <label>Jarak SL ($ harga)<input id="riskDistance" inputmode="decimal" placeholder="5" maxlength="20" enterkeyhint="done" autocomplete="off" aria-describedby="riskError"></label>
         </div>
+        <p class="note zone-error" id="riskError" role="alert" hidden></p>
         <button type="button" id="riskFromPlan">Isi jarak SL dari rencana</button>
         <div class="row"><span>Risiko uang</span><b id="riskUsd">—</b></div>
         <div class="row"><span>Perkiraan lot</span><b id="riskLot">—</b></div>
@@ -7400,6 +7401,32 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     return el ? bacaAngkaRisiko(el.value) : null;
   }
   function calcRisk() {
+    /* Galat isian ditandai, bukan diam (18 Des 2026 01.12 WIB,
+       WCAG 3.3.1): kolom terisi tetapi tak terbaca angka positif
+       (mis. "10abc", "0", "-5") dulu hanya membuat hasil tampil —
+       tanpa tahu kolom mana yang salah, beda dengan formulir zona
+       dan posisi yang sudah menandai. Kini aria-invalid pada
+       kolomnya + pesan teks terikat aria-describedby menyebut
+       kolom dan contoh benarnya; kolom kosong tidak ditandai
+       (masih diisi). Teks pesan hanya ditulis bila berubah agar
+       role=alert tidak berteriak tiap ketukan. */
+    var riskLabel = { riskBalance: 'Saldo (USD)', riskPct: 'Risiko (%)', riskDistance: 'Jarak SL ($ harga)' };
+    var riskSalah = [];
+    riskIds.forEach(function (id) {
+      var el = document.getElementById(id);
+      var terisi = el && el.value.trim() !== '';
+      if (terisi && bacaAngkaRisiko(el.value) == null) {
+        el.setAttribute('aria-invalid', 'true'); riskSalah.push(riskLabel[id]);
+      } else if (el) el.removeAttribute('aria-invalid');
+    });
+    var riskErr = document.getElementById('riskError');
+    if (riskErr) {
+      var pesan = riskSalah.length
+        ? 'Periksa ' + riskSalah.join(', ') + ': isi angka lebih dari 0, mis. 1000 atau 1.000,50.'
+        : '';
+      if (riskErr.textContent !== pesan) riskErr.textContent = pesan;
+      riskErr.hidden = !pesan;
+    }
     var balance = num('riskBalance'), pct = num('riskPct'), distance = num('riskDistance');
     var riskUsd = balance != null && pct != null && balance > 0 && pct > 0 ? balance * pct / 100 : null;
     var lot = riskUsd != null && distance != null && distance > 0 ? riskUsd / (distance * 100) : null;
