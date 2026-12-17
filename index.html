@@ -5400,6 +5400,20 @@ document.addEventListener('resume', function () {
   else pulihDariBeku();
 });
 
+/* Status jujur saat tick basi (17 Des 2026 18.12): putusnya sumber
+   harga di server hanya dicatat diag, tidak disiarkan, sehingga kotak
+   status hijau "Tick diterima" membeku walau tick sudah basi puluhan
+   menit — hanya penunjuk umur yang berlabel BASI. Kini penunjuk umur
+   (jalan tiap detik) ikut membalik kotak status + label sambungan jadi
+   BASI merah, dan memulihkannya dari data terakhir saat tick segar
+   lagi. Streaming/bot tidak disentuh. */
+var __statusBasi = false;
+function teksTickBasi(ageDetik) {
+  var lama = ageDetik >= 90 ? fmt(ageDetik / 60, 1) + ' menit'
+    : fmt(ageDetik, 0) + ' detik';
+  return 'Tick BASI — harga terakhir ' + lama
+    + ' lalu. Sambungan harga sedang dicoba lagi; jangan entry dari harga ini.';
+}
 function tickAge() {
   var el = document.getElementById('age');
   var at = chartSym === 'XAU' ? (last && last.receivedAt ? Date.parse(last.receivedAt) : null)
@@ -5410,6 +5424,23 @@ function tickAge() {
   var age = Math.max(0, (Date.now() - at) / 1000);
   el.textContent = fmt(age, 1) + ' detik' + (age > batas ? ' — BASI' : '');
   el.className = age > batas ? 'stale' : 'fresh';
+  if (chartSym === 'XAU') {
+    var box = document.getElementById('statusBox');
+    if (age > batas) {
+      __statusBasi = true;
+      box.textContent = teksTickBasi(age);
+      box.className = 'status gagal';
+      document.getElementById('conn').textContent = 'basi';
+      document.getElementById('sourceLabel').textContent = 'Harga terakhir — BASI';
+    } else if (__statusBasi && last) {
+      __statusBasi = false;
+      box.textContent = last.message || last.status;
+      box.className = 'status' + (last.status === 'hidup' ? ' hidup'
+        : (last.status === 'gagal' || last.status === 'belum-ada-token') ? ' gagal' : '');
+      document.getElementById('conn').textContent = last.status;
+      document.getElementById('sourceLabel').textContent = 'Data langsung';
+    }
+  }
 }
 
 setInterval(function () { tickAge(); renderPlan(); if (chartPrice() != null) verdict(
