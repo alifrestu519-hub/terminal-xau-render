@@ -9601,7 +9601,15 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var nama = window.__halamanAktif || 'beranda'; /* RAK 12b: halaman sungguhan, bukan induknya */
     var cap = el('rgjTopHalaman'); if (cap) cap.textContent = NAMA[nama] || nama;
     document.querySelectorAll('.rgj-isi-menu[data-tujuan]').forEach(function (b) {
-      b.classList.toggle('aktif', b.dataset.tujuan === nama);
+      var kini = b.dataset.tujuan === nama;
+      b.classList.toggle('aktif', kini);
+      /* aria-current="page" (MDN): halaman kini di menu laci dulu hanya
+         kelas visual .aktif, pembaca layar tidak tahu sedang di mana —
+         nav bawah sudah menandainya, laci belum. Satu-satunya yang
+         ber-atribut adalah halaman kini; yang lain atributnya dicabut,
+         bukan "false", agar tidak ada dua penanda dalam satu menu. */
+      if (kini) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
     });
   }
   function bukaLaci(buka) {
