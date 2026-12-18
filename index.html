@@ -11315,15 +11315,40 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     likuidasiKira: likuidasiKira, jarakLikuidasiPersen: jarakLikuidasiPersen,
     peringatanLeverage: peringatanLeverage, LEV_MAX: LEV_MAX };
 
-  /* ===== denyut harga: hanya saat perlu, umur selalu jujur ===== */
+  /* ===== denyut harga: hanya saat perlu, umur selalu jujur =====
+     Jeda saat tab tersembunyi/pasti offline (19 Des 2026 02.12,
+     Page Visibility API): throttling timer latar hanya
+     merenggangkan interval, tidak menghentikannya, jadi denyut
+     ini dulu tetap fetch 3 endpoint tiap ±2 dtk saat layar mati/
+     tab latar selama halaman Posisi/Futures terbuka atau
+     simulasi/manual/pandu hidup — baterai/kuota HP habis untuk
+     harga yang tidak dilihat siapa pun, dan saat offline
+     kegagalannya berulang tanpa guna. Kembali terlihat/online
+     menyegarkan sekali bila sudah lewat 2 dtk (hargaAt distempel
+     di awal segarkanHarga + hargaBusy = anti-dobel), selain itu
+     cukup gambar ulang umur. Panggilan langsung (muat awal,
+     pindah halaman) tetap jalan. */
   function gambarSemua() { gambarTiket(); gambarSim(); gambarManual(); }
+  function perluHarga() {
+    return window.__halamanAktif === 'posisi' || window.__halamanAktif === 'futures' || !!sim || !!manual || !!pandu;
+  }
+  function hargaPulihSegar() {
+    if (document.hidden || navigator.onLine === false || !perluHarga()) return;
+    if (Date.now() - hargaAt >= 2000) segarkanHarga();
+    else gambarSemua();
+  }
   gambarSemua();
   segarkanHarga();
   setInterval(function () {
-    var perlu = window.__halamanAktif === 'posisi' || window.__halamanAktif === 'futures' || !!sim || !!manual || !!pandu;
+    if (document.hidden || navigator.onLine === false) return;
+    var perlu = perluHarga();
     if (perlu && Date.now() - hargaAt >= 2000) segarkanHarga();
     else if (perlu) gambarSemua(); /* umur harga terus berjalan */
   }, 1000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) hargaPulihSegar();
+  });
+  window.addEventListener('online', hargaPulihSegar);
   var kePosisi = el('keHalamanPosisi');
   if (kePosisi) kePosisi.onclick = function () { if (window.__bukaHalaman) window.__bukaHalaman('posisi'); };
   window.addEventListener('rgj:halaman', function (e) {
