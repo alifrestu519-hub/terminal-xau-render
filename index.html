@@ -5000,7 +5000,14 @@ function drawChart() {
   var cv = document.getElementById('chart');
   var dpr = window.devicePixelRatio || 1;
   var w = cv.clientWidth, h = cv.clientHeight || 260;
-  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = w * dpr; cv.height = h * dpr; }
+  /* Lebar/tinggi canvas bilangan bulat (unsigned long): nilai pecahan
+     dipotong ke bawah browser, jadi penetapan tanpa Math.round tidak
+     pernah sama dengan perbandingan Math.round di depannya pada DPR
+     pecahan HP (mis. 2,625) — backing store direset (MDN: penetapan
+     width/height mengosongkan canvas + konteks) pada TIAP gambar.
+     Bulatkan sekali, bandingkan dan tetapkan nilai yang sama. */
+  var bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
   var ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
@@ -8597,7 +8604,11 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var w = cv.clientWidth, h = cv.clientHeight;
     if (!w || !h) return;
     var dpr = window.devicePixelRatio || 1;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    /* Penjaga sama drawChart: penetapan width/height selalu mereset
+       backing store + konteks (MDN), jadi hanya tetapkan bila ukuran
+       piksel perangkat benar-benar berubah. */
+    var bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
     var ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
