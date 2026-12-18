@@ -3436,7 +3436,12 @@ h2.jam-pasar-judul:before{content:none}
 <body>
 <a class="lewati-konten" href="#kontenUtama">Lewati ke konten utama</a>
 <canvas id="stars" aria-hidden="true"></canvas>
-<div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca-640.webp" alt="" width="640" height="432" loading="lazy" decoding="async"><span>RGJPROJECT</span></div>
+<!-- Prioritas muat gambar (18 Des 2026, web.dev Fetch Priority):
+     logo kepala satu-satunya fetchpriority="high" (terlihat di layar
+     pertama), watermark latar lazy + fetchpriority="low" supaya tidak
+     berebut bandwidth dengan font/harga. Logo lain memakai berkas
+     yang sama dengan logo kepala, jadi tidak diberi isyarat lawan. -->
+<div class="watermark" aria-hidden="true"><img src="/merek/watermark-orca-640.webp" alt="" width="640" height="432" loading="lazy" fetchpriority="low" decoding="async"><span>RGJPROJECT</span></div>
 <div class="app">
  <noscript><div class="offline-bar tanpa-js" role="alert"><span class="dot" aria-hidden="true"></span><span>JavaScript mati di browser ini — harga, grafik, dan menu Terminal XAU tidak bisa bergerak. Aktifkan JavaScript untuk situs ini di setelan browser, lalu muat ulang halaman. Jangan entry dari angka yang terlihat: tanpa JavaScript angka itu tidak diperbarui.</span></div></noscript>
  <h1 class="visually-hidden">Terminal XAU RGJPROJECT — harga emas dan kripto live, grafik, berita ekonomi, zona, dan jurnal</h1>
@@ -3444,7 +3449,7 @@ h2.jam-pasar-judul:before{content:none}
   <button type="button" class="rgj-menu-btn" id="rgjMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="rgjLaci">
     <span class="garis" aria-hidden="true"><i></i><i></i><i></i></span>MENU
   </button>
-  <img class="logo-orca-kepala" src="/merek/logo-orca-280.webp" alt="Logo orca RGJPROJECT" width="76" height="51" decoding="async">
+  <img class="logo-orca-kepala" src="/merek/logo-orca-280.webp" alt="Logo orca RGJPROJECT" width="76" height="51" fetchpriority="high" decoding="async">
   <div class="rgj-top-merek"><b>RGJPROJECT</b><small>Terminal Pasar</small></div>
   <span class="rgj-top-halaman" id="rgjTopHalaman">Beranda</span>
   <span class="rgj-peran" id="rgjPeranBadge" hidden>TAMU</span>
