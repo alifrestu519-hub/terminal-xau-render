@@ -9687,9 +9687,21 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function ambil(url, ms) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var t = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 15000) : null;
+    /* Pewaktu abort SENGAJA tidak dimatikan saat header tiba:
+       pemanggil membaca badan (r.json()/r.text()) sesudah janji ini
+       terpenuhi, dan MDN AbortSignal: abort sesudah fetch terpenuhi
+       tetapi sebelum badan dibaca membuat pembacaan badan menolak
+       AbortError. Dulu pewaktu dimatikan di header, jadi badan
+       kalender rilis/halving/utang AS yang macet di jaringan HP
+       menggantung selamanya dan panelnya tidak pernah mencoba lagi
+       sampai halaman dimuat ulang. Pewaktu yang menyala sesudah
+       badan selesai dibaca tidak berpengaruh apa-apa; jalur gagal
+       dan HTTP tidak-ok tetap membersihkannya. */
     return fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r; })
-      .then(function (r) { if (t) clearTimeout(t); return r; }, function (e) { if (t) clearTimeout(t); throw e; });
+      .then(function (r) {
+        if (!r.ok) { if (t) clearTimeout(t); throw new Error('HTTP ' + r.status); }
+        return r;
+      }, function (e) { if (t) clearTimeout(t); throw e; });
   }
   function jamWib(t) { return new Date(t).toLocaleString('id-ID',
     { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
