@@ -5702,11 +5702,11 @@ es.onerror = function () {
 (function(){
   var c=document.getElementById('stars'),x=c.getContext('2d'),st=[],raf=null;
   var mq=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
-  function draw(move){
+  function draw(dt){
     x.clearRect(0,0,c.width,c.height);
     x.fillStyle='rgba(255,235,180,.8)';
     st.forEach(function(p){
-      if(move){p.y+=p.s;if(p.y>c.height)p.y=0;}
+      if(dt){p.y+=p.s*60*dt;if(p.y>c.height)p.y=0;}
       x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();
     });
   }
@@ -5718,11 +5718,24 @@ es.onerror = function () {
     for(var i=0;i<160;i++)st.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,s:Math.random()*.15+.02});
     draw(false);
   }
-  function loop(){draw(true);raf=requestAnimationFrame(loop);}
+  /* Rem ±30fps + gerak berbasis waktu (MDN rAF): callback rAF
+     mengikuti refresh layar, jadi langkah tetap per frame membuat
+     bintang jatuh 2x lebih cepat di HP 120Hz dan canvas layar
+     penuh digambar 60-120x/dtk. Kecepatan s = px/frame pada
+     60fps, jadi langkah = s*60*dt detik: kecepatan sama di
+     semua layar, gambar separuh (60Hz) s.d. seperempat (120Hz).
+     Bola dunia sesi sudah pola yang sama. */
+  var akhir=0;
+  function loop(now){
+    raf=requestAnimationFrame(loop);
+    if(now-akhir<33)return;
+    var dt=akhir?Math.min((now-akhir)/1000,.1):1/30;
+    akhir=now;draw(dt);
+  }
   function apply(){
     if(mq&&mq.matches){
       if(raf!==null)cancelAnimationFrame(raf);
-      raf=null;draw(false);
+      raf=null;akhir=0;draw(false);
     }else if(raf===null){loop();}
   }
   rs();addEventListener('resize',rs);
