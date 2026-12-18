@@ -7835,6 +7835,19 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   /* RAK 07 — FUTURES/EVAA HALAMAN */
 /* ===== Futures lima koin: data langsung, cadangan berkala ===== */
   var futTimer = null;
+  /* Timer Futures/EVAA jeda saat tab tersembunyi/pasti offline
+     (19 Des 2026 01.12, Page Visibility API): throttling browser
+     hanya merenggangkan interval latar, tidak menghentikannya, jadi
+     REST cadangan 5 dtk, chart 15 dtk, dan EVAA 2 dtk dulu tetap
+     fetch saat layar mati/tab latar dan saat offline kegagalannya
+     menimpa status jadi terganggu walau tidak ada yang melihat.
+     Ini BUKAN mencabut RAK 12b: pindah halaman di tab yang terlihat
+     tetap segar di belakang; yang dijeda hanya keadaan tidak
+     terlihat/pasti offline, pola timer simbol 22.12. Panggilan
+     langsung (ketuk/buka halaman) tetap jalan; kembali
+     terlihat/online menyegarkan sekali lewat futPulihSegar.
+     Sambungan WebSocket tidak disentuh. */
+  function futJeda() { return document.hidden || navigator.onLine === false; }
   var futBusy = false;
   var futWs = null;
   var futWsWanted = false;
@@ -8215,6 +8228,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     renderPosition();
     loadEvaa();
     if (!evaaTimer) evaaTimer = setInterval(function () {
+      if (futJeda()) return;
       renderPosition(); /* umur harga terus jujur walau pengambilan gagal */
       if (Date.now() - evaaLastFetch >= 2000) loadEvaa();
     }, 1000);
@@ -8811,7 +8825,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var chartLastEl = document.getElementById('futChartLast');
     if (chartLastEl) chartLastEl.classList.remove('tick-up', 'tick-down');
     loadFutChart();
-    if (current === 'futures' && !futChartTimer) futChartTimer = setInterval(loadFutChart, 15000);
+    if (current === 'futures' && !futChartTimer) futChartTimer = setInterval(function () { if (!futJeda()) loadFutChart(); }, 15000);
     if (!restoring) panel.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'nearest' });
   }
   function closeFutChart() {
@@ -8897,7 +8911,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     /* Cadangan berkala bila sambungan langsung tidak memberi tick asli, atau ada koin
        (mis. BTC) yang harganya kosong/basi walau koin lain mengalir. */
     if (!futTimer) futTimer = setInterval(function () {
-      if (futNeedsRest()) loadFutures();
+      if (!futJeda() && futNeedsRest()) loadFutures();
     }, 5000);
     var restoredChart = false;
     if (!futChartCoin) {
@@ -8937,7 +8951,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       } catch (e) {}
     }
     if (futChartCoin && !restoredChart) loadFutChart();
-    if (futChartCoin && !futChartTimer) futChartTimer = setInterval(loadFutChart, 15000);
+    if (futChartCoin && !futChartTimer) futChartTimer = setInterval(function () { if (!futJeda()) loadFutChart(); }, 15000);
   }
   function stopFutures() {
     stopEvaa();
@@ -8945,6 +8959,27 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (futTimer) { clearInterval(futTimer); futTimer = null; }
     if (futChartTimer) { clearInterval(futChartTimer); futChartTimer = null; }
   }
+  /* Kembali terlihat / jaringan pulang: segarkan Futures/EVAA sekali
+     saat itu juga, jangan tunggu interval berikutnya (chart bisa
+     telat 15 dtk, umur posisi membeku selama jeda). Hanya yang
+     timernya memang hidup (halaman Futures/Analisis pernah dibuka);
+     penjaga 2 dtk mencegah dobel bila visibilitychange dan online
+     menyala berurutan, pola symPulihSegar. */
+  var __futPulihAt = 0;
+  function futPulihSegar() {
+    if (futJeda()) return;
+    if (!futTimer && !evaaTimer && !futChartTimer) return;
+    var now = Date.now();
+    if (now - __futPulihAt < 2000) return;
+    __futPulihAt = now;
+    if (evaaTimer) { renderPosition(); if (now - evaaLastFetch >= 2000) loadEvaa(); }
+    if (futTimer && futNeedsRest()) loadFutures();
+    if (futChartTimer && current === 'futures' && futChartCoin) loadFutChart();
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) futPulihSegar();
+  });
+  window.addEventListener('online', futPulihSegar);
 
   function applyPage(name) {
     if (!pages[name]) name = 'beranda';
@@ -8972,7 +9007,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       if (name === 'analisis') {
         loadFutures();
         loadAnalysisFeed(false);
-        if (!futTimer) futTimer = setInterval(function () { if (futNeedsRest()) loadFutures(); }, 5000);
+        if (!futTimer) futTimer = setInterval(function () { if (!futJeda() && futNeedsRest()) loadFutures(); }, 5000);
       }
     }
     if (name === 'beranda' && typeof drawChart === 'function') {
