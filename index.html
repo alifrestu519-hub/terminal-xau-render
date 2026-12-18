@@ -3707,9 +3707,9 @@ h2.jam-pasar-judul:before{content:none}
                xau-risk-v1 di bawah: tanpa ini tempelan teks raksasa
                tersimpan utuh tiap ketukan lalu hilang diam-diam
                sesudah muat ulang karena ditolak saringan muat. -->
-          <label>Saldo (USD)<input id="riskBalance" inputmode="decimal" placeholder="1000" maxlength="20" enterkeyhint="next" autocomplete="off" aria-describedby="riskError"></label>
-          <label>Risiko (%)<input id="riskPct" inputmode="decimal" placeholder="1" maxlength="20" enterkeyhint="next" autocomplete="off" aria-describedby="riskError"></label>
-          <label>Jarak SL ($ harga)<input id="riskDistance" inputmode="decimal" placeholder="5" maxlength="20" enterkeyhint="done" autocomplete="off" aria-describedby="riskError"></label>
+          <label>Saldo (USD)<input id="riskBalance" inputmode="decimal" placeholder="1000" maxlength="20" enterkeyhint="next" autocomplete="off" spellcheck="false" aria-describedby="riskError"></label>
+          <label>Risiko (%)<input id="riskPct" inputmode="decimal" placeholder="1" maxlength="20" enterkeyhint="next" autocomplete="off" spellcheck="false" aria-describedby="riskError"></label>
+          <label>Jarak SL ($ harga)<input id="riskDistance" inputmode="decimal" placeholder="5" maxlength="20" enterkeyhint="done" autocomplete="off" spellcheck="false" aria-describedby="riskError"></label>
         </div>
         <p class="note zone-error" id="riskError" role="alert" hidden></p>
         <button type="button" id="riskFromPlan">Isi jarak SL dari rencana</button>
@@ -3738,7 +3738,7 @@ h2.jam-pasar-judul:before{content:none}
         <h2>Zona harga <span class="gold">· tersimpan di HP ini</span></h2>
         <div class="zone-form">
           <input id="zoneLabel" aria-label="Nama zona" placeholder="Nama zona, mis. Support" maxlength="60" enterkeyhint="next" autocomplete="off">
-          <input id="zonePrice" aria-label="Harga zona" placeholder="Harga, mis. 3780.50" maxlength="20" inputmode="decimal" enterkeyhint="done" aria-describedby="zonePriceError" autocomplete="off">
+          <input id="zonePrice" aria-label="Harga zona" placeholder="Harga, mis. 3780.50" maxlength="20" inputmode="decimal" enterkeyhint="done" aria-describedby="zonePriceError" autocomplete="off" spellcheck="false">
           <button type="button" id="zoneAdd">Tambah</button>
         </div>
         <p class="note zone-error" id="zonePriceError" role="alert" hidden></p>
@@ -3798,13 +3798,13 @@ h2.jam-pasar-judul:before{content:none}
       <div class="pos-form-grid">
         <label>Arah<select id="posInSide"><option value="long">Long</option><option value="short">Short</option></select></label>
         <label>Mode<select id="posInMode"><option value="Cross">Cross</option><option value="Isolated">Isolated</option></select></label>
-        <label>Leverage (x)<input id="posInLev" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>Ukuran (EVAA)<input id="posInSize" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>Margin Gate (USDT)<input id="posInMargin" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>Harga Masuk<input id="posInEntry" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>Est. Likuidasi (kosong = -- di Gate)<input id="posInLiq" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>TP (kosong = tidak ada)<input id="posInTp" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="next"></label>
-        <label>SL (kosong = tidak ada)<input id="posInSl" inputmode="decimal" maxlength="20" autocomplete="off" aria-describedby="posFormError" enterkeyhint="done"></label>
+        <label>Leverage (x)<input id="posInLev" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Ukuran (EVAA)<input id="posInSize" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Margin Gate (USDT)<input id="posInMargin" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Harga Masuk<input id="posInEntry" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>Est. Likuidasi (kosong = -- di Gate)<input id="posInLiq" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>TP (kosong = tidak ada)<input id="posInTp" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="posFormError" enterkeyhint="next"></label>
+        <label>SL (kosong = tidak ada)<input id="posInSl" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="posFormError" enterkeyhint="done"></label>
       </div>
       <p class="note zone-error" id="posFormError" role="alert" hidden></p>
       <div class="pos-actions">
@@ -4170,7 +4170,7 @@ h2.jam-pasar-judul:before{content:none}
     </div>
 
     <div class="sim-geser-kepala"><span class="sim-label">4 · Modal (margin)</span>
-      <span class="sim-nilai"><input id="simMarginInput" inputmode="decimal" maxlength="20" autocomplete="off" aria-label="Margin USDT" enterkeyhint="done"> <small>USDT</small></span></div>
+      <span class="sim-nilai"><input id="simMarginInput" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Margin USDT" enterkeyhint="done"> <small>USDT</small></span></div>
     <input type="range" class="sim-slider" id="simMarginSlider" min="0" max="100" step="0.1" aria-label="Geser margin" aria-valuetext="50 USDT">
     <div class="sim-ujung"><span>0,01 USDT</span><span>slider hanya jalan cepat</span><span>1.000</span></div>
     <p class="note">Ketik sendiri boleh <b>0,01 sampai 100.000.000 USDT</b>, persis 2 desimal — contoh 0,01, 12,35, atau 250.000,50. Slider yang mentok <b>tidak memotong ketikanmu</b>; ia baru mengubah angka kalau benar-benar kau geser.</p>
@@ -4178,7 +4178,7 @@ h2.jam-pasar-judul:before{content:none}
     <!-- RAK 25e: leverage 1-250x mentok. Slider halus di bawah dan
          cepat di atas, tombol cepat, minus/plus 1x, atau ketik sendiri. -->
     <div class="sim-geser-kepala"><span class="sim-label">5 · Leverage (pengali)</span>
-      <span class="sim-lev-kontrol"><button type="button" id="simLevMinus" aria-label="Kurangi leverage 1 kali">−</button><span class="sim-lev-kotak"><input id="simLevInput" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Ketik leverage 1 sampai 250" value="5" enterkeyhint="done"><small>x</small></span><button type="button" id="simLevPlus" aria-label="Tambah leverage 1 kali">+</button></span></div>
+      <span class="sim-lev-kontrol"><button type="button" id="simLevMinus" aria-label="Kurangi leverage 1 kali">−</button><span class="sim-lev-kotak"><input id="simLevInput" inputmode="numeric" maxlength="3" autocomplete="off" spellcheck="false" aria-label="Ketik leverage 1 sampai 250" value="5" enterkeyhint="done"><small>x</small></span><button type="button" id="simLevPlus" aria-label="Tambah leverage 1 kali">+</button></span></div>
     <input type="range" class="sim-slider" id="simLevSlider" min="0" max="2000" step="1" value="583" aria-label="Geser leverage 1 sampai 250 kali" aria-valuetext="5 kali, mulai terasa">
     <div class="sim-ujung"><span>1x aman</span><span id="simLevKata">pengali untung DAN rugi</span><span>250x mentok</span></div>
     <div class="sim-lev-cepat" id="simLevCepat" role="group" aria-label="Tombol cepat leverage"><button type="button" data-lev-cepat="1">1x</button><button type="button" data-lev-cepat="5">5x</button><button type="button" data-lev-cepat="10">10x</button><button type="button" data-lev-cepat="20">20x</button><button type="button" data-lev-cepat="50">50x</button><button type="button" data-lev-cepat="100" class="liar">100x</button><button type="button" data-lev-cepat="125" class="liar">125x</button><button type="button" data-lev-cepat="250" class="liar">250x</button></div>
@@ -4196,8 +4196,8 @@ h2.jam-pasar-judul:before{content:none}
 
     <div class="sim-label">6 · Rem dan target (boleh kosong)</div>
     <div class="sim-tpsl">
-      <label>Target untung (TP)<input id="simTp" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="kosong = tidak ada" enterkeyhint="done"></label>
-      <label>Batas rugi (SL)<input id="simSl" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="sangat disarankan" enterkeyhint="done"></label>
+      <label>Target untung (TP)<input id="simTp" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" placeholder="kosong = tidak ada" enterkeyhint="done"></label>
+      <label>Batas rugi (SL)<input id="simSl" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" placeholder="sangat disarankan" enterkeyhint="done"></label>
     </div>
     <div class="pandu-awas" id="simTiketAwas" hidden></div>
     <!-- RAK 25c: tombol besar ini TIDAK putih dan tidak diam di Long.
@@ -4244,11 +4244,11 @@ h2.jam-pasar-judul:before{content:none}
     </div>
     <div class="pandu-awas" id="simAktifAwas" hidden></div>
     <div class="sim-geser-kepala"><span class="sim-label">Modal (margin) · geser, langsung berubah</span>
-      <span class="sim-nilai"><input id="simAktifMarginInput" inputmode="decimal" maxlength="20" autocomplete="off" aria-label="Margin posisi aktif USDT" enterkeyhint="done"> <small>USDT</small></span></div>
+      <span class="sim-nilai"><input id="simAktifMarginInput" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Margin posisi aktif USDT" enterkeyhint="done"> <small>USDT</small></span></div>
     <input type="range" class="sim-slider" id="simAktifMargin" min="0" max="100" step="0.1" aria-label="Geser margin posisi aktif">
     <div class="sim-ujung"><span>0,01 USDT</span><span>ketik sampai 100.000.000</span><span>slider 1.000</span></div>
     <div class="sim-geser-kepala"><span class="sim-label">Leverage · geser, langsung berubah</span>
-      <span class="sim-lev-kontrol"><button type="button" id="simAktifLevMinus" aria-label="Kurangi leverage posisi aktif 1 kali">−</button><span class="sim-lev-kotak"><input id="simAktifLevInput" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Ketik leverage posisi aktif 1 sampai 250" enterkeyhint="done"><small>x</small></span><button type="button" id="simAktifLevPlus" aria-label="Tambah leverage posisi aktif 1 kali">+</button></span></div>
+      <span class="sim-lev-kontrol"><button type="button" id="simAktifLevMinus" aria-label="Kurangi leverage posisi aktif 1 kali">−</button><span class="sim-lev-kotak"><input id="simAktifLevInput" inputmode="numeric" maxlength="3" autocomplete="off" spellcheck="false" aria-label="Ketik leverage posisi aktif 1 sampai 250" enterkeyhint="done"><small>x</small></span><button type="button" id="simAktifLevPlus" aria-label="Tambah leverage posisi aktif 1 kali">+</button></span></div>
     <input type="range" class="sim-slider" id="simAktifLev" min="0" max="2000" step="1" aria-label="Geser leverage posisi aktif 1 sampai 250 kali">
     <div class="sim-ujung"><span>1x aman</span><span id="simAktifLevKata">halus di bawah · cepat di atas</span><span>250x mentok</span></div>
     <div class="sim-lev-cepat" id="simAktifLevCepat" role="group" aria-label="Tombol cepat leverage"><button type="button" data-lev-cepat="1">1x</button><button type="button" data-lev-cepat="5">5x</button><button type="button" data-lev-cepat="10">10x</button><button type="button" data-lev-cepat="20">20x</button><button type="button" data-lev-cepat="50">50x</button><button type="button" data-lev-cepat="100" class="liar">100x</button><button type="button" data-lev-cepat="125" class="liar">125x</button><button type="button" data-lev-cepat="250" class="liar">250x</button></div>
@@ -10953,7 +10953,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       judul('Kau masuk di harga berapa?');
       isi.innerHTML = '<p>Cari tulisan <b>Entry Price</b> (kadang <b>Avg. Entry</b> atau <b>Harga Masuk</b>) di kartu posisimu, salin angkanya ke sini.</p>'
         + (px ? '<p class="kecil">Patokan: harga ' + d.sym + ' sekarang <b>' + fmtPx(px) + '</b>. Harga masukmu biasanya tidak jauh-jauh amat dari itu.</p>' : '')
-        + '<input class="pandu-input" enterkeyhint="next" id="panduInput" inputmode="decimal" maxlength="20" autocomplete="off" aria-label="Harga masuk" placeholder="' + (px ? fmtPx(px) : '0') + '" value="' + (d.entry ? String(d.entry).replace('.', ',') : '') + '">'
+        + '<input class="pandu-input" enterkeyhint="next" id="panduInput" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Harga masuk" placeholder="' + (px ? fmtPx(px) : '0') + '" value="' + (d.entry ? String(d.entry).replace('.', ',') : '') + '">'
         + '<div class="pandu-satuan">Koma atau titik sama-sama boleh. Jangan pakai Mark Price — itu harga sekarang, bukan harga masukmu.</div>'
         + diagram('entry', d.sym)
         + tidakTahu('<p>Entry Price adalah harga saat posisimu dibuka. Di gambar contoh di atas ia yang menyala. Kalau kartumu hanya menunjukkan sedikit angka, ketuk kartunya di aplikasi bursa — biasanya rincian lengkapnya terbuka, termasuk Entry Price.</p>')
@@ -10972,11 +10972,11 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     } else if (nama === 'jumlah') {
       judul('Berapa banyak ' + d.sym + '-nya?');
       isi.innerHTML = '<p>Cari <b>Size</b> atau <b>Amount</b>. Yang kuminta <b>jumlah koinnya</b> (contoh 0,05 BTC), bukan nilai USDT-nya.</p>'
-        + '<input class="pandu-input" enterkeyhint="next" id="panduInput" inputmode="decimal" maxlength="20" autocomplete="off" aria-label="Jumlah koin" placeholder="0" value="' + (d.size ? String(d.size).replace('.', ',') : '') + '">'
+        + '<input class="pandu-input" enterkeyhint="next" id="panduInput" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Jumlah koin" placeholder="0" value="' + (d.size ? String(d.size).replace('.', ',') : '') + '">'
         + '<div class="pandu-satuan">Satuan: ' + d.sym + (d.sym === 'XAU' ? ' (ons — kalau bursamu memakai lot, 1 lot emas biasanya 100 ons)' : '') + '.</div>'
         + diagram('size', d.sym)
         + tidakTahu('<p>Kalau yang kau tahu hanya <b>nilai posisinya dalam USDT</b> (kadang tertulis Position Value / Notional), tulis di sini — kuhitungkan jumlah koinnya dari harga masukmu.</p>'
-          + '<input class="pandu-input" enterkeyhint="next" id="panduUsdt" inputmode="decimal" maxlength="20" autocomplete="off" aria-label="Nilai posisi dalam USDT" placeholder="mis. 2.341">'
+          + '<input class="pandu-input" enterkeyhint="next" id="panduUsdt" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Nilai posisi dalam USDT" placeholder="mis. 2.341">'
           + '<div class="tur-tombol"><button type="button" class="tur-lembut" id="panduHitungUsdt">Hitungkan jumlah koinnya</button></div>'
           + '<p class="kecil" style="margin-top:10px">Hati-hati beda Margin dan nilai posisi: nilai posisi = margin × leverage. Kalau yang ada hanya margin, kalikan dulu dengan leverage-mu.</p>')
         + tombol('Lanjut');
@@ -11004,7 +11004,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         + '<div class="pandu-pilihan rapat">' + LEV_CEPAT.map(function (n) {
             return '<button type="button" data-lev="' + n + '" class="' + (d.lev === n ? 'terpilih' : '') + '">' + n + 'x</button>';
           }).join('') + '</div>'
-        + '<input class="pandu-input" enterkeyhint="next" id="panduInput" inputmode="decimal" maxlength="20" autocomplete="off" aria-label="Leverage (kali)" placeholder="atau tulis sendiri, mis. 7" value="' + (d.lev && LEV_CEPAT.indexOf(d.lev) < 0 ? d.lev : '') + '">'
+        + '<input class="pandu-input" enterkeyhint="next" id="panduInput" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Leverage (kali)" placeholder="atau tulis sendiri, mis. 7" value="' + (d.lev && LEV_CEPAT.indexOf(d.lev) < 0 ? d.lev : '') + '">'
         + diagram('lev', d.sym)
         + tidakTahu('<p>Kalau tidak ketemu, hitung dari dua angka di kartumu: <b>nilai posisi ÷ margin</b>. Contoh nilai posisi 2.341 USDT dan margin 234 USDT berarti ±10x. Kalau tetap tidak tahu, pilih 1x dulu — untung-rugi utamanya tetap benar, hanya persen modalnya yang meleset, dan bisa diubah kapan pun.</p>')
         + tombol('Lanjut');
@@ -11031,7 +11031,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
           ? 'TP (Take Profit) adalah harga tempat posisimu ditutup otomatis saat untung. Untuk ' + (naik ? 'LONG ia di ATAS' : 'SHORT ia di BAWAH') + ' harga masukmu ' + fmtPx(d.entry) + '.'
           : 'SL (Stop Loss) adalah rem darurat: harga tempat posisimu ditutup otomatis supaya rugi tidak membesar. Untuk ' + (naik ? 'LONG ia di BAWAH' : 'SHORT ia di ATAS') + ' harga masukmu ' + fmtPx(d.entry) + '. <b>Ini yang paling melindungi pemula.</b>')
         + '</p>'
-        + '<input class="pandu-input" enterkeyhint="next" id="panduInput" inputmode="decimal" maxlength="20" autocomplete="off" aria-label="' + (tp ? 'Target untung (TP)' : 'Batas rugi (SL)') + '" placeholder="kosongkan kalau tidak ada" value="' + (d[nama] ? String(d[nama]).replace('.', ',') : '') + '">'
+        + '<input class="pandu-input" enterkeyhint="next" id="panduInput" inputmode="decimal" maxlength="20" autocomplete="off" spellcheck="false" aria-label="' + (tp ? 'Target untung (TP)' : 'Batas rugi (SL)') + '" placeholder="kosongkan kalau tidak ada" value="' + (d[nama] ? String(d[nama]).replace('.', ',') : '') + '">'
         + diagram(nama, d.sym)
         + tidakTahu('<p>Di kartu posisi biasanya tertulis <b>TP/SL</b> berpasangan, kadang harus mengetuk kartunya dulu. Kalau tulisannya <b>--</b> atau kosong, berarti memang belum dipasang — ketuk Lewati saja. ' +
           (tp ? 'Tanpa TP tidak apa-apa, kau menutup sendiri nanti.' : 'Tanpa SL, satu gerakan liar bisa menghabiskan modal. Sesudah ini, pertimbangkan memasangnya di bursamu.') + '</p>')
