@@ -5618,7 +5618,11 @@ function tickAge() {
   }
 }
 
-setInterval(function () { tickAge(); renderPlan(); if (chartPrice() != null) verdict(
+/* tickAge tetap jalan saat tab tersembunyi: judul tab + favicon
+   kesegaran memang untuk dilihat dari luar. renderPlan + verdict
+   (EMA9/21 + RSI atas ratusan candle + tulis DOM) jeda saat
+   tersembunyi; segar lagi pada denyut pertama sesudah kembali. */
+setInterval(function () { tickAge(); if (document.hidden) return; renderPlan(); if (chartPrice() != null) verdict(
   (emaSeries(9).slice(-1)[0] || null), (emaSeries(21).slice(-1)[0] || null), rsi14()); }, 1000);
 var __chartRsW = innerWidth;
 window.addEventListener('resize', function () {
@@ -5803,7 +5807,10 @@ function updateCandleTimer() {
   var pojok = document.getElementById('candleCorner');
   if (pojok) pojok.classList.toggle('ct-akhir', sisa != null && sisa <= 10000);
 }
-setInterval(updateCandleTimer, 250);
+/* Hitung mundur candle jeda saat tab tersembunyi (tulis DOM 4x/dtk
+   untuk layar yang tidak dilihat); panggilan langsung tetap jalan,
+   denyut pertama sesudah kembali menyegarkan dalam 250 ms. */
+setInterval(function () { if (!document.hidden) updateCandleTimer(); }, 250);
 function loadTF(tf){TF=tf;updateCandleTimer();window.__panX=0;window.__panY=0;window.__cross=null;document.querySelectorAll('#tfBtns button,.toolbar button[data-tf]').forEach(function(b){var on=b.dataset.tf===tf;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});if(chartSym!=='XAU'){loadSymbolCandles();return;}bqFetchJson('https://biquote.io/api/XAUUSD/ohlc?interval='+tf+'&limit=300').then(d=>{if(chartSym!=='XAU'||TF!==tf)return;candles=(d.bars||[]).slice().reverse().map(b=>({t:Date.parse(b.openTime),o:b.open,h:b.high,l:b.low,c:b.close}));window.__candlesKey='XAU|'+tf;updateCandleTimer();drawChart();renderPlan(true);}).catch(()=>{/* jalur langsung gagal (jaringan HP/proxy): cadangan server kita, candle yang sama */
 bqFetchJson('/api/xau/candles?tf='+tf).then(d=>{if(chartSym!=='XAU'||TF!==tf||!d.bars||!d.bars.length)return;candles=d.bars.map(b=>({t:b.t,o:b.o,h:b.h,l:b.l,c:b.c}));window.__candlesKey='XAU|'+tf;updateCandleTimer();drawChart();renderPlan(true);}).catch(()=>{});});}
 ['1m','5m','15m','30m','1h','1d'].forEach(tf=>{var b=document.createElement('button');b.type='button';b.textContent=tf.toUpperCase();b.dataset.tf=tf;b.setAttribute('aria-pressed','false');b.onclick=()=>loadTF(tf);document.getElementById('tfBtns').appendChild(b);});
