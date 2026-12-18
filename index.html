@@ -5503,7 +5503,14 @@ function pollingTerlihat(fn, jedaMs) {
   var s = { fn: fn, jeda: jedaMs, terakhir: Date.now() };
   __pollingTerlihat.push(s);
   return setInterval(function () {
-    if (document.hidden) return;
+    /* onLine=false = PASTI offline (MDN), jadi jeda seperti tab
+       tersembunyi TANPA memajukan stempel terakhir: fetch yang
+       pasti gagal dulu memajukan stempel, sehingga panel berita
+       5 menit/utang 30 menit tetap basi satu jeda penuh sesudah
+       jaringan pulang. onLine=true hanya mungkin online, jadi
+       jalur coba seperti biasa. Peristiwa online di banner
+       offline menyegarkan yang sudah lewat jeda. */
+    if (document.hidden || navigator.onLine === false) return;
     if (Date.now() - s.terakhir < s.jeda * faktorJedaHemat()) return;
     s.terakhir = Date.now();
     fn();
@@ -5671,13 +5678,19 @@ es.onerror = function () {
 /* Banner offline jujur (MDN Navigator.onLine): false = pasti offline,
    true = mungkin online (Wi-Fi tanpa internet tetap true). Karena itu
    banner HANYA muncul saat false dan tidak mematikan fitur apa pun;
-   saat online banner hilang, vonis segar/basi tetap dari umur tick. */
+   saat online banner hilang, vonis segar/basi tetap dari umur tick.
+   Polling panel lambat jeda selama false (stempel tidak maju), jadi
+   peristiwa online menyegarkan sekali yang sudah lewat jedanya —
+   tab tersembunyi tetap jeda, visibilitychange yang menyegarkan. */
 (function () {
   var bar = document.getElementById('offlineBar');
   if (!bar) return;
   function sync() { bar.hidden = navigator.onLine !== false; }
   window.addEventListener('offline', sync);
-  window.addEventListener('online', sync);
+  window.addEventListener('online', function () {
+    sync();
+    if (!document.hidden) segarkanPollingTerlihat();
+  });
   sync();
 })();
 
