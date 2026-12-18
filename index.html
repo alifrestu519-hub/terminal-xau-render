@@ -7486,7 +7486,18 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (label && label.innerHTML !== html) label.innerHTML = html;
   }
   refreshGlobeSessions();
-  setInterval(refreshGlobeSessions, 1000);
+  /* Jam/sesi/hitung-mundur/wawasan jeda saat tab tersembunyi
+     (19 Des 2026 04.12, Page Visibility API): throttling latar
+     hanya merenggangkan interval, tidak menghentikannya, jadi
+     render 1 dtk (termasuk tickClock yang ikut memanggil
+     updateCandleTimer) dan wawasan 5 dtk (EMA/RSI) dulu tetap
+     menulis DOM saat layar mati. Semua hitung mundur dihitung
+     dari Date.now(), bukan penghitung denyut, jadi denyut
+     pertama sesudah kembali (<=1 dtk, wawasan <=5 dtk) langsung
+     benar tanpa meleset. Panggilan langsung tetap jalan;
+     tickAge/judul tab tidak disentuh; getar banner memang
+     hanya diterima saat terlihat. */
+  setInterval(function () { if (!document.hidden) refreshGlobeSessions(); }, 1000);
   /* Bola dunia realistis: daratan titik dari poligon benua sederhana,
      bayangan terminator, cahaya tepi atmosfer, putaran pelan elegan. */
   var landPolygons = [
@@ -7647,7 +7658,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     } else setText('newsCountdown', '—');
   }
   tickClock();
-  setInterval(tickClock, 1000);
+  setInterval(function () { if (!document.hidden) tickClock(); }, 1000);
 
   var riskIds = ['riskBalance', 'riskPct', 'riskDistance'];
   /* Angka risiko dibaca ketat (17 Des 2026 15.12 WIB, MDN
@@ -7837,7 +7848,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     } else setText('calendarCountdown', '—');
   }
   tickCalendarCountdown();
-  setInterval(tickCalendarCountdown, 1000);
+  setInterval(function () { if (!document.hidden) tickCalendarCountdown(); }, 1000);
 
   /* RAK 07 — FUTURES/EVAA HALAMAN */
 /* ===== Futures lima koin: data langsung, cadangan berkala ===== */
@@ -9286,7 +9297,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   }
   /* Hitung mundur + banner hidup tiap detik tanpa menggambar ulang daftar. */
   setInterval(function () {
-    if (!calEvents.length) return;
+    if (document.hidden || !calEvents.length) return;
     var big = beritaBesar();
     var m = el('beritaBesarMundur');
     if (big && m) { var t = hitungMundur(Date.parse(big.time) - Date.now()); if (m.textContent !== t) m.textContent = t; }
@@ -9427,7 +9438,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   pollingTerlihat(loadBerita, 5 * 60 * 1000);
   pollingTerlihat(loadD1, 5 * 60 * 1000);
   pollingTerlihat(loadWawasKripto, 60000);
-  setInterval(renderWawasan, 5000);
+  setInterval(function () { if (!document.hidden) renderWawasan(); }, 5000);
   /* Kait uji: memungkinkan uji banner dengan data tiruan di headless. */
   window.__beritaUji = { setKalender: function (ev) { calEvents = ev; calAt = Date.now(); renderKalender(); }, renderWawasan: renderWawasan };
 })();
@@ -12058,7 +12069,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   });
   gambarSemua();
   if (JEDA[window.__halamanAktif] && document.visibilityState === 'visible') ambil();
-  setInterval(denyut, 1000);
+  setInterval(function () { if (!document.hidden) denyut(); }, 1000);
   window.__rgjTekananUji = { keadaan: function () {
       return { ada: !!data, terpilih: terpilih, jumlahPoll: jumlahPoll, sibuk: sibuk,
         gagalTerakhir: gagalTerakhir, koin: data ? data.koin.map(function (k) { return k && k.sym; }) : [] }; },
@@ -12215,7 +12226,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     }
     return k;
   }
-  gambar(); setInterval(gambar,1000);
+  gambar(); setInterval(function(){ if(!document.hidden) gambar(); },1000);
   window.__rgjJamPasarUji={keadaan:keadaan,gambar:gambar,nyKeEpoch:nyKeEpoch,libur:LIBUR_CME};
 })();
 </script>
