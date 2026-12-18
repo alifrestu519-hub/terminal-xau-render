@@ -247,6 +247,10 @@ color:#D6B25E;font-size:13px;font-weight:700;line-height:1.55}
 .offline-bar[hidden]{display:none}
 .offline-bar .dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#D6B25E;
 box-shadow:0 0 10px rgba(214,178,94,.8)}
+/* Banner galat halaman: pasangan penangkap galat global di akhir body.
+   Tombol kecil sejajar teks; target ketuk tetap >=44px tinggi. */
+.galat-bar button{flex:0 0 auto;min-height:44px;padding:8px 14px;font-size:13px}
+.galat-bar .galat-teks{flex:1 1 auto;min-width:0}
 .zone-form{display:flex;gap:7px;flex-wrap:wrap}
 .zone-form input{flex:1;min-width:100px;background:#000000;color:var(--text);
 border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:10px 14px;font-size:14px;outline:none}
@@ -3524,6 +3528,7 @@ h2.jam-pasar-judul:before{content:none}
 
   <div class="status" id="statusBox">Menyambung ke server terminal…</div>
   <div class="offline-bar" id="offlineBar" role="status" hidden><span class="dot" aria-hidden="true"></span><span>Koneksi HP terputus menurut browser — harga di layar berhenti bergerak. Jangan entry dari harga ini; tunggu sambungan kembali, lalu cek umur data sebelum bertindak.</span></div>
+  <div class="offline-bar galat-bar" id="galatBar" role="alert" hidden><span class="dot" aria-hidden="true"></span><span class="galat-teks" id="galatTeks">Ada gangguan tampilan di halaman ini.</span><button type="button" id="galatMuatUlang">Muat ulang</button><button type="button" id="galatTutup" aria-label="Tutup peringatan galat">✕</button></div>
   <div class="waspada" id="waspadaBanner" role="alert" hidden></div>
   <div class="pita" id="pitaBerita" aria-label="Pita berita hidup, skor dampak tertinggi" hidden>
     <span class="pita-cap"><i aria-hidden="true"></i>LIVE</span>
@@ -4448,6 +4453,78 @@ h2.jam-pasar-judul:before{content:none}
     <div class="pandu-isi" id="panduIsi"></div>
   </div>
 </div>
+<script>
+/* Penangkap galat global (18 Des 2026 16.12 WIB, MDN Window error +
+   unhandledrejection): tiga saluran galat browser terpisah — eksepsi
+   JS tak tertangkap, promise ditolak tanpa catch, dan berkas yang
+   gagal dimuat — peristiwa error di elemen, TIDAK menggelembung jadi hanya
+   tertangkap pendengar fase capture). Tanpa jaring ini satu modul
+   yang melempar galat membeku diam-diam dan panel tampak segar
+   padahal mati. Dipasang SEBELUM skrip lain supaya galat muat awal
+   ikut tertangkap. Gambar dekoratif gagal muat dicatat saja tanpa
+   banner (bukan gangguan angka); ResizeObserver loop adalah derau
+   jinak browser dan diabaikan. Pesan sama hanya dihitung sekali,
+   banner muncul lagi hanya untuk galat berbeda sesudah ditutup.
+   Penangkap tidak pernah menelan galat (tanpa preventDefault) dan
+   badannya sendiri dibungkus try agar tidak bisa ikut melempar.
+   Streaming/bot tidak disentuh. */
+(function () {
+  var tercatat = {};
+  var keadaan = window.__galatHalaman = { jumlah: 0, terakhir: null, pesan: null };
+  function tampilkan() {
+    var bar = document.getElementById('galatBar');
+    var teks = document.getElementById('galatTeks');
+    if (!bar || !teks) return;
+    teks.textContent = 'Ada gangguan tampilan di halaman ini'
+      + (keadaan.jumlah > 1 ? ' (' + keadaan.jumlah + ' galat berbeda)' : '')
+      + ' — panel bisa membeku tanpa terlihat. Cek umur data sebelum bertindak; bila ragu, muat ulang.';
+    bar.hidden = false;
+  }
+  function catat(pesan, tampil) {
+    try {
+      pesan = String(pesan || 'galat tanpa pesan').slice(0, 200);
+      if (tercatat[pesan]) return;
+      tercatat[pesan] = true;
+      keadaan.jumlah += 1;
+      keadaan.terakhir = Date.now();
+      keadaan.pesan = pesan;
+      if (tampil) tampilkan();
+    } catch (e) {}
+  }
+  window.addEventListener('error', function (ev) {
+    try {
+      var target = ev && ev.target;
+      if (target && target !== window && target.tagName) {
+        var tag = String(target.tagName).toUpperCase();
+        if (tag === 'SCRIPT' || tag === 'LINK') {
+          catat('berkas gagal muat: ' + (target.src || target.href || tag), true);
+        } else if (tag === 'IMG') {
+          catat('gambar gagal muat: ' + (target.src || ''), false);
+        }
+        return;
+      }
+      var pesan = (ev && ev.message) || 'galat skrip';
+      if (/ResizeObserver loop/.test(pesan)) return;
+      catat(pesan, true);
+    } catch (e) {}
+  }, true);
+  window.addEventListener('unhandledrejection', function (ev) {
+    try {
+      var alasan = ev && ev.reason;
+      var pesan = alasan && alasan.message ? alasan.message : String(alasan || 'promise ditolak');
+      if (/ResizeObserver loop/.test(pesan)) return;
+      catat('promise ditolak: ' + pesan, true);
+    } catch (e) {}
+  });
+  var muat = document.getElementById('galatMuatUlang');
+  var tutup = document.getElementById('galatTutup');
+  if (muat) muat.addEventListener('click', function () { location.reload(); });
+  if (tutup) tutup.addEventListener('click', function () {
+    var bar = document.getElementById('galatBar');
+    if (bar) bar.hidden = true;
+  });
+})();
+</script>
 <script src="/zona-bedah.js"></script>
 <script>
 'use strict';
