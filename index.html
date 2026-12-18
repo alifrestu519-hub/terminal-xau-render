@@ -6963,6 +6963,16 @@ function symQuoteDariOkx(d, at) {
     at: at, ts: parseFloat(d.ts) || null, sumber: 'OKX Perp via server' };
 }
 function symMuatKutipanSemua() {
+  /* Keberhasilan wajib dilaporkan eksplisit (19 Des 2026 00.12):
+     tiap fetch di bawah ditangkap catch sendiri, jadi Promise.all
+     SELALU terpenuhi walau semua fetch gagal (catch mengubah
+     penolakan jadi penyelesaian) — pemanggil tidak bisa membedakan
+     "harga baru masuk" dari "semua gagal" dari janjinya saja.
+     Popup dulu memakai penyelesaian itu untuk memberi stempel jam
+     segar tiap 5 detik walau kutipan yang tampil sudah lama.
+     Kini janji ini menyelesaikan true hanya bila minimal satu
+     kutipan harga benar-benar diperbarui dari jaringan. */
+  var adaBaru = false;
   var tugas = [];
   if (last && last.mid != null) {
     symQuotes.XAU = { price: last.mid, bid: last.bid, ask: last.ask, chg: symXauChg,
@@ -6980,7 +6990,7 @@ function symMuatKutipanSemua() {
     (j && j.data || []).forEach(function (d) {
       var sym = SYM_ORDER.filter(function (x) { return SYM_CFG[x].inst === d.instId; })[0];
       var q = sym && symQuoteDariOkx(d, at);
-      if (q) symQuotes[sym] = q;
+      if (q) { symQuotes[sym] = q; adaBaru = true; }
     });
   }).catch(function () {}));
   tugas.push(symFetch('/api/futures/evaa').then(function (j) {
@@ -6990,8 +7000,9 @@ function symMuatKutipanSemua() {
     symQuotes.EVAA = { price: price, bid: parseFloat(d.bidPx), ask: parseFloat(d.askPx),
       mark: parseFloat(d.markPx), chg: isFinite(parseFloat(d.changePct)) ? parseFloat(d.changePct) : null,
       at: Date.parse(j.fetchedAt) || Date.now(), ts: isFinite(parseFloat(d.ts)) ? (parseFloat(d.ts) < 1e12 ? parseFloat(d.ts) * 1000 : parseFloat(d.ts)) : null, sumber: 'Gate.io Perp via server' };
+    adaBaru = true;
   }).catch(function () {}));
-  return Promise.all(tugas);
+  return Promise.all(tugas).then(function () { return adaBaru; });
 }
 
 function symRenderPopup() {
@@ -7058,18 +7069,46 @@ function symBukaPopup() {
   var tujuanFokus = pop.querySelector('.sym-row[aria-selected="true"]') || pop.querySelector('.sym-row');
   if (tujuanFokus) { try { tujuanFokus.focus({ preventScroll: true }); } catch (e) { tujuanFokus.focus(); } }
   requestAnimationFrame(function () { pop.classList.add('open'); });
-  var segarkan = function () {
-    symMuatKutipanSemua().then(function () {
-      if (!pop.hidden) {
-        symRenderPopup();
-        document.getElementById('symPopStatus').textContent =
-          'harga ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
-      }
-    });
-  };
-  segarkan();
-  clearInterval(symPopTimer); symPopTimer = setInterval(segarkan, 5000);
+  symSegarkanPopup();
+  clearInterval(symPopTimer);
+  /* Interval popup jeda saat tab tersembunyi/pasti offline seperti
+     timer simbol (22.12): dulu tetap fetch tiap 5 detik di latar
+     dan stempel statusnya maju terus. Panggilan langsung saat
+     dibuka tetap jalan; kembali terlihat/online menyegarkan sekali
+     lewat pendengar di bawah symSegarkanPopup. */
+  symPopTimer = setInterval(function () {
+    if (document.hidden || navigator.onLine === false) return;
+    symSegarkanPopup();
+  }, 5000);
 }
+var __symPopBerhasilAt = 0;
+function symSegarkanPopup() {
+  var pop = document.getElementById('symPop');
+  if (!pop || pop.hidden) return;
+  symMuatKutipanSemua().then(function (adaBaru) {
+    if (pop.hidden) return;
+    symRenderPopup();
+    var st = document.getElementById('symPopStatus');
+    function jam(ms) {
+      return new Date(ms).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    if (adaBaru) {
+      __symPopBerhasilAt = Date.now();
+      st.textContent = 'harga ' + jam(__symPopBerhasilAt) + ' WIB';
+    } else {
+      /* Semua fetch gagal: kutipan lama dipertahankan, stempel
+         TIDAK dimajukan — label menyebut kegagalan + jam berhasil
+         terakhir, bukan mengarang kesegaran. */
+      st.textContent = __symPopBerhasilAt
+        ? 'gagal diperbarui · harga terakhir ' + jam(__symPopBerhasilAt) + ' WIB'
+        : 'harga belum menjawab · dicoba lagi otomatis';
+    }
+  });
+}
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) symSegarkanPopup();
+});
+window.addEventListener('online', symSegarkanPopup);
 function symTutupPopup() {
   var pop = document.getElementById('symPop'), bd = document.getElementById('symBackdrop');
   var fokusDiDalam = pop.contains(document.activeElement);
