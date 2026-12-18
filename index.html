@@ -1585,7 +1585,11 @@ display:flex;flex-direction:column;overflow:hidden;border-radius:24px;
 border:1px solid rgba(255,255,255,.5);
 background:linear-gradient(170deg,rgba(28,28,30,.97),rgba(0,0,0,.985) 42%,rgba(0,0,0,.99));
 box-shadow:0 44px 110px rgba(0,0,0,.82),inset 0 1px 0 rgba(255,255,255,.18);
-transform:translateX(calc(-100% - 20px));transition:transform .34s var(--ease-drawer);
+transform:translateX(calc(-100% - 20px));
+/* visibility ikut ditransisi .34s: nilainya tetap visible selama
+   transisi bila salah satu ujung visible, jadi laci sempat geser
+   keluar sebelum hilang; tanpa ini tutup = hilang seketika. */
+transition:transform .34s var(--ease-drawer),visibility .34s;
 visibility:hidden}
 .rgj-laci.buka{transform:none;visibility:visible}
 .rgj-laci:before{content:"";position:absolute;inset:0 0 auto;height:2px;
@@ -3447,7 +3451,7 @@ h2.jam-pasar-judul:before{content:none}
   <button type="button" class="rgj-jelas-btn" id="rgjJelasBtn" title="AI menjelaskan halaman yang sedang terbuka dengan bahasa sederhana">Jelaskan</button>
  </div>
  <div class="rgj-latar" id="rgjLatar"></div>
- <aside class="rgj-laci" id="rgjLaci" aria-label="Menu utama terminal" aria-hidden="true">
+ <aside class="rgj-laci" id="rgjLaci" aria-label="Menu utama terminal" aria-hidden="true" inert>
   <div class="rgj-laci-kepala">
     <img class="logo-orca-laci" src="/merek/logo-orca-280.webp" alt="" width="72" height="49" decoding="async">
     <div class="rgj-top-merek"><b>RGJPROJECT</b><small>Semua alat, satu tempat</small></div>
@@ -9597,7 +9601,16 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     });
   }
   function bukaLaci(buka) {
+    /* inert saat tertutup: selama animasi geser keluar laci masih
+       terlihat, tetapi tombolnya tidak boleh bisa difokus/diketuk
+       atau terbaca teknologi bantu. Fokus yang ada di dalam wajib
+       pulang ke tombol MENU dulu, jangan jatuh ke body. */
+    var fokusDiDalam = !buka && laci.contains(document.activeElement);
+    if (fokusDiDalam) {
+      try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+    }
     laci.classList.toggle('buka', buka); latar.classList.toggle('buka', buka);
+    if ('inert' in laci) laci.inert = !buka;
     laci.setAttribute('aria-hidden', buka ? 'false' : 'true');
     btn.setAttribute('aria-expanded', buka ? 'true' : 'false');
     document.documentElement.classList.toggle('rgj-kunci', buka);
