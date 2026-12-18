@@ -3887,7 +3887,7 @@ h2.jam-pasar-judul:before{content:none}
       <div class="feed-kendali">
         <div class="feed-slider-baris">
           <label for="rgjSlider">Kepentingan<br>minimum</label>
-          <input class="feed-slider" id="rgjSlider" type="range" min="0" max="95" step="1" value="45" aria-label="Skor kepentingan minimum">
+          <input class="feed-slider" id="rgjSlider" type="range" min="0" max="95" step="1" value="45" aria-label="Skor kepentingan minimum" aria-valuetext="45 dari 100">
           <div class="feed-ambang" id="rgjAmbang">45<small>/100</small></div>
         </div>
         <div class="feed-kata">
@@ -9374,6 +9374,10 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       (kata.length ? ' · feed khusus: <b>' + esc(kata.join(', ')) + '</b>' : '') +
       '. Skor = saringan perhatian buatan kita dari tingkat resmi kalender, mata uang, topik, sumber, dan waktu — dasarnya tertulis di tiap baris, bukan ramalan arah.';
     var a = el('rgjAmbang'); if (a) a.innerHTML = ambang + '<small>/100</small>';
+    /* Slider 0-95 tetapi skor tampil /100: tanpa aria-valuetext pembaca
+       layar menyebut persen dari 95 (45 jadi 47%), bukan skornya.
+       Disinkronkan di sini agar input, setAmbang, dan muat awal sama. */
+    var sl = el('rgjSlider'); if (sl) sl.setAttribute('aria-valuetext', ambang + ' dari 100');
     var chip = el('rgjKataChip');
     if (chip) chip.innerHTML = kata.map(function (k, i) {
       return '<span class="feed-chip">' + esc(k) + '<button type="button" data-hapus-kata="' + i + '" aria-label="Hapus kata kunci ' + esc(k) + '">×</button></span>';
