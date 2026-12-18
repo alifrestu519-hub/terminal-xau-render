@@ -9334,11 +9334,20 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (urutTerbaru) tampil = tampil.slice().sort(function (a, b) { return b.t - a.t; });
     tampil = tampil.slice(0, 30);
     list.innerHTML = tampil.length ? tampil.map(function (b) {
+      /* Jam tampil dibungkus <time datetime> ISO (MDN): teks manusia
+         tetap "18 Des 08.12 WIB", mesin/pembaca layar dapat saat
+         persisnya tanpa menebak zona/tanggal. Sisa meta sesudah
+         awalan jam dipertahankan apa adanya; awalan tak cocok =
+         meta polos seperti sebelumnya. */
+      var awalanJam = jamWib(b.t) + ' WIB';
+      var metaHtml = b.meta.indexOf(awalanJam) === 0
+        ? '<time datetime="' + new Date(b.t).toISOString() + '">' + esc(awalanJam) + '</time>' + esc(b.meta.slice(awalanJam.length))
+        : esc(b.meta);
       return '<article class="rgj-item"><div class="rgj-skor"><span class="' + kelasSkor(b.skor) + '">' + b.skor + '</span><small>/ 100</small></div>' +
         '<div class="rgj-isi"><div class="rgj-judul"><span class="rgj-jenis' + (b.jenis === 'rilis' ? ' rilis' : '') + '">' +
         (b.jenis === 'rilis' ? 'RILIS' : 'BERITA') + '</span>' +
         (b.link ? '<a href="' + esc(b.link) + '" target="_blank" rel="noopener noreferrer">' + esc(b.judul) + '</a>' : esc(b.judul)) + '</div>' +
-        '<div class="rgj-meta">' + esc(b.meta) + '</div>' +
+        '<div class="rgj-meta">' + metaHtml + '</div>' +
         '<div class="rgj-dasar">Dasar skor: ' + esc(b.dasar) + '</div></div></article>';
     }).join('')
       : '<div class="feed-status">' + (butir.length
@@ -9362,7 +9371,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var satu = atas.map(function (b) {
       return '<span class="pita-item"><span class="' + kelasSkor(b.skor) + '">' + b.skor + '</span>' +
         esc(b.judul.length > 92 ? b.judul.slice(0, 92) + '…' : b.judul) +
-        '<small>' + esc(jamWib(b.t)) + ' WIB</small></span>';
+        '<small><time datetime="' + new Date(b.t).toISOString() + '">' + esc(jamWib(b.t)) + ' WIB</time></small></span>';
     }).join('');
     if (isi.__satu === satu) return;
     isi.__satu = satu;
