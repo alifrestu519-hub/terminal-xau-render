@@ -4587,12 +4587,27 @@ function fmt(n, d) {
   if (typeof Intl !== 'undefined' && Intl.NumberFormat
       && typeof des === 'number' && isFinite(des)
       && Math.floor(des) === des && des >= 0 && des <= 20) {
-    if (!fmtCache[des]) fmtCache[des] = new Intl.NumberFormat('id-ID',
-      { minimumFractionDigits: des, maximumFractionDigits: des });
+    if (!fmtCache[des]) {
+      /* signDisplay 'negative' (MDN Intl.NumberFormat): tanda minus
+         hanya untuk negatif sungguhan, bukan nol negatif — nilai
+         -0,001 pada 2 desimal dulu tampil "-0,00" seolah rugi kecil.
+         Peramban lama menolak nilai opsi ini (RangeError), jadi
+         pembuatan formatter dicoba dulu lalu jatuh ke bentuk lama. */
+      try {
+        fmtCache[des] = new Intl.NumberFormat('id-ID',
+          { minimumFractionDigits: des, maximumFractionDigits: des,
+            signDisplay: 'negative' });
+      } catch (e) {
+        fmtCache[des] = new Intl.NumberFormat('id-ID',
+          { minimumFractionDigits: des, maximumFractionDigits: des });
+      }
+    }
     return fmtCache[des].format(Number(n));
   }
-  return Number(n).toLocaleString('id-ID', { minimumFractionDigits: des,
-    maximumFractionDigits: des });
+  var hasilCadangan = Number(n).toLocaleString('id-ID',
+    { minimumFractionDigits: des, maximumFractionDigits: des });
+  return /^-0([.,]0+)?$/.test(hasilCadangan)
+    ? hasilCadangan.slice(1) : hasilCadangan;
 }
 
 // Tulis teks hanya bila berubah, agar panel tidak berkedip/berdenyut.
@@ -7916,7 +7931,11 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function fmtPx(n) { return n == null || !isFinite(n) ? '—' : fmt(n, 4); }
   function fmtSigned(n, d) {
     if (n == null || !isFinite(n)) return '—';
-    return (n > 0 ? '+' : (n < 0 ? '−' : '')) + fmt(Math.abs(n), d == null ? 2 : d);
+    var besar = fmt(Math.abs(n), d == null ? 2 : d);
+    /* Besar yang membulat ke nol tidak bertanda: dulu PnL -0,001
+       tampil "−0,00" dan +0,001 tampil "+0,00". */
+    if (/^0([.,]0+)?$/.test(besar)) return besar;
+    return (n > 0 ? '+' : '−') + besar;
   }
   function posDistText(label, target, mark, isLiq) {
     if (target == null || !isFinite(target)) return isLiq
@@ -8943,7 +8962,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function nilai(e, v) {
     if (v == null || !isFinite(v)) return '—';
     var d = isFinite(e.digits) ? Math.max(0, Math.min(4, e.digits)) : 2;
-    return Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) + (e.unit === 'percent' ? '%' : '');
+    var teksNilai = Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+    if (/^-0([.,]0+)?$/.test(teksNilai)) teksNilai = teksNilai.slice(1);
+    return teksNilai + (e.unit === 'percent' ? '%' : '');
   }
   function tingkatTeks(e) { return e.importance === 'high' ? 'TINGGI' : 'Menengah'; }
 
@@ -9974,12 +9995,21 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
 (function () {
   'use strict';
   function el(id) { return document.getElementById(id); }
-  function fmt(n, d) { return n == null || !isFinite(n) ? '—'
-    : Number(n).toLocaleString('id-ID', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); }
+  function fmt(n, d) {
+    if (n == null || !isFinite(n)) return '—';
+    var teks = Number(n).toLocaleString('id-ID',
+      { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d });
+    /* Nol negatif tidak tampil: -0,001 pada 2 desimal bukan "-0,00". */
+    return /^-0([.,]0+)?$/.test(teks) ? teks.slice(1) : teks;
+  }
   function fmtPx(n) { if (n == null || !isFinite(n)) return '—'; var a = Math.abs(n);
     return fmt(n, a >= 100 ? 2 : (a >= 1 ? 3 : 5)); }
-  function fmtTanda(n, d) { return n == null || !isFinite(n) ? '—'
-    : (n > 0 ? '+' : (n < 0 ? '−' : '')) + fmt(Math.abs(n), d == null ? 2 : d); }
+  function fmtTanda(n, d) {
+    if (n == null || !isFinite(n)) return '—';
+    var besar = fmt(Math.abs(n), d == null ? 2 : d);
+    if (/^0([.,]0+)?$/.test(besar)) return besar;
+    return (n > 0 ? '+' : '−') + besar;
+  }
   function teks(id, v) { var e = el(id); if (e && e.textContent !== v) e.textContent = v; }
   /* Angka panduan dibaca ketat (17 Des 2026 16.12 WIB, MDN
      parseFloat): parseFloat hanya membaca awalan angka, jadi jumlah
@@ -10151,8 +10181,10 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function fmtJumlah(n) { return n == null || !isFinite(n) ? '—' : fmt(n, desimalKecil(n, Math.abs(n) >= 10000 ? 2 : 4)); }
   function fmtUsdt(n) { return n == null || !isFinite(n) ? '—' : fmt(n, desimalKecil(n, 2)); }
   function fmtTandaUsdt(n) {
-    return n == null || !isFinite(n) ? '—'
-      : (n > 0 ? '+' : (n < 0 ? '−' : '')) + fmt(Math.abs(n), desimalKecil(n, 2));
+    if (n == null || !isFinite(n)) return '—';
+    var besar = fmt(Math.abs(n), desimalKecil(n, 2));
+    if (/^0([.,]0+)?$/.test(besar)) return besar;
+    return (n > 0 ? '+' : '−') + besar;
   }
   function simpan(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function muat(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -11099,8 +11131,12 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   try { var s = localStorage.getItem('rgj-tekanan-koin'); if (KOIN.indexOf(s) >= 0) terpilih = s; } catch (e) {}
 
   function ada(n) { return n != null && isFinite(Number(n)); }
-  function fmt(n, d) { return ada(n) ? Number(n).toLocaleString('id-ID',
-    { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }) : '—'; }
+  function fmt(n, d) {
+    if (!ada(n)) return '—';
+    var teks = Number(n).toLocaleString('id-ID',
+      { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+    return /^-0([.,]0+)?$/.test(teks) ? teks.slice(1) : teks;
+  }
   function uang(n) {
     if (!ada(n)) return '—';
     var a = Math.abs(Number(n));
@@ -11115,7 +11151,12 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (a && a < 0.01) d = Math.max(d, 8); else if (a && a < 1) d = Math.max(d, 6);
     return fmt(n, d);
   }
-  function pct(n, d) { return ada(n) ? (Number(n) > 0 ? '+' : '') + fmt(n, d == null ? 2 : d) + '%' : '—'; }
+  function pct(n, d) {
+    if (!ada(n)) return '—';
+    var teks = fmt(n, d == null ? 2 : d);
+    var tanda = Number(n) > 0 && !/^0([.,]0+)?$/.test(teks) ? '+' : '';
+    return tanda + teks + '%';
+  }
   function kelasArah(n) { return !ada(n) || Number(n) === 0 ? '' : (Number(n) > 0 ? 'tek-naik' : 'tek-turun'); }
   function jamWib(t) { return ada(t) ? new Date(Number(t)).toLocaleString('id-ID',
     { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB' : '—'; }
@@ -12201,7 +12242,11 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var kotak=document.getElementById('fibKlaster');
   var status=document.getElementById('fibStatus');
   if(!kotak) return;
-  function fmt(v){ return v==null||!isFinite(v)?'—':v.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function fmt(v){
+    if(v==null||!isFinite(v)) return '—';
+    var teks=v.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+    return /^-0([.,]0+)?$/.test(teks)?teks.slice(1):teks;
+  }
   function zigzag(bars,ambang){
     /* Zigzag ambang: puncak disahkan bila harga turun >=ambang dari
        titik tertinggi sejak lembah terakhir, dan sebaliknya. Hanya
