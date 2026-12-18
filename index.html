@@ -12304,7 +12304,17 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     }
     daftar(); daftarHitung();
     window.addEventListener('hashchange',function(){ setTimeout(function(){daftar();daftarHitung();},60); });
-    setInterval(function(){daftar();daftarHitung();},2500);
+    /* Pemindaian berkala jeda saat tab tersembunyi/layar mati:
+       querySelectorAll semua kartu + [data-hitung] tiap 2,5 dtk
+       tidak dilihat siapa pun di latar. Kembali terlihat langsung
+       pindai sekali agar kartu yang lahir saat tersembunyi segera
+       terdaftar (yang di layar tampil saat itu juga), bukan
+       menunggu denyut interval berikutnya. Panggilan awal dan
+       hashchange tetap; IntersectionObserver tidak disentuh. */
+    document.addEventListener('visibilitychange',function(){
+      if(!document.hidden){ daftar(); daftarHitung(); }
+    });
+    setInterval(function(){ if(!document.hidden){ daftar(); daftarHitung(); } },2500);
   }catch(e){ /* animasi gagal tidak boleh menyembunyikan isi */
     document.documentElement.classList.remove('rgj-gerak');
   }
