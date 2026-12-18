@@ -6863,6 +6863,13 @@ function symMuatKutipanSemua() {
 
 function symRenderPopup() {
   var list = document.getElementById('symList');
+  /* Popup disegarkan tiap 5 detik dengan membangun ulang barisnya.
+     Tanpa ini baris yang sedang fokus keyboard ikut terhapus dan
+     fokus jatuh ke body di tengah memilih simbol; simbol fokus
+     dicatat dulu lalu fokus dipulihkan ke baris yang sama. */
+  var fokusSym = list.contains(document.activeElement) &&
+    SYM_ORDER.indexOf(document.activeElement.dataset.sym) !== -1
+    ? document.activeElement.dataset.sym : null;
   list.innerHTML = '';
   SYM_ORDER.forEach(function (sym) {
     var cfg = SYM_CFG[sym], q = symQuotes[sym];
@@ -6892,6 +6899,10 @@ function symRenderPopup() {
     row.onclick = function () { symTutupPopup(); pilihSimbol(sym); };
     list.appendChild(row);
   });
+  if (fokusSym) {
+    var kembali = list.querySelector('[data-sym="' + fokusSym + '"]');
+    if (kembali) { try { kembali.focus({ preventScroll: true }); } catch (e) { kembali.focus(); } }
+  }
 }
 function symPosisiPopup() {
   var pop = document.getElementById('symPop'), btn = document.getElementById('symBtn');
@@ -6908,6 +6919,11 @@ function symBukaPopup() {
   pop.hidden = false; bd.hidden = false;
   symPosisiPopup();
   document.getElementById('symBtn').setAttribute('aria-expanded', 'true');
+  /* Pola listbox APG: membuka popup memindahkan fokus ke opsi
+     terpilih (bukan membiarkannya di tombol, jauh dari popup di
+     urutan Tab), supaya panah/Escape langsung bekerja di popup. */
+  var tujuanFokus = pop.querySelector('.sym-row[aria-selected="true"]') || pop.querySelector('.sym-row');
+  if (tujuanFokus) { try { tujuanFokus.focus({ preventScroll: true }); } catch (e) { tujuanFokus.focus(); } }
   requestAnimationFrame(function () { pop.classList.add('open'); });
   var segarkan = function () {
     symMuatKutipanSemua().then(function () {
@@ -6923,9 +6939,16 @@ function symBukaPopup() {
 }
 function symTutupPopup() {
   var pop = document.getElementById('symPop'), bd = document.getElementById('symBackdrop');
+  var fokusDiDalam = pop.contains(document.activeElement);
   pop.classList.remove('open'); pop.hidden = true; bd.hidden = true;
   document.getElementById('symBtn').setAttribute('aria-expanded', 'false');
   clearInterval(symPopTimer); symPopTimer = null;
+  /* Escape/pilih/latar: fokus yang ada di dalam popup kembali ke
+     tombol simbol, bukan jatuh ke body (pola listbox APG). */
+  if (fokusDiDalam) {
+    var btnSimbol = document.getElementById('symBtn');
+    try { btnSimbol.focus({ preventScroll: true }); } catch (e) { btnSimbol.focus(); }
+  }
 }
 document.getElementById('symBtn').onclick = function (e) {
   e.stopPropagation();
@@ -6935,6 +6958,20 @@ window.addEventListener('resize', symPosisiPopup);
 document.getElementById('symBackdrop').onclick = symTutupPopup;
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && !document.getElementById('symPop').hidden) symTutupPopup();
+});
+/* Panah/Home/End di dalam listbox simbol (pola APG): bergerak antar
+   opsi tanpa Tab melewati seluruh halaman; pilihan tidak berubah
+   sampai Enter/ketuk, persis seperti sebelumnya. */
+document.getElementById('symList').addEventListener('keydown', function (e) {
+  if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(e.key) === -1) return;
+  var baris = Array.prototype.slice.call(this.querySelectorAll('.sym-row'));
+  var i = baris.indexOf(document.activeElement);
+  if (i === -1 || !baris.length) return;
+  e.preventDefault();
+  var tujuan = e.key === 'Home' ? baris[0]
+    : e.key === 'End' ? baris[baris.length - 1]
+    : baris[(i + (e.key === 'ArrowDown' ? 1 : -1) + baris.length) % baris.length];
+  tujuan.focus();
 });
 
 function symUpdateIndikator() {
