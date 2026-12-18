@@ -12498,22 +12498,44 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       .then(function(d){ if(timer)clearTimeout(timer); return (d&&d.bars)||[]; })
       .catch(function(e){ if(timer)clearTimeout(timer); throw e; });
   }
-  var jalan=false;
+  var jalan=false, berhasilAt=0;
   function muat(){
-    if(jalan||document.hidden) return; jalan=true;
+    /* Offline pasti (onLine=false): jangan tembak fetch yang pasti
+       gagal; zona terakhir tetap tampil, pollingTerlihat menyegarkan
+       saat jaringan pulang/tab terlihat lagi. */
+    if(jalan||document.hidden||navigator.onLine===false) return; jalan=true;
     Promise.all([ambil('1h').catch(function(){return [];}),ambil('1d').catch(function(){return [];})])
       .then(function(hasil){
         var h1=levelDari(hasil[0],'H1',0.45), d1=levelDari(hasil[1],'D1',0.80);
         var harga=d1.harga||h1.harga;
         if(!harga) throw new Error('candle kosong');
+        berhasilAt=Date.now();
         gambar(klaster(h1.level.concat(d1.level),harga),harga,
           hasil[0].length+' candle H1 ('+h1.ayunan+' ayunan) + '+hasil[1].length+' candle harian ('+d1.ayunan+' ayunan)');
       })
-      .catch(function(){ kotak.innerHTML='<div class="feed-status">Candle belum terbaca — zona tidak ditampilkan daripada mengarang. Dicoba lagi otomatis.</div>'; })
+      .catch(function(){
+        /* Gagal segarkan tidak menghapus zona terakhir yang bagus
+           (18 Des 2026 23.12 WIB, pola stale-while-revalidate):
+           dulu satu kegagalan jaringan menimpa seluruh klaster jadi
+           pesan gagal. Kini zona lama dipertahankan dan status
+           menyebut jam keberhasilan terakhir apa adanya; pesan
+           gagal penuh hanya bila belum pernah berhasil. */
+        if(berhasilAt){
+          if(status) status.textContent='Gagal diperbarui — zona terakhir dipertahankan, terakhir berhasil '
+            +new Date(berhasilAt).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'})
+            +' WIB. Dicoba lagi otomatis.';
+        }else{
+          kotak.innerHTML='<div class="feed-status">Candle belum terbaca — zona tidak ditampilkan daripada mengarang. Dicoba lagi otomatis.</div>';
+        }
+      })
       .then(function(){ jalan=false; });
   }
   muat();
-  setInterval(muat,300000);
+  /* Lewat pollingTerlihat (bukan setInterval mentah): jeda saat tab
+     tersembunyi/offline, segar sekali saat kembali terlihat/pulang
+     bila sudah lewat 5 menit, renggang saat hemat-data. */
+  if(typeof pollingTerlihat==='function') pollingTerlihat(muat,300000);
+  else setInterval(muat,300000);
 })();
 </script>
 <script>
