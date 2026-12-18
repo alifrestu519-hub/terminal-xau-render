@@ -7244,10 +7244,43 @@ function pilihSimbol(sym) {
   drawChart();
   symSegarkanQuote();
   loadSymbolCandles();
-  symQuoteTimer = setInterval(symSegarkanQuote, 2500);
-  symCandleTimer = setInterval(loadSymbolCandles, 15000);
+  /* Timer simbol jeda saat tab tersembunyi / pasti offline (18 Des
+     2026 22.12, Page Visibility API): kutipan 2,5 dtk adalah polling
+     fetch tercepat di halaman, dulu tetap menembak saat layar mati/
+     tab latar (throttling browser hanya merenggangkan, tidak
+     menghentikan) dan saat offline kegagalan candle menimpa kotak
+     status jadi gagal walau tidak ada yang melihat. Panggilan
+     langsung di atas tetap jalan (ketukan pengguna = terlihat);
+     yang dijeda hanya intervalnya, pola pollingTerlihat. */
+  symQuoteTimer = setInterval(function () {
+    if (document.hidden || navigator.onLine === false) return;
+    symSegarkanQuote();
+  }, 2500);
+  symCandleTimer = setInterval(function () {
+    if (document.hidden || navigator.onLine === false) return;
+    loadSymbolCandles();
+  }, 15000);
 }
 window.__pilihSimbol = pilihSimbol;
+/* Kembali terlihat / jaringan pulang: segarkan simbol non-XAU sekali
+   saat itu juga, jangan tunggu interval berikutnya (candle bisa
+   telat 15 dtk). Penjaga 2 dtk mencegah dobel bila visibilitychange
+   dan online menyala berurutan; XAU tidak disentuh (tick SSE +
+   sembuhkanCandleXau jalurnya sendiri). */
+var __symPulihAt = 0;
+function symPulihSegar() {
+  if (chartSym === 'XAU' || !symQuoteTimer) return;
+  if (document.hidden || navigator.onLine === false) return;
+  var now = Date.now();
+  if (now - __symPulihAt < 2000) return;
+  __symPulihAt = now;
+  symSegarkanQuote();
+  loadSymbolCandles();
+}
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) symPulihSegar();
+});
+window.addEventListener('online', symPulihSegar);
 
 /* Escape kecil lokal skrip 1: nama/mata uang/kepentingan berita datang dari
    API luar dan disisipkan ke innerHTML — tanpa escape, satu nilai
