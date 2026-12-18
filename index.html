@@ -10290,8 +10290,19 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function ambilJson(url) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var t = ctrl ? setTimeout(function () { ctrl.abort(); }, 10000) : null;
+    /* Pewaktu abort wajib hidup sampai badan JSON selesai dibaca,
+       bukan berhenti saat header tiba (MDN AbortSignal: abort
+       sesudah fetch terpenuhi tetapi sebelum badan dibaca membuat
+       pembacaan badan menolak AbortError). Dulu pewaktu dimatikan
+       di header: badan yang macet di jaringan HP membuat janji ini
+       menggantung selamanya, hargaBusy tidak pernah lepas, dan
+       segarkanHarga menjadi no-op sampai halaman dimuat ulang —
+       harga membeku berlabel BASI tanpa pernah pulih sendiri.
+       Pola sama dengan pembantu fetch lain di berkas ini. */
     return fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
-      .then(function (r) { if (t) clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); });
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { if (t) clearTimeout(t); return j; },
+            function (e) { if (t) clearTimeout(t); throw e; });
   }
   function segarkanHarga() {
     if (hargaBusy) return Promise.resolve();
