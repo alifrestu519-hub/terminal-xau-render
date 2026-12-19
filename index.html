@@ -11531,10 +11531,36 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   try { var s = localStorage.getItem('rgj-tekanan-koin'); if (KOIN.indexOf(s) >= 0) terpilih = s; } catch (e) {}
 
   function ada(n) { return n != null && isFinite(Number(n)); }
+  /* Formatter angka Tekanan dibuat sekali per desimal (19 Des 2026
+     16.12): toLocaleString beropsi membangun formatter Intl baru
+     tiap panggilan, padahal gambar semua koin jalan tiap poll
+     12/30 detik dan fmt dipanggil puluhan kali per gambar untuk
+     6 koin. Cache lokal karena nama fmt di sini membayangi fmt
+     global yang sudah cache. Bawaan desimal tetap d || 0 (bukan 2
+     seperti global/Posisi); keluaran sama persis termasuk nol
+     negatif; desimal di luar 0-20 jatuh ke jalur lama persis. */
+  var fmtCacheTekanan = {};
   function fmt(n, d) {
     if (!ada(n)) return '—';
+    var des = d || 0;
+    if (typeof Intl !== 'undefined' && Intl.NumberFormat
+        && typeof des === 'number' && isFinite(des)
+        && Math.floor(des) === des && des >= 0 && des <= 20) {
+      if (!fmtCacheTekanan[des]) {
+        try {
+          fmtCacheTekanan[des] = new Intl.NumberFormat('id-ID',
+            { minimumFractionDigits: des, maximumFractionDigits: des,
+              signDisplay: 'negative' });
+        } catch (e) {
+          fmtCacheTekanan[des] = new Intl.NumberFormat('id-ID',
+            { minimumFractionDigits: des, maximumFractionDigits: des });
+        }
+      }
+      var teksCache = fmtCacheTekanan[des].format(Number(n));
+      return /^-0([.,]0+)?$/.test(teksCache) ? teksCache.slice(1) : teksCache;
+    }
     var teks = Number(n).toLocaleString('id-ID',
-      { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+      { minimumFractionDigits: des, maximumFractionDigits: des });
     return /^-0([.,]0+)?$/.test(teks) ? teks.slice(1) : teks;
   }
   function uang(n) {
