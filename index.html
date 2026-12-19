@@ -10964,6 +10964,22 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     return { sym: x.sym, side: x.side, lev: batasiLev(x.lev) || 1,
       entry: entry, keluar: keluar, pnl: x.pnl, pada: pada };
   }
+  /* Formatter cap waktu simulasi dibuat sekali (20 Des 2026 03.12):
+     toLocaleString beropsi membangun formatter Intl baru tiap
+     panggilan, padahal status posisi simulasi aktif digambar
+     ulang tiap 1 detik selama sim/manual ada (interval umur
+     harga) hanya untuk cap waktu buka yang tidak berubah.
+     Tanggal rusak atau Intl tidak ada tetap jalur lama persis
+     karena format() melempar RangeError, toLocaleString tidak. */
+  var fmtWaktuSim = null;
+  function waktuSim(pada) {
+    var d = new Date(pada);
+    if (isNaN(d.getTime()) || typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+      return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+    if (!fmtWaktuSim) fmtWaktuSim = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return fmtWaktuSim.format(d);
+  }
   function gambarSimTerakhir() {
     var kotak = el('simTerakhir'), t = simulasiTerakhirSah(muat('rgj-simulasi-terakhir-v1'));
     kotak.hidden = !t;
@@ -10972,7 +10988,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       (t.side === 'long' ? 'LONG' : 'SHORT') + ' ' + t.lev + 'x · masuk ' +
       fmtHarga(t.entry, t.sym) + ' · keluar ' + fmtHarga(t.keluar, t.sym) +
       ' · hasil ' + fmtTandaUsdt(t.pnl) + ' USDT sebelum biaya · ditutup ' +
-      new Date(t.pada).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) +
+      waktuSim(t.pada) +
       ' WIB. Uang mainan — sebelum Enter lagi, apa satu hal yang mau kau perbaiki dari posisi itu?';
   }
   gambarSimTerakhir();
@@ -11199,7 +11215,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       el('simAktifMarginInput').value = fmtMargin(sim.margin);
     gambarKontrolLev(LEV_AKTIF, sim.lev);
     teks('simAktifStatus', umurTeks(h) + ' · ' + (sim.pada
-      ? (sim.entrySendiri ? 'dicatat' : 'dibuka') + ' ' + new Date(sim.pada).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB'
+      ? (sim.entrySendiri ? 'dicatat' : 'dibuka') + ' ' + waktuSim(sim.pada) + ' WIB'
       : 'waktu buka tidak tercatat'));
     if (px) {
       var pnl = pnlDari(pos, px), roi = pnl / sim.margin * 100;
