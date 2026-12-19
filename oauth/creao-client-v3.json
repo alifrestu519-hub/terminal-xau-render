@@ -1,0 +1,17 @@
+{
+  "client_id": "https://cdn.statically.io/gh/alifrestu519-hub/terminal-xau-render/main/oauth/creao-client-v3.json",
+  "client_name": "Muse RGJ",
+  "client_uri": "https://cdn.statically.io/gh/alifrestu519-hub/terminal-xau-render",
+  "redirect_uris": [
+    "https://agent.meta.ai/api/hatch/oauth/callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none",
+  "scope": "creao.read creao.write offline_access"
+}
