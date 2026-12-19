@@ -11597,8 +11597,24 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     return tanda + teks + '%';
   }
   function kelasArah(n) { return !ada(n) || Number(n) === 0 ? '' : (Number(n) > 0 ? 'tek-naik' : 'tek-turun'); }
-  function jamWib(t) { return ada(t) ? new Date(Number(t)).toLocaleString('id-ID',
-    { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB' : '—'; }
+  /* Formatter jam Tekanan dibuat sekali (19 Des 2026 18.12):
+     toLocaleString beropsi membangun formatter Intl baru tiap
+     panggilan, padahal jamWib Tekanan dipanggil gambar semua
+     koin tiap poll 12/30 detik untuk cap waktu bursa/bayar/
+     data per koin dan per bagian. Tanggal rusak (angka finite
+     di luar jangkauan Date) atau Intl tidak ada tetap lewat
+     jalur lama persis karena format() melempar RangeError,
+     toLocaleString tidak. */
+  var fmtJamWibTekanan = null;
+  function jamWib(t) {
+    if (!ada(t)) return '—';
+    var d = new Date(Number(t));
+    if (isNaN(d.getTime()) || typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+      return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
+    }
+    if (!fmtJamWibTekanan) fmtJamWibTekanan = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return fmtJamWibTekanan.format(d) + ' WIB';
+  }
   function umurTeks(t) {
     if (!ada(t)) return 'umur tidak diketahui';
     var d = Math.max(0, Date.now() - Number(t));
