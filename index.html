@@ -9571,8 +9571,21 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       .then(function (j) { if (t) clearTimeout(t); return j; },
             function (e) { if (t) clearTimeout(t); throw e; });
   }
+  /* Formatter dibuat sekali (19 Des 2026 17.12): toLocaleString
+     beropsi membangun formatter Intl baru tiap panggilan, padahal
+     jamWib Berita dipanggil susun() untuk tiap butir, renderFeed()
+     30 baris tiap geseran slider, pita 12 butir, dan render
+     likuidasi 12 kejadian + 2 cap tiap 30 detik. Tanggal rusak
+     atau Intl tidak ada tetap lewat jalur lama persis karena
+     format() melempar RangeError, toLocaleString tidak. */
+  var fmtJamWibBerita = null;
   function jamWib(t) {
-    return new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    var d = new Date(t);
+    if (isNaN(d.getTime()) || typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+      return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+    if (!fmtJamWibBerita) fmtJamWibBerita = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return fmtJamWibBerita.format(d);
   }
   function uang(n) {
     if (!isFinite(n)) return '—';
