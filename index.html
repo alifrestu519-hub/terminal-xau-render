@@ -7672,15 +7672,25 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     function pad(n) { return String(n).padStart(2, '0'); }
     return (d ? d + ' hari ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
   }
+  /* Jam WIB + hitung mundur berita tiap 1 detik (19 Des 2026
+     09.12): toLocaleTimeString dengan opsi membangun formatter
+     Intl baru tiap panggilan, dan Date.parse(nn.time) yang sama
+     diurai 2x di sini + 2x di tickCalendarCountdown tiap detik.
+     Kini formatter dibuat sekali dan epoch berita di-cache pada
+     objeknya (kunci teks waktunya, jadi objek/waktu berganti
+     langsung urai ulang); keluaran persis sama. */
+  var fmtJamWib = null;
   function tickClock() {
-    setText('clockWib', new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB');
+    if (!fmtJamWib) fmtJamWib = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    setText('clockWib', fmtJamWib.format(new Date()) + ' WIB');
     setSession('sessionAsia', 'sessionAsiaTime', sessionState('Asia/Tokyo', 9, 18));
     setSession('sessionLondon', 'sessionLondonTime', sessionState('Europe/London', 8, 17));
     setSession('sessionNy', 'sessionNyTime', sessionState('America/New_York', 8, 17));
     updateCandleTimer(); /* RAK 04: batas dari candle sumber, bukan UTC */
     var nn = window.__nextNews;
-    if (nn && Date.parse(nn.time) > Date.now()) {
-      setText('newsCountdown', fmtCountdown(Date.parse(nn.time) - Date.now()) + ' · ' + (nn.currency || '') + ' ' + (nn.name || ''));
+    if (nn && nn.__msUntuk !== nn.time) { nn.__msUntuk = nn.time; nn.__ms = Date.parse(nn.time); }
+    if (nn && nn.__ms > Date.now()) {
+      setText('newsCountdown', fmtCountdown(nn.__ms - Date.now()) + ' · ' + (nn.currency || '') + ' ' + (nn.name || ''));
     } else setText('newsCountdown', '—');
   }
   tickClock();
@@ -7861,8 +7871,11 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   /* Hitung mundur berita di halaman Kalender dari data berita yang sama. */
   function tickCalendarCountdown() {
     var nn = window.__nextNews;
-    if (nn && Date.parse(nn.time) > Date.now()) {
-      var ms = Date.parse(nn.time) - Date.now();
+    /* Epoch berita yang sama dengan tickClock: urai sekali,
+       cache pada objeknya (19 Des 2026 09.12). */
+    if (nn && nn.__msUntuk !== nn.time) { nn.__msUntuk = nn.time; nn.__ms = Date.parse(nn.time); }
+    if (nn && nn.__ms > Date.now()) {
+      var ms = nn.__ms - Date.now();
       var sec = Math.floor(ms / 1000);
       var d = Math.floor(sec / 86400); sec %= 86400;
       var h = Math.floor(sec / 3600); sec %= 3600;
