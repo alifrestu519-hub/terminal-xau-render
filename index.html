@@ -5224,6 +5224,17 @@ function fmtJamTerimaTick() {
     { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   return _fmtJamTerimaTick;
 }
+/* Jam WIB berdetik dari formatter cache yang sama (19 Des 2026
+   13.12) untuk kutipan simbol non-XAU (tiap 2,5 dtk) dan stempel
+   popup simbol (tiap 5 dtk) — dulu tiga toLocaleTimeString beropsi
+   membangun formatter baru tiap panggilan. Tanggal rusak -> null:
+   format() melempar RangeError pada Invalid Date, sedangkan
+   toLocaleTimeString lama mengembalikan teks "Invalid Date";
+   pemanggil menampilkan '—' yang jujur, render tidak putus. */
+function fmtJamWibDetik(t) {
+  var d = new Date(t);
+  return isNaN(d.getTime()) ? null : fmtJamTerimaTick().format(d);
+}
 function fmtCandleTime(t) {
   var d = new Date(t);
   if (isNaN(d.getTime())) return '—';
@@ -7139,7 +7150,7 @@ function symSegarkanPopup() {
     symRenderPopup();
     var st = document.getElementById('symPopStatus');
     function jam(ms) {
-      return new Date(ms).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      return fmtJamWibDetik(ms) || '—';
     }
     if (adaBaru) {
       __symPopBerhasilAt = Date.now();
@@ -7226,8 +7237,10 @@ function symRenderQuote() {
     + (chartSym === 'EVAA' && isFinite(q.mark) ? ' · mark ' + fmtSym(q.mark) : ''));
   setText('spread', isFinite(q.bid) && isFinite(q.ask) ? fmtSym(q.ask - q.bid) : '—');
   setText('sourceLabel', cfg.sub + ' · harga tiap 2,5 dtk, candle 15 dtk');
-  setText('brokerTime', q.ts ? new Date(q.ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' : '—');
-  setText('receivedAt', new Date(q.at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB');
+  var jamBrokerSym = q.ts ? fmtJamWibDetik(q.ts) : null;
+  var jamTerimaSym = fmtJamWibDetik(q.at);
+  setText('brokerTime', jamBrokerSym ? jamBrokerSym + ' WIB' : '—');
+  setText('receivedAt', jamTerimaSym ? jamTerimaSym + ' WIB' : '—');
   setText('conn', 'hidup · ' + q.sumber);
   var box = document.getElementById('statusBox');
   box.textContent = cfg.nama + ' perpetual dari ' + q.sumber + ' — bukan spot. Data emas tetap hidup di belakang; ketuk nama simbol untuk kembali ke XAU.';
