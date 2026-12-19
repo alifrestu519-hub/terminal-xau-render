@@ -7456,12 +7456,25 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   loadMatrix();
   pollingTerlihat(loadMatrix, 60000);
 
+  /* Sesi kota hanya berubah per menit, tetapi refreshGlobeSessions
+     dan tickClock sama-sama memanggil sessionState tiap 1 detik:
+     dulu 6 konstruktor Intl + formatToParts per detik untuk hasil
+     yang sama persis selama semenit. Kini formatter cache per zona
+     dan hasil cache per menit (19 Des 2026 08.12): formatToParts
+     hanya 3x per menit, keluaran identik; menit berganti atau jam
+     melompat langsung hitung ulang dari Date.now(). */
+  var cityFmt = {}, cityCache = {};
   function cityParts(tz) {
-    var parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+    var menit = Math.floor(Date.now() / 60000);
+    var simpan = cityCache[tz];
+    if (simpan && simpan.menit === menit) return simpan.hasil;
+    if (!cityFmt[tz]) cityFmt[tz] = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+    var parts = cityFmt[tz].formatToParts(new Date(menit * 60000));
     var out = {};
     parts.forEach(function (p) { out[p.type] = p.value; });
     out.hour = Number(out.hour) % 24;
     out.minute = Number(out.minute);
+    cityCache[tz] = { menit: menit, hasil: out };
     return out;
   }
   function sessionState(tz, openHour, closeHour) {
