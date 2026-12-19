@@ -4751,6 +4751,20 @@ function emaSeries(period) {
   return out;
 }
 
+/* Nilai EMA terakhir saja (19 Des 2026 11.12): rekurensi persis
+   emaSeries tanpa membangun array 300 unsur. Pemakai yang hanya
+   butuh nilai akhir (tick, rencana, indikator simbol, interval
+   1 detik, wawasan) dulu membuang 2 array penuh tiap panggilan.
+   Candle belum cukup -> null, sama seperti unsur terakhir
+   emaSeries; grafik tetap memakai emaSeries untuk garisnya. */
+function emaTerakhir(period) {
+  var k = 2 / (period + 1), prev = null;
+  for (var i = 0; i < candles.length; i++) {
+    prev = prev == null ? candles[i].c : candles[i].c * k + prev * (1 - k);
+  }
+  return candles.length >= period ? prev : null;
+}
+
 function rsi14() {
   if (candles.length < 15) return null;
   var gains = 0, losses = 0;
@@ -4804,8 +4818,7 @@ function computePlan() {
   var age = last.receivedAt ? umurTickXauDetik(Date.parse(last.receivedAt)) : null;
   if (age != null && age > 5) { out.why = 'Harga basi (' + fmt(age, 1) + ' detik). Rencana tidak dihitung dari harga basi.'; return out; }
   if (out.atr == null || out.atr <= 0) { out.why = 'ATR14 ' + tf + ' belum bisa dihitung. Menunggu candle asli.'; return out; }
-  var e9 = emaSeries(9), e21 = emaSeries(21);
-  var e9v = e9[e9.length - 1], e21v = e21[e21.length - 1], rsi = rsi14();
+  var e9v = emaTerakhir(9), e21v = emaTerakhir(21), rsi = rsi14();
   if (e9v == null || e21v == null) { out.why = 'EMA ' + tf + ' belum cukup. Menunggu candle asli.'; return out; }
   var buy = price > e9v && e9v > e21v, sell = price < e9v && e9v < e21v;
   if (buy && rsi != null && rsi >= 70) { out.why = 'Struktur ' + tf + ' naik tetapi RSI14 ' + fmt(rsi, 1) + ' jenuh beli. Rencana buy ditahan, tunggu koreksi.'; return out; }
@@ -5407,9 +5420,7 @@ function catTick(d) {
       ? terimaTick.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' : '—';
   document.getElementById('conn').textContent = d.status; document.getElementById('sourceLabel').textContent = 'Data langsung';
   document.getElementById('candleCount').textContent = candles.length;
-  var e9 = emaSeries(9), e21 = emaSeries(21);
-  var e9v = e9.length ? e9[e9.length - 1] : null;
-  var e21v = e21.length ? e21[e21.length - 1] : null;
+  var e9v = emaTerakhir(9), e21v = emaTerakhir(21);
   var rsi = rsi14();
   document.getElementById('ema9').textContent = e9v == null ? 'menunggu ' + candles.length + '/9' : fmt(e9v);
   document.getElementById('ema21').textContent = e21v == null ? 'menunggu ' + candles.length + '/21' : fmt(e21v);
@@ -5623,7 +5634,7 @@ function tickAge() {
    (EMA9/21 + RSI atas ratusan candle + tulis DOM) jeda saat
    tersembunyi; segar lagi pada denyut pertama sesudah kembali. */
 setInterval(function () { tickAge(); if (document.hidden) return; renderPlan(); if (chartPrice() != null) verdict(
-  (emaSeries(9).slice(-1)[0] || null), (emaSeries(21).slice(-1)[0] || null), rsi14()); }, 1000);
+  (emaTerakhir(9) || null), (emaTerakhir(21) || null), rsi14()); }, 1000);
 var __chartRsW = innerWidth;
 window.addEventListener('resize', function () {
   /* Bilah alamat HP menyusut/muncul saat menggulir hanya mengubah tinggi:
@@ -7167,9 +7178,7 @@ document.getElementById('symList').addEventListener('keydown', function (e) {
 });
 
 function symUpdateIndikator() {
-  var e9 = emaSeries(9), e21 = emaSeries(21);
-  var e9v = e9.length ? e9[e9.length - 1] : null;
-  var e21v = e21.length ? e21[e21.length - 1] : null;
+  var e9v = emaTerakhir(9), e21v = emaTerakhir(21);
   var rsi = rsi14();
   setText('ema9', e9v == null ? 'menunggu ' + candles.length + '/9' : fmtSym(e9v));
   setText('ema21', e21v == null ? 'menunggu ' + candles.length + '/21' : fmtSym(e21v));
@@ -9454,8 +9463,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     /* EMA/RSI dari hitungan terminal langsung, bukan teks layar
        ("menunggu 1/9" pernah terbaca sebagai angka 1 saat uji). */
     function emaAkhir(period) {
-      try { var arr = emaSeries(period); for (var i = arr.length - 1; i >= 0; i--) if (arr[i] != null) return arr[i]; } catch (e) {}
-      return NaN;
+      try { var v = emaTerakhir(period); return v == null ? NaN : v; } catch (e) { return NaN; }
     }
     var e9 = emaAkhir(9), e21 = emaAkhir(21), rsi = (function () { try { var r = rsi14(); return r == null ? NaN : r; } catch (e) { return NaN; } })();
     if (mid != null && isFinite(e9) && isFinite(e21)) {
