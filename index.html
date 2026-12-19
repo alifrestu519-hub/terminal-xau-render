@@ -9173,8 +9173,17 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       .then(function (j) { if (timer) clearTimeout(timer); return j; },
             function (e) { if (timer) clearTimeout(timer); throw e; });
   }
+  /* Formatter dibuat sekali (19 Des 2026 10.12): toLocaleString
+     beropsi membangun formatter Intl baru tiap panggilan, padahal
+     jamWib dipanggil banner waspada tiap 1 detik + daftar kalender
+     24 baris. Tanggal rusak tetap lewat jalur lama karena
+     fmt.format() melempar RangeError, toLocaleString tidak. */
+  var fmtJamWibKal = null;
   function jamWib(t) {
-    return new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    var d = new Date(t);
+    if (isNaN(d.getTime())) return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    if (!fmtJamWibKal) fmtJamWibKal = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return fmtJamWibKal.format(d);
   }
   function umurTeks(ms) {
     var m = Math.max(0, Math.floor(ms / 60000));
@@ -9239,14 +9248,23 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   function tingkatTeks(e) { return e.importance === 'high' ? 'TINGGI' : 'Menengah'; }
 
   var calEvents = [], calAt = 0, calBusy = false, getarTerakhir = '';
+  /* Epoch di-cache pada objek peristiwa berkunci teks waktunya
+     (pola nn.__ms 09.12): interval 1 detik dulu mengurai
+     Date.parse(e.time) untuk semua peristiwa 2x per detik
+     (beritaBesar dari interval + dari renderBanner). Waktu
+     berganti = urai ulang, hasil persis sama. */
+  function msKal(e) {
+    if (e.__msUntuk !== e.time) { e.__msUntuk = e.time; e.__ms = Date.parse(e.time); }
+    return e.__ms;
+  }
   function beritaBesar() {
     var now = Date.now();
-    return calEvents.filter(function (e) { return e.importance === 'high' && Date.parse(e.time) > now - 30 * 60000; })[0] || null;
+    return calEvents.filter(function (e) { return e.importance === 'high' && msKal(e) > now - 30 * 60000; })[0] || null;
   }
   function renderBanner() {
     var big = beritaBesar();
     var now = Date.now();
-    var ms = big ? Date.parse(big.time) - now : null;
+    var ms = big ? msKal(big) - now : null;
     var show = !!(big && ms < 60 * 60000 && ms > -30 * 60000);
     /* Getar peringatan sekali per peristiwa berdampak tinggi (14 Des
        2026, MDN Vibration API): di bengkel banner visual mudah terlewat,
@@ -9282,7 +9300,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (bigEl) {
       if (!big) bigEl.innerHTML = '<div class="feed-status">Tidak ada berita berdampak tinggi dalam daftar kalender saat ini.</div>';
       else {
-        var ms = Date.parse(big.time) - now;
+        var ms = msKal(big) - now;
         bigEl.innerHTML =
           '<div class="besar-atas"><span class="besar-mata">' + esc(big.currency) + '</span>' +
           '<span class="feed-badge tinggi">Berdampak tinggi</span></div>' +
@@ -9298,15 +9316,15 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (list) {
       /* 12 terdekat + semua berdampak tinggi 10 hari ke depan, agar
          berita besar tidak tenggelam di bawah deretan menengah. */
-      var layak = calEvents.filter(function (e) { return Date.parse(e.time) > now - 3600000; });
+      var layak = calEvents.filter(function (e) { return msKal(e) > now - 3600000; });
       var rows = layak.slice(0, 12);
       layak.forEach(function (e) {
-        if (e.importance === 'high' && Date.parse(e.time) < now + 10 * 86400000 && rows.indexOf(e) < 0) rows.push(e);
+        if (e.importance === 'high' && msKal(e) < now + 10 * 86400000 && rows.indexOf(e) < 0) rows.push(e);
       });
-      rows.sort(function (a, b) { return Date.parse(a.time) - Date.parse(b.time); });
+      rows.sort(function (a, b) { return msKal(a) - msKal(b); });
       rows = rows.slice(0, 24);
       list.innerHTML = rows.length ? rows.map(function (e) {
-        var lewat = Date.parse(e.time) <= now;
+        var lewat = msKal(e) <= now;
         return '<article class="kal-item' + (e.importance === 'high' ? ' tinggi' : '') + (lewat ? ' lewat' : '') + '">' +
           '<div class="kal-atas"><span class="kal-jam">' + esc(jamWib(e.time)) + ' WIB</span>' +
           '<span class="kal-mata">' + esc(e.currency) + '</span>' +
@@ -9339,7 +9357,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (document.hidden || !calEvents.length) return;
     var big = beritaBesar();
     var m = el('beritaBesarMundur');
-    if (big && m) { var t = hitungMundur(Date.parse(big.time) - Date.now()); if (m.textContent !== t) m.textContent = t; }
+    if (big && m) { var t = hitungMundur(msKal(big) - Date.now()); if (m.textContent !== t) m.textContent = t; }
     renderBanner();
   }, 1000);
 
@@ -9465,7 +9483,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     if (evaa && evaa !== '—') rows.push(baris('EVAA Gate', 'Terakhir <b>' + esc(evaa) + '</b>' + (evaaChg !== '—' ? ' · ' + esc(evaaChg) + ' 24 jam' : '') + '. Posisi lengkapnya di halaman Futures.'));
     else if (wawasEvaa) rows.push(baris('EVAA Gate', 'Terakhir <b>' + fmt(Number(wawasEvaa.last), 4) + '</b>' + (isFinite(Number(wawasEvaa.changePct)) ? ' · ' + (Number(wawasEvaa.changePct) >= 0 ? '+' : '') + fmt(Number(wawasEvaa.changePct)) + '% 24 jam' : '') + '. Posisi lengkapnya di halaman Futures.'));
     var big = beritaBesar();
-    if (big) rows.push(baris('Berita besar', '<b>' + esc(big.currency) + ' · ' + esc(big.name) + '</b> ' + esc(jamWib(big.time)) + ' WIB, dalam ' + hitungMundur(Date.parse(big.time) - Date.now()) + '.'));
+    if (big) rows.push(baris('Berita besar', '<b>' + esc(big.currency) + ' · ' + esc(big.name) + '</b> ' + esc(jamWib(big.time)) + ' WIB, dalam ' + hitungMundur(msKal(big) - Date.now()) + '.'));
     var html = rows.join('');
     if (box.__html !== html) { box.innerHTML = html; box.__html = html; }
     var st = el('wawasanStatus');
