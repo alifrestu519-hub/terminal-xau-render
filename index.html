@@ -12567,11 +12567,26 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
        Reduced-motion: skrip ini sudah berhenti di atas, angka akhir
        tampil apa adanya. */
     var sudahHitung={};
+    /* Formatter dibuat sekali per desimal (20 Des 2026 01.12):
+       toLocaleString beropsi membangun formatter Intl baru tiap
+       panggilan, padahal formatHitung dipanggil tiap bingkai
+       requestAnimationFrame selama animasi 900 ms (puluhan bingkai
+       per statistik, beberapa statistik bisa jalan bersamaan saat
+       digeser). Desimal rusak/di luar 0-100 atau Intl tidak ada
+       tetap lewat jalur lama persis, termasuk galatnya. */
+    var fmtHitung={};
     function formatHitung(el,v){
       var d=parseInt(el.getAttribute('data-desimal')||'0',10);
       var tanda=el.getAttribute('data-tanda')?(v<0?'\u2212':'+'):(v<0?'\u2212':'');
+      var angka;
+      if(d>=0&&d<=100&&typeof Intl!=='undefined'&&Intl.NumberFormat){
+        if(!fmtHitung[d]) fmtHitung[d]=new Intl.NumberFormat('id-ID',{maximumFractionDigits:d});
+        angka=fmtHitung[d].format(Math.abs(v));
+      }else{
+        angka=Math.abs(v).toLocaleString('id-ID',{maximumFractionDigits:d});
+      }
       return tanda+(el.getAttribute('data-awalan')||'')+
-        Math.abs(v).toLocaleString('id-ID',{maximumFractionDigits:d})+
+        angka+
         (el.getAttribute('data-akhiran')||'');
     }
     function hitungNaik(el){
