@@ -9983,10 +9983,34 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         return r;
       }, function (e) { if (t) clearTimeout(t); throw e; });
   }
-  function jamWib(t) { return new Date(t).toLocaleString('id-ID',
-    { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
-  function angka(n, d) { return Number(n).toLocaleString('id-ID',
-    { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  /* Formatter dibuat sekali (19 Des 2026 20.12): toLocaleString
+     beropsi membangun formatter Intl baru tiap panggilan, padahal
+     angka() dipanggil interval 1 detik untuk angka utang berjalan
+     (+ renderHalving tiap detik di halaman Analisis) dan jamWib()
+     untuk tiap baris rilis/blok halving. Tanggal rusak atau Intl
+     tidak ada tetap lewat jalur lama persis karena format()
+     melempar RangeError, toLocaleString tidak. Desimal angka()
+     pemanggil selalu bulat 0-4; di luar itu jalur lama. */
+  var fmtJamWibLacak = null, fmtAngkaLacak = {};
+  function jamWib(t) {
+    var d = new Date(t);
+    if (isNaN(d.getTime()) || typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+      return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+    if (!fmtJamWibLacak) fmtJamWibLacak = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return fmtJamWibLacak.format(d);
+  }
+  function angka(n, d) {
+    var desimal = d || 0;
+    if (typeof Intl === 'undefined' || !Intl.NumberFormat ||
+        desimal !== Math.floor(desimal) || desimal < 0 || desimal > 12) {
+      return Number(n).toLocaleString('id-ID',
+        { minimumFractionDigits: desimal, maximumFractionDigits: desimal });
+    }
+    if (!fmtAngkaLacak[desimal]) fmtAngkaLacak[desimal] = new Intl.NumberFormat('id-ID',
+      { minimumFractionDigits: desimal, maximumFractionDigits: desimal });
+    return fmtAngkaLacak[desimal].format(Number(n));
+  }
 
   /* ===== laci menu ===== */
   var laci = el('rgjLaci'), latar = el('rgjLatar'), btn = el('rgjMenuBtn');
