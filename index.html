@@ -9903,11 +9903,27 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
      bergulir; halaman hanya membaca /api/liquidations. Status tiap
      bursa dan "sejak kapan terkumpul" ditampilkan apa adanya. */
   var likAt = 0, likBusy = false, likRentang = '24j', likData = null;
+  /* Formatter likuidasi dibuat sekali per desimal maksimum
+     (20 Des 2026 02.12): toLocaleString beropsi membangun
+     formatter Intl baru tiap panggilan, padahal feed live
+     memformat harga + "jam lalu" sampai 12 kejadian tiap
+     render poll 30 detik. Jumlah kejadian tanpa opsi tidak
+     disentuh (sudah di-cache mesin). Intl tidak ada tetap
+     lewat jalur lama persis. */
+  var fmtLikAngka = {};
+  function likAngka(v, maks) {
+    if (typeof Intl !== 'undefined' && Intl.NumberFormat) {
+      if (!fmtLikAngka[maks]) fmtLikAngka[maks] = new Intl.NumberFormat('id-ID',
+        { maximumFractionDigits: maks });
+      return fmtLikAngka[maks].format(v);
+    }
+    return v.toLocaleString('id-ID', { maximumFractionDigits: maks });
+  }
   function likLalu(t) {
     var d = Math.max(0, Date.now() - t);
     if (d < 60000) return Math.round(d / 1000) + ' dtk lalu';
     if (d < 3600000) return Math.round(d / 60000) + ' mnt lalu';
-    return (d / 3600000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jam lalu';
+    return likAngka(d / 3600000, 1) + ' jam lalu';
   }
   function renderLikuidasi() {
     var j = likData, box = el('likuidasiIsi'), st = el('likuidasiStatus');
@@ -9972,7 +9988,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         return '<div class="lik-ev"><b>' + esc(x.sym) + '</b><span>' +
           (x.sisi === 'long' ? '<span class="lik-long">Long terlikuidasi</span>' : '<span class="lik-short">Short terlikuidasi</span>') +
           '<small>' + esc(x.bursa) + ' · harga ' +
-          (x.px ? Number(x.px).toLocaleString('id-ID', { maximumFractionDigits: x.px < 1 ? 4 : 2 }) : '—') +
+          (x.px ? likAngka(Number(x.px), x.px < 1 ? 4 : 2) : '—') +
           ' · ' + likLalu(x.t) + ' (' + jamWib(x.t) + ' WIB)</small></span>' +
           '<span class="nilai ' + (x.sisi === 'long' ? 'lik-long' : 'lik-short') + '">' + uang(x.usd) + '</span></div>';
       }).join('') + '</div>' +
