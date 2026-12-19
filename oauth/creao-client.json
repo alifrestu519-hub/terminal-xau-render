@@ -1,7 +1,7 @@
 {
   "client_id": "https://cdn.jsdelivr.net/gh/alifrestu519-hub/terminal-xau-render@main/oauth/creao-client.json",
   "client_name": "Muse RGJ",
-  "client_uri": "https://muse.ai",
+  "client_uri": "https://cdn.jsdelivr.net/gh/alifrestu519-hub/terminal-xau-render",
   "redirect_uris": [
     "https://agent.meta.ai/api/hatch/oauth/callback"
   ],
