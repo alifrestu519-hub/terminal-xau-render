@@ -12173,16 +12173,25 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     return {status:status,berikut:berikut,minggu:jangkar,peristiwa:pekan(jangkar),
       ny:b};
   }
+  /* Formatter Intl dipakai ulang, tidak dibuat ulang tiap detik:
+     konstruktornya menyelesaikan locale + memuat data ICU dan jauh
+     lebih mahal daripada .format() pada instans yang sudah jadi,
+     sedangkan instansnya aman dipakai berulang. Panel ini menggambar
+     tiap 1 detik dan dulu membuat 3 formatter baru per gambar
+     (teks 1x + jamSaja 2x). Cache per zona+detik; keluaran persis
+     sama, hanya konstruksinya yang sekali. */
+  var fmtTeks={}, fmtJam={};
   function teks(t,zona,detik) {
-    return new Intl.DateTimeFormat('id-ID',{timeZone:zona,weekday:'short',
+    var kunci=zona+(detik?'|d':'');
+    if(!fmtTeks[kunci]) fmtTeks[kunci]=new Intl.DateTimeFormat('id-ID',{timeZone:zona,weekday:'short',
       day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',
-      second:detik?'2-digit':undefined,hourCycle:'h23'}).format(new Date(t))
-      .replace(/:/g,'.');
+      second:detik?'2-digit':undefined,hourCycle:'h23'});
+    return fmtTeks[kunci].format(new Date(t)).replace(/:/g,'.');
   }
   function jamSaja(t,zona) {
-    return new Intl.DateTimeFormat('id-ID',{timeZone:zona,hour:'2-digit',
-      minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(t))
-      .replace(/:/g,'.');
+    if(!fmtJam[zona]) fmtJam[zona]=new Intl.DateTimeFormat('id-ID',{timeZone:zona,hour:'2-digit',
+      minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    return fmtJam[zona].format(new Date(t)).replace(/:/g,'.');
   }
   function mundur(ms) {
     var s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600),
