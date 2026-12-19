@@ -10334,10 +10334,35 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
 (function () {
   'use strict';
   function el(id) { return document.getElementById(id); }
+  /* Formatter angka Posisi dibuat sekali per desimal (19 Des 2026
+     15.12): toLocaleString beropsi membangun formatter Intl baru
+     tiap panggilan, padahal gambarTiket/Sim/Manual jalan tiap
+     1 detik saat posisi/sim terbuka dan fmt dipanggil puluhan kali
+     per gambar. Cache lokal karena nama fmt di sini membayangi fmt
+     global yang sudah cache. Keluaran sama persis termasuk nol
+     negatif; desimal di luar 0-20 jatuh ke jalur lama persis. */
+  var fmtCachePosisi = {};
   function fmt(n, d) {
     if (n == null || !isFinite(n)) return '—';
+    var des = d == null ? 2 : d;
+    if (typeof Intl !== 'undefined' && Intl.NumberFormat
+        && typeof des === 'number' && isFinite(des)
+        && Math.floor(des) === des && des >= 0 && des <= 20) {
+      if (!fmtCachePosisi[des]) {
+        try {
+          fmtCachePosisi[des] = new Intl.NumberFormat('id-ID',
+            { minimumFractionDigits: des, maximumFractionDigits: des,
+              signDisplay: 'negative' });
+        } catch (e) {
+          fmtCachePosisi[des] = new Intl.NumberFormat('id-ID',
+            { minimumFractionDigits: des, maximumFractionDigits: des });
+        }
+      }
+      var teksCache = fmtCachePosisi[des].format(Number(n));
+      return /^-0([.,]0+)?$/.test(teksCache) ? teksCache.slice(1) : teksCache;
+    }
     var teks = Number(n).toLocaleString('id-ID',
-      { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d });
+      { minimumFractionDigits: des, maximumFractionDigits: des });
     /* Nol negatif tidak tampil: -0,001 pada 2 desimal bukan "-0,00". */
     return /^-0([.,]0+)?$/.test(teks) ? teks.slice(1) : teks;
   }
