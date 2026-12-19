@@ -8030,7 +8030,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       var jalur = via === 'ws' ? 'Live' : (via === 'server' ? 'Server' : 'Cadangan');
       if (isFinite(ts) && ts > 0) {
         var age = Math.max(0, (nowMs - ts) / 1000);
-        var when = new Date(ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        var when = fmtJamWibDetik(ts) || '—'; /* cache global 13.12, status koin maks 1 dtk/koin */
         setStatus(coin, (coin.sourceName || 'OKX Perp') + ' · ' + jalur + ' · ' + when + ' WIB · ' + fmt(age, 1) + ' dtk', false);
       } else {
         setStatus(coin, (coin.sourceName || 'OKX Perp') + ' · ' + jalur + ' · waktu —', false);
@@ -8280,7 +8280,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       var text, failed = false;
       if (evaaMarkTs) {
         var age = Math.max(0, (Date.now() - evaaMarkTs) / 1000);
-        var when = new Date(evaaMarkTs).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        var when = fmtJamWibDetik(evaaMarkTs) || '—';
         text = 'Mark price Gate.io Perp via server · ' + when + ' WIB · umur ' + fmt(age, 1) + ' dtk' +
           (age > 15 ? ' · BASI' : '') + (evaaStale ? ' · cache terakhir, Gate sedang gagal' : '') +
           (evaaFailed ? ' · pengambilan terakhir gagal, angka terakhir dipertahankan' : '');
@@ -8467,7 +8467,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     valueEl.textContent = (avg > 0 ? '↗ +' : (avg < 0 ? '↘ ' : '→ ')) + fmt(avg) + '%';
     valueEl.className = 'coin-index-value' + (avg > 0 ? ' pos' : (avg < 0 ? ' neg' : ''));
     metaEl.textContent = vals.length + '/5 koin · OKX Perp · diperbarui ' +
-      new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+      (fmtJamWibDetik(Date.now()) || '—') + ' WIB';
   }
   var analysisFeedAt = 0, analysisFeedBusy = false;
   function escHtml(x) {
