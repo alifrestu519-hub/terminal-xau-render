@@ -5210,13 +5210,31 @@ function drawChart() {
   drawCrosshair(ctx, X, Y, view, startIdx, plotW, plotH, w, h);
 }
 
+/* Formatter dibuat sekali (19 Des 2026 12.12): toLocaleString/
+   toLocaleTimeString dengan opsi membangun formatter Intl baru
+   tiap panggilan. Jam terima tick dicat sampai 20x/detik dan
+   label crosshair tiap gambar ulang grafik, jadi formatter-nya
+   disimpan; penjaga tanggal rusak tetap. HATI-HATI: bawaan
+   toLocaleTimeString adalah jam/menit/detik, sedangkan bawaan
+   konstruktor DateTimeFormat adalah tanggal — opsi jam wajib
+   ditulis eksplisit atau label berubah jadi tanggal. */
+var _fmtJamTerimaTick = null, _fmtCandleHarian = null, _fmtCandleJam = null;
+function fmtJamTerimaTick() {
+  if (!_fmtJamTerimaTick) _fmtJamTerimaTick = new Intl.DateTimeFormat('id-ID',
+    { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return _fmtJamTerimaTick;
+}
 function fmtCandleTime(t) {
   var d = new Date(t);
   if (isNaN(d.getTime())) return '—';
-  var opts = (typeof TF !== 'undefined' && TF === '1d')
-    ? { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' }
-    : { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' };
-  return d.toLocaleString('id-ID', opts) + ((typeof TF !== 'undefined' && TF === '1d') ? '' : ' WIB');
+  if (typeof TF !== 'undefined' && TF === '1d') {
+    if (!_fmtCandleHarian) _fmtCandleHarian = new Intl.DateTimeFormat('id-ID',
+      { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' });
+    return _fmtCandleHarian.format(d);
+  }
+  if (!_fmtCandleJam) _fmtCandleJam = new Intl.DateTimeFormat('id-ID',
+    { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return _fmtCandleJam.format(d) + ' WIB';
 }
 
 function drawCrosshair(ctx, X, Y, view, startIdx, plotW, plotH, w, h) {
@@ -5417,7 +5435,7 @@ function catTick(d) {
   var terimaTick = d.receivedAt ? new Date(d.receivedAt) : null;
   document.getElementById('receivedAt').textContent =
     terimaTick && !isNaN(terimaTick.getTime())
-      ? terimaTick.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' : '—';
+      ? fmtJamTerimaTick().format(terimaTick) + ' WIB' : '—';
   document.getElementById('conn').textContent = d.status; document.getElementById('sourceLabel').textContent = 'Data langsung';
   document.getElementById('candleCount').textContent = candles.length;
   var e9v = emaTerakhir(9), e21v = emaTerakhir(21);
