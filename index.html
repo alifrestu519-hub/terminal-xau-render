@@ -9300,10 +9300,25 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       ? 'Ditandai berdampak tinggi oleh kalender: pasar ' + (e.currency || '') + ' biasanya bereaksi, dan emas ikut lewat dolar.'
       : 'Berdampak menengah: biasanya hanya menggerakkan pasar bila angkanya jauh dari perkiraan.';
   }
+  /* Formatter dibuat sekali (19 Des 2026 21.12): toLocaleString
+     beropsi membangun NumberFormat baru tiap panggilan, padahal
+     nilai() dipanggil 3x per baris kalender (aktual/perkiraan/
+     sebelumnya) tiap render daftar. digits sesudah jepit 0-4;
+     non-bulat (Intl memotongnya, mis. 2,5 jadi 2) atau Intl tidak
+     ada tetap jalur lama persis. */
+  var fmtNilaiKal = {};
   function nilai(e, v) {
     if (v == null || !isFinite(v)) return '—';
     var d = isFinite(e.digits) ? Math.max(0, Math.min(4, e.digits)) : 2;
-    var teksNilai = Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+    var teksNilai;
+    if (typeof Intl === 'undefined' || !Intl.NumberFormat ||
+        d !== Math.floor(d)) {
+      teksNilai = Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+    } else {
+      if (!fmtNilaiKal[d]) fmtNilaiKal[d] = new Intl.NumberFormat('id-ID',
+        { minimumFractionDigits: d, maximumFractionDigits: d });
+      teksNilai = fmtNilaiKal[d].format(Number(v));
+    }
     if (/^-0([.,]0+)?$/.test(teksNilai)) teksNilai = teksNilai.slice(1);
     return teksNilai + (e.unit === 'percent' ? '%' : '');
   }
