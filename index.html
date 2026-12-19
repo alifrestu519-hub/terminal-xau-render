@@ -8470,6 +8470,30 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       (fmtJamWibDetik(Date.now()) || '—') + ' WIB';
   }
   var analysisFeedAt = 0, analysisFeedBusy = false;
+  /* Formatter feed Analisis dibuat sekali (19 Des 2026 23.12):
+     toLocaleString/toLocaleTimeString beropsi membangun formatter
+     Intl baru tiap panggilan, padahal loadAnalysisFeed memformat
+     6 baris kalender + 1 cap jam tiap muat ulang (jeda 60 detik).
+     Tanggal rusak atau Intl tidak ada tetap lewat jalur lama
+     persis karena format() melempar RangeError, toLocaleString
+     tidak. */
+  var fmtWaktuFeedAnalisis = null, fmtJamFeedAnalisis = null;
+  function waktuFeedAnalisis(t) {
+    var d = new Date(t);
+    if (isNaN(d.getTime()) || typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+      return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+    if (!fmtWaktuFeedAnalisis) fmtWaktuFeedAnalisis = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return fmtWaktuFeedAnalisis.format(d);
+  }
+  function jamFeedAnalisis() {
+    var d = new Date();
+    if (typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+      return d.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
+    }
+    if (!fmtJamFeedAnalisis) fmtJamFeedAnalisis = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
+    return fmtJamFeedAnalisis.format(d);
+  }
   function escHtml(x) {
     return String(x == null ? '' : x).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
@@ -8487,13 +8511,13 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         var st = document.getElementById('analysisFeedStatus');
         if (!rows.length) throw new Error('kosong');
         el.innerHTML = rows.map(function (e) {
-          var when = new Date(e.time).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          var when = waktuFeedAnalisis(e.time);
           return '<div class="feed-item"><span class="feed-time">' + escHtml(when) + ' WIB</span>' +
             '<span class="feed-name">' + escHtml(e.currency || '') + ' · ' + escHtml(e.name || 'Berita pasar') + '</span>' +
             '<span class="feed-badge">' + escHtml(e.importance || '—') + '</span></div>';
         }).join('');
         analysisFeedAt = Date.now();
-        if (st) { st.textContent = 'Kalender ekonomi · diperbarui ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }) + ' WIB.'; st.className = 'feed-status'; }
+        if (st) { st.textContent = 'Kalender ekonomi · diperbarui ' + jamFeedAnalisis() + ' WIB.'; st.className = 'feed-status'; }
       })
       .catch(function () {
         var st = document.getElementById('analysisFeedStatus');
