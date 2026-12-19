@@ -6635,11 +6635,30 @@ document.addEventListener('pointerdown',e=>{
   var lapisan = 'utama'; /* grafik hanya satu skenario: utama|long|short */
   function kunciKini() { return chartSym + '|' + (typeof TF !== 'undefined' && TF ? TF : '1m'); }
   function tfLabel() { return (typeof TF !== 'undefined' && TF ? TF : '1m').toUpperCase(); }
+  /* Formatter dibuat sekali (20 Des 2026 05.12): jam() dipanggil
+     4x tiap gambar panel AI dan sesiXau() tiap hitung analisis;
+     toLocaleString beropsi membangun formatter Intl baru tiap
+     panggilan. Tanggal rusak/Intl tidak ada tetap jalur lama
+     persis karena format() melempar RangeError, toLocaleString
+     tidak. Opsi jam sesi sama persis (termasuk hour12:false)
+     supaya nilai jam tengah malam tidak berubah. */
+  var fmtJamAi = null, fmtJamSesiAi = null;
   function jam(t) {
-    return new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
+    var d = new Date(t);
+    if (isNaN(d.getTime()) || typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+      return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
+    }
+    if (!fmtJamAi) fmtJamAi = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return fmtJamAi.format(d) + ' WIB';
   }
   function sesiXau() {
-    var h = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', hour12: false });
+    var h;
+    if (typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+      h = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', hour12: false });
+    } else {
+      if (!fmtJamSesiAi) fmtJamSesiAi = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', hour12: false });
+      h = +fmtJamSesiAi.format(new Date());
+    }
     var hidup = [];
     if (h >= 6 && h < 15) hidup.push('Asia');
     if (h >= 15 && h < 24) hidup.push('London');
