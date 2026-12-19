@@ -12924,9 +12924,22 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var kotak=document.getElementById('fibKlaster');
   var status=document.getElementById('fibStatus');
   if(!kotak) return;
+  /* Formatter dibuat sekali (20 Des 2026 06.12): toLocaleString
+     beropsi membangun NumberFormat baru tiap panggilan, padahal
+     fmt() dipanggil untuk batas bawah/atas + jarak tiap zona
+     klaster, harga kini, dan lebar klaster tiap gambar ulang
+     5 menit. Bukan angka biasa (string/BigInt) atau Intl tidak
+     ada tetap jalur lama persis, termasuk -0 dinormalkan sama. */
+  var fmtFibKlaster=null;
   function fmt(v){
     if(v==null||!isFinite(v)) return '—';
-    var teks=v.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+    var teks;
+    if(typeof v!=='number'||typeof Intl==='undefined'||!Intl.NumberFormat){
+      teks=v.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+    }else{
+      if(!fmtFibKlaster) fmtFibKlaster=new Intl.NumberFormat('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+      teks=fmtFibKlaster.format(v);
+    }
     return /^-0([.,]0+)?$/.test(teks)?teks.slice(1):teks;
   }
   function zigzag(bars,ambang){
