@@ -8787,6 +8787,28 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
   var futChartData = [];
   var futChartTimer = null;
   var futChartSeq = 0;
+  /* Formatter jam grafik futures dibuat sekali (19 Des 2026 19.12):
+     toLocaleTimeString beropsi membangun formatter Intl baru tiap
+     panggilan, padahal drawFutChart jalan tiap poll 15 detik +
+     resize dan memformat 3 label sumbu waktu, loadFutChart 1 cap
+     status. Tanggal rusak atau Intl tidak ada tetap lewat jalur
+     lama persis karena format() melempar RangeError,
+     toLocaleTimeString tidak. */
+  var fmtJamFut = null, fmtJamDetikFut = null;
+  function jamFut(t, detik) {
+    var d = new Date(t);
+    if (isNaN(d.getTime()) || typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+      return detik
+        ? d.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : d.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
+    }
+    if (detik) {
+      if (!fmtJamDetikFut) fmtJamDetikFut = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      return fmtJamDetikFut.format(d);
+    }
+    if (!fmtJamFut) fmtJamFut = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
+    return fmtJamFut.format(d);
+  }
   function setChartStatus(text, failed) {
     var el = document.getElementById('futChartStatus');
     if (!el) return;
@@ -8848,7 +8870,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     ctx.fillStyle = '#93a1bd';
     [0, Math.floor((futChartData.length - 1) / 2), futChartData.length - 1].forEach(function (i, k) {
       var c = futChartData[i];
-      var t = new Date(c.t).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
+      var t = jamFut(c.t, false);
       ctx.textAlign = k === 0 ? 'left' : (k === 2 ? 'right' : 'center');
       ctx.fillText(t + ' WIB', padL + step * (i + 0.5), h - 11);
     });
@@ -8883,7 +8905,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         /* Gambar ulang frame berikutnya: panel yang baru dibuka bisa belum
            punya lebar akhir pada gambar pertama sehingga canvas kosong. */
         requestAnimationFrame(function () { if (seq === futChartSeq) drawFutChart(); });
-        var when = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        var when = jamFut(Date.now(), true);
         setChartStatus((coin.sourceName || 'OKX Perp') + ' · ' + (viaServer ? 'Server' : 'Cadangan') + ' · ' + coin.inst + ' · ' + data.length + ' candle · ' + when + ' WIB', false);
       })
       .catch(function () {
