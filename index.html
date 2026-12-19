@@ -4907,6 +4907,22 @@ function persistJournal() {
   try { localStorage.setItem('xau-journal-v1', JSON.stringify(journal)); } catch (e) {}
 }
 
+/* Formatter dibuat sekali (20 Des 2026 00.12): toLocaleString
+   beropsi membangun formatter Intl baru tiap panggilan, padahal
+   renderJournal memformat waktu tiap baris jurnal tiap render.
+   Tanggal rusak sudah jadi '—' di pemanggil; Intl tidak ada
+   jatuh ke jalur lama persis. */
+var fmtWaktuJurnal = null;
+function waktuJurnal(when) {
+  if (typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+    return when.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short',
+        hour: '2-digit', minute: '2-digit' });
+  }
+  if (!fmtWaktuJurnal) fmtWaktuJurnal = new Intl.DateTimeFormat('id-ID',
+    { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return fmtWaktuJurnal.format(when);
+}
+
 function renderJournal() {
   var menang = 0, kalah = 0;
   journal.forEach(function (j) {
@@ -4938,8 +4954,7 @@ function renderJournal() {
     var time = document.createElement('span'); time.className = 'journal-time';
     var when = new Date(j.time);
     time.textContent = isNaN(when.getTime()) ? '—'
-      : when.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short',
-          hour: '2-digit', minute: '2-digit' }) + ' WIB';
+      : waktuJurnal(when) + ' WIB';
     head.appendChild(dir); head.appendChild(time);
     var detail = document.createElement('div'); detail.className = 'journal-detail';
     detail.textContent = 'Entry ' + fmt(j.entry) + ' · SL ' + fmt(j.sl) + ' · TP ' + fmt(j.tp)
