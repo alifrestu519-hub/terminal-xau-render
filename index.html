@@ -7693,12 +7693,22 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     }
     return inside;
   }
+  /* Titik daratan tidak pernah berpindah: bujur radian dan
+     cos/sin lintangnya dihitung SEKALI di sini, bukan diulang
+     project() tiap frame ±30fps (2.051 titik: dulu 2 trig +
+     2 konversi derajat per titik per frame untuk nilai yang
+     sama). Yang tersimpan [bujurRad, cosLintang, sinLintang]
+     dengan ungkapan persis yang dulu dihitung project(), jadi
+     hasil proyeksinya identik bit-per-bit; sin/cos bujur tetap
+     per frame karena rotasi bola bergerak. */
   var landDots = [];
   for (var dLat = -56; dLat <= 80; dLat += 2.3) {
-    var lonStep = 2.3 / Math.max(0.35, Math.cos(dLat * Math.PI / 180));
+    var latRad = dLat * Math.PI / 180;
+    var cosLat = Math.cos(latRad), sinLat = Math.sin(latRad);
+    var lonStep = 2.3 / Math.max(0.35, cosLat);
     for (var dLon = -180; dLon < 180; dLon += lonStep) {
       for (var pi = 0; pi < landPolygons.length; pi++) {
-        if (inPolygon(dLon, dLat, landPolygons[pi])) { landDots.push([dLon, dLat]); break; }
+        if (inPolygon(dLon, dLat, landPolygons[pi])) { landDots.push([dLon * Math.PI / 180, cosLat, sinLat]); break; }
       }
     }
   }
@@ -7768,6 +7778,18 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         var z = y0 * sinTilt + z0 * cosTilt;
         return { x: cx + x * r, y: cy - y * r, z: z };
       }
+      /* Varian titik daratan: bujur radian + cos/sin lintang
+         sudah pra-hitung di landDots, urutan hitung sama persis
+         dengan project() jadi x/y/z identik. */
+      function projectSiap(titik) {
+        var lon = titik[0] + rot;
+        var x = titik[1] * Math.sin(lon);
+        var y0 = titik[2];
+        var z0 = titik[1] * Math.cos(lon);
+        var y = y0 * cosTilt - z0 * sinTilt;
+        var z = y0 * sinTilt + z0 * cosTilt;
+        return { x: cx + x * r, y: cy - y * r, z: z };
+      }
       /* Garis bujur/lintang sangat halus */
       ctx.lineWidth = 1;
       ctx.strokeStyle = 'rgba(147,197,253,.10)';
@@ -7811,7 +7833,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
          lingkaran. */
       for (var tk = 0; tk < 24; tk++) tingkatDaratan[tk].length = 0;
       for (var di = 0; di < landDots.length; di++) {
-        var dp = project(landDots[di][0], landDots[di][1]);
+        var dp = projectSiap(landDots[di]);
         if (dp.z <= 0.03) continue;
         tingkatDaratan[Math.min(23, Math.floor(dp.z * 24))].push(dp);
       }
