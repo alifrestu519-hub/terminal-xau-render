@@ -5798,10 +5798,18 @@ es.onerror = function () {
   function draw(dt){
     x.clearRect(0,0,c.width,c.height);
     x.fillStyle='rgba(255,235,180,.8)';
+    /* Semua bintang satu warna: satu path satu fill (web.dev canvas-
+       performance: batch canvas calls). Dulu 160 bintang = 160x
+       beginPath+arc+fill tiap frame ±30fps di canvas layar penuh.
+       moveTo sebelum arc wajib agar path tidak menyambung antar
+       lingkaran. Bintang tumpang tindih (jari-jari <=1,6px, langka)
+       kini terisi sekali, bukan alpha dobel yang lebih terang. */
+    x.beginPath();
     st.forEach(function(p){
       if(dt){p.y+=p.s*60*dt;if(p.y>c.height)p.y=0;}
-      x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();
+      x.moveTo(p.x+p.r,p.y);x.arc(p.x,p.y,p.r,0,7);
     });
+    x.fill();
   }
   var rsW=0;
   function rs(){
