@@ -1487,6 +1487,14 @@ mask-image:linear-gradient(90deg,transparent,#000000 4%,#000000 96%,transparent)
 .pita-isi{display:inline-flex;align-items:center;gap:34px;padding:11px 18px;white-space:nowrap;will-change:transform}
 .pita-isi.jalan{animation:pitaJalan var(--pita-dur,60s) linear infinite}
 .pita:active .pita-isi,.pita:hover .pita-isi{animation-play-state:paused}
+/* Pita tergulir keluar layar: animasi kompositor tetap berdetak dan
+   will-change menahan tekstur lapisannya walau tak terlihat (20 Des
+   2026). Kelas pita-berhenti dari IntersectionObserver membekukan
+   marquee + titik LIVE di tempat dan melepas will-change; rootMargin
+   200px menyalakannya lagi sebelum masuk layar, jadi yang terlihat
+   Restu tidak berubah. Tab tersembunyi sudah ditangani browser. */
+.pita.pita-berhenti .pita-isi{animation-play-state:paused;will-change:auto}
+.pita.pita-berhenti .pita-cap i{animation-play-state:paused}
 @keyframes pitaJalan{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .pita-item{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:750;color:#FFFFFF}
 .pita-item small{color:#AEAEB2;font-family:var(--mono);font-size:10.5px}
@@ -9905,6 +9913,16 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
       isi.classList.add('jalan');
     });
   }
+  /* Jeda pita di luar layar (20 Des 2026): satu pengamat murah,
+     toggle kelas berboolean; tanpa IntersectionObserver pita jalan
+     seperti sebelumnya. Beku di tempat, lanjut dari titik sama. */
+  (function jedaPitaLuarLayar() {
+    var pita = el('pitaBerita');
+    if (!pita || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(function (daftar) {
+      pita.classList.toggle('pita-berhenti', !daftar[0].isIntersecting);
+    }, { rootMargin: '200px 0px' }).observe(pita);
+  })();
   var feedBusy = false;
   function loadFeed() {
     if (feedBusy) return;
