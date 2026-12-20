@@ -1627,6 +1627,11 @@ try {
    bungkus res.end khusus rute itu untuk pemilik, tempel sebelum
    </main>. Tamu/tanpa sesi tidak pernah sampai sini (404/401 di
    gerbang), dan isi panel sendiri hanya dari rute pemilik. */
+/* Formatter angka awal panel MT5 dibuat sekali per desimal
+   (20 Des 2026 11.12): nS di bawah dulu membangun formatter Intl
+   baru tiap angka pada tiap muat /pemilik. Desimal tak sah atau
+   Intl tidak ada tetap jalur lama persis. */
+const fmtCacheAwalMt5 = {};
 function sisipPanelAkunMt5(req, res, url) {
   if (url.pathname !== '/pemilik' || req.method !== 'GET' || sessionRole(req) !== 'pemilik') return;
   nyalakanAkunMt5().catch(() => {}); /* poll bangun sebelum halaman terkirim */
@@ -1666,8 +1671,18 @@ function sisipPanelAkunMt5(req, res, url) {
           const d = muatanAkunMt5();
           const escS = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
             (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-          const nS = (v, des) => (v == null || isNaN(v) ? '—'
-            : Number(v).toLocaleString('id-ID', { minimumFractionDigits: des == null ? 2 : des, maximumFractionDigits: des == null ? 2 : des }));
+          const nS = (v, des) => {
+            if (v == null || isNaN(v)) return '—';
+            const dS = des == null ? 2 : des;
+            if (typeof Intl !== 'undefined' && Intl.NumberFormat &&
+                typeof dS === 'number' && Number.isFinite(dS) &&
+                Math.floor(dS) === dS && dS >= 0 && dS <= 20) {
+              if (!fmtCacheAwalMt5[dS]) fmtCacheAwalMt5[dS] = new Intl.NumberFormat('id-ID',
+                { minimumFractionDigits: dS, maximumFractionDigits: dS });
+              return fmtCacheAwalMt5[dS].format(Number(v));
+            }
+            return Number(v).toLocaleString('id-ID', { minimumFractionDigits: dS, maximumFractionDigits: dS });
+          };
           const a = d.akun || {}, u = a.mataUang || '';
           const kotakS = (l, v, s) => '<div><span>' + escS(l) + '</span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">'
             + escS(v) + '</b>' + (s ? '<small>' + escS(s) + '</small>' : '') + '</div>';
@@ -4075,6 +4090,19 @@ function aWibDate(ts) {
     { timeZone: 'Asia/Jakarta', weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   return fmtTanggalAgen.format(t) + ' WIB';
 }
+/* Kunci hari WIB jawaban agen dari formatter cache (20 Des 2026
+   11.12): dulu hariWib membangun formatter baru untuk tiap
+   peristiwa kalender DAN mengulang hari ini pada tiap peristiwa.
+   Tanggal rusak/Intl tidak ada tetap jalur lama persis. */
+let fmtHariWibAgen = null;
+function aHariWib(ts) {
+  const t = new Date(ts);
+  if (typeof Intl === 'undefined' || !Intl.DateTimeFormat || isNaN(t.getTime()))
+    return t.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' });
+  if (!fmtHariWibAgen) fmtHariWibAgen = new Intl.DateTimeFormat('id-ID',
+    { timeZone: 'Asia/Jakarta' });
+  return fmtHariWibAgen.format(t);
+}
 function aAge(ms) {
   if (ms == null || !Number.isFinite(ms)) return 'umur tidak diketahui';
   const s = Math.max(0, ms / 1000);
@@ -4965,8 +4993,8 @@ async function agentBerita(a, modes) {
         const batas = now + 10 * 86400000;
         const tinggi = depan.filter((e) => /high/i.test(e.importance) && Date.parse(e.time) > now && Date.parse(e.time) <= batas);
         const usd = tinggi.filter((e) => String(e.currency).toUpperCase() === 'USD');
-        const hariWib = (ts) => new Date(ts).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' });
-        const hariIni = depan.filter((e) => Date.parse(e.time) > now && hariWib(Date.parse(e.time)) === hariWib(now));
+        const hariIniWib = aHariWib(now);
+        const hariIni = depan.filter((e) => Date.parse(e.time) > now && aHariWib(Date.parse(e.time)) === hariIniWib);
         facts.beritaTinggi10Hari = tinggi.length;
         blocks.push(aRows([
           ['Sepuluh hari ke depan', tinggi.length + ' berita berdampak tinggi · ' + usd.length + ' di antaranya USD (paling langsung ke emas)'],
