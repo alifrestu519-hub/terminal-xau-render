@@ -7694,6 +7694,11 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var ctx = cv.getContext('2d');
     var lastFrame = 0;
     var tilt = -0.21; /* kemiringan sumbu bumi, elegan */
+    /* Ember titik daratan per tingkat kedalaman, dipakai ulang tiap
+       frame (dikosongkan, bukan dibuat baru) supaya batching di
+       bawah tidak menambah sampah alokasi per frame. */
+    var tingkatDaratan = [];
+    for (var tb = 0; tb < 24; tb++) tingkatDaratan.push([]);
     function frame(now) {
       requestAnimationFrame(frame);
       if (now - lastFrame < 33) return; /* ±30fps, ringan di HP */
@@ -7750,14 +7755,35 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         }
         ctx.stroke();
       }
-      /* Daratan: titik rapat mengikuti bentuk benua, memudar di tepi bola */
+      /* Daratan: titik rapat mengikuti bentuk benua, memudar di tepi
+         bola, berkelompok per tingkat kedalaman (web.dev canvas-
+         performance: batch canvas calls + render by color). Dulu
+         tiap titik terlihat (±1.000 dari 2.051) mengganti fillStyle
+         lalu arc + fill sendiri tiap frame ±30fps. Kini kedalaman z
+         dikuantisasi 24 tingkat dan sekelompok digambar satu path
+         satu fill (maks 24 fill): galat alpha maks 0,014 dan galat
+         jari-jari maks 0,024px, tidak terlihat di bola 84–112px.
+         Urutan antar titik tidak menentukan hasil karena warnanya
+         sama — komposit alpha warna sama bebas urutan. moveTo
+         sebelum arc wajib agar path tidak menyambung antar
+         lingkaran. */
+      for (var tk = 0; tk < 24; tk++) tingkatDaratan[tk].length = 0;
       for (var di = 0; di < landDots.length; di++) {
         var dp = project(landDots[di][0], landDots[di][1]);
         if (dp.z <= 0.03) continue;
-        var a = 0.25 + dp.z * 0.65;
-        ctx.fillStyle = 'rgba(214,196,150,' + a.toFixed(3) + ')';
+        tingkatDaratan[Math.min(23, Math.floor(dp.z * 24))].push(dp);
+      }
+      for (var ti = 0; ti < 24; ti++) {
+        var kelompok = tingkatDaratan[ti];
+        if (!kelompok.length) continue;
+        var zTengah = (ti + 0.5) / 24;
+        var rad = 1.15 + zTengah * 1.15;
+        ctx.fillStyle = 'rgba(214,196,150,' + (0.25 + zTengah * 0.65).toFixed(3) + ')';
         ctx.beginPath();
-        ctx.arc(dp.x, dp.y, 1.15 + dp.z * 1.15, 0, Math.PI * 2);
+        for (var ki = 0; ki < kelompok.length; ki++) {
+          ctx.moveTo(kelompok[ki].x + rad, kelompok[ki].y);
+          ctx.arc(kelompok[ki].x, kelompok[ki].y, rad, 0, Math.PI * 2);
+        }
         ctx.fill();
       }
       /* Bayangan terminator: sisi kanan-bawah lebih gelap, bola terasa bulat */
