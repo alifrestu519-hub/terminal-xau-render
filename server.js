@@ -4303,8 +4303,17 @@ function aSwings(bars, price) {
   };
   return { sup: rapih(sup, true), res: rapih(res, false) };
 }
+/* Formatter sesi agen dibuat sekali per zona (20 Des 2026 10.12):
+   konstruktor Intl menyelesaikan locale + data ICU dan jauh lebih
+   mahal daripada formatToParts pada instans jadi, padahal
+   aLocalParts dipanggil untuk tiap candle M15 × 3 sesi dan
+   aSession 3x per jawaban. Zona tak sah tetap melempar galat yang
+   sama tiap panggilan (cache hanya terisi sesudah konstruktor
+   berhasil), tanggal rusak tetap galat formatToParts yang sama. */
+const fmtSesiAgen = {}, fmtLokalAgen = {};
 function aSession(tz, openH, closeH) {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  if (!fmtSesiAgen[tz]) fmtSesiAgen[tz] = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+  const parts = fmtSesiAgen[tz].formatToParts(new Date());
   const o = {}; parts.forEach((p) => { o[p.type] = p.value; });
   const hour = Number(o.hour) % 24, minute = Number(o.minute);
   const weekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(o.weekday);
@@ -4770,7 +4779,8 @@ const ASK_SESSION_DEFS = [
   { name: 'New York', tz: 'America/New_York', openH: 8, closeH: 17 },
 ];
 function aLocalParts(tz, ts) {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(ts));
+  if (!fmtLokalAgen[tz]) fmtLokalAgen[tz] = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  const parts = fmtLokalAgen[tz].formatToParts(new Date(ts));
   const o = {}; parts.forEach((p) => { o[p.type] = p.value; });
   return { weekday: o.weekday, tanggal: o.year + '-' + o.month + '-' + o.day, mins: (Number(o.hour) % 24) * 60 + Number(o.minute) };
 }
