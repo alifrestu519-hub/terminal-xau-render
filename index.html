@@ -7702,6 +7702,9 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     var ctx = cv.getContext('2d');
     var lastFrame = 0;
     var tilt = -0.21; /* kemiringan sumbu bumi, elegan */
+    /* cos/sin kemiringan tetap: hitung sekali, bukan di tiap
+       project() (±2.500 titik/frame ±30fps). Nilai persis sama. */
+    var cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
     /* Ember titik daratan per tingkat kedalaman, dipakai ulang tiap
        frame (dikosongkan, bukan dibuat baru) supaya batching di
        bawah tidak menambah sampah alokasi per frame. */
@@ -7738,28 +7741,36 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         var x = Math.cos(lat) * Math.sin(lon);
         var y0 = Math.sin(lat);
         var z0 = Math.cos(lat) * Math.cos(lon);
-        var y = y0 * Math.cos(tilt) - z0 * Math.sin(tilt);
-        var z = y0 * Math.sin(tilt) + z0 * Math.cos(tilt);
+        var y = y0 * cosTilt - z0 * sinTilt;
+        var z = y0 * sinTilt + z0 * cosTilt;
         return { x: cx + x * r, y: cy - y * r, z: z };
       }
       /* Garis bujur/lintang sangat halus */
       ctx.lineWidth = 1;
       ctx.strokeStyle = 'rgba(147,197,253,.10)';
+      /* z titik sebelumnya disimpan, bukan diproyeksikan ulang:
+         dulu titik sebelumnya dihitung ulang (707 project/frame
+         untuk garis saja), kini 482. Keputusan moveTo/lineTo persis sama karena
+         project() deterministik untuk masukan yang sama. */
       for (var lo = -180; lo < 180; lo += 30) {
         ctx.beginPath();
+        var zSebelum = 0;
         for (var la = -80; la <= 80; la += 8) {
           var p = project(lo, la);
+          var zLalu = zSebelum; zSebelum = p.z;
           if (p.z <= 0) continue;
-          if (la === -80 || project(lo, la - 8).z <= 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          if (la === -80 || zLalu <= 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
         }
         ctx.stroke();
       }
       for (var la2 = -60; la2 <= 60; la2 += 30) {
         ctx.beginPath();
+        var zSebelum2 = 0;
         for (var lo2 = -180; lo2 <= 180; lo2 += 8) {
           var p2 = project(lo2, la2);
+          var zLalu2 = zSebelum2; zSebelum2 = p2.z;
           if (p2.z <= 0) continue;
-          if (lo2 === -180 || project(lo2 - 8, la2).z <= 0) ctx.moveTo(p2.x, p2.y); else ctx.lineTo(p2.x, p2.y);
+          if (lo2 === -180 || zLalu2 <= 0) ctx.moveTo(p2.x, p2.y); else ctx.lineTo(p2.x, p2.y);
         }
         ctx.stroke();
       }
