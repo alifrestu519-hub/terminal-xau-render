@@ -7710,28 +7710,45 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
        bawah tidak menambah sampah alokasi per frame. */
     var tingkatDaratan = [];
     for (var tb = 0; tb < 24; tb++) tingkatDaratan.push([]);
+    /* Gradien atmosfer/samudra/terminator hanya bergantung ukuran
+       canvas (tetap 224x224), bukan rotasi: objek CanvasGradient
+       bisa dipakai ulang antar-frame, jadi dibuat sekali dan
+       hanya dibuat ulang bila ukuran canvas berubah. Dulu 3
+       gradien + 11 addColorStop dibangun ulang tiap frame ±30fps
+       untuk hasil yang identik. Glow kota tetap per frame karena
+       posisi dan denyutnya bergerak. */
+    var gradBola = null, gradUkuran = '';
     function frame(now) {
       requestAnimationFrame(frame);
       if (now - lastFrame < 33) return; /* ±30fps, ringan di HP */
       lastFrame = now;
       if (document.hidden || !cv.offsetParent) return;
       var w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 10;
+      if (!gradBola || gradUkuran !== w + 'x' + h) {
+        gradUkuran = w + 'x' + h;
+        var atmoBaru = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r * 1.14);
+        atmoBaru.addColorStop(0, 'rgba(96,165,250,.28)');
+        atmoBaru.addColorStop(0.55, 'rgba(96,165,250,.10)');
+        atmoBaru.addColorStop(1, 'rgba(96,165,250,0)');
+        var gradBaru = ctx.createRadialGradient(cx - r * 0.38, cy - r * 0.42, r * 0.08, cx, cy, r * 1.05);
+        gradBaru.addColorStop(0, '#2a5298');
+        gradBaru.addColorStop(0.45, '#16305e');
+        gradBaru.addColorStop(0.8, '#0a1a38');
+        gradBaru.addColorStop(1, '#040b1c');
+        var shadeBaru = ctx.createRadialGradient(cx - r * 0.45, cy - r * 0.5, r * 0.25, cx + r * 0.25, cy + r * 0.3, r * 1.35);
+        shadeBaru.addColorStop(0, 'rgba(255,255,255,.10)');
+        shadeBaru.addColorStop(0.45, 'rgba(0,0,0,0)');
+        shadeBaru.addColorStop(0.82, 'rgba(0,2,12,.38)');
+        shadeBaru.addColorStop(1, 'rgba(0,2,12,.72)');
+        gradBola = { atmo: atmoBaru, grad: gradBaru, shade: shadeBaru };
+      }
       ctx.clearRect(0, 0, w, h);
       /* Cahaya atmosfer di luar bola */
-      var atmo = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r * 1.14);
-      atmo.addColorStop(0, 'rgba(96,165,250,.28)');
-      atmo.addColorStop(0.55, 'rgba(96,165,250,.10)');
-      atmo.addColorStop(1, 'rgba(96,165,250,0)');
       ctx.beginPath(); ctx.arc(cx, cy, r * 1.14, 0, Math.PI * 2);
-      ctx.fillStyle = atmo; ctx.fill();
+      ctx.fillStyle = gradBola.atmo; ctx.fill();
       /* Samudra dengan cahaya dari kiri-atas */
-      var grad = ctx.createRadialGradient(cx - r * 0.38, cy - r * 0.42, r * 0.08, cx, cy, r * 1.05);
-      grad.addColorStop(0, '#2a5298');
-      grad.addColorStop(0.45, '#16305e');
-      grad.addColorStop(0.8, '#0a1a38');
-      grad.addColorStop(1, '#040b1c');
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = grad; ctx.fill();
+      ctx.fillStyle = gradBola.grad; ctx.fill();
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, Math.PI * 2); ctx.clip();
       var rot = (now / 60000) * Math.PI * 2; /* satu putaran ±60 detik, pelan */
@@ -7806,12 +7823,7 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         ctx.fill();
       }
       /* Bayangan terminator: sisi kanan-bawah lebih gelap, bola terasa bulat */
-      var shade = ctx.createRadialGradient(cx - r * 0.45, cy - r * 0.5, r * 0.25, cx + r * 0.25, cy + r * 0.3, r * 1.35);
-      shade.addColorStop(0, 'rgba(255,255,255,.10)');
-      shade.addColorStop(0.45, 'rgba(0,0,0,0)');
-      shade.addColorStop(0.82, 'rgba(0,2,12,.38)');
-      shade.addColorStop(1, 'rgba(0,2,12,.72)');
-      ctx.fillStyle = shade;
+      ctx.fillStyle = gradBola.shade;
       ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
       /* Penanda kota sesi: aktif menyala wajar, mati redup */
       globeCities.forEach(function (city, i) {
