@@ -1384,12 +1384,17 @@ inset 0 -28px 44px rgba(0,0,0,.28)}
 radial-gradient(420px 150px at 12% -40px,rgba(255,255,255,.13),transparent 65%)}
 .topbar{box-shadow:0 30px 70px rgba(0,0,0,.62),0 4px 16px rgba(0,0,0,.42),
 inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.04)}
-/* kilau emas pelan di garis atas header: hanya transform, mati di gerak-dikurangi */
-.topbar:before{background:linear-gradient(90deg,transparent,var(--gold-deep) 16%,#D6B25E 50%,var(--gold-deep) 84%,transparent);
-background-size:220% 100%}
+/* kilau emas pelan di garis atas header: hanya transform, mati di gerak-dikurangi.
+   Dulu background-size 220% digeser background-position 0->100% (offset
+   0 -> -1,2 lebar header): cat ulang tiap frame selamanya. Kini pseudo
+   selebar 220% digeser translateX 0 -> -54,5455% lebarnya sendiri
+   (= -1,2 lebar header, persis sama) dan dikomposit GPU tanpa cat
+   ulang; diam (gerak-dikurangi) menampilkan potongan kiri yang sama. */
+.topbar:before{width:220%;right:auto;
+background:linear-gradient(90deg,transparent,var(--gold-deep) 16%,#D6B25E 50%,var(--gold-deep) 84%,transparent)}
 @media(prefers-reduced-motion:no-preference){
 .topbar:before{animation:rgjKilau 7s var(--ease-drawer) infinite alternate}
-@keyframes rgjKilau{from{background-position:0% 0}to{background-position:100% 0}}
+@keyframes rgjKilau{from{transform:translateX(0)}to{transform:translateX(-54.5455%)}}
 }
 .tickbox{border-color:rgba(255,255,255,.38);
 background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(0,0,0,.72) 55%);
