@@ -5134,12 +5134,31 @@ function drawChart() {
   ctx.save();
   ctx.beginPath(); ctx.rect(8, 8, plotW, plotH); ctx.clip();
   ctx.lineWidth = 1; /* sumbu candle selalu tipis */
-  view.forEach(function (c, idx) {
-    var up = c.c >= c.o, col = up ? '#30D158' : '#FF453A', x = X(idx);
-    ctx.strokeStyle = col; ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
-    var y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c));
-    ctx.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1));
+  /* Candle digambar berkelompok per warna (web.dev canvas-performance:
+     batch canvas calls + render by color): sumbu semua candle sewarna
+     satu path satu stroke, badan satu path rect satu fill — panggilan
+     gambar turun dari 2 per candle menjadi 4 total dan ganti
+     strokeStyle/fillStyle dari 2x jumlah candle menjadi 2x. Hasil
+     piksel sama: warna pekat, lebar badan <=0,62 jarak antar candle
+     sehingga badan tidak pernah menimpa sumbu tetangga, dan antar
+     warna tidak ada tumpang tindih yang urutannya menentukan. */
+  ['#30D158', '#FF453A'].forEach(function (col) {
+    var naik = col === '#30D158';
+    ctx.strokeStyle = col; ctx.beginPath();
+    view.forEach(function (c, idx) {
+      if ((c.c >= c.o) !== naik) return;
+      var x = X(idx);
+      ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l));
+    });
+    ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath();
+    view.forEach(function (c, idx) {
+      if ((c.c >= c.o) !== naik) return;
+      var x = X(idx);
+      var y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c));
+      ctx.rect(x - bw / 2, y1, bw, Math.max(1, y2 - y1));
+    });
+    ctx.fill();
   });
   function line(series, col) {
     ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
