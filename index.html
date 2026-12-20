@@ -8965,16 +8965,48 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     }
     var step = plotW / futChartData.length;
     var bodyW = Math.max(1, Math.min(9, step * 0.68));
-    futChartData.forEach(function (c, i) {
-      var x = padL + step * (i + 0.5);
-      var up = c.c >= c.o;
-      ctx.strokeStyle = up ? '#30D158' : '#FF453A';
-      ctx.fillStyle = up ? '#30D158' : '#FF453A';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
-      var y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c));
-      ctx.fillRect(x - bodyW / 2, y1, bodyW, Math.max(1, y2 - y1));
-    });
+    /* Candle futures berkelompok per warna, sama seperti grafik utama
+       (web.dev canvas-performance: batch canvas calls + render by
+       color): sumbu sewarna satu path satu stroke, badan satu path
+       rect satu fill — 4 panggilan gambar total, bukan 2 per candle
+       (120 candle = 240 panggilan + ganti gaya tiap candle), padahal
+       gambar ulang jalan tiap poll 15 detik + resize. Hasil piksel
+       sama selama jarak antar candle >= 2px: badan <=0,68 jarak
+       sehingga tidak menimpa sumbu/badan tetangga dan antar warna
+       tidak ada tumpang tindih yang urutannya menentukan. Panel
+       lebih sempit dari itu tetap jalur lama persis, karena di sana
+       candle bertumpuk dan urutan gambar menentukan piksel. */
+    ctx.lineWidth = 1;
+    if (step >= 2) {
+      ['#30D158', '#FF453A'].forEach(function (col) {
+        var naik = col === '#30D158';
+        ctx.strokeStyle = col; ctx.beginPath();
+        futChartData.forEach(function (c, i) {
+          if ((c.c >= c.o) !== naik) return;
+          var x = padL + step * (i + 0.5);
+          ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l));
+        });
+        ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath();
+        futChartData.forEach(function (c, i) {
+          if ((c.c >= c.o) !== naik) return;
+          var x = padL + step * (i + 0.5);
+          var y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c));
+          ctx.rect(x - bodyW / 2, y1, bodyW, Math.max(1, y2 - y1));
+        });
+        ctx.fill();
+      });
+    } else {
+      futChartData.forEach(function (c, i) {
+        var x = padL + step * (i + 0.5);
+        var up = c.c >= c.o;
+        ctx.strokeStyle = up ? '#30D158' : '#FF453A';
+        ctx.fillStyle = up ? '#30D158' : '#FF453A';
+        ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
+        var y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c));
+        ctx.fillRect(x - bodyW / 2, y1, bodyW, Math.max(1, y2 - y1));
+      });
+    }
     var lastC = futChartData[futChartData.length - 1];
     var ly = Y(lastC.c);
     ctx.strokeStyle = 'rgba(212,175,55,.75)';
