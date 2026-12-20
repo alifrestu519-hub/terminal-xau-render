@@ -4029,9 +4029,23 @@ const ASK_TFS = { M1: '1m', M5: '5m', M15: '15m', M30: '30m', H1: '1h', D1: '1d'
 const ASK_COINS = ['BTC', 'ETH', 'SOL', 'DOGE', 'HYPE'];
 let askLastState = null; // untuk "apa yang berubah?" — angka pasar saja, bukan data pribadi
 
+/* Formatter jawaban agen dibuat sekali per desimal (20 Des 2026
+   09.12): toLocaleString/toLocaleTimeString beropsi membangun
+   formatter Intl baru tiap panggilan, padahal satu jawaban agen
+   memformat puluhan angka (aNum/aSigned/aPct/aCoinPx) dan jam
+   berita. Desimal tak sah, Intl tidak ada, atau tanggal rusak
+   tetap jalur lama persis, termasuk galat dan "Invalid Date". */
+const fmtCacheAgen = {};
 function aNum(n, d) {
   if (n == null || !Number.isFinite(Number(n))) return '—';
   const dec = d == null ? 2 : d;
+  if (typeof Intl !== 'undefined' && Intl.NumberFormat &&
+      typeof dec === 'number' && Number.isFinite(dec) &&
+      Math.floor(dec) === dec && dec >= 0 && dec <= 20) {
+    if (!fmtCacheAgen[dec]) fmtCacheAgen[dec] = new Intl.NumberFormat('id-ID',
+      { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    return fmtCacheAgen[dec].format(Number(n));
+  }
   return Number(n).toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 function aSigned(n, d) {
@@ -4044,11 +4058,22 @@ function aCoinPx(n) {
   const v = Math.abs(Number(n));
   return aNum(n, v >= 1000 ? 1 : v >= 10 ? 2 : v >= 1 ? 3 : 5);
 }
+let fmtJamAgen = null, fmtTanggalAgen = null;
 function aWib(ts) {
-  return new Date(ts).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+  const t = new Date(ts);
+  if (typeof Intl === 'undefined' || !Intl.DateTimeFormat || isNaN(t.getTime()))
+    return t.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+  if (!fmtJamAgen) fmtJamAgen = new Intl.DateTimeFormat('id-ID',
+    { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return fmtJamAgen.format(t) + ' WIB';
 }
 function aWibDate(ts) {
-  return new Date(ts).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
+  const t = new Date(ts);
+  if (typeof Intl === 'undefined' || !Intl.DateTimeFormat || isNaN(t.getTime()))
+    return t.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
+  if (!fmtTanggalAgen) fmtTanggalAgen = new Intl.DateTimeFormat('id-ID',
+    { timeZone: 'Asia/Jakarta', weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return fmtTanggalAgen.format(t) + ' WIB';
 }
 function aAge(ms) {
   if (ms == null || !Number.isFinite(ms)) return 'umur tidak diketahui';
