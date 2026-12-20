@@ -6378,7 +6378,17 @@ function panelUndanganPage() {
 <script>
 function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function jam(t){return t?new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB':'belum pernah'}
+/* Formatter dibuat sekali (20 Des 2026 13.12): toLocaleString
+   beropsi membangun formatter Intl baru tiap panggilan, padahal
+   jam() dipanggil 2x per akun + sampai 2x per undangan (30
+   terakhir) tiap gambar ulang panel. t kosong, Intl tidak ada,
+   atau tanggal rusak tetap jalur lama persis ("belum pernah" /
+   "Invalid Date WIB"), karena format() melempar RangeError. */
+var fmtJamUndangan=null;
+function jam(t){if(!t)return'belum pernah';var d=new Date(t);
+if(typeof Intl==='undefined'||!Intl.DateTimeFormat||isNaN(d.getTime()))return d.toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB';
+if(!fmtJamUndangan)fmtJamUndangan=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
+return fmtJamUndangan.format(d)+' WIB'}
 /* Batas waktu 10 dtk (16 Des 17.12 WIB, tinjauan hasil-tidak-
    diketahui; pengecualian fetch terakhir dicabut): tanpa signal,
    permintaan menggantung di jaringan HP mengunci tombol Buat
