@@ -1045,11 +1045,17 @@ background:linear-gradient(160deg,rgba(28,28,30,.94),rgba(0,0,0,.94));box-shadow
   border:1px solid rgba(255,159,10,.55);background:linear-gradient(120deg,rgba(255,69,58,.55),rgba(28,28,30,.72) 55%,rgba(0,0,0,.8));
   box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,159,10,.18);font-size:12.5px;line-height:1.55;color:#FF9F0A}
 .waspada[hidden]{display:none}
-.waspada-cap{flex:0 0 auto;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,159,10,.7);
+.waspada-cap{position:relative;flex:0 0 auto;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,159,10,.7);
   color:#FF9F0A;font-size:10px;font-weight:900;letter-spacing:.18em;background:rgba(255,69,58,.45)}
+/* Napas waspada: bayangan dicat sekali di pseudo, yang beranimasi
+   hanya opacity (kompositor) — box-shadow beranimasi mengecat
+   ulang tiap frame. Puncak/timing sama persis dengan cara lama;
+   gerak-dikurangi tetap tanpa bayangan seperti sebelumnya. */
+.waspada-cap:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 14px 2px rgba(255,159,10,.35);opacity:0}
 .waspada-jam{font-family:var(--mono);color:#D6B25E;font-size:14px}
-@media (prefers-reduced-motion:no-preference){.waspada-cap{animation:waspadaNapas 2.4s ease-in-out infinite}}
-@keyframes waspadaNapas{0%,100%{box-shadow:0 0 0 0 rgba(255,159,10,0)}50%{box-shadow:0 0 14px 2px rgba(255,159,10,.35)}}
+@media (prefers-reduced-motion:no-preference){.waspada-cap:after{animation:waspadaNapas 2.4s ease-in-out infinite}}
+@keyframes waspadaNapas{0%,100%{opacity:0}50%{opacity:1}}
 .besar-atas,.kal-atas{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .besar-mata{font-family:var(--sans);font-size:15px;letter-spacing:.22em;color:var(--gold2)}
 .feed-badge.tinggi{border-color:rgba(255,159,10,.65);color:#FF9F0A;background:rgba(255,69,58,.32)}
