@@ -5118,11 +5118,17 @@ function drawChart() {
   function Y(p) { return 8 + (hi - p) / (hi - lo) * plotH; }
   ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.fillStyle = '#8b98c9';
   ctx.font = '11px Geist,system-ui'; ctx.textAlign = 'left';
+  /* Lima garis kisi sewarna sejajar satu path satu stroke
+     (web.dev canvas-performance: batch canvas calls); label harga
+     di kanan bidang, tidak ditimpa garis, jadi urutan tidak
+     mengubah piksel. */
+  ctx.beginPath();
   for (i = 0; i <= 4; i++) {
     var p = lo + (hi - lo) * i / 4, y = Y(p);
-    ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(8 + plotW, y); ctx.stroke();
+    ctx.moveTo(8, y); ctx.lineTo(8 + plotW, y);
     ctx.fillText(fmtSym(p), 12 + plotW, y + 4);
   }
+  ctx.stroke();
   /* pita harga bisa diseret: garis pemisah + tanda AUTO/MANUAL */
   ctx.strokeStyle = 'rgba(255,255,255,.18)';
   ctx.beginPath(); ctx.moveTo(8 + plotW, 8); ctx.lineTo(8 + plotW, 8 + plotH); ctx.stroke();
@@ -9013,13 +9019,18 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
     function Y(v) { return padT + (hi - v) / (hi - lo) * plotH; }
     ctx.font = '11px Geist,system-ui,sans-serif';
     ctx.textBaseline = 'middle';
+    /* Kisi futures sama seperti grafik utama: gaya ditetapkan
+       sekali, lima garis sejajar satu path satu stroke, label
+       di kanan bidang tidak ditimpa garis. */
+    ctx.strokeStyle = 'rgba(255,255,255,.08)';
+    ctx.fillStyle = '#93a1bd'; ctx.textAlign = 'left';
+    ctx.beginPath();
     for (var g = 0; g <= 4; g++) {
       var val = lo + (hi - lo) * g / 4, y = Y(val);
-      ctx.strokeStyle = 'rgba(255,255,255,.08)';
-      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillStyle = '#93a1bd'; ctx.textAlign = 'left';
+      ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y);
       ctx.fillText(fmtCoin(val), padL + plotW + 6, y);
     }
+    ctx.stroke();
     var step = plotW / futChartData.length;
     var bodyW = Math.max(1, Math.min(9, step * 0.68));
     /* Candle futures berkelompok per warna, sama seperti grafik utama
