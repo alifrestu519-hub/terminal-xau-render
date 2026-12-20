@@ -7536,7 +7536,15 @@ bqFetchJson('https://biquote.io/api/calendar/upcoming?limit=20&importance=medium
         });
         body.appendChild(tr);
       });
-      setText('mtfUpdated', 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB · candle tertutup terakhir.');
+      /* Jam "Diperbarui" matriks MTF dari cache jam-berdetik WIB
+         yang sudah ada (20 Des 2026 12.12): toLocaleTimeString
+         beropsi membangun formatter Intl baru tiap muat matriks
+         (60 detik), padahal fmtJamWibDetik opsi persis sama.
+         Intl tidak ada tetap jalur lama persis. */
+      setText('mtfUpdated', 'Diperbarui ' + (typeof Intl !== 'undefined' && Intl.DateTimeFormat
+        ? fmtJamWibDetik(Date.now())
+        : new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }))
+        + ' WIB · candle tertutup terakhir.');
     });
   }
   loadMatrix();
