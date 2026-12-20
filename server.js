@@ -1469,10 +1469,26 @@ const PANEL_AKUN_MT5 = `<section class="kartu" id="panelAkunMt5" style="margin:1
 (function(){var L=document.getElementById('akunMt5Lencana'),P=document.getElementById('akunMt5Pesan'),
 A=document.getElementById('akunMt5Angka'),T=document.getElementById('akunMt5Posisi'),GW=document.getElementById('akunMt5GrafikWrap'),GC=document.getElementById('akunMt5Grafik'),GJ=document.getElementById('akunMt5GrafikJudul'),GK=document.getElementById('akunMt5GrafikKaki');
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function n(v,d){return v==null||isNaN(v)?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})}
+/* Formatter dibuat sekali per desimal (20 Des 2026 08.12):
+   toLocaleString beropsi membangun formatter Intl baru tiap
+   panggilan, padahal panel ini digambar ulang tiap 1 detik + SSE
+   dan n() dipanggil puluhan kali per gambar (label kisi, kartu
+   posisi, angka akun). Desimal pemanggil hanya 0/1/2; desimal tak
+   sah atau Intl tidak ada tetap jalur lama persis, termasuk
+   galat dan tampilan -0 yang tidak diubah di sini. */
+var fmtCacheMt5={};
+function n(v,d){if(v==null||isNaN(v))return'—';var des=d==null?2:d;
+if(typeof Intl!=='undefined'&&Intl.NumberFormat&&typeof des==='number'&&isFinite(des)&&Math.floor(des)===des&&des>=0&&des<=20){
+if(!fmtCacheMt5[des])fmtCacheMt5[des]=new Intl.NumberFormat('id-ID',{minimumFractionDigits:des,maximumFractionDigits:des});
+return fmtCacheMt5[des].format(Number(v))}
+return Number(v).toLocaleString('id-ID',{minimumFractionDigits:des,maximumFractionDigits:des})}
 function kotak(l,v,s,warna){return '<div><span>'+esc(l)+'</span><b style="font-variant-numeric:tabular-nums lining-nums;font-feature-settings:\\'tnum\\' 1,\\'lnum\\' 1;white-space:nowrap'+(warna?';color:'+warna:'')+'">'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'}
 var dataTerakhir=null,diambilPada=0,ekuitasSebelum=null,ekuitasArah=0,ekuitasArahPada=0;
-function jam(iso){if(!iso)return'—';var t=new Date(iso);return isNaN(t)?'—':t.toLocaleTimeString('id-ID',{hour12:false,hour:'2-digit',minute:'2-digit'})}
+var fmtJamMt5=null;
+function jam(iso){if(!iso)return'—';var t=new Date(iso);if(isNaN(t))return'—';
+if(typeof Intl==='undefined'||!Intl.DateTimeFormat)return t.toLocaleTimeString('id-ID',{hour12:false,hour:'2-digit',minute:'2-digit'});
+if(!fmtJamMt5)fmtJamMt5=new Intl.DateTimeFormat('id-ID',{hour12:false,hour:'2-digit',minute:'2-digit'});
+return fmtJamMt5.format(t)}
 
 function gambarGrafik(d){var g=d.grafik,pos=d.posisi&&d.posisi[0];
 if(!pos){GW.style.display='none';return}
